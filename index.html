@@ -3923,7 +3923,7 @@ body.inlobby { padding-block: 0; }
     var fillL = new T.DirectionalLight(0xa9c0ff, 0.22); fillL.position.set(-7, 4, 3); scene.add(fillL);
     var sun = new T.DirectionalLight(0xfff3d6, 0.35); sun.position.set(4, 12, 8); scene.add(sun);
     for (var li = 0; li < 4; li++) {
-      var pl = new T.PointLight([0x3df2ff, 0xff4fb8, 0xffd23f, 0x8a6bff][li], 0.8, 17); pl.position.set(padCx(li), 6.5, PADZ + 1); scene.add(pl);
+      var pl = new T.PointLight(0xfff1d6, 0.55, 17);   // v163: warm white over every trapdoor (no coloured light on the floor) pl.position.set(padCx(li), 6.5, PADZ + 1); scene.add(pl);
     }
     var bankLight = new T.PointLight(0xffe08a, 0.9, 12); bankLight.position.set(BANKX, 5, BANKZ + 1); scene.add(bankLight);
 
