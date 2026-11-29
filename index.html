@@ -5149,6 +5149,13 @@ body.inlobby { padding-block: 0; }
       for (i = 0; i <= n; i++) { a = i / n * Math.PI / 2; pts.push(new T.Vector2(Math.max(0.0001, Math.cos(a) * r1), h / 2 + Math.sin(a) * r1)); }
       return new T.LatheGeometry(pts, rad || 36);
     }
+    // v178: bend an avatar hand: c = 0 relaxed (fingers softly curled), ~0.5 loose walking hand, ~1.3 soft fist with the thumb over the fingers
+    function handCurl(piv, c) {
+      var h = piv.userData.hand; if (!h) return;
+      // the palm faces inward (-s on x), so the fingers bend around z toward it; the thumb sits at the front and folds in over the fingers
+      for (var i = 0; i < 4; i++) { var k = 1 + i * 0.08, f = h.f[i]; f.a.rotation.set(f.a.userData.sx, 0, -h.s * (0.2 + c * 0.8) * k); f.b.rotation.set(0, 0, -h.s * (0.32 + c * 1.05) * k); }
+      h.ta.rotation.set(0.45 - c * 0.15, 0, -h.s * (0.25 + c * 0.55)); h.tb.rotation.set(0, 0, -h.s * (0.15 + c * 0.4));
+    }
     function fingerGeo(L, r0, r1, curl) {
       var curve = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0.02), new T.Vector3(0, 0, -L * 0.4), new T.Vector3(0, -0.012 * curl, -L * 0.72), new T.Vector3(0, -0.05 * curl, -L)]);
       var N = 16, R = 24, C = 6, fr = curve.computeFrenetFrames(N, false), pos = [], idx = [], i, j, k;
@@ -7627,19 +7634,31 @@ body.inlobby { padding-block: 0; }
         var sh = new T.Mesh(new T.SphereGeometry(0.098, 32, 24), slv === "none" ? skin : jacket); piv.add(sh);
         if (slv === "short") { var sv = ink(new T.Mesh(capsuleGeo(0.094, 0.104, 0.1, 28), jacket), 0.016); sv.position.y = -0.12; piv.add(sv); }
         var cuff = new T.Mesh(new T.TorusGeometry(0.073, 0.02, 12, 28), clam(shDef.cuff != null ? shDef.cuff : 0xf4f0e2)); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.41; cuff.visible = slv === "long"; piv.add(cuff);
-        var hand = ink(new T.Mesh(new T.SphereGeometry(0.088, 32, 24), skin), 0.014); hand.scale.set(1.0, 1.08, 0.66); hand.position.set(0, -0.485, -0.004); piv.add(hand);
-        for (var fi = 0; fi < 4; fi++) { var fo = Math.abs(fi - 1.5), fg = new T.Mesh(capsuleGeo(0.021, 0.019, 0.08 - fo * 0.02, 20), skin); fg.position.set((fi - 1.5) * 0.033 * s, -0.575 + fo * 0.012, -0.006); fg.rotation.x = 0.16 + fo * 0.05; fg.rotation.z = (fi - 1.5) * 0.03 * s; piv.add(fg); }
-        var thumb = new T.Mesh(capsuleGeo(0.025, 0.021, 0.05, 20), skin); thumb.position.set(-s * 0.07, -0.485, -0.04); thumb.rotation.z = s * 0.45; thumb.rotation.x = 0.6; piv.add(thumb);
         // v169: an elbow, so the forearm can bend (running pumps the arms with bent elbows like a real runner)
         var elbow = new T.Group(); elbow.position.y = -0.25; piv.add(elbow); piv.userData.elbow = elbow;
         piv.remove(arm); arm = ink(new T.Mesh(capsuleGeo(0.075, 0.086, 0.13, 32), slv === "long" ? jacket : skin), 0.02); arm.position.y = -0.155; piv.add(arm);
         var fore = ink(new T.Mesh(capsuleGeo(0.07, 0.08, 0.15, 32), slv === "long" ? jacket : skin), 0.02); fore.position.y = -0.09; elbow.add(fore);
         var ecap = new T.Mesh(new T.SphereGeometry(0.08, 20, 14), slv === "long" ? jacket : skin); elbow.add(ecap);
         piv.children.slice().forEach(function (ch) { if (ch !== elbow && ch !== arm && ch !== sh && ch.position.y < -0.3) { elbow.add(ch); ch.position.y += 0.25; } });
-        // v177: a wrist and knuckles, so moving turns the palm in toward the leg and curls the fingers (loose hand walking, soft fist running)
+        // v177/v178: a real hand on a wrist: a flat palm, four fingers with two joints each (middle longest, pinky shortest) and a
+        // two-part thumb on the palm side. Each joint bends on its own, so the hand rests softly curled, walks loose and runs in a soft fist
         var wrist = new T.Group(); wrist.position.y = -0.16; elbow.add(wrist); piv.userData.wrist = wrist;
-        var knuck = new T.Group(); knuck.position.y = -0.11; wrist.add(knuck); piv.userData.knuck = knuck;
-        elbow.children.slice().forEach(function (ch) { if (ch.geometry && ch.position.y < -0.2) { if (ch.position.y < -0.3 && ch !== thumb) { knuck.add(ch); ch.position.y += 0.27; } else { wrist.add(ch); ch.position.y += 0.16; } } });
+        // the palm faces the leg (inward) and the thumb is at the front, like a real arm hanging at your side
+        var palm = ink(new T.Mesh(new T.SphereGeometry(0.08, 32, 24), skin), 0.012); palm.scale.set(0.56, 1.02, 1.0); palm.position.set(0, -0.072, 0); wrist.add(palm);
+        var knuck = new T.Group(); knuck.position.y = -0.125; wrist.add(knuck);
+        var FL1 = [0.04, 0.046, 0.042, 0.032], FL2 = [0.034, 0.038, 0.034, 0.028], fing = [];
+        for (var fi = 0; fi < 4; fi++) {   // fi 0 = index (front, next to the thumb) ... 3 = pinky (back)
+          var fo = Math.abs(fi - 1.5), fa = new T.Group(); fa.position.set(-s * 0.004, fo * 0.006 - (fi === 3 ? 0.006 : 0), (fi - 1.5) * 0.033); fa.userData.sx = -(fi - 1.5) * 0.045; knuck.add(fa);
+          var p1 = new T.Mesh(capsuleGeo(0.0175 - fi * 0.0008, 0.0195 - fi * 0.0008, FL1[fi], 18), skin); p1.position.y = -FL1[fi] / 2; fa.add(p1);
+          var fb = new T.Group(); fb.position.y = -FL1[fi]; fa.add(fb);
+          var p2 = new T.Mesh(capsuleGeo(0.0148 - fi * 0.0008, 0.0172 - fi * 0.0008, FL2[fi], 18), skin); p2.position.y = -FL2[fi] / 2; fb.add(p2);
+          fing.push({ a: fa, b: fb });
+        }
+        var tha = new T.Group(); tha.position.set(-s * 0.022, -0.06, -0.058); wrist.add(tha);
+        var t1 = new T.Mesh(capsuleGeo(0.021, 0.024, 0.032, 18), skin); t1.position.y = -0.016; tha.add(t1);
+        var thb = new T.Group(); thb.position.y = -0.032; tha.add(thb);
+        var t2 = new T.Mesh(capsuleGeo(0.0165, 0.02, 0.026, 18), skin); t2.position.y = -0.013; thb.add(t2);
+        piv.userData.hand = { s: s, f: fing, ta: tha, tb: thb }; handCurl(piv, 0);
         root.add(piv); arms.push(piv);
       });
       var head = new T.Group(); head.position.y = 1.72; head.scale.setScalar(1.28); root.add(head);
@@ -8150,8 +8169,8 @@ body.inlobby { padding-block: 0; }
         }
         var carrying = c.carry > 0, emo = c.emo, el0 = av.arms[0].userData.elbow, el1 = av.arms[1].userData.elbow;
         if (el0 && el1) { el0.rotation.set(0, 0, 0); el1.rotation.set(0, 0, 0); }
-        var wr0 = av.arms[0].userData.wrist, wr1 = av.arms[1].userData.wrist, kc0 = av.arms[0].userData.knuck, kc1 = av.arms[1].userData.knuck;
-        if (wr0 && wr1) { wr0.rotation.set(0, 0, 0); wr1.rotation.set(0, 0, 0); kc0.rotation.set(0, 0, 0); kc1.rotation.set(0, 0, 0); }
+        var wr0 = av.arms[0].userData.wrist, wr1 = av.arms[1].userData.wrist;
+        if (wr0 && wr1) { wr0.rotation.set(0, 0, 0); wr1.rotation.set(0, 0, 0); handCurl(av.arms[0], 0); handCurl(av.arms[1], 0); }
         if (carrying) { av.arms[0].rotation.x = 1.35; av.arms[1].rotation.x = 1.35; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
         else if (emo === "cheer") { av.arms[0].rotation.x = -3.0 + Math.sin(t / 90) * 0.25; av.arms[1].rotation.x = -3.0 - Math.sin(t / 90) * 0.25; av.arms[0].rotation.z = 0.2; av.arms[1].rotation.z = -0.2; }
         else if (emo === "shock") { av.arms[0].rotation.x = 2.2; av.arms[1].rotation.x = 2.2; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
@@ -8160,12 +8179,12 @@ body.inlobby { padding-block: 0; }
           av.arms[0].rotation.x = -sph * aa + 0.12 * rn * wa + 0.5 * cr; av.arms[1].rotation.x = sph * aa + 0.12 * rn * wa + 0.5 * cr;
           var outA = (0.17 * (1 - rn) + 0.26 * rn) * wa; av.arms[0].rotation.z = -0.1 - 0.2 * Math.abs(sid) * wa - outA; av.arms[1].rotation.z = 0.1 + 0.2 * Math.abs(sid) * wa + outA;   // v176: walking too keeps the arms out at your sides   // v170: running keeps the arms out at your sides (not across the belly)
           if (el0 && el1) { el0.rotation.x = (0.22 + 0.22 * fwA) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwA) + 0.3 * cr; el1.rotation.x = (0.22 + 0.22 * fwB) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwB) + 0.3 * cr; }
-          // v177: like real people, the palm turns in toward the leg (thumb forward) instead of facing back; walking lets the fingers curl
+          // v177/v178: the palm already faces the leg (thumb forward); walking turns it a touch to the back and lets the fingers curl
           // loosely and the hand trail the swing a little, running closes them into a soft fist with a firm wrist
           if (wr0 && wr1) {
-            var hv = Math.min(1, wa * 1.6), turn = (0.95 + 0.35 * rn) * hv, curl = (0.45 + 0.85 * rn) * hv, trail = Math.cos(ph) * 0.16 * (1 - rn) * wa * Math.abs(fwd);
+            var hv = Math.min(1, wa * 1.6), turn = -0.2 * (1 - rn) * hv, curl = (0.45 + 0.85 * rn) * hv, trail = Math.cos(ph) * 0.16 * (1 - rn) * wa * Math.abs(fwd);
             wr0.rotation.set(trail + 0.12 * rn * wa, turn, 0.08 * hv); wr1.rotation.set(-trail + 0.12 * rn * wa, -turn, -0.08 * hv);
-            kc0.rotation.x = curl; kc1.rotation.x = curl;
+            handCurl(av.arms[0], curl); handCurl(av.arms[1], curl);
           }
         }
         av.bundle.visible = carrying && !fp;
