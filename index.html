@@ -7302,7 +7302,7 @@ body.inlobby { padding-block: 0; }
     if (spaceDown && !me.spPrev) me.jbuf = 0.15;
     me.spPrev = spaceDown; me.jbuf = Math.max(0, (me.jbuf || 0) - dt);
     dampTo(me, "cr", keys.c && me.fall === 0 ? 1 : 0, dt, 15); me.cr = clamp(me.cr, 0, 1);   // an eased crouch: it starts and stops smoothly
-    if ((me.jbuf > 0 || spaceDown) && grounded && me.fall === 0 && me.cr < 0.4) { me.vy = 5.7; me.jbuf = 0; me.jumpT = t; sndJump(HALLMUSIC); }
+    if ((me.jbuf > 0 || spaceDown) && grounded && me.fall === 0 && me.cr < 0.4) { me.vy = 6.4; me.jbuf = 0; me.jumpT = t; sndJump(HALLMUSIC); }
     if (me.jy > 0 || me.vy > 0) {
       me.vy -= (me.vy > 0 ? (spaceDown ? 17 : 38) : 27) * dt; me.vy = Math.max(me.vy, -15); me.jy += me.vy * dt;
       if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(HALLMUSIC, imp); } }
