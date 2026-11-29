@@ -3912,6 +3912,58 @@ body.inlobby { padding-block: 0; }
     var renderer = new T.WebGLRenderer({ canvas: els.cv, antialias: true });
     var PR0 = Math.min(2, window.devicePixelRatio || 1), RW = 0, RH = 0;
     renderer.setPixelRatio(PR0);
+    // v164: a soft studio reflection map (made once from a little scene of light panels) for the glossy floor, gunmetal and gold
+    var studioEnv = null;
+    try {
+      var envSc = new T.Scene(), envBox = new T.Mesh(new T.BoxGeometry(40, 14, 40), new T.MeshBasicMaterial({ color: 0x07080d, side: T.BackSide })); envSc.add(envBox);
+      [[0, 6.8, 0, 26, 0.2, 10, 0xffffff], [-12, 4, -19.5, 4, 8, 0.2, 0x8fb0ff], [12, 4, -19.5, 4, 8, 0.2, 0x8fb0ff], [0, 4, -19.5, 14, 1.2, 0.2, 0xffd890], [19.5, 3, 0, 0.2, 2, 30, 0xfff1d6], [-19.5, 3, 0, 0.2, 2, 30, 0xfff1d6], [0, 2, 19.5, 30, 1, 0.2, 0xffcf6a]].forEach(function (q) {
+        var pm = new T.Mesh(new T.BoxGeometry(q[3], q[4], q[5]), new T.MeshBasicMaterial({ color: q[6] })); pm.position.set(q[0], q[1], q[2]); envSc.add(pm);
+      });
+      var pmrem = new T.PMREMGenerator(renderer); studioEnv = pmrem.fromScene(envSc, 0.03).texture; pmrem.dispose();
+    } catch (e) { studioEnv = null; }
+    // v164: bloom + a gentle vignette. The scene renders into a texture, its brightest parts are blurred at quarter size and laid back on top,
+    // so lights, neon and gold really glow. Falls back to the plain render if anything is missing (or on very slow devices)
+    var POST = (function () {
+      var on = true, ready = false, rtM, rtA, rtB, qs, qc, quad, mBr, mBl, mCo, W = 0, H = 0, v2 = new T.Vector2();
+      try {
+        var VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+        mBr = new T.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: 0.8 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+          fragmentShader: "uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(th, th + 0.22, l); gl_FragColor = vec4(c * k, 1.0); }" });
+        mBl = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
+          fragmentShader: "uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }" });
+        mCo = new T.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, s: { value: 0.9 }, vg: { value: 0.28 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * s; vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });
+        qs = new T.Scene(); qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(2, 2), mCo); quad.frustumCulled = false; qs.add(quad);
+        ready = true;
+      } catch (e) { ready = false; }
+      function fit() {
+        renderer.getDrawingBufferSize(v2); var w = v2.x | 0, h = v2.y | 0; if (w === W && h === H && rtM) return;
+        W = w; H = h; [rtM, rtA, rtB].forEach(function (r) { if (r) r.dispose(); });
+        var gl2 = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget;
+        rtM = gl2 ? new T.WebGLMultisampleRenderTarget(w, h) : new T.WebGLRenderTarget(w, h); if (gl2) rtM.samples = 4;
+        var qw = Math.max(16, w >> 2), qh = Math.max(16, h >> 2);
+        rtA = new T.WebGLRenderTarget(qw, qh, { depthBuffer: false }); rtB = new T.WebGLRenderTarget(qw, qh, { depthBuffer: false });
+      }
+      function pass(mat, out) { quad.material = mat; renderer.setRenderTarget(out); renderer.render(qs, qc); }
+      return {
+        set: function (v) { on = !!v; },
+        get on() { return on && ready; },
+        strength: function (v) { if (mCo) mCo.uniforms.s.value = v; },
+        render: function (sc, cam) {
+          if (!on || !ready) { renderer.setRenderTarget(null); renderer.render(sc, cam); return; }
+          try {
+            fit();
+            renderer.setRenderTarget(rtM); renderer.render(sc, cam);
+            mBr.uniforms.t.value = rtM.texture; pass(mBr, rtA);
+            for (var i = 0; i < 2; i++) {
+              var r = 1 + i * 1.5; mBl.uniforms.t.value = rtA.texture; mBl.uniforms.d.value.set(r / rtA.width, 0); pass(mBl, rtB);
+              mBl.uniforms.t.value = rtB.texture; mBl.uniforms.d.value.set(0, r / rtA.height); pass(mBl, rtA);
+            }
+            mCo.uniforms.t.value = rtM.texture; mCo.uniforms.b.value = rtA.texture; pass(mCo, null);
+          } catch (e) { ready = false; renderer.setRenderTarget(null); renderer.render(sc, cam); }
+        }
+      };
+    })();
     var scene = new T.Scene();
     scene.background = new T.Color(0x04050a);
     scene.fog = new T.Fog(0x04050a, 24, 62);
@@ -3975,6 +4027,14 @@ body.inlobby { padding-block: 0; }
       cream: lam(0xefe5c4), brass: lam(0xc9a23a), desk: lam(0x181b24), white: lam(0xf4f0e2), dark: lam(0x14171f), black: new T.MeshBasicMaterial({ color: 0x010806 }),
       host: lam(STYLES.host.band), guest: lam(STYLES.guest.band)
     };
+    // v164: the studio set in real materials: polished black stone floor, brushed gunmetal podiums and desk, real gold trim (all reflect the studio)
+    if (studioEnv) {
+      M.floor = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.15, envMap: studioEnv, envMapIntensity: 0.9 });
+      M.podium = new T.MeshStandardMaterial({ color: 0x2c303a, roughness: 0.36, metalness: 0.85, envMap: studioEnv, envMapIntensity: 1.0 });
+      M.desk = new T.MeshStandardMaterial({ color: 0x1d2029, roughness: 0.3, metalness: 0.8, envMap: studioEnv, envMapIntensity: 1.0 });
+      M.trim = new T.MeshStandardMaterial({ color: 0xd8ad55, roughness: 0.26, metalness: 1.0, envMap: studioEnv, envMapIntensity: 1.25 });
+      M.wall = new T.MeshStandardMaterial({ color: 0x0e1018, roughness: 0.7, metalness: 0.3, envMap: studioEnv, envMapIntensity: 0.4 });
+    }
 
     // floor, walls, grid
     (function () {
@@ -3986,7 +4046,7 @@ body.inlobby { padding-block: 0; }
       for (var nk = 0; nk < 900; nk++) { g.fillStyle = "rgba(255,255,255," + (Math.random() * 0.025) + ")"; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }   // a faint stone grain
       g.strokeStyle = "rgba(170,185,220,.16)"; g.lineWidth = 2; g.strokeRect(1, 1, 254, 254);   // fine seams between the tiles
       var ft = new T.CanvasTexture(fc); ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(20, 14); ft.anisotropy = 8;
-      M.floor.map = ft; M.floor.emissive = new T.Color(0xffffff); M.floor.emissiveMap = ft; M.floor.emissiveIntensity = 0.7;
+      M.floor.map = ft; M.floor.emissive = new T.Color(0xffffff); M.floor.emissiveMap = ft; M.floor.emissiveIntensity = studioEnv ? 0.45 : 0.7;
     })();
     var floor = new T.Mesh(new T.PlaneGeometry(40, 28), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.8); scene.add(floor);
     var grid = new T.GridHelper(40, 40, 0x1d9a8e, 0x0f3a3f); grid.position.set(0, 0.01, 0.8); grid.scale.z = 0.7; grid.material.transparent = true; grid.material.opacity = 0.0; grid.visible = false; scene.add(grid);
@@ -4004,7 +4064,7 @@ body.inlobby { padding-block: 0; }
     var studioDeco = (function () {
       var glowM = function (c, o) { return new T.MeshBasicMaterial({ color: c, transparent: o != null, opacity: o == null ? 1 : o, fog: false }); };
       var addB = function (geo, mat, x, y, z, ry) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; scene.add(m); return m; };
-      var trussM = lam(0x2a2d3a), darkM = lam(0x0d0b22), beams = [], leds = [];
+      var trussM = studioEnv ? new T.MeshStandardMaterial({ color: 0x5a5f6c, roughness: 0.35, metalness: 0.9, envMap: studioEnv }) : lam(0x2a2d3a), darkM = studioEnv ? new T.MeshStandardMaterial({ color: 0x15171d, roughness: 0.45, metalness: 0.7, envMap: studioEnv }) : lam(0x0d0b22), beams = [], leds = [];
       var haloT = null;
       function haloTex() {   // a soft round glow, shared by lens halos, bulbs and floor pools (stands in for bloom)
         if (haloT) return haloT; var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d");
@@ -6037,10 +6097,10 @@ body.inlobby { padding-block: 0; }
         var g = new T.Group(); g.position.set(padCx(i), 0, PADZ); scene.add(g);
         var wallsMat = M.podium;
         [[0, PADD / 2 - 0.125, PADW, 0.25], [0, -PADD / 2 + 0.125, PADW, 0.25]].forEach(function (w) {
-          var m = ink(new T.Mesh(new T.BoxGeometry(w[2], POD, w[3]), wallsMat), 0.04); m.position.set(w[0], POD / 2, w[1]); g.add(m);
+          var m = new T.Mesh(new T.BoxGeometry(w[2], POD, w[3]), wallsMat); m.position.set(w[0], POD / 2, w[1]); g.add(m);
         });
         [[PADW / 2 - 0.125], [-PADW / 2 + 0.125]].forEach(function (w) {
-          var m = ink(new T.Mesh(new T.BoxGeometry(0.25, POD, PADD - 0.5), wallsMat), 0.04); m.position.set(w[0], POD / 2, 0); g.add(m);
+          var m = new T.Mesh(new T.BoxGeometry(0.25, POD, PADD - 0.5), wallsMat); m.position.set(w[0], POD / 2, 0); g.add(m);
         });
         var rim = new T.Mesh(new T.BoxGeometry(PADW + 0.1, 0.06, 0.1), M.pink); rim.position.set(0, POD + 0.01, PADD / 2); g.add(rim);
         var pit = new T.Mesh(new T.PlaneGeometry(PADW - 0.4, PADD - 0.4), M.black); pit.rotation.x = -Math.PI / 2; pit.position.y = 0.05; g.add(pit);
@@ -6066,8 +6126,8 @@ body.inlobby { padding-block: 0; }
 
     // bank desk
     var desk = new T.Group(); desk.position.set(BANKX, 0, BANKZ); scene.add(desk);
-    var deskBody = ink(new T.Mesh(new T.BoxGeometry(7.4, 1.1, 2.6), M.desk), 0.05); deskBody.position.y = 0.55; desk.add(deskBody);
-    var deskTop = ink(new T.Mesh(new T.BoxGeometry(7.6, 0.08, 2.8), M.trim), 0.035); deskTop.position.y = 1.12; desk.add(deskTop);
+    var deskBody = new T.Mesh(new T.BoxGeometry(7.4, 1.1, 2.6), M.desk); deskBody.position.y = 0.55; desk.add(deskBody);
+    var deskTop = new T.Mesh(new T.BoxGeometry(7.6, 0.08, 2.8), M.trim); deskTop.position.y = 1.12; desk.add(deskTop);
     var bankStacks = [];
     [-2.5, -0.85, 0.85, 2.5].forEach(function (x) {
       var g = new T.Group(); g.position.set(x, 1.12, 0); desk.add(g); bankStacks.push(g);
@@ -6078,8 +6138,8 @@ body.inlobby { padding-block: 0; }
     var bankSign = { sp: bankMesh, cvs: bankCvs, tex: bankTex, text: null };
     // lock-in button on a pedestal beside the bank desk
     var ped = new T.Group(); ped.position.set(LBX, 0, LBZ); scene.add(ped);
-    var pedBody = ink(new T.Mesh(new T.CylinderGeometry(0.55, 0.66, 1.05, 36), M.desk), 0.04); pedBody.position.y = 0.525; ped.add(pedBody);
-    var pedTop = ink(new T.Mesh(new T.CylinderGeometry(0.62, 0.62, 0.08, 36), M.trim), 0.03); pedTop.position.y = 1.09; ped.add(pedTop);
+    var pedBody = new T.Mesh(new T.CylinderGeometry(0.55, 0.66, 1.05, 36), M.desk); pedBody.position.y = 0.525; ped.add(pedBody);
+    var pedTop = new T.Mesh(new T.CylinderGeometry(0.62, 0.62, 0.08, 36), M.trim); pedTop.position.y = 1.09; ped.add(pedTop);
     var lockMat = new T.MeshBasicMaterial({ color: 0x6a2a34 });
     var lockBtn = ink(new T.Mesh(new T.CylinderGeometry(0.36, 0.4, 0.16, 36), lockMat), 0.02); lockBtn.position.y = 1.22; ped.add(lockBtn);
     var lockRingMat = new T.MeshBasicMaterial({ color: 0x3df2ff, transparent: true, opacity: 0.8, fog: false });
@@ -6629,7 +6689,7 @@ body.inlobby { padding-block: 0; }
         var old = avatars[r]; scene.remove(old.root);
         avatars[r] = makeAvatar(lookStyle(r, lk)); scene.add(avatars[r].root);
       },
-      setScale: function (k) { renderer.setPixelRatio(PR0 * k); if (RW) renderer.setSize(RW, RH, false); },
+      setScale: function (k) { POST.set(k > 0.65); renderer.setPixelRatio(PR0 * k); if (RW) renderer.setSize(RW, RH, false); },
       resize: function (w, h) {
         RW = w; RH = h; renderer.setSize(w, h, false);
         camera.aspect = w / h; camera.fov = (w / h) < 1 ? 86 : 72; camera.updateProjectionMatrix();
@@ -6932,7 +6992,7 @@ body.inlobby { padding-block: 0; }
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = SS.handDir.clone().addScaledVector(SS.handSide, -h.s * 0.1).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * 0.28, -0.58), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0; wp = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0).addScaledVector(d, -0.26 * sc); wp.y = SS.handPts[0].y; }
           var b = h.s > 0 ? br2 : br; wp.y += (0.0025 + 0.0025 * b) * sc; wp.addScaledVector(d, 0.0025 * b * sc);   // v149: barely there
-          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); renderer.render(scene, camera); }
+          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
     };
     // compile everything once up front so the first loss does not hitch
     [new T.Mesh(billMini, M.cream), new T.Mesh(sparkGeo, goldMat)].forEach(function (m) { m.position.set(0, -40, 0); scene.add(m); });
