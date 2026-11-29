@@ -4005,6 +4005,12 @@ body.inlobby { padding-block: 0; }
       var glowM = function (c, o) { return new T.MeshBasicMaterial({ color: c, transparent: o != null, opacity: o == null ? 1 : o, fog: false }); };
       var addB = function (geo, mat, x, y, z, ry) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; scene.add(m); return m; };
       var trussM = lam(0x2a2d3a), darkM = lam(0x0d0b22), beams = [], leds = [];
+      var haloT = null;
+      function haloTex() {   // a soft round glow, shared by lens halos, bulbs and floor pools (stands in for bloom)
+        if (haloT) return haloT; var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d");
+        var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.18, "rgba(255,255,255,.55)"); gr.addColorStop(0.5, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128); haloT = new T.CanvasTexture(c); return haloT;
+      }
       // the truss: a rectangle of square tubes hung high over the stage, with cables up into the dark
       var TY = 10.2, tx = 17.5, tz0 = -11.8, tz1 = 10.5;
       [[0, tz0, 2 * tx, 0.35, 0.35], [0, tz1, 2 * tx, 0.35, 0.35], [-tx, (tz0 + tz1) / 2, 0.35, 0.35, tz1 - tz0], [tx, (tz0 + tz1) / 2, 0.35, 0.35, tz1 - tz0], [0, (tz0 + tz1) / 2, 0.35, 0.35, tz1 - tz0]].forEach(function (b) {
@@ -4022,7 +4028,10 @@ body.inlobby { padding-block: 0; }
         var lens = new T.Mesh(lensG, glowM(col)); lens.rotation.x = Math.PI / 2; lens.position.y = -0.36; g.add(lens);
         var beam = new T.Mesh(beamG, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.075, side: T.DoubleSide, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
         beam.position.y = -0.36; g.add(beam);
-        beams.push({ g: g, ph: k * 1.37, sp: 0.25 + (k % 3) * 0.08, back: q[1] < 0, m: beam.material, lm: lens.material, col: new T.Color(col) });
+        var halo = new T.Sprite(new T.SpriteMaterial({ map: haloTex(), color: col, transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: T.AdditiveBlending })); halo.scale.set(1.3, 1.3, 1); halo.position.y = -0.42; g.add(halo);
+        var fp = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: haloTex(), color: col, transparent: true, opacity: 0.1, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
+        fp.rotation.x = -Math.PI / 2; scene.add(fp);
+        beams.push({ fp: fp, g: g, ph: k * 1.37, sp: 0.25 + (k % 3) * 0.08, back: q[1] < 0, m: beam.material, lm: lens.material, col: new T.Color(col) });
       });
       // LED video columns on the back wall, both sides of the answer signs: a scrolling glow of the studio colours
       var lc = document.createElement("canvas"); lc.width = 64; lc.height = 512; var lg = lc.getContext("2d");
@@ -4094,6 +4103,32 @@ body.inlobby { padding-block: 0; }
       try { if (document.fonts && document.fonts.load) document.fonts.load('700 132px Fredoka', "אבג").then(drawLogo); } catch (e) { /* ignore */ }
       var logo = new T.Mesh(new T.PlaneGeometry(14, 3.5), new T.MeshBasicMaterial({ map: logoTex, transparent: true, fog: false })); logo.rotation.y = Math.PI; logo.position.set(0, 6.4, 14.7); scene.add(logo);
       [4.4, 8.4].forEach(function (y) { addB(new T.BoxGeometry(15, 0.07, 0.07), glowM(0xffcf6a), 0, y, 14.68); });
+      // chasing bulbs around the big gold ring behind the signs (a light runs round and round, like a TV quiz set)
+      var NB = 56, bulbs = [], bulbG = new T.SphereGeometry(0.075, 10, 8);
+      for (var bi = 0; bi < NB; bi++) {
+        var ba = bi / NB * Math.PI * 2, bm = new T.MeshBasicMaterial({ color: 0xffe2a8, fog: false });
+        var bb = new T.Mesh(bulbG, bm); bb.position.set(Math.cos(ba) * 6.4, 5.2 + Math.sin(ba) * 6.4, -13.02); scene.add(bb);
+        var bh = new T.Sprite(new T.SpriteMaterial({ map: haloTex(), color: 0xffcf6a, transparent: true, opacity: 0.4, depthWrite: false, fog: false, blending: T.AdditiveBlending })); bh.scale.set(0.7, 0.7, 1); bh.position.copy(bb.position); bh.position.z += 0.05; scene.add(bh);
+        bulbs.push({ m: bm, h: bh, a: bi / NB });
+      }
+      // a dark ceiling over the studio with rows of small recessed downlights (no more endless black above)
+      var ceil = new T.Mesh(new T.PlaneGeometry(40, 28), lam(0x07080d)); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 11.6, 0.8); scene.add(ceil);
+      var dlG = new T.CircleGeometry(0.13, 12), dlM = new T.MeshBasicMaterial({ color: 0xfff4e0, fog: false });
+      for (var dx = -16; dx <= 16; dx += 4) for (var dz = -10; dz <= 12; dz += 4) { var d0 = new T.Mesh(dlG, dlM); d0.rotation.x = Math.PI / 2; d0.position.set(dx, 11.58, dz); scene.add(d0); }
+      // back wall depth: slim vertical fins catching a gold edge light, between the LED columns and the signs
+      var finM = lam(0x161925), finG = new T.BoxGeometry(0.22, 10.6, 0.5), finE = new T.BoxGeometry(0.03, 10.6, 0.03), finEM = glowM(0xffcf6a, 0.45);
+      for (var fx2 = -19.4; fx2 <= 19.4; fx2 += 1.15) { if (Math.abs(fx2) < 18.2 && Math.abs(fx2) > 14.6) continue; if (Math.abs(fx2) < 13.6) continue; addB(finG, finM, fx2, 5.4, -12.95); addB(finE, finEM, fx2, 5.4, -12.69); }
+      // floor reflections: the polished tiles mirror the bright things on the back wall as soft streaks
+      function streak(x, z, w, len, col, op) {
+        var c = document.createElement("canvas"); c.width = 32; c.height = 128; var g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
+        gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 128);
+        var hg = g.createLinearGradient(0, 0, 32, 0); hg.addColorStop(0, "rgba(0,0,0,1)"); hg.addColorStop(0.3, "rgba(0,0,0,0)"); hg.addColorStop(0.7, "rgba(0,0,0,0)"); hg.addColorStop(1, "rgba(0,0,0,1)");
+        g.globalCompositeOperation = "destination-out"; g.fillStyle = hg; g.fillRect(0, 0, 32, 128);
+        var m = new T.Mesh(new T.PlaneGeometry(w, len), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), color: col, transparent: true, opacity: op, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
+        m.rotation.x = -Math.PI / 2; m.position.set(x, 0.025, z + len / 2); scene.add(m); return m;
+      }
+      [-16.4, 16.4].forEach(function (x) { streak(x, -13, 3.0, 9, 0x6a8ad0, 0.22); });
+      [9.9, 3.3, -3.3, -9.9].forEach(function (x) { streak(x, -13, 5.6, 3.2, 0xd9b45a, 0.12); });
       var lastCrowd = 0;
       return {
         update: function (t) {
@@ -4104,6 +4139,13 @@ body.inlobby { padding-block: 0; }
             var pulse = 0.022 + 0.012 * (0.5 + 0.5 * Math.sin(s * 1.3 + b.ph)); b.m.opacity = pulse;
           });
           ledTex.offset.y = (s * 0.05) % 1;
+          beams.forEach(function (b) {   // where each beam lands on the floor (the beam points down the group's -Y axis)
+            var rx = b.g.rotation.x, rz = b.g.rotation.z, dxv = Math.sin(rz), dyv = -Math.cos(rz) * Math.cos(rx), dzv = -Math.cos(rz) * Math.sin(rx);
+            var k = (b.g.position.y - 0.05) / Math.max(0.2, -dyv); b.fp.position.set(b.g.position.x + dxv * k, 0.03, b.g.position.z + dzv * k);
+            b.fp.material.opacity = b.m.opacity * 2.6;
+          });
+          var head = (s * 0.32) % 1;
+          bulbs.forEach(function (bl) { var d = (bl.a - head + 1) % 1, v = Math.max(0, 1 - Math.min(d, 1 - d) * 9); var base = 0.35 + 0.65 * v; bl.m.color.setRGB(base, base * 0.88, base * 0.62); bl.h.material.opacity = 0.12 + 0.6 * v; });
           leds.forEach(function (l, i) { l.visible = Math.sin(s * 2.2 + i * 2) > -0.6; });
           if (t - lastCrowd > 33) { lastCrowd = t; crowdPose(t); }
         }
@@ -6046,9 +6088,9 @@ body.inlobby { padding-block: 0; }
     function drawBankSign() {
       var g = bankCvs.getContext("2d"), w = bankCvs.width, h = bankCvs.height;
       g.clearRect(0, 0, w, h);
-      var bgG = g.createLinearGradient(0, 0, w, h); bgG.addColorStop(0, "#1d1163"); bgG.addColorStop(1, "#080425");
+      var bgG = g.createLinearGradient(0, 0, w, h); bgG.addColorStop(0, "#1a1d28"); bgG.addColorStop(1, "#07080d");
       g.fillStyle = bgG; rrect(g, 6, 6, w - 12, h - 12, 20); g.fill();
-      var bd = g.createLinearGradient(0, 0, w, 0); bd.addColorStop(0, "#3df2ff"); bd.addColorStop(0.5, "#b58cff"); bd.addColorStop(1, "#ffd23f");
+      var bd = g.createLinearGradient(0, 0, w, 0); bd.addColorStop(0, "#b8923a"); bd.addColorStop(0.5, "#ffe2a8"); bd.addColorStop(1, "#b8923a");
       g.strokeStyle = bd; g.lineWidth = 5; g.stroke();
       g.font = '700 52px Fredoka, \"Arial Hebrew\", Arial, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl";
       try { if ("letterSpacing" in g) g.letterSpacing = "3px"; } catch (e) { /* ignore */ }
