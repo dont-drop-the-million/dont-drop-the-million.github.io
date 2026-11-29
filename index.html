@@ -8506,7 +8506,7 @@ body.inlobby { padding-block: 0; }
     dampTo(me, "cr", keys.c && me.fall === 0 ? 1 : 0, dt, 15); me.cr = clamp(me.cr, 0, 1);   // an eased crouch: it starts and stops smoothly
     if ((me.jbuf > 0 || spaceDown) && grounded && me.fall === 0 && me.cr < 0.4) { me.vy = 6.71; me.jbuf = 0; me.jumpT = t; sndJump(HALLMUSIC); }
     if (me.jy > 0 || me.vy > 0) {
-      me.vy -= (me.vy > 0 ? (spaceDown ? 17 : 38) : 13) * dt; me.vy = Math.max(me.vy, -9);   /* v177/v178: the way down is gentler (was 27, max 15) */ me.jy += me.vy * dt;
+      me.vy -= (me.vy > 0 ? (spaceDown ? 17 : 30) : (me.vy > -1.5 ? 6 : 9)) * dt; me.vy = Math.max(me.vy, -7);   /* v179: a soft float at the top, then a slow way down */   /* v177/v178: the way down is gentler (was 27, max 15) */ me.jy += me.vy * dt;
       if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(HALLMUSIC, imp); } }
     }
     var gy = padIndexAt(me.x, me.z) >= 0 ? POD : 0;
