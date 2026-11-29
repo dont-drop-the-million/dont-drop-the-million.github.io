@@ -3928,7 +3928,7 @@ body.inlobby { padding-block: 0; }
       var on = true, ready = false, rtM, rtA, rtB, qs, qc, quad, mBr, mBl, mCo, W = 0, H = 0, v2 = new T.Vector2();
       try {
         var VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
-        mBr = new T.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: 0.8 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+        mBr = new T.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: 0.86 } }, vertexShader: VS, depthTest: false, depthWrite: false,
           fragmentShader: "uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(th, th + 0.22, l); gl_FragColor = vec4(c * k, 1.0); }" });
         mBl = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
           fragmentShader: "uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }" });
@@ -4231,8 +4231,9 @@ body.inlobby { padding-block: 0; }
       var RED = new T.Color(0xff3a3a), GOLD = new T.Color(0xffd27a), WHITE = new T.Color(0xfff6e6), tmpC = new T.Color(), lastT = 0, flashT = -1e9, lastRev = -1;
       var lastCrowd = 0;
       return {
-        setLow: function (v) { decoLow = !!v; extras.forEach(function (m) { m.visible = !decoLow; }); confetti.visible = !decoLow; },
+        setLow: function (v) { decoLow = !!v; extras.forEach(function (m) { m.visible = !decoLow; }); confetti.visible = !decoLow; [tI, hI, sI].forEach(function (m) { m.visible = !decoLow; }); bulbs.forEach(function (b) { b.m.color.setRGB(0.6, 0.53, 0.37); }); },
         update: function (t, d, rt) {
+          if (decoLow) return;   // low graphics: the studio stands still (no light show), which also saves the phone's battery
           var s = t / 1000, dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016; lastT = t;
           // what is happening in the show right now
           var ph = d && d.phase, rem = ph === "bet" && betStart ? Math.max(0, TIMER_SEC - (t - betStart) / 1000) : -1;
@@ -6764,8 +6765,8 @@ body.inlobby { padding-block: 0; }
         var old = avatars[r]; scene.remove(old.root);
         avatars[r] = makeAvatar(lookStyle(r, lk)); scene.add(avatars[r].root);
       },
-      setGfx: function (lv) { GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 1) : GFX === "medium" ? Math.min(PR0, 1.5) : PR0; if (studioDeco) studioDeco.setLow(GFX === "low"); this.setScale(GSC); },
-      setScale: function (k) { GSC = k; POST.set(k > 0.65 && GFX === "high"); renderer.setPixelRatio(PRC * k); if (RW) renderer.setSize(RW, RH, false); },
+      setGfx: function (lv) { GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); this.setScale(GSC); },
+      setScale: function (k) { GSC = k; POST.set(k > 0.62 && GFX === "high"); renderer.setPixelRatio(PRC * k); if (RW) renderer.setSize(RW, RH, false); },
       resize: function (w, h) {
         RW = w; RH = h; renderer.setSize(w, h, false);
         camera.aspect = w / h; camera.fov = (w / h) < 1 ? 86 : 72; camera.updateProjectionMatrix();
