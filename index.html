@@ -5239,7 +5239,15 @@ body.inlobby { padding-block: 0; }
     })();
     var grid = new T.GridHelper(40, 40, 0x1d9a8e, 0x0f3a3f); grid.position.set(0, 0.01, 0.8); grid.scale.z = 0.7; grid.material.transparent = true; grid.material.opacity = 0.0; grid.visible = false; scene.add(grid);
     var back = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); back.position.set(0, 6, -13.2); scene.add(back);
-    var front = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); front.rotation.y = Math.PI; front.position.set(0, 6, 14.8); scene.add(front);
+    // v182: the front wall sits 6 m further back, so the audience bleachers are a real stand behind the stage and not right at your back
+    var AUD_Z = 20.8;
+    var front = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); front.rotation.y = Math.PI; front.position.set(0, 6, AUD_Z); scene.add(front);
+    (function () {
+      var d = AUD_Z - 14.8, cz = 14.8 + d / 2;
+      var fl = new T.Mesh(new T.PlaneGeometry(40, d), lam(0x0b0c12)); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.002, cz); scene.add(fl);
+      var ce = new T.Mesh(new T.PlaneGeometry(40, d), lam(0x07080d)); ce.rotation.x = Math.PI / 2; ce.position.set(0, 11.6, cz); scene.add(ce);
+      [-1, 1].forEach(function (sd) { var w = new T.Mesh(new T.PlaneGeometry(d, 12), M.wall); w.rotation.y = -sd * Math.PI / 2; w.position.set(sd * 20, 6, cz); scene.add(w); });
+    })();
     var trimLine = new T.Mesh(new T.BoxGeometry(40, 0.12, 0.12), M.trim); trimLine.position.set(0, 0.06, -13.1); scene.add(trimLine);
     // neon strips and pillars for the studio look
     [0.12, 7.4].forEach(function (y) { var n = new T.Mesh(new T.BoxGeometry(40, 0.07, 0.07), M.neon); n.position.set(0, y, -13.12); scene.add(n); });
@@ -5314,40 +5322,92 @@ body.inlobby { padding-block: 0; }
         }
         addB(new T.BoxGeometry(0.05, 0.05, 26), glowM(0xffcf6a), sd * 18.92, 9.1, 0.8);
       });
-      // the audience: three rows of bleachers along the front wall with a lit edge on each step, and a seated crowd waving glow sticks
-      var stepM = lam(0x15171f);
-      for (var r = 0; r < 3; r++) {
-        addB(new T.BoxGeometry(34, 0.5 * (r + 1), 0.95), stepM, 0, 0.25 * (r + 1), 12.3 + r * 0.95);
-        addB(new T.BoxGeometry(34, 0.05, 0.05), glowM(0xffcf6a, 0.7), 0, 0.5 * (r + 1) + 0.02, 12.3 + r * 0.95 - 0.47);
+      // v182: the audience is a real stand behind the stage: four raised rows of bleachers with lit step edges, and the people on them are the
+      // same characters as the players (random looks, seated, baked into one mesh per look and drawn as instances so they stay cheap)
+      var stepM = lam(0x15171f), AR = 4, RISE = 0.62, RD = 1.15, RZ0 = AUD_Z - 0.4 - AR * RD, AW = 34;
+      for (var r = 0; r < AR; r++) {
+        addB(new T.BoxGeometry(AW, RISE * (r + 1), RD), stepM, 0, RISE * (r + 1) / 2, RZ0 + RD / 2 + r * RD);
+        addB(new T.BoxGeometry(AW, 0.05, 0.05), glowM(0xffcf6a, 0.7), 0, RISE * (r + 1) + 0.02, RZ0 + r * RD);
       }
-      var crowd = [], NC = 66;
-      var torsoG = new T.CylinderGeometry(0.2, 0.26, 0.62, 10), headG = new T.SphereGeometry(0.17, 12, 10), stickG = new T.CylinderGeometry(0.025, 0.025, 0.4, 6);
-      var shirts = [0x2a2d38, 0x3a2f2a, 0x1f2a3a, 0x3a3a40, 0x2a2228, 0x30343c], skins = [0xf1c9a5, 0xd9a47a, 0xa8714a, 0x7a4a2a];
-      var tI = new T.InstancedMesh(torsoG, new T.MeshLambertMaterial(), NC), hI = new T.InstancedMesh(headG, new T.MeshLambertMaterial(), NC), sI = new T.InstancedMesh(stickG, new T.MeshBasicMaterial({ fog: false }), NC);
-      var cc = new T.Color();
-      for (var n = 0; n < NC; n++) {
-        var row = n % 3, xx = -16 + (Math.floor(n / 3) + (row % 2) * 0.5) * (32 / 22) + (Math.random() - 0.5) * 0.3;
-        crowd.push({ x: xx, y: 0.5 * (row + 1), z: 12.45 + row * 0.95, ph: Math.random() * 6.3, sp: 1.5 + Math.random() * 2, st: Math.random() < 0.45 });
-        tI.setColorAt(n, cc.setHex(shirts[n % shirts.length])); hI.setColorAt(n, cc.setHex(skins[(n * 7) % 4])); sI.setColorAt(n, cc.setHex(n % 2 ? 0xfff1d6 : 0xffcf6a));
+      addB(new T.BoxGeometry(AW, 0.9, 0.06), darkM, 0, 0.45, RZ0 - 0.6); addB(new T.BoxGeometry(AW, 0.05, 0.05), glowM(0xffcf6a), 0, 0.92, RZ0 - 0.6);   // a low rail in front of the stand
+      var AS = 0.92, crowd = [], NLOOK = 10, audRnd = 7331;
+      function aR() { audRnd = (Math.imul(audRnd, 1664525) + 1013904223) >>> 0; return audRnd / 4294967296; }
+      for (var r2 = 0; r2 < AR; r2++) for (var sx = -15.5 + (r2 % 2) * 0.9; sx <= 15.5; sx += 1.8) {
+        if (aR() > 0.72) continue;
+        crowd.push({ x: sx + (aR() - 0.5) * 0.3, row: r2, z: RZ0 + RD * 0.55 + r2 * RD, k: Math.floor(aR() * NLOOK), ph: aR() * 6.3, sp: 1.5 + aR() * 2, st: aR() < 0.4, y0: 0, i: 0 });
       }
-      [tI, hI, sI].forEach(function (m) { m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); });
+      var NC = crowd.length, stickG = new T.CylinderGeometry(0.025, 0.025, 0.4, 6), sI = new T.InstancedMesh(stickG, new T.MeshBasicMaterial({ fog: false }), NC), cc = new T.Color();
+      crowd.forEach(function (c, n) { sI.setColorAt(n, cc.setHex(n % 2 ? 0xfff1d6 : 0xffcf6a)); });
+      sI.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(sI);
+      var audI = [], audReady = false;
+      function audCluster(P, N, C, I, cell) {
+        var map = {}, nv = P.length / 3, remap = new Int32Array(nv), oP = [], oN = [], oC = [], inv = 1 / cell, i;
+        for (i = 0; i < nv; i++) {
+          var key = Math.round(P[i * 3] * inv) + "_" + Math.round(P[i * 3 + 1] * inv) + "_" + Math.round(P[i * 3 + 2] * inv) + "_" + Math.round(C[i * 3] * 6) + Math.round(C[i * 3 + 1] * 6) + Math.round(C[i * 3 + 2] * 6), id = map[key];
+          if (id === undefined) { id = oP.length / 3; map[key] = id; oP.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); oN.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); oC.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); }
+          else { oN[id * 3] += N[i * 3]; oN[id * 3 + 1] += N[i * 3 + 1]; oN[id * 3 + 2] += N[i * 3 + 2]; }
+          remap[i] = id;
+        }
+        var oI = [];
+        for (i = 0; i < I.length; i += 3) { var a = remap[I[i]], b = remap[I[i + 1]], d = remap[I[i + 2]]; if (a !== b && b !== d && a !== d) oI.push(a, b, d); }
+        for (i = 0; i < oN.length; i += 3) { var l = Math.hypot(oN[i], oN[i + 1], oN[i + 2]) || 1; oN[i] /= l; oN[i + 1] /= l; oN[i + 2] /= l; }
+        var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(oP, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(oN, 3)); g.setAttribute("color", new T.Float32BufferAttribute(oC, 3));
+        g.setIndex(oP.length / 3 > 65000 ? new T.Uint32BufferAttribute(oI, 1) : new T.Uint16BufferAttribute(oI, 1)); g.computeBoundingSphere(); return g;
+      }
+      function bakeAud(k) {   // one random look, seated with hands on the knees, merged into a single vertex-coloured mesh (outlines included)
+        var lk = { sk: Math.floor(aR() * 6), hr: Math.floor(aR() * 9), jk: Math.floor(aR() * 8), hs: Math.floor(aR() * 7), gl: aR() < 0.75 ? 0 : 1 + Math.floor(aR() * 2), sh: Math.floor(aR() * 7), pn: Math.floor(aR() * 6), sz: Math.floor(aR() * 2), bw: [0.6, 0.8, 1, 1, 1.2, 1.4][Math.floor(aR() * 6)] };
+        var st = lookStyle(k % 2 ? "host" : "guest", lk); st.plain = true;
+        var av = makeAvatar(st), rt = av.root; try { rt.remove(av.nameS.sp); rt.remove(av.carryS.sp); } catch (e) { /* ok */ } av.bundle.visible = false; av.xeyes.visible = false; av.oh.visible = false; av.frown.visible = false; av.smile.visible = true;
+        av.legs.forEach(function (lg, i) { lg.rotation.set(1.45, 0, (i ? 1 : -1) * 0.06); if (lg.userData.knee) lg.userData.knee.rotation.x = -1.45; });
+        av.arms.forEach(function (ap, i) { ap.rotation.set(0.75, 0, (i ? 1 : -1) * 0.12); if (ap.userData.elbow) ap.userData.elbow.rotation.x = 0.55; handCurl(ap, 0.35); });
+        rt.updateMatrixWorld(true);
+        var P = [], N = [], C = [], I = [], n = 0, va = new T.Vector3(), na = new T.Vector3(), nm = new T.Matrix3(), col = new T.Color(), minY = 1e9;
+        (function walk(o) {
+          if (!o.visible) return;
+          if (o.isMesh && o.geometry && o.geometry.attributes.position) {
+            var g = o.geometry, pos = g.attributes.position, nor = g.attributes.normal, mat = Array.isArray(o.material) ? o.material[0] : o.material, hull = mat === inkMat;
+            if (!nor) { g.computeVertexNormals(); nor = g.attributes.normal; }
+            col.setHex(hull ? 0x07051a : (mat && mat.color ? mat.color.getHex() : 0xffffff)); nm.getNormalMatrix(o.matrixWorld);
+            for (var i = 0; i < pos.count; i++) { va.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); P.push(va.x, va.y, va.z); if (va.y < minY) minY = va.y; na.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); N.push(na.x, na.y, na.z); C.push(col.r, col.g, col.b); }
+            var idx = g.index, cn = idx ? idx.count : pos.count;
+            for (var q = 0; q < cn; q += 3) { var a = idx ? idx.getX(q) : q, b = idx ? idx.getX(q + 1) : q + 1, c2 = idx ? idx.getX(q + 2) : q + 2; if (hull) I.push(a + n, c2 + n, b + n); else I.push(a + n, b + n, c2 + n); }
+            n += pos.count;
+          }
+          for (var j = 0; j < o.children.length; j++) walk(o.children[j]);
+        })(rt);
+        rt.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.userData && o.material.map.userData.mine) o.material.map.dispose(); });
+        return { geo: audCluster(P, N, C, I, 0.03), minY: minY };
+      }
+      var audMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad });
+      function buildAud(k) {   // one look per tick (the world is built in the menu, so this never lands in the middle of play)
+        if (k >= NLOOK) { audReady = true; crowdPose(0); return; }
+        try {
+          var B = bakeAud(k), mine = crowd.filter(function (c) { return c.k === k; });
+          if (mine.length) {
+            var im = new T.InstancedMesh(B.geo, audMat, mine.length); im.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(im);
+            mine.forEach(function (c, i) { c.i = i; c.y0 = RISE * c.row + 0.16 - B.minY * AS; c.im = im; });
+            audI.push(im);
+          } else B.geo.dispose();
+        } catch (e) { if (window.console) console.error("audience", e); }
+        setTimeout(function () { buildAud(k + 1); }, 30);
+      }
+      setTimeout(function () { buildAud(0); }, 400);
       var o3 = new T.Object3D();
       var MOOD = { v: 0 }, lookX = 0;
       function crowdPose(t) {
+        if (!audReady) return;
         var md = MOOD.v, cheer = Math.max(0, md - 2), tense = Math.max(0, Math.min(1, md - 1)) * (1 - cheer);
         for (var n = 0; n < NC; n++) {
           var c = crowd[n], ts = t / 1000, f = c.sp * (1 + 0.6 * tense + 1.3 * cheer);
-          var b = Math.abs(Math.sin(ts * f + c.ph)) * (0.045 + 0.05 * tense) * (1 - cheer) + Math.max(0, Math.sin(ts * 7.5 + c.ph)) * 0.22 * cheer;   // calm bounce, nervous fidget, jumping when they cheer
-          var lean = 0.12 * tense - 0.08 * cheer, turn = Math.atan2(lookX - c.x, 6) * 0.5 + Math.sin(ts * 0.3 + c.ph) * 0.15 * (1 - tense);
-          o3.position.set(c.x, c.y + 0.32 + b, c.z); o3.rotation.set(-lean, Math.PI + turn * 0.4, 0); o3.scale.setScalar(1); o3.updateMatrix(); tI.setMatrixAt(n, o3.matrix);
-          o3.position.set(c.x - Math.sin(lean) * 0.0, c.y + 0.82 + b, c.z - lean * 0.4); o3.rotation.set(0, Math.PI + turn, 0); o3.updateMatrix(); hI.setMatrixAt(n, o3.matrix);
-          if (c.st || cheer > 0.3) { var w = Math.sin(ts * c.sp * (1.4 + 2.5 * cheer) + c.ph) * (0.5 + 0.4 * cheer), up = 1.05 + 0.25 * cheer; o3.position.set(c.x + 0.25 + Math.sin(w) * 0.25, c.y + up + b, c.z); o3.rotation.set(0, 0, -w); o3.scale.setScalar(1); }
-          else { o3.scale.setScalar(0.0001); }
+          var b = Math.abs(Math.sin(ts * f + c.ph)) * (0.03 + 0.04 * tense) * (1 - cheer) + Math.max(0, Math.sin(ts * 7.5 + c.ph)) * 0.22 * cheer;   // calm bounce, nervous fidget, jumping when they cheer
+          var lean = 0.1 * tense - 0.06 * cheer, turn = Math.atan2(lookX - c.x, c.z + 2) * 0.6 + Math.sin(ts * 0.3 + c.ph) * 0.12 * (1 - tense);
+          if (c.im) { o3.position.set(c.x, c.y0 + b, c.z); o3.rotation.set(lean, turn, 0); o3.scale.setScalar(AS); o3.updateMatrix(); c.im.setMatrixAt(c.i, o3.matrix); }
+          if (c.st || cheer > 0.3) { var w = Math.sin(ts * c.sp * (1.4 + 2.5 * cheer) + c.ph) * (0.5 + 0.4 * cheer), up = 1.85 + 0.3 * cheer; o3.position.set(c.x + 0.42 + Math.sin(w) * 0.2, RISE * c.row + up + b, c.z - 0.25); o3.rotation.set(0, 0, -w); o3.scale.setScalar(1); }
+          else { o3.position.set(0, -50, 0); o3.rotation.set(0, 0, 0); o3.scale.setScalar(0.0001); }
           o3.updateMatrix(); sI.setMatrixAt(n, o3.matrix);
         }
-        tI.instanceMatrix.needsUpdate = hI.instanceMatrix.needsUpdate = sI.instanceMatrix.needsUpdate = true;
+        audI.forEach(function (m) { m.instanceMatrix.needsUpdate = true; }); sI.instanceMatrix.needsUpdate = true;
       }
-      crowdPose(0);
       // TV cameras on tripods at both ends of the bleachers, red tally light on top
       [-15.8, 15.8].forEach(function (x) {
         var g = new T.Group(); g.position.set(x, 0, 11.9); g.rotation.y = Math.PI + (x < 0 ? -0.45 : 0.45); scene.add(g); tvCams.push(g);
@@ -5365,8 +5425,8 @@ body.inlobby { padding-block: 0; }
       }
       var logoTex = new T.CanvasTexture(oc); drawLogo();
       try { if (document.fonts && document.fonts.load) document.fonts.load('700 132px Fredoka', "אבג").then(drawLogo); } catch (e) { /* ignore */ }
-      var logo = new T.Mesh(new T.PlaneGeometry(14, 3.5), new T.MeshBasicMaterial({ map: logoTex, transparent: true, fog: false })); logo.rotation.y = Math.PI; logo.position.set(0, 6.4, 14.7); scene.add(logo);
-      [4.4, 8.4].forEach(function (y) { addB(new T.BoxGeometry(15, 0.07, 0.07), glowM(0xffcf6a), 0, y, 14.68); });
+      var logo = new T.Mesh(new T.PlaneGeometry(14, 3.5), new T.MeshBasicMaterial({ map: logoTex, transparent: true, fog: false })); logo.rotation.y = Math.PI; logo.position.set(0, 7.9, AUD_Z - 0.1); scene.add(logo);
+      [5.9, 9.9].forEach(function (y) { addB(new T.BoxGeometry(15, 0.07, 0.07), glowM(0xffcf6a), 0, y, AUD_Z - 0.12); });
       // chasing bulbs around the big gold ring behind the signs (a light runs round and round, like a TV quiz set)
       var NB = 56, bulbs = [], bulbG = new T.SphereGeometry(0.075, 10, 8);
       for (var bi = 0; bi < NB; bi++) {
