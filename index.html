@@ -2625,11 +2625,37 @@ body.inlobby { padding-block: 0; }
     if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
     out.connect(sfxBus); o.start(t); o.stop(t + dur + 0.03);
   }
-  function sndStep(carpet, run) {
+  // v168: footsteps that match the floor. "stone" = the polished studio floor (a soft heel tap with a short room echo), "metal" = the trapdoors
+  // (a gentle hollow knock with a faint ring), "carpet" = the casino (a muffled pat). All low-passed and quiet, every step a little different
+  var stepEcho = null;
+  function echoBus() {
+    if (stepEcho) return stepEcho;
+    var d = audioCtx.createDelay(0.5), fb = audioCtx.createGain(), lp = audioCtx.createBiquadFilter(), wet = audioCtx.createGain(), inp = audioCtx.createGain();
+    d.delayTime.value = 0.075; fb.gain.value = 0.32; lp.type = "lowpass"; lp.frequency.value = 1600; wet.gain.value = 0.55;
+    inp.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(sfxBus); stepEcho = inp; return inp;
+  }
+  function ringTone(t, f, dur, vol, pan, dest) {
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain(), out = g, p;
+    o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.97, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+    out.connect(dest || sfxBus); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function sndStep(surf, run) {
     if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return;
-    var t = audioCtx.currentTime, k = 0.92 + Math.random() * 0.16, pan = ((stepFoot ^= 1) ? 1 : -1) * 0.1, v = (1 + 0.3 * (run || 0)) * k;
-    if (carpet) { stepNoise(t, 420 * k, 210, 0.7, 1300, 0.12, 0.034 * v, pan); thump(t, 150 * k, 84, 0.12, 0.02 * v, pan); }
-    else { stepNoise(t, 1000 * k, 480, 0.8, 2600, 0.085, 0.05 * v, pan); thump(t, 190 * k, 100, 0.1, 0.03 * v, pan); }
+    if (surf === true) surf = "carpet"; else if (!surf) surf = "stone";
+    var t = audioCtx.currentTime, k = 0.94 + Math.random() * 0.12, pan = ((stepFoot ^= 1) ? 1 : -1) * 0.08, v = (0.85 + 0.25 * (run || 0)) * (0.9 + Math.random() * 0.2);
+    if (surf === "carpet") {   // muffled: almost only the soft weight of the foot
+      thump(t, 120 * k, 70, 0.11, 0.022 * v, pan); stepNoise(t, 380 * k, 200, 0.6, 900, 0.09, 0.018 * v, pan);
+    } else if (surf === "metal") {   // hollow trapdoor: a low knock and a faint short ring
+      thump(t, 170 * k, 95, 0.09, 0.026 * v, pan); stepNoise(t, 900 * k, 600, 1.2, 2200, 0.06, 0.022 * v, pan);
+      ringTone(t + 0.004, 310 * k, 0.22, 0.006 * v, pan); ringTone(t + 0.004, 742 * k, 0.12, 0.003 * v, pan);
+    } else {   // stone: a soft heel tap and toe, with the studio's short echo
+      var e = echoBus();
+      thump(t, 160 * k, 92, 0.08, 0.024 * v, pan); stepNoise(t, 1300 * k, 700, 0.9, 2400, 0.045, 0.026 * v, pan);
+      stepNoise(t + 0.045, 1700 * k, 900, 1.0, 2600, 0.03, 0.01 * v, pan);
+      var s2 = audioCtx.createGain(); s2.gain.value = 0.18 * v; s2.connect(e); var o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain(); o2.type = "triangle"; o2.frequency.value = 220 * k; g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.05, t + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o2.connect(g2); g2.connect(s2); o2.start(t); o2.stop(t + 0.08);
+    }
   }
   function sndJump(carpet) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; stepNoise(audioCtx.currentTime, 520, 1500, 0.6, 2400, 0.22, 0.032, 0); }
   function sndLand(carpet, imp) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; var k = Math.min(1, (imp || 4) / 9), t = audioCtx.currentTime; stepNoise(t, carpet ? 330 : 800, carpet ? 160 : 380, 0.6, carpet ? 1300 : 2400, 0.16, 0.024 + 0.055 * k, 0); thump(t, carpet ? 110 : 140, 56, 0.2, 0.02 + 0.05 * k, 0); }
@@ -7312,7 +7338,7 @@ body.inlobby { padding-block: 0; }
     me.spd = moved / Math.max(dt, 0.001);
     me.phase += moved * 2.4;
     var stepIdx = Math.floor(me.phase / Math.PI);   // a soft footstep each time a foot comes down
-    if (stepIdx !== me.stepIdx) { if (me.stepIdx != null && grounded && me.jy <= 0.001 && moved > 0.002) sndStep(HALLMUSIC, me.run); me.stepIdx = stepIdx; }
+    if (stepIdx !== me.stepIdx) { if (me.stepIdx != null && grounded && me.jy <= 0.001 && moved > 0.002) sndStep(HALLMUSIC ? "carpet" : (padIndexAt(me.x, me.z) >= 0 ? "metal" : "stone"), me.run); me.stepIdx = stepIdx; }
 
     // the other player, from presence
     var oId = role === "host" ? d.guestId : d.hostId;
