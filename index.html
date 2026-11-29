@@ -7636,6 +7636,10 @@ body.inlobby { padding-block: 0; }
         var fore = ink(new T.Mesh(capsuleGeo(0.07, 0.08, 0.15, 32), slv === "long" ? jacket : skin), 0.02); fore.position.y = -0.09; elbow.add(fore);
         var ecap = new T.Mesh(new T.SphereGeometry(0.08, 20, 14), slv === "long" ? jacket : skin); elbow.add(ecap);
         piv.children.slice().forEach(function (ch) { if (ch !== elbow && ch !== arm && ch !== sh && ch.position.y < -0.3) { elbow.add(ch); ch.position.y += 0.25; } });
+        // v177: a wrist and knuckles, so moving turns the palm in toward the leg and curls the fingers (loose hand walking, soft fist running)
+        var wrist = new T.Group(); wrist.position.y = -0.16; elbow.add(wrist); piv.userData.wrist = wrist;
+        var knuck = new T.Group(); knuck.position.y = -0.11; wrist.add(knuck); piv.userData.knuck = knuck;
+        elbow.children.slice().forEach(function (ch) { if (ch.geometry && ch.position.y < -0.2) { if (ch.position.y < -0.3 && ch !== thumb) { knuck.add(ch); ch.position.y += 0.27; } else { wrist.add(ch); ch.position.y += 0.16; } } });
         root.add(piv); arms.push(piv);
       });
       var head = new T.Group(); head.position.y = 1.72; head.scale.setScalar(1.28); root.add(head);
@@ -8146,6 +8150,8 @@ body.inlobby { padding-block: 0; }
         }
         var carrying = c.carry > 0, emo = c.emo, el0 = av.arms[0].userData.elbow, el1 = av.arms[1].userData.elbow;
         if (el0 && el1) { el0.rotation.set(0, 0, 0); el1.rotation.set(0, 0, 0); }
+        var wr0 = av.arms[0].userData.wrist, wr1 = av.arms[1].userData.wrist, kc0 = av.arms[0].userData.knuck, kc1 = av.arms[1].userData.knuck;
+        if (wr0 && wr1) { wr0.rotation.set(0, 0, 0); wr1.rotation.set(0, 0, 0); kc0.rotation.set(0, 0, 0); kc1.rotation.set(0, 0, 0); }
         if (carrying) { av.arms[0].rotation.x = 1.35; av.arms[1].rotation.x = 1.35; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
         else if (emo === "cheer") { av.arms[0].rotation.x = -3.0 + Math.sin(t / 90) * 0.25; av.arms[1].rotation.x = -3.0 - Math.sin(t / 90) * 0.25; av.arms[0].rotation.z = 0.2; av.arms[1].rotation.z = -0.2; }
         else if (emo === "shock") { av.arms[0].rotation.x = 2.2; av.arms[1].rotation.x = 2.2; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
@@ -8153,7 +8159,14 @@ body.inlobby { padding-block: 0; }
           var aa = (0.42 + 0.4 * rn) * wa * (0.35 + 0.65 * Math.abs(fwd)), fwA = Math.max(0, -sph), fwB = Math.max(0, sph);
           av.arms[0].rotation.x = -sph * aa + 0.12 * rn * wa + 0.5 * cr; av.arms[1].rotation.x = sph * aa + 0.12 * rn * wa + 0.5 * cr;
           var outA = (0.17 * (1 - rn) + 0.26 * rn) * wa; av.arms[0].rotation.z = -0.1 - 0.2 * Math.abs(sid) * wa - outA; av.arms[1].rotation.z = 0.1 + 0.2 * Math.abs(sid) * wa + outA;   // v176: walking too keeps the arms out at your sides   // v170: running keeps the arms out at your sides (not across the belly)
-          if (el0 && el1) { el0.rotation.x = (0.12 + 0.18 * fwA) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwA) + 0.3 * cr; el1.rotation.x = (0.12 + 0.18 * fwB) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwB) + 0.3 * cr; }
+          if (el0 && el1) { el0.rotation.x = (0.22 + 0.22 * fwA) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwA) + 0.3 * cr; el1.rotation.x = (0.22 + 0.22 * fwB) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwB) + 0.3 * cr; }
+          // v177: like real people, the palm turns in toward the leg (thumb forward) instead of facing back; walking lets the fingers curl
+          // loosely and the hand trail the swing a little, running closes them into a soft fist with a firm wrist
+          if (wr0 && wr1) {
+            var hv = Math.min(1, wa * 1.6), turn = (0.95 + 0.35 * rn) * hv, curl = (0.45 + 0.85 * rn) * hv, trail = Math.cos(ph) * 0.16 * (1 - rn) * wa * Math.abs(fwd);
+            wr0.rotation.set(trail + 0.12 * rn * wa, turn, 0.08 * hv); wr1.rotation.set(-trail + 0.12 * rn * wa, -turn, -0.08 * hv);
+            kc0.rotation.x = curl; kc1.rotation.x = curl;
+          }
         }
         av.bundle.visible = carrying && !fp;
         var fpDown = fp && -(c.pitch || 0) > 0.5 && !carrying && !heldKind;
