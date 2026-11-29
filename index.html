@@ -6568,7 +6568,7 @@ body.inlobby { padding-block: 0; }
         var dtm = Math.min(0.1, Math.max(0.001, (t - ms.t) / 1000)), kk = 1 - Math.exp(-dtm * 10);
         var vx = (c.x - ms.x) / dtm, vz = (c.z - ms.z) / dtm, fwv = -(vx * Math.sin(c.yaw) + vz * Math.cos(c.yaw)), sdv = vx * Math.cos(c.yaw) - vz * Math.sin(c.yaw), spv = Math.hypot(fwv, sdv);
         if (spv > 0.4 && spv < 40) { ms.f += (fwv / spv - ms.f) * kk; ms.s += (sdv / spv - ms.s) * kk; }
-        ms.run += ((c.run != null ? clamp(c.run, 0, 1) : Math.max(0, Math.min(1, (c.spd - 5.4) / 2.6))) - ms.run) * kk;
+        ms.run += ((c.run != null ? clamp(c.run, 0, 1) : Math.max(0, Math.min(1, (c.spd - 6) / 2.5))) - ms.run) * kk;
         // v160: the body keeps its own step rhythm: about 2.6 steps a second walking and 3.3 running (longer strides, not frantic legs)
         ms.ph = (ms.ph || 0) + Math.min(c.spd, 14) * dtm * (1.65 - 0.45 * ms.run);
         var jy = c.jy || 0, vy = (jy - ms.jy) / dtm; ms.vy += (vy - ms.vy) * 0.5;
@@ -6939,7 +6939,7 @@ body.inlobby { padding-block: 0; }
       if (me.tired) wantRun = false;
       if (wantRun && mag > 0.2) { me.stam = Math.max(0, me.stam - dt / 6); me.stT = t; if (me.stam <= 0) me.tired = true; }
       me.run += ((wantRun ? 1 : 0) - me.run) * Math.min(1, dt * 7);
-      var top = 5 * (1 - 0.45 * me.cr) * (1 + 0.75 * me.run) * (fw < -0.15 && Math.abs(st) < 0.7 ? 0.86 : 1);
+      var top = 5.6 * (1 - 0.45 * me.cr) * (1 + 0.5625 * me.run) * (fw < -0.15 && Math.abs(st) < 0.7 ? 0.86 : 1);
       var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw);
       wx = (fx * fw + rx * st) / len * top; wz = (fz * fw + rz * st) / len * top;
     } else me.run += (0 - me.run) * Math.min(1, dt * 7);
