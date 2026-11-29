@@ -6561,21 +6561,23 @@ body.inlobby { padding-block: 0; }
         var dtm = Math.min(0.1, Math.max(0.001, (t - ms.t) / 1000)), kk = 1 - Math.exp(-dtm * 10);
         var vx = (c.x - ms.x) / dtm, vz = (c.z - ms.z) / dtm, fwv = -(vx * Math.sin(c.yaw) + vz * Math.cos(c.yaw)), sdv = vx * Math.cos(c.yaw) - vz * Math.sin(c.yaw), spv = Math.hypot(fwv, sdv);
         if (spv > 0.4 && spv < 40) { ms.f += (fwv / spv - ms.f) * kk; ms.s += (sdv / spv - ms.s) * kk; }
-        ms.run += (Math.max(0, Math.min(1, (c.spd - 5.4) / 2.6)) - ms.run) * kk;
+        ms.run += ((c.run != null ? clamp(c.run, 0, 1) : Math.max(0, Math.min(1, (c.spd - 5.4) / 2.6))) - ms.run) * kk;
+        // v160: the body keeps its own step rhythm: about 2.6 steps a second walking and 3.3 running (longer strides, not frantic legs)
+        ms.ph = (ms.ph || 0) + Math.min(c.spd, 14) * dtm * (1.65 - 0.45 * ms.run);
         var jy = c.jy || 0, vy = (jy - ms.jy) / dtm; ms.vy += (vy - ms.vy) * 0.5;
         if (jy > 0.02) ms.air = Math.min(1, ms.air + dtm * 8); else { if (ms.air > 0.5) ms.land = t; ms.air = Math.max(0, ms.air - dtm * 10); }
         ms.cr += ((c.cr || 0) - ms.cr) * kk; ms.x = c.x; ms.z = c.z; ms.t = t; ms.jy = jy;
-        var fwd = ms.f, sid = ms.s, rn = ms.run, air = ms.air, cr = ms.cr, ph = c.phase, sph = Math.sin(ph);
+        var fwd = ms.f, sid = ms.s, rn = ms.run, air = ms.air, cr = ms.cr, ph = ms.ph, sph = Math.sin(ph);
         var landK = Math.max(0, 1 - (t - ms.land) / 220), bob = (Math.abs(Math.sin(ph)) * Math.abs(fwd) + (1 - Math.cos(ph * 2)) * 0.5 * 0.6 * Math.abs(sid)) * (0.035 + 0.05 * rn) * wa * (1 - air);
         root.rotation.order = "YXZ";
         root.position.set(c.x, c.y + jy - fall * fall * 7 + bob - 0.234 * cr - 0.06 * landK, c.z);
-        ms.lean += ((fwd * (0.015 + 0.06 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
+        ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
         root.rotation.y = c.yaw; root.rotation.x = fall * 0.8 - ms.lean - 0.1 * cr; root.rotation.z = ms.side + Math.sin(ph) * 0.012 * Math.abs(sid) * wa;
         root.visible = fall < 0.98;
         if (fp) { root.position.x += Math.sin(c.yaw) * 0.26; root.position.z += Math.cos(c.yaw) * 0.26; root.position.y -= 0.26 * cr + 0.14 + bob; root.rotation.x = fall * 0.8; root.rotation.z = 0; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
         // legs: swing along the direction of travel (forward/back for walking, apart/together for side steps), longer strides when running
         // side steps: the legs open and close smoothly (no snapping), the leading leg reaches a little further, both lift a touch
-        var amp = (0.62 + 0.38 * rn) * wa, fA = amp * fwd, asd = Math.abs(sid), sA = amp * 0.42 * asd, spr = (1 - Math.cos(ph)) * 0.5, lead = (sid > 0 ? 1 : -1) * Math.sin(ph) * sA * 0.35, lift = Math.cos(ph) * 0.1 * asd * wa;
+        var amp = (0.55 + 0.4 * rn) * wa, fA = amp * fwd, asd = Math.abs(sid), sA = amp * 0.42 * asd, spr = (1 - Math.cos(ph)) * 0.5, lead = (sid > 0 ? 1 : -1) * Math.sin(ph) * sA * 0.35, lift = Math.cos(ph) * 0.1 * asd * wa;
         av.legs[0].rotation.set(sph * fA + lift, 0, -spr * sA + lead - 0.12 * cr);
         av.legs[1].rotation.set(-sph * fA - lift, 0, spr * sA + lead + 0.12 * cr);
         // knees: bend while a leg swings forward, more when running; crouching folds the thigh forward and the shin back so the feet stay under you
@@ -6583,13 +6585,16 @@ body.inlobby { padding-block: 0; }
         if (kn0 && kn1) {
           var kw = (0.4 + 0.6 * rn) * wa * Math.max(Math.abs(fwd), 0.5 * Math.abs(sid)), cph = Math.cos(ph);
           av.legs[0].rotation.x += 1.0 * cr + 0.25 * landK; av.legs[1].rotation.x += 1.0 * cr + 0.25 * landK;
-          kn0.rotation.x = -Math.max(0, cph) * kw - 1.9 * cr - 0.5 * landK; kn1.rotation.x = -Math.max(0, -cph) * kw - 1.9 * cr - 0.5 * landK;
+          // running: the heel kicks up behind you right after the foot pushes off, and the knee stays a little bent the whole time
+          var hk = Math.cos(ph + 0.785), kr = rn * wa * Math.max(Math.abs(fwd), 0.5 * Math.abs(sid));
+          kn0.rotation.x = -Math.max(0, cph) * kw * (1 - rn) - kr * (0.3 + 1.25 * Math.max(0, hk)) - 1.9 * cr - 0.5 * landK;
+          kn1.rotation.x = -Math.max(0, -cph) * kw * (1 - rn) - kr * (0.3 + 1.25 * Math.max(0, -hk)) - 1.9 * cr - 0.5 * landK;
         }
         var carrying = c.carry > 0, emo = c.emo;
         if (carrying) { av.arms[0].rotation.x = 1.35; av.arms[1].rotation.x = 1.35; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
         else if (emo === "cheer") { av.arms[0].rotation.x = -3.0 + Math.sin(t / 90) * 0.25; av.arms[1].rotation.x = -3.0 - Math.sin(t / 90) * 0.25; av.arms[0].rotation.z = 0.2; av.arms[1].rotation.z = -0.2; }
         else if (emo === "shock") { av.arms[0].rotation.x = 2.2; av.arms[1].rotation.x = 2.2; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
-        else { var aa = (0.45 + 0.55 * rn) * wa * (0.35 + 0.65 * Math.abs(fwd)); av.arms[0].rotation.x = -sph * aa + 0.35 * rn * wa + 0.5 * cr; av.arms[1].rotation.x = sph * aa + 0.35 * rn * wa + 0.5 * cr; av.arms[0].rotation.z = -0.1 - 0.2 * Math.abs(sid) * wa; av.arms[1].rotation.z = 0.1 + 0.2 * Math.abs(sid) * wa; }
+        else { var aa = (0.42 + 0.33 * rn) * wa * (0.35 + 0.65 * Math.abs(fwd)); av.arms[0].rotation.x = -sph * aa + 0.2 * rn * wa + 0.5 * cr; av.arms[1].rotation.x = sph * aa + 0.2 * rn * wa + 0.5 * cr; av.arms[0].rotation.z = -0.1 - 0.2 * Math.abs(sid) * wa; av.arms[1].rotation.z = 0.1 + 0.2 * Math.abs(sid) * wa; }
         av.bundle.visible = carrying && !fp;
         var fpDown = fp && -(c.pitch || 0) > 0.5 && !carrying && !heldKind;
         if (fp && !fpDown) { av.arms[0].visible = av.arms[1].visible = false; } else { av.arms[0].visible = av.arms[1].visible = true; if (fp && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x += 0.38; av.arms[1].rotation.x += 0.38; av.arms[0].rotation.z -= 0.16; av.arms[1].rotation.z += 0.16; } }   // the first-person hands hold it; your own arms hang a touch forward and out, so you see them when you look down
@@ -7004,24 +7009,39 @@ body.inlobby { padding-block: 0; }
       // v145: smooth remote movement. Updates arrive unevenly over the network, so instead of rushing to each new one we keep a short
       // buffer of timed positions and show your friend a moment in the past (about 1.7 update gaps, 0.11-0.32 s), sliding evenly between them
       var B = other.buf || (other.buf = []);
+      // v160: every update carries the sender's clock (ts), so samples sit on your friend's real timeline instead of the bumpy arrival
+      // times; we draw them a steady 150 ms in the past and slide evenly between samples, so walking and running look even, not jerky
+      var pts = Number(peer.ts), st0 = t;
+      if (isFinite(pts) && peer.ts != null) {
+        var off = t - pts;
+        if (other.tOff == null || Math.abs(off - other.tOff) > 1500) other.tOff = off;
+        else other.tOff = Math.min(other.tOff + dt * 8, off);   // the fastest arrival is the true offset; drift slowly upward so a late burst can't stall it
+        st0 = pts + other.tOff;
+      }
       if (skey !== other.sk) {
-        other.sk = skey; if (other.lastAt) { var gap = clamp(t - other.lastAt, 20, 600); other.iv = other.iv ? other.iv * 0.85 + gap * 0.15 : gap; } other.lastAt = t;
+        other.sk = skey;
         other.tj = Number(peer.j) || 0; other.tcr = Number(peer.cr) || 0; other.sit = peer.s ? 1 : 0;
         if (Math.hypot(px - other.x, pz - other.z) > 8) { B.length = 0; other.x = px; other.z = pz; other.yaw = pyaw; }
-        B.push({ t: t, x: px, z: pz, yaw: pyaw }); if (B.length > 40) B.shift();
+        if (B.length && st0 - B[B.length - 1].t > 300) { var lb = B[B.length - 1]; B.push({ t: st0 - 45, x: lb.x, z: lb.z, yaw: lb.yaw }); }   // starting again after standing: begin from where they stood
+        if (!B.length || st0 > B[B.length - 1].t) { B.push({ t: st0, x: px, z: pz, yaw: pyaw }); if (B.length > 40) B.shift(); }
       }
-      var ox2 = other.x, oz2 = other.z, rt = t - clamp((other.iv || 100) * 1.7, 90, 300);
+      other.trun = Number(peer.r) || 0;
+      var ox2 = other.x, oz2 = other.z, rt = t - 150, segV = 0;
       while (B.length > 2 && B[1].t <= rt) B.shift();
-      if (B.length >= 2 && rt >= B[0].t) {
-        var sa = B[0], sb = B[1], sf = clamp((rt - sa.t) / Math.max(1, sb.t - sa.t), 0, 1);
+      if (B.length >= 2 && rt >= B[0].t && rt <= B[1].t) {
+        var sa = B[0], sb = B[1], sgd = Math.max(1, sb.t - sa.t), sf = clamp((rt - sa.t) / sgd, 0, 1);
         other.x = sa.x + (sb.x - sa.x) * sf; other.z = sa.z + (sb.z - sa.z) * sf; other.yaw = sa.yaw + angDiff(sb.yaw, sa.yaw) * sf;
+        segV = sgd < 700 ? Math.hypot(sb.x - sa.x, sb.z - sa.z) / (sgd / 1000) : 0;
       } else if (B.length) {   // nothing to slide between yet (or the friend stopped): ease onto the nearest known spot
         var sn = rt < B[0].t ? B[0] : B[B.length - 1], ek = Math.min(1, dt * 10);
         other.x += (sn.x - other.x) * ek; other.z += (sn.z - other.z) * ek; other.yaw += angDiff(sn.yaw, other.yaw) * ek;
+        segV = Math.hypot(sn.x - other.x, sn.z - other.z) * 10;
       }
       other.jy += (other.tj - other.jy) * Math.min(1, dt * 14); other.cr += (other.tcr - other.cr) * Math.min(1, dt * 12);
       var om = Math.hypot(other.x - ox2, other.z - oz2);
-      other.spd = other.spd * 0.7 + (om / Math.max(dt, 0.001)) * 0.3;
+      // speed: from the sample segment (steady), eased over time, so the legs never flicker between walking and standing
+      other.spd += (Math.min(segV, 14) - other.spd) * Math.min(1, dt * 8);
+      other.run = (other.run || 0) + (other.trun - (other.run || 0)) * Math.min(1, dt * 7);
       other.phase += om * 2.4;
       other.carry = Number(peer.c) || 0;
       if (peer.lk && String(peer.lk) !== otherLookKey && world) {
@@ -7128,7 +7148,7 @@ body.inlobby { padding-block: 0; }
       var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + me.jy.toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), s: me.sit ? 1 : 0 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
