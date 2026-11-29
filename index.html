@@ -3250,7 +3250,7 @@ body.inlobby { padding-block: 0; }
     guest: { skin: 0xb97a52, hair: 0x1a1a22, hs: "long", jacket: 0x4a7be0, pants: 0x2a2f58, band: 0x4a7be0 }
   };
 
-  var $ = function (id) { return document.getElementById(id); };
+  var $ = function (id) { return document.getElementById(id); }; function setTxt(el, v) { v = String(v); if (el && el.textContent !== v) el.textContent = v; } function setSty(el, k, v) { if (!el) return; var c = el.__sty || (el.__sty = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } } function setHid(el, h) { if (el && el.hidden !== h) el.hidden = h; }   // v179: write to the page only when something really changed (writing every frame made the browser redo layout and pile up garbage, which showed as short hitches)
   var els = {
     lobby: $("lobby"), wait: $("wait"), game: $("game"), end: $("end"),
     gate: $("gate"), note: $("note"), leave: $("leave"), mute: $("mute"),
@@ -3735,8 +3735,8 @@ body.inlobby { padding-block: 0; }
   function gateNeeded(d) { return d.q === 0 && d.phase === "bet" && !(d.solo ? d.gh : (d.gh && d.gg)); }
   function syncGateUi(d) {
     var mine = role === "host" ? d.gh : d.gg, tip = $("gateTip");
-    tip.hidden = !readyGate;
-    tip.textContent = mine ? "ממתינים לשחקן השני..." : "לכו לכפתור ליד השולחן ולחצו עליו כדי להתחיל את הטיימר";
+    setHid(tip, !readyGate);
+    setTxt(tip, mine ? "ממתינים לשחקן השני..." : "לכו לכפתור ליד השולחן ולחצו עליו כדי להתחיל את הטיימר");
   }
   function startGo() {
     if (!doc || !ref || !role || !gateNeeded(doc)) return;
@@ -7401,11 +7401,19 @@ body.inlobby { padding-block: 0; }
           }
           setTimeout(warmHall, 1200);
           // the casino crowd is baked a little at a time while you are still in the menu or on the stage (not all at once at the door)
+          // v179: one bake takes tens of milliseconds, and the old forced idle timeout (2 s) ran it in the middle of play, which showed as a short
+          // hitch every ~2 s for the first minute. Now it bakes freely in the menu, hard during the loading screen (LOADSCR calls NPCBAKE.step),
+          // and on the stage only when the browser really has a long idle gap
+          var hallWarm2 = false; function bakeFree() { return !!(els.game && els.game.hidden) || !!window.__ldOn; }
           (function bgBake() {
-            if (!PEND.length) { setTimeout(warmHall, 300); return; }
-            var go = function () { try { npcStep(); } catch (e) { /* retried at the door */ } setTimeout(bgBake, 140); };
-            if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
+            if (!PEND.length) { setTimeout(function () { if (!hallWarm2) { hallWarm2 = true; warmHall(); } }, 300); return; }
+            var go = function (dl) {
+              if (PEND.length && (bakeFree() || !dl || dl.timeRemaining() >= 30)) { try { npcStep(); } catch (e) { /* retried at the door */ } }
+              setTimeout(bgBake, bakeFree() ? 16 : 140);
+            };
+            if (bakeFree()) setTimeout(go, 0); else if (window.requestIdleCallback) requestIdleCallback(go); else setTimeout(function () { setTimeout(bgBake, 500); }, 0);
           })();
+          window.NPCBAKE = { left: function () { return PEND.length; }, step: function () { if (PEND.length) npcStep(); }, warm: function () { if (!hallWarm2 && !PEND.length) { hallWarm2 = true; warmHall(); } } };
           casHall = {
             cols: COLS, hall: hall, update: update, collide: collide, cue: cue,
             near: function (lx, u) { var best = null, bd = 1e9; for (var i = 0; i < STS.length; i++) { var s = STS[i], d = Math.hypot(s.x - lx, s.u - u); if (d < s.r && d < bd) { bd = d; best = s; } } return best; },
@@ -8533,7 +8541,7 @@ body.inlobby { padding-block: 0; }
     } else me.run += (0 - me.run) * Math.min(1, dt * 7);
     if (me.stam != null && t - me.stT > 900) me.stam = Math.min(1, me.stam + dt / 4);   // a short breath, then it refills in about 4 s
     var stb = $("stamBar");
-    if (stb) { var sv = me.stam == null ? 1 : me.stam; stb.firstChild.style.width = (sv * 100).toFixed(1) + "%"; stb.classList.toggle("on", sv < 0.995); stb.classList.toggle("low", !!me.tired || sv < 0.25); }
+    if (stb) { var sv = me.stam == null ? 1 : me.stam; setSty(stb.firstChild, "width", (sv * 100).toFixed(1) + "%"); stb.classList.toggle("on", sv < 0.995); stb.classList.toggle("low", !!me.tired || sv < 0.25); }
     var dvx = wx - me.vx, dvz = wz - me.vz, dvl = Math.hypot(dvx, dvz);
     if (dvl > 0) {
       var wishing = mag > 0.02, ac = grounded ? (wishing ? ((me.vx * wx + me.vz * wz) < 0 ? 64 : 36) : 44) : (wishing ? 13 : 1.2), sv = Math.min(dvl, ac * dt);   // ground: quick but not instant; reversing is extra quick; air: keeps its momentum, steers a little
@@ -8699,9 +8707,9 @@ body.inlobby { padding-block: 0; }
     // pot display
     if (d.phase === "reveal" && rt >= 0) {
       var f = clamp((rt - 1.0) / 0.9, 0, 1);
-      els.pot.textContent = money(Math.round(d.pot + (d.potAfter - d.pot) * f));
+      setTxt(els.pot, money(Math.round(d.pot + (d.potAfter - d.pot) * f)));
     } else {
-      els.pot.textContent = money(d.pot);
+      setTxt(els.pot, money(d.pot));
     }
 
     // emotion
@@ -8744,7 +8752,7 @@ body.inlobby { padding-block: 0; }
     else if (d.phase === "reveal" && (d.lost || 0) > 0 && rt >= 0.3 && rt < 0.9) { fl = 0.3 * (1 - (rt - 0.3) / 0.6); flc = "#ff2a44"; }
     else if (d.phase === "reveal" && rt >= 2.4 && rt < 3.4) { fl = 0.28 * (1 - (rt - 2.4)); flc = (d.lost || 0) === 0 ? "#6bdc95" : "#e2514a"; }
     if (!settings.flash && flc !== "#000") fl = 0;
-    els.flash.style.background = flc; els.flash.style.opacity = fl ? String(fl) : "0";
+    setSty(els.flash, "background", flc); setSty(els.flash, "opacity", fl ? String(fl) : "0");
 
     // presence
     // v147: moves go out every ~35 ms; a new machine event (a slot spin, a plinko ball, a table win) or picking up / putting down money
@@ -12543,7 +12551,7 @@ body.inlobby { padding-block: 0; }
     }
     function setTip(i) { if (i === tipI) return; tipI = i; tip.classList.add("fade"); setTimeout(function () { tip.textContent = TIPS[i]; tip.classList.remove("fade"); }, 180); }
     function done() {
-      if (!raf) return; cancelAnimationFrame(raf); raf = 0; fill.style.width = "100%"; if (pct) pct.textContent = "100%"; tip.textContent = "יאללה!";
+      window.__ldOn = false; if (!raf) return; cancelAnimationFrame(raf); raf = 0; fill.style.width = "100%"; if (pct) pct.textContent = "100%"; tip.textContent = "יאללה!";
       el.classList.add("out"); setTimeout(function () { el.hidden = true; el.classList.remove("out"); }, 460);
       if (window.tryLock) setTimeout(tryLock, 0);
     }
@@ -12554,10 +12562,13 @@ body.inlobby { padding-block: 0; }
       good = hist.length >= 14 && srt[srt.length - 1] < Math.max(45, med * 1.7) ? good + 1 : 0;   // steady frames (no stutter spikes), even on a slower device
       var target = Math.min(0.95, 0.15 + el2 / 6000 * 0.6 + good / 4 * 0.4); prog += (target - prog) * 0.12; fill.style.width = Math.round(prog * 100) + "%"; if (pct) pct.textContent = Math.round(prog * 100) + "%";
       setTip(Math.min(TIPS.length - 1, Math.floor(el2 / 1400))); dustDraw(now);
-      if ((good >= 4 && el2 > 900) || el2 > 6000 || els.game.hidden) done();
+      // v179: finish baking the casino crowd behind the loading screen (each bake is a short stall), so it never stutters during play
+      var nb = window.NPCBAKE, bakeLeft = nb && el2 < 15000 ? nb.left() : 0;
+      if (bakeLeft) { var b0 = performance.now(); do { nb.step(); } while (nb.left() && performance.now() - b0 < 40); if (!nb.left()) nb.warm(); good = 0; hist = []; }
+      if ((!bakeLeft && good >= 4 && el2 > 900) || (!bakeLeft && el2 > 6000) || el2 > 15000 || els.game.hidden) done();
     }
     function start() {
-      if (raf) return; el.hidden = false; el.classList.remove("out"); fill.style.width = "8%"; tip.textContent = TIPS[0]; tipI = 0; if (pct) pct.textContent = "8%";
+      window.__ldOn = true; if (raf) return; el.hidden = false; el.classList.remove("out"); fill.style.width = "8%"; tip.textContent = TIPS[0]; tipI = 0; if (pct) pct.textContent = "8%";
       if (hintEl) hintEl.textContent = HINTS[Math.floor(Math.random() * HINTS.length)]; dustInit();
       t0 = performance.now(); last = 0; good = 0; hist = []; prog = 0.08; raf = requestAnimationFrame(frame);
     }
