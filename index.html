@@ -368,6 +368,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--brass); out
 .tabs[hidden], .tabs button[hidden] { display: none !important; }
 .gonepill { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 6; pointer-events: none; padding: 8px 18px; border-radius: 999px; background: rgba(60,10,20,.92); border: 2px solid #ff5b6e; color: #ffd9de; font-weight: 800; font-size: clamp(13px, 2.6cqw, 18px); box-shadow: 0 0 18px rgba(255,91,110,.45); white-space: nowrap; }
 .gonepill[hidden] { display: none; }
+.stambar { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 6; pointer-events: none; width: 180px; height: 9px; border-radius: 99px;
+  background: rgba(8, 5, 18, .55); border: 1px solid rgba(255, 255, 255, .25); overflow: hidden; opacity: 0; transition: opacity .6s; }
+.stambar.on { opacity: 1; transition: opacity .2s; }
+.stambar i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #3dff9a, #b6ff5a); transition: background .3s; }
+.stambar.low i { background: linear-gradient(90deg, #ff3a4a, #ff8a3a); }
+@media (hover: none) and (pointer: coarse) { .stambar { bottom: 210px; } }
 .prompt { position: absolute; left: 57%; top: 47%; z-index: 6; pointer-events: none; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .prompt[hidden] { display: none; }
 #game.seated .prompt{display:none!important}
@@ -1328,6 +1334,7 @@ body.inlobby { padding-block: 0; }
       <div class="carrypill money" id="carryPill"></div>
       <div class="vig" id="vig"></div>
       <div class="gonepill" id="gonePill" hidden></div>
+      <div class="stambar" id="stamBar" aria-hidden="true"><i></i></div>
       <div class="prompt" id="prompt" hidden></div>
       <div class="xhair" id="xhair"></div>
       <div class="lockhint" aria-hidden="true">🖱️ לחצו על המסך כדי להסתכל עם העכבר</div>
@@ -6926,11 +6933,19 @@ body.inlobby { padding-block: 0; }
       fw = clamp(fw, -1, 1); st = clamp(st, -1, 1);
       var len = Math.max(1, Math.hypot(fw, st)), wantRun = (keys.Shift || joyHold > 0.45) && fw > 0.2 && me.cr < 0.35;   // run: Shift, or hold the stick fully pushed for a moment
       mag = Math.min(1, Math.hypot(fw, st));
+      // stamina: running drains it (about 6 s of running), it refills when you stop running; empty = no running until it is back to 30%
+      if (me.stam == null) { me.stam = 1; me.tired = false; me.stT = 0; }
+      if (me.tired && me.stam >= 0.3) me.tired = false;
+      if (me.tired) wantRun = false;
+      if (wantRun && mag > 0.2) { me.stam = Math.max(0, me.stam - dt / 6); me.stT = t; if (me.stam <= 0) me.tired = true; }
       me.run += ((wantRun ? 1 : 0) - me.run) * Math.min(1, dt * 7);
       var top = 5 * (1 - 0.45 * me.cr) * (1 + 0.75 * me.run) * (fw < -0.15 && Math.abs(st) < 0.7 ? 0.86 : 1);
       var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw);
       wx = (fx * fw + rx * st) / len * top; wz = (fz * fw + rz * st) / len * top;
     } else me.run += (0 - me.run) * Math.min(1, dt * 7);
+    if (me.stam != null && t - me.stT > 900) me.stam = Math.min(1, me.stam + dt / 4);   // a short breath, then it refills in about 4 s
+    var stb = $("stamBar");
+    if (stb) { var sv = me.stam == null ? 1 : me.stam; stb.firstChild.style.width = (sv * 100).toFixed(1) + "%"; stb.classList.toggle("on", sv < 0.995); stb.classList.toggle("low", !!me.tired || sv < 0.25); }
     var dvx = wx - me.vx, dvz = wz - me.vz, dvl = Math.hypot(dvx, dvz);
     if (dvl > 0) {
       var wishing = mag > 0.02, ac = grounded ? (wishing ? ((me.vx * wx + me.vz * wz) < 0 ? 64 : 36) : 44) : (wishing ? 13 : 1.2), sv = Math.min(dvl, ac * dt);   // ground: quick but not instant; reversing is extra quick; air: keeps its momentum, steers a little
