@@ -4101,7 +4101,7 @@ body.inlobby { padding-block: 0; }
           beams.forEach(function (b) {
             var sw = Math.sin(s * b.sp + b.ph), tl = Math.sin(s * b.sp * 0.7 + b.ph * 1.7);
             b.g.rotation.set((b.back ? -1 : 1) * (0.32 + 0.12 * tl), 0, sw * 0.38);
-            var pulse = 0.055 + 0.03 * (0.5 + 0.5 * Math.sin(s * 1.3 + b.ph)); b.m.opacity = pulse;
+            var pulse = 0.022 + 0.012 * (0.5 + 0.5 * Math.sin(s * 1.3 + b.ph)); b.m.opacity = pulse;
           });
           ledTex.offset.y = (s * 0.05) % 1;
           leds.forEach(function (l, i) { l.visible = Math.sin(s * 2.2 + i * 2) > -0.6; });
@@ -4126,7 +4126,7 @@ body.inlobby { padding-block: 0; }
       g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
       var tex = new T.CanvasTexture(c);
       [0xfff1d6, 0xfff1d6, 0xfff1d6, 0xfff1d6].forEach(function (col, i) {
-        var pool = new T.Mesh(new T.PlaneGeometry(10, 9), new T.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: 0.26, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+        var pool = new T.Mesh(new T.PlaneGeometry(10, 9), new T.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
         pool.rotation.x = -Math.PI / 2; pool.position.set(padCx(i), 0.03, PADZ + 0.4); scene.add(pool);
       });
     })();
@@ -4222,7 +4222,7 @@ body.inlobby { padding-block: 0; }
     function doorTexFor(col) {
       if (doorTexCache[col]) return doorTexCache[col];
       var c = document.createElement("canvas"); c.width = 128; c.height = 256; var g = c.getContext("2d");
-      var gr = g.createLinearGradient(0, 0, 128, 256); gr.addColorStop(0, "#1b1f55"); gr.addColorStop(1, "#0b0c2b");
+      var gr = g.createLinearGradient(0, 0, 128, 256); gr.addColorStop(0, "#1c1f2a"); gr.addColorStop(1, "#0b0c12");
       g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
       g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 2;
       for (var k = 1; k < 4; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32, 256); g.stroke(); }
@@ -4233,7 +4233,7 @@ body.inlobby { padding-block: 0; }
       g.fillStyle = col; for (var q = 0; q < 4; q++) { var cx = q % 2 ? 106 : 22, cy = q < 2 ? 22 : 234; g.beginPath(); g.arc(cx, cy, 5, 0, 6.3); g.fill(); }
       var t = new T.CanvasTexture(c); t.anisotropy = 4; doorTexCache[col] = t; return t;
     }
-    var padAccent = ["#3df2ff", "#ff4fb8", "#ffd23f", "#8a6bff"];
+    var padAccent = ["#d9b45a", "#d9b45a", "#d9b45a", "#d9b45a"];   // v162: all trapdoors in the studio gold (the letters on the signs tell them apart)
     // side walls with an exit door (opens with a code onto a small hidden room)
     var camFn = null, exits = {}, casinoBulbs = [], gd = null, casHall = null, hallFlag = false;
     (function () {
@@ -6060,7 +6060,7 @@ body.inlobby { padding-block: 0; }
 
     // spotlight cones
     for (var ci = 0; ci < 4; ci++) {
-      var cone = new T.Mesh(new T.CylinderGeometry(0.6, 3.1, 10, 24, 1, true), new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0.07, side: T.DoubleSide, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
+      var cone = new T.Mesh(new T.CylinderGeometry(0.6, 3.1, 10, 24, 1, true), new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0.035, side: T.DoubleSide, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
       cone.position.set(padCx(ci), 5.6, PADZ); scene.add(cone);
     }
 
