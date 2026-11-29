@@ -6671,6 +6671,11 @@ body.inlobby { padding-block: 0; }
       return { root: root, legs: legs, arms: arms, head: head, eyes: eyes, pupils: pupils, xeyes: xeyes, smile: smile, frown: frown, oh: oh, bundle: bundle, nameS: nameS, carryS: carryS, bundleCount: 0, band: st.band, collar: collar, torso: torso, bwW: BW_W, bwD: BW_D };
     }
     var avatars = { host: makeAvatar(lookStyle("host", DEFAULT_LOOK.host)), guest: makeAvatar(lookStyle("guest", DEFAULT_LOOK.guest)) };
+    // v167: a soft contact shadow under every player, on every graphics level and everywhere (studio, casino)
+    var blobTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.45, "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+    var blobs = {};
+    ["host", "guest"].forEach(function (r) { var m = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; scene.add(m); blobs[r] = m; });
     function shadowFlags() { var on = keyL.castShadow; [avatars.host && avatars.host.root, avatars.guest && avatars.guest.root, desk, ped].concat(pads.map(function (p) { return p.g; })).forEach(function (o) { if (o) o.traverse(function (m) { if (m.isMesh) m.castShadow = on && m.material !== inkMat; }); }); }
     scene.add(avatars.host.root); scene.add(avatars.guest.root);
 
@@ -6883,7 +6888,7 @@ body.inlobby { padding-block: 0; }
         // first person: your own body is there too (without the head), so looking down shows your hands at your sides and a little of you
         var isMe = c === me, fp = isMe && settings.view !== "third", show = isMe ? !camFn : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
-        if (!show) return;
+        if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
         av.head.visible = !fp; av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1));   // seen from your own eyes the body is slimmer, so the hands at your sides show
         var fall = c.fall || 0, wa = Math.min(1, c.spd / 3.2);
         // motion state per avatar: which way it moves relative to where it faces (forward / sideways), how fast, whether it rises or falls
@@ -6904,6 +6909,7 @@ body.inlobby { padding-block: 0; }
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
         root.rotation.y = c.yaw; root.rotation.x = fall * 0.8 - ms.lean - 0.1 * cr; root.rotation.z = ms.side + Math.sin(ph) * 0.012 * Math.abs(sid) * wa;
         root.visible = fall < 0.98;
+        var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.bwW || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
         if (fp) { root.position.x += Math.sin(c.yaw) * 0.26; root.position.z += Math.cos(c.yaw) * 0.26; root.position.y -= 0.26 * cr + 0.14 + bob; root.rotation.x = fall * 0.8; root.rotation.z = 0; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
         // legs: swing along the direction of travel (forward/back for walking, apart/together for side steps), longer strides when running
         // side steps: the legs open and close smoothly (no snapping), the leading leg reaches a little further, both lift a touch
