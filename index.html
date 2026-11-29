@@ -3913,6 +3913,7 @@ body.inlobby { padding-block: 0; }
     var renderer = new T.WebGLRenderer({ canvas: els.cv, antialias: true });
     var PR0 = Math.min(2, window.devicePixelRatio || 1), RW = 0, RH = 0, GFX = "high", PRC = PR0, GSC = 1;
     renderer.setPixelRatio(PR0);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = true;
     // v164: a soft studio reflection map (made once from a little scene of light panels) for the glossy floor, gunmetal and gold
     var studioEnv = null;
     try {
@@ -3975,6 +3976,10 @@ body.inlobby { padding-block: 0; }
     scene.add(new T.AmbientLight(0xdfe4f0, 0.3)); scene.add(new T.HemisphereLight(0xc8d4ff, 0x2a2a38, 0.32));
     var fillL = new T.DirectionalLight(0xa9c0ff, 0.22); fillL.position.set(-7, 4, 3); scene.add(fillL);
     var sun = new T.DirectionalLight(0xfff3d6, 0.35); sun.position.set(4, 12, 8); scene.add(sun);
+    // v166: the key light over the stage casts soft real shadows (graphics medium / high)
+    var keyL = new T.DirectionalLight(0xfff1dc, 0.42); keyL.position.set(2, 16, 9); keyL.target.position.set(0, 0, -1); scene.add(keyL); scene.add(keyL.target);
+    keyL.shadow.camera.left = -21; keyL.shadow.camera.right = 21; keyL.shadow.camera.top = 17; keyL.shadow.camera.bottom = -17; keyL.shadow.camera.near = 2; keyL.shadow.camera.far = 40;
+    keyL.shadow.bias = -0.0006; keyL.shadow.normalBias = 0.02; keyL.shadow.radius = 4; keyL.castShadow = false;
     for (var li = 0; li < 4; li++) {
       var pl = new T.PointLight(0xfff1d6, 0.55, 17);   // v163: warm white over every trapdoor (no coloured light on the floor) pl.position.set(padCx(li), 6.5, PADZ + 1); scene.add(pl);
     }
@@ -4050,6 +4055,32 @@ body.inlobby { padding-block: 0; }
       M.floor.map = ft; M.floor.emissive = new T.Color(0xffffff); M.floor.emissiveMap = ft; M.floor.emissiveIntensity = studioEnv ? 0.45 : 0.7;
     })();
     var floor = new T.Mesh(new T.PlaneGeometry(40, 28), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.8); scene.add(floor);
+    floor.receiveShadow = true;
+    // v166: real reflections in the polished floor (graphics high): the studio is drawn again from a mirrored camera under the floor at half size,
+    // and laid softly over the tiles, so people, lights and signs really mirror in the stone
+    var REFL = (function () {
+      var on = false, rt = null, vc = new T.PerspectiveCamera(), tm = new T.Matrix4(), W = 0, H = 0, v2 = new T.Vector2(), fwd = new T.Vector3(), tgt = new T.Vector3();
+      var mat = new T.ShaderMaterial({ uniforms: { t: { value: null }, tm: { value: tm }, op: { value: 0.3 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        vertexShader: "uniform mat4 tm; varying vec4 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = tm * w; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader: "uniform sampler2D t; uniform float op; varying vec4 vP; void main(){ vec2 uv = vP.xy / vP.w; vec3 c = texture2D(t, uv).rgb; c = c * c * 1.6; gl_FragColor = vec4(c * op, 1.0); }" });
+      var mesh = new T.Mesh(new T.PlaneGeometry(40, 28), mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, 0.012, 0.8); mesh.visible = false; mesh.renderOrder = 1; scene.add(mesh);
+      return {
+        set: function (v) { on = !!v; mesh.visible = on; if (!on && rt) { rt.dispose(); rt = null; W = 0; } },
+        render: function (cam, skip) {
+          if (!on) return; mesh.visible = !skip; if (skip) return;
+          renderer.getDrawingBufferSize(v2); var w = Math.max(64, (v2.x / 2) | 0), h = Math.max(64, (v2.y / 2) | 0);
+          if (!rt || w !== W || h !== H) { if (rt) rt.dispose(); rt = new T.WebGLRenderTarget(w, h); W = w; H = h; }
+          cam.updateMatrixWorld(); cam.getWorldDirection(fwd);
+          vc.fov = cam.fov; vc.aspect = cam.aspect; vc.near = cam.near; vc.far = cam.far; vc.updateProjectionMatrix();
+          vc.position.set(cam.position.x, -cam.position.y, cam.position.z); vc.up.set(0, -1, 0);
+          tgt.set(cam.position.x + fwd.x, -(cam.position.y + fwd.y), cam.position.z + fwd.z); vc.lookAt(tgt); vc.updateMatrixWorld();
+          tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); tm.multiply(vc.projectionMatrix); tm.multiply(vc.matrixWorldInverse);
+          mesh.visible = false; var sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+          renderer.setRenderTarget(rt); renderer.render(scene, vc); renderer.setRenderTarget(null);
+          renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture;
+        }
+      };
+    })();
     var grid = new T.GridHelper(40, 40, 0x1d9a8e, 0x0f3a3f); grid.position.set(0, 0.01, 0.8); grid.scale.z = 0.7; grid.material.transparent = true; grid.material.opacity = 0.0; grid.visible = false; scene.add(grid);
     var back = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); back.position.set(0, 6, -13.2); scene.add(back);
     var front = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); front.rotation.y = Math.PI; front.position.set(0, 6, 14.8); scene.add(front);
@@ -6640,6 +6671,7 @@ body.inlobby { padding-block: 0; }
       return { root: root, legs: legs, arms: arms, head: head, eyes: eyes, pupils: pupils, xeyes: xeyes, smile: smile, frown: frown, oh: oh, bundle: bundle, nameS: nameS, carryS: carryS, bundleCount: 0, band: st.band, collar: collar, torso: torso, bwW: BW_W, bwD: BW_D };
     }
     var avatars = { host: makeAvatar(lookStyle("host", DEFAULT_LOOK.host)), guest: makeAvatar(lookStyle("guest", DEFAULT_LOOK.guest)) };
+    function shadowFlags() { var on = keyL.castShadow; [avatars.host && avatars.host.root, avatars.guest && avatars.guest.root, desk, ped].concat(pads.map(function (p) { return p.g; })).forEach(function (o) { if (o) o.traverse(function (m) { if (m.isMesh) m.castShadow = on && m.material !== inkMat; }); }); }
     scene.add(avatars.host.root); scene.add(avatars.guest.root);
 
     // first-person hands and carried cash
@@ -6765,7 +6797,7 @@ body.inlobby { padding-block: 0; }
         var old = avatars[r]; scene.remove(old.root);
         avatars[r] = makeAvatar(lookStyle(r, lk)); scene.add(avatars[r].root);
       },
-      setGfx: function (lv) { GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); this.setScale(GSC); },
+      setGfx: function (lv) { GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); REFL.set(GFX === "high"); keyL.castShadow = GFX !== "low"; var ms = GFX === "high" ? 2048 : 1024; if (keyL.shadow.mapSize.x !== ms) { keyL.shadow.mapSize.set(ms, ms); if (keyL.shadow.map) { keyL.shadow.map.dispose(); keyL.shadow.map = null; } } shadowFlags(); this.setScale(GSC); },
       setScale: function (k) { GSC = k; POST.set(k > 0.62 && GFX === "high"); renderer.setPixelRatio(PRC * k); if (RW) renderer.setSize(RW, RH, false); },
       resize: function (w, h) {
         RW = w; RH = h; renderer.setSize(w, h, false);
@@ -6797,6 +6829,8 @@ body.inlobby { padding-block: 0; }
       frame: function (t, rt, d) {
         confetti.rotation.y = t / 60000; confetti.position.y = Math.sin(t / 1800) * 0.25;
         if (studioDeco) studioDeco.update(t, d, rt);
+        renderer.shadowMap.autoUpdate = !hallFlag;   // in the casino the studio's shadow map just rests (no recompiling at the door)
+        if (keyL.castShadow && !hallFlag && t - (shadowFlags.at || 0) > 1000) { shadowFlags.at = t; shadowFlags(); }
         var fdt = lastFT ? Math.min(0.05, (t - lastFT) / 1000) : 0.016; lastFT = t;
         for (var pp = popping.length - 1; pp >= 0; pp--) {
           var pb = popping[pp];
@@ -7069,7 +7103,7 @@ body.inlobby { padding-block: 0; }
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = SS.handDir.clone().addScaledVector(SS.handSide, -h.s * 0.1).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * 0.28, -0.58), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0; wp = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0).addScaledVector(d, -0.26 * sc); wp.y = SS.handPts[0].y; }
           var b = h.s > 0 ? br2 : br; wp.y += (0.0025 + 0.0025 * b) * sc; wp.addScaledVector(d, 0.0025 * b * sc);   // v149: barely there
-          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
+          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
     };
     // compile everything once up front so the first loss does not hitch
     [new T.Mesh(billMini, M.cream), new T.Mesh(sparkGeo, goldMat)].forEach(function (m) { m.position.set(0, -40, 0); scene.add(m); });
