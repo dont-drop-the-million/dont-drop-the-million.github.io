@@ -7691,6 +7691,9 @@ body.inlobby { padding-block: 0; }
           if (sz.boot) { var bt = ink(new T.Mesh(new T.CylinderGeometry(0.13, 0.142, 0.2, 28), shM), 0.02); bt.position.set(0, -0.44, 0); piv.add(bt); var rim = new T.Mesh(new T.TorusGeometry(0.133, 0.018, 10, 28), lam(0x4a2d16)); rim.rotation.x = Math.PI / 2; rim.position.y = -0.34; piv.add(rim); }
         }
         piv.children.slice().forEach(function (ch) { if (ch !== knee && ch.position.y < -0.33) { knee.add(ch); ch.position.y += 0.27; } });   // feet and boots ride on the shin
+        // v183: an ankle, so the foot can stay flat on the floor when the shin tilts (a real squat)
+        var ankle = new T.Group(); ankle.position.y = -0.3; knee.add(ankle); piv.userData.ankle = ankle;
+        knee.children.slice().forEach(function (ch) { if (ch !== ankle && ch !== shin && ch.position.y < -0.15) { ankle.add(ch); ch.position.y += 0.3; } });
         root.add(piv); legs.push(piv);
       });
       var torso = ink(new T.Mesh(bodyGeo(), torsoM), 0.028); torso.scale.set(BW_W, 1, 0.78 * BW_D); torso.position.y = 1.0; root.add(torso);
@@ -8213,9 +8216,11 @@ body.inlobby { padding-block: 0; }
         var fwd = ms.f, sid = ms.s, rn = ms.run, air = ms.air, cr = ms.cr, ph = ms.ph, sph = Math.sin(ph);
         var landK = Math.max(0, 1 - (t - ms.land) / 220), bob = (Math.abs(Math.sin(ph)) * Math.abs(fwd) + (1 - Math.cos(ph * 2)) * 0.5 * 0.6 * Math.abs(sid)) * (0.035 + 0.05 * rn) * wa * (1 - air);
         root.rotation.order = "YXZ";
-        root.position.set(c.x, c.y + jy - fall * fall * 7 + bob - 0.234 * cr - 0.06 * landK, c.z);
+        // v183: a real squat: the hips drop and sit back over the heels, the back leans forward for balance, thighs near level, feet flat
+        var CRL = 0.32 * cr;
+        root.position.set(c.x + Math.sin(c.yaw) * 0.18 * cr, c.y + jy - fall * fall * 7 + bob - 0.308 * cr - 0.06 * landK, c.z + Math.cos(c.yaw) * 0.18 * cr);
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
-        root.rotation.y = c.yaw + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - 0.1 * cr; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
+        root.rotation.y = c.yaw + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
         root.visible = fall < 0.98;
         var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.bwW || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
         if (fp) { root.position.x += Math.sin(c.yaw) * 0.26; root.position.z += Math.cos(c.yaw) * 0.26; root.position.y -= 0.26 * cr + 0.14 + bob; root.rotation.x = fall * 0.8; root.rotation.z = 0; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
@@ -8223,17 +8228,18 @@ body.inlobby { padding-block: 0; }
         // side steps: the legs open and close smoothly (no snapping), the leading leg reaches a little further, both lift a touch
         var amp = (0.55 + 0.4 * rn) * wa, fA = amp * fwd, asd = Math.abs(sid), sA = amp * 0.42 * asd, spr = (1 - Math.cos(ph)) * 0.5, lead = (sid > 0 ? 1 : -1) * Math.sin(ph) * sA * 0.35, lift = Math.cos(ph) * 0.1 * asd * wa;
         var kd = 0.14 * rn * wa * fwd;   // v169: running drives the knees forward a little more than the legs reach back
-        av.legs[0].rotation.set(sph * fA + lift + kd * (1 + sph) * 0.6, 0, -spr * sA + lead - 0.12 * cr);
-        av.legs[1].rotation.set(-sph * fA - lift + kd * (1 - sph) * 0.6, 0, spr * sA + lead + 0.12 * cr);
+        av.legs[0].rotation.set(sph * fA + lift + kd * (1 + sph) * 0.6, 0, -spr * sA + lead - 0.36 * cr);
+        av.legs[1].rotation.set(-sph * fA - lift + kd * (1 - sph) * 0.6, 0, spr * sA + lead + 0.36 * cr);
         // knees: bend while a leg swings forward, more when running; crouching folds the thigh forward and the shin back so the feet stay under you
         var kn0 = av.legs[0].userData.knee, kn1 = av.legs[1].userData.knee;
         if (kn0 && kn1) {
           var kw = (0.4 + 0.6 * rn) * wa * Math.max(Math.abs(fwd), 0.5 * Math.abs(sid)), cph = Math.cos(ph);
-          av.legs[0].rotation.x += 1.0 * cr + 0.25 * landK; av.legs[1].rotation.x += 1.0 * cr + 0.25 * landK;
+          av.legs[0].rotation.x += 1.25 * cr + CRL + 0.25 * landK; av.legs[1].rotation.x += 1.25 * cr + CRL + 0.25 * landK;
           // running: the heel kicks up behind you right after the foot pushes off, and the knee stays a little bent the whole time
           var hk = Math.cos(ph + 0.785), kr = rn * wa * Math.max(Math.abs(fwd), 0.5 * Math.abs(sid));
-          kn0.rotation.x = -Math.max(0, cph) * kw * (1 - rn) - kr * (0.3 + 1.25 * Math.max(0, hk)) - 1.9 * cr - 0.5 * landK;
-          kn1.rotation.x = -Math.max(0, -cph) * kw * (1 - rn) - kr * (0.3 + 1.25 * Math.max(0, -hk)) - 1.9 * cr - 0.5 * landK;
+          kn0.rotation.x = -Math.max(0, cph) * kw * (1 - rn) - kr * (0.3 + 1.25 * Math.max(0, hk)) - 2.1 * cr - 0.5 * landK;
+          kn1.rotation.x = -Math.max(0, -cph) * kw * (1 - rn) - kr * (0.3 + 1.25 * Math.max(0, -hk)) - 2.1 * cr - 0.5 * landK;
+          var an0 = av.legs[0].userData.ankle, an1 = av.legs[1].userData.ankle; if (an0 && an1) { an0.rotation.x = 0.85 * cr; an1.rotation.x = 0.85 * cr; }   // v183: feet flat in a squat
         }
         var carrying = c.carry > 0, emo = c.emo, el0 = av.arms[0].userData.elbow, el1 = av.arms[1].userData.elbow;
         if (el0 && el1) { el0.rotation.set(0, 0, 0); el1.rotation.set(0, 0, 0); }
@@ -8244,9 +8250,9 @@ body.inlobby { padding-block: 0; }
         else if (emo === "shock") { av.arms[0].rotation.x = 2.2; av.arms[1].rotation.x = 2.2; av.arms[0].rotation.z = 0.5; av.arms[1].rotation.z = -0.5; }
         else {   // v169/v170: walking swings loose arms with soft elbows; running pumps them at your sides with the elbows bent
           var aa = (0.42 + 0.4 * rn) * wa * (0.35 + 0.65 * Math.abs(fwd)), fwA = Math.max(0, -sph), fwB = Math.max(0, sph);
-          av.arms[0].rotation.x = -sph * aa + 0.12 * rn * wa + 0.5 * cr; av.arms[1].rotation.x = sph * aa + 0.12 * rn * wa + 0.5 * cr;
+          av.arms[0].rotation.x = -sph * aa * (1 - 0.6 * cr) + 0.12 * rn * wa + 0.95 * cr; av.arms[1].rotation.x = sph * aa * (1 - 0.6 * cr) + 0.12 * rn * wa + 0.95 * cr;
           var outA = (0.17 * (1 - rn) + 0.26 * rn) * wa; av.arms[0].rotation.z = -0.1 - 0.2 * Math.abs(sid) * wa - outA; av.arms[1].rotation.z = 0.1 + 0.2 * Math.abs(sid) * wa + outA;   // v176: walking too keeps the arms out at your sides   // v170: running keeps the arms out at your sides (not across the belly)
-          if (el0 && el1) { el0.rotation.x = (0.22 + 0.22 * fwA) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwA) + 0.3 * cr; el1.rotation.x = (0.22 + 0.22 * fwB) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwB) + 0.3 * cr; }
+          if (el0 && el1) { el0.rotation.x = (0.22 + 0.22 * fwA) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwA) + 0.6 * cr; el1.rotation.x = (0.22 + 0.22 * fwB) * wa * (1 - rn) + rn * wa * (0.85 + 0.3 * fwB) + 0.6 * cr; }
           // v177/v178: the palm already faces the leg (thumb forward); walking turns it a touch to the back and lets the fingers curl
           // loosely and the hand trail the swing a little, running closes them into a soft fist with a firm wrist
           if (wr0 && wr1) {
@@ -8260,7 +8266,7 @@ body.inlobby { padding-block: 0; }
         if (fp && !fpDown) { av.arms[0].visible = av.arms[1].visible = false; } else { av.arms[0].visible = av.arms[1].visible = true; if (fp && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x += 0.38; av.arms[1].rotation.x += 0.38; av.arms[0].rotation.z -= 0.16; av.arms[1].rotation.z += 0.16; } }   // the first-person hands hold it; your own arms hang a touch forward and out, so you see them when you look down
         if (carrying) { var cnt = clamp(Math.ceil(c.carry / UNIT), 1, 6); if (av.bundleCount !== cnt) { av.bundleCount = cnt; avatarSetCount(av, cnt); } }
         av.head.rotation.z = emo === "sad" ? 0.18 : (emo === "cheer" ? Math.sin(t / 120) * 0.08 : 0);
-        av.head.rotation.x = (emo === "sad" ? 0.2 : 0) + ms.lean * 0.75;   // the head stays level while the body leans into a run
+        av.head.rotation.x = (emo === "sad" ? 0.2 : 0) + ms.lean * 0.75 + CRL * 0.85;   // the head stays level while the body leans into a run
         av.smile.visible = emo === "smile" || emo === "happy" || emo === "cheer" || emo === "focus";
         av.frown.visible = emo === "sad" || emo === "worried";
         av.oh.visible = emo === "shock";
