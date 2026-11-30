@@ -7997,34 +7997,54 @@ body.inlobby { padding-block: 0; }
     var vmHands = [], seatOn = false;
     // pressing a real thing (a machine button, a spot on a table): the arm extends straight from the shoulder toward it, the index
     // finger points, pushes in and comes back. Works from the walking view and from every seated table view (camera matrices are fresh)
-    // v185: a natural press: the hand rises in a small arc from below (not a straight piston), turned on its side like a real pointing hand
-    // (thumb up, palm facing in), the index finger long and straight, the other fingers folded into a fist with the thumb tucked over them.
-    // The finger tip lands on the target, the wrist dips to push in, there is a short hold, then the hand drops back down out of view
-    var pokeUp = new T.Vector3(), pokeOff = new T.Vector3();
+    // v186: a flowing press. The hand is never moved along a fixed path: it has its own position, turn and finger fold, and each frame they
+    // glide toward where the hand wants to be (critically damped springs, so there is no snapping and no wobble). The targets step through
+    // a real press: rise from below while the fingers fold into a pointing hand -> hover just in front of the button -> the tip pushes in
+    // (the wrist dips, the finger flexes a touch) -> let go -> drop away and relax. A new press while the hand is still out simply re-aims
+    // from where it is, so quick repeated presses (spinning a slot again and again) flow from one to the next
+    var pkV = new T.Vector3(), pkA = new T.Vector3(), pkTgt = new T.Vector3(), pkQt = new T.Quaternion(), pkSh = new T.Vector3(), PK_TIP = 0.36;
+    function pkSpring(st, key, tgt, w, dt) {   // critically damped spring for one number (stores value and speed on st)
+      var x = st[key], v = st[key + "V"] || 0, a = w * w * (tgt - x) - 2 * w * v; v += a * dt; st[key] = x + v * dt; st[key + "V"] = v;
+    }
     function pokeHand(h, now) {
-      var pkp = clamp((now - pokeT) / 640, 0, 1); if (pkp >= 1) { pokeT = -1; h.g.visible = false; pokeRest(h); return; }
+      var P = h.pk || (h.pk = { pos: new T.Vector3(), vel: new T.Vector3(), q: new T.Quaternion(), fold: 0, push: 0, lift: 0, t: now, live: false });
+      if (now - P.t > 200) P.live = false;   // not drawn for a while (another view, a pause): start fresh from below, never from a stale spot
+      var dt = clamp((now - P.t) / 1000, 0.001, 0.05); P.t = now;
+      var el = now - pokeT;
       camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL);
-      if (pokeL.z > -0.2) { h.g.visible = false; return; }   // behind you
-      // 0-0.4 reach (eased, a little overshoot-free), 0.4-0.58 press in and out, 0.58-0.7 hold, 0.7-1 drop away
-      var ein = pkp < 0.4 ? ease(pkp / 0.4) : pkp < 0.7 ? 1 : 1 - ease((pkp - 0.7) / 0.3);
-      var pk = pkp >= 0.4 && pkp < 0.58 ? Math.sin((pkp - 0.4) / 0.18 * Math.PI) : 0;   // 0..1..0 while pushing
-      var sh0 = pokeOff.set(h.s * 0.3, -0.55, 0.1);
-      pokeDir.copy(pokeL).sub(sh0); var dl = pokeDir.length(); pokeDir.normalize();
-      var TIP = 0.36;   // wrist to finger tip at this hand size
-      var reach = Math.min(Math.max(0, dl - TIP + pk * 0.025), 1.05) * ein;   // out of reach (a far table spot, the plinko board): the arm stretches toward it and points
-      h.g.visible = ein > 0.08; h.g.position.copy(sh0).addScaledVector(pokeDir, reach);
-      pokeUp.set(0, 1, 0); h.g.position.addScaledVector(pokeUp, -0.18 * (1 - ein) * (1 - ein));   // comes up from below the view and drops back down
-      pokeQ.setFromUnitVectors(FWD, pokeDir); h.g.quaternion.copy(pokeQ);
-      h.g.rotateZ(-h.s * (0.5 - 0.1 * ein));     // turned a little onto its side (palm facing down and in), so the index finger reads clearly
-      h.g.rotateY(h.s * 0.12);                   // the knuckles angle in a touch, so the index lines up with the target
-      h.g.rotateX(-0.22 * (1 - ein) + 0.16 * pk); // the wrist is cocked back while reaching, and dips to push the button
-      h.g.scale.setScalar(0.7);
-      // fingers: index straight and a bit longer, the other three folded into the palm, the thumb tucked along the middle finger
+      if (pokeL.z > -0.2) { h.g.visible = false; P.live = false; pokeT = -1; pokeRest(h); return; }   // behind you
+      // where the arm comes from (just below the bottom corner of the view) and which way it points
+      pkSh.set(h.s * 0.3, -0.55, 0.1);
+      pokeDir.copy(pokeL).sub(pkSh); var dl = pokeDir.length(); pokeDir.normalize();
+      var maxR = 1.05;   // out of reach (a far table spot, the plinko board): the arm stretches toward it and points
+      // the phase of the press
+      var phase = el < 300 ? "reach" : el < 390 ? "push" : el < 480 ? "release" : "away";
+      var hover = 0.05, pushIn = 0.018;
+      var d = phase === "push" ? dl - PK_TIP + pushIn : phase === "away" ? dl - PK_TIP - 0.14 : dl - PK_TIP - hover;
+      d = Math.min(Math.max(0, d), maxR);
+      pkTgt.copy(pkSh).addScaledVector(pokeDir, d);
+      if (phase === "away") pkTgt.y -= 0.42;   // drop back down out of view (staying in front of the eyes, never through the camera)
+      if (!P.live) { P.pos.copy(pkSh).addScaledVector(pokeDir, Math.min(maxR, Math.max(0, dl - PK_TIP - 0.12))); P.pos.y -= 0.42; P.vel.set(0, 0, 0); P.fold = 0; P.push = 0; P.foldV = 0; P.pushV = 0; P.live = true; P.q.setFromUnitVectors(FWD, pokeDir); }
+      // position spring: quick and smooth when reaching, firm for the push, softer when letting the hand fall away
+      var w = phase === "push" ? 34 : phase === "release" ? 26 : phase === "away" ? 14 : 22;
+      pkA.copy(pkTgt).sub(P.pos).multiplyScalar(w * w).addScaledVector(P.vel, -2 * w); P.vel.addScaledVector(pkA, dt); P.pos.addScaledVector(P.vel, dt);
+      // hand turn: point along the arm, a little onto its side, knuckles angled in; the wrist dips while pushing
+      pkSpring(P, "fold", phase === "away" ? 0 : 1, phase === "away" ? 9 : 14, dt);
+      pkSpring(P, "push", phase === "push" ? 1 : 0, 30, dt);
+      pkQt.setFromUnitVectors(FWD, pokeDir);
+      h.g.quaternion.copy(pkQt); h.g.rotateZ(-h.s * (0.25 + 0.25 * P.fold)); h.g.rotateY(h.s * 0.12 * P.fold); h.g.rotateX(-0.25 * (1 - P.fold) + 0.14 * P.push);
+      pkQt.copy(h.g.quaternion); P.q.slerp(pkQt, 1 - Math.exp(-dt * (phase === "away" ? 8 : 16))); h.g.quaternion.copy(P.q);
+      h.g.position.copy(P.pos); h.g.scale.setScalar(0.7);
+      // fingers: they fold into a pointing hand on the way up and relax again as the hand drops away
+      var fo = clamp(P.fold, 0, 1);
       h.f.forEach(function (f, k) {
-        if (k === 0) { f.rotation.x = f.userData.rx + 0.06 - 0.12 * pk; f.scale.set(1, 1, 1.18); }
-        else { f.rotation.x = f.userData.rx - (2.15 + k * 0.1) * Math.min(1, ein * 1.4); f.scale.set(1, 1, 1); }
+        if (k === 0) { f.rotation.x = f.userData.rx + 0.06 * fo - 0.16 * P.push; f.scale.set(1, 1, 1 + 0.18 * fo); }
+        else { f.rotation.x = f.userData.rx - (0.35 + (1.8 + k * 0.1) * fo); f.scale.set(1, 1, 1); }
       });
-      h.tg.rotation.set(h.tr.x - 1.25, h.tr.y - h.s * 0.6, h.tr.z);   // the thumb folds under, along the curled middle finger
+      h.tg.rotation.set(h.tr.x - 0.3 - 0.95 * fo, h.tr.y - h.s * 0.6 * fo, h.tr.z);   // the thumb folds under, along the curled middle finger
+      // visible once it is up in the view; done once it has dropped back out of sight
+      h.g.visible = true;
+      if (phase === "away" && el > 620 && P.pos.y < pkSh.y - 0.36) { pokeT = -1; h.g.visible = false; P.live = false; pokeRest(h); }
     }
     function pokeRest(h) { h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); }
     [-1, 1].forEach(function (s) {
@@ -8385,12 +8405,12 @@ body.inlobby { padding-block: 0; }
         // the hands trail the body: sideways when you sidestep, back when you run, and they float up and down around a jump
         dampTo(cam, "hx", clamp(-latV * 0.0072, -0.07, 0.07), dtf, 11); dampTo(cam, "hz", clamp(fwdV * 0.0032, -0.03, 0.03), dtf, 11); dampTo(cam, "hy", clamp(-cam.vyS * 0.009, -0.07, 0.06), dtf, 11);
         var spp = sipT >= 0 ? clamp((t - sipT) / 1000, 0, 1) : 1; if (spp >= 1) sipT = -1; var sl = sipT >= 0 ? Math.sin(spp * Math.PI) : 0;
-        var pkp = pokeT >= 0 ? clamp((t - pokeT) / (pokeP ? 620 : 420), 0, 1) : 1; if (pkp >= 1) pokeT = -1; var pa = pokeT >= 0 ? Math.sin(pkp * Math.PI) : 0;
+        var pkp = pokeT >= 0 ? clamp((t - pokeT) / (pokeP ? 1100 : 420), 0, 1) : 1; if (pkp >= 1) pokeT = -1; var pa = pokeT >= 0 ? Math.sin(pkp * Math.PI) : 0;
         // the hands keep their own swing phase: slower than the steps (v143: when running they swing a bit faster than before, still smooth)
         var dph = cam.lph == null ? 0 : ph - cam.lph; cam.lph = ph; if (Math.abs(dph) > 2) dph = 0; cam.hph = (cam.hph || 0) + dph * (0.62 - 0.06 * rn);
         vmHands.forEach(function (h) {
           var ph2 = cam.hph + (h.s > 0 ? Math.PI : 0); h.g.scale.setScalar(0.82);   // the hands swing a little slower than the steps feel, so they never look frantic
-          if (pokeP && pokeT >= 0 && h.s === pokeS) { pokeHand(h, t); return; }
+          if (pokeP && pokeT >= 0 && h.s === pokeS) { if (!camFn) pokeHand(h, t); return; }   // v186: in a machine/table view the render step drives the press (once per frame, with that view camera)
           if (pokeP && h.s !== pokeS && pokeT >= 0) { h.g.visible = false; return; }
           var swing = Math.sin(ph2), lift = Math.max(0, Math.cos(ph2));
           var idle = Math.sin(t / 1100 + h.s) * 0.008 * (1 - wa);
