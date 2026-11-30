@@ -7997,17 +7997,36 @@ body.inlobby { padding-block: 0; }
     var vmHands = [], seatOn = false;
     // pressing a real thing (a machine button, a spot on a table): the arm extends straight from the shoulder toward it, the index
     // finger points, pushes in and comes back. Works from the walking view and from every seated table view (camera matrices are fresh)
+    // v185: a natural press: the hand rises in a small arc from below (not a straight piston), turned on its side like a real pointing hand
+    // (thumb up, palm facing in), the index finger long and straight, the other fingers folded into a fist with the thumb tucked over them.
+    // The finger tip lands on the target, the wrist dips to push in, there is a short hold, then the hand drops back down out of view
+    var pokeUp = new T.Vector3(), pokeOff = new T.Vector3();
     function pokeHand(h, now) {
-      var pkp = clamp((now - pokeT) / 620, 0, 1); if (pkp >= 1) { pokeT = -1; h.g.visible = false; return; }
+      var pkp = clamp((now - pokeT) / 640, 0, 1); if (pkp >= 1) { pokeT = -1; h.g.visible = false; pokeRest(h); return; }
       camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL);
-      var sh0 = new T.Vector3(h.s * 0.32, -0.42, 0.05), ein = pkp < 0.45 ? ease(pkp / 0.45) : pkp < 0.62 ? 1 : 1 - ease((pkp - 0.62) / 0.38), push = pkp >= 0.45 && pkp < 0.62 ? Math.sin((pkp - 0.45) / 0.17 * Math.PI) * 0.03 : 0;
-      pokeDir.copy(pokeL).sub(sh0); var dl = pokeDir.length(); pokeDir.normalize();
       if (pokeL.z > -0.2) { h.g.visible = false; return; }   // behind you
-      var reach = Math.min(Math.max(0, dl - 0.36 + push), 1.05) * ein;   // out of reach (a far table spot, the plinko board): the arm stretches toward it and points
-      h.g.visible = ein > 0.12; h.g.position.copy(sh0).addScaledVector(pokeDir, reach);
-      pokeQ.setFromUnitVectors(FWD, pokeDir); h.g.quaternion.copy(pokeQ); h.g.rotateZ(-h.s * 0.25); h.g.rotateX(0.12 * (1 - ein));
-      h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - (k === 0 ? 0.05 : 1.35 + k * 0.08); }); h.tg.rotation.x = h.tr.x - 0.8;
+      // 0-0.4 reach (eased, a little overshoot-free), 0.4-0.58 press in and out, 0.58-0.7 hold, 0.7-1 drop away
+      var ein = pkp < 0.4 ? ease(pkp / 0.4) : pkp < 0.7 ? 1 : 1 - ease((pkp - 0.7) / 0.3);
+      var pk = pkp >= 0.4 && pkp < 0.58 ? Math.sin((pkp - 0.4) / 0.18 * Math.PI) : 0;   // 0..1..0 while pushing
+      var sh0 = pokeOff.set(h.s * 0.3, -0.55, 0.1);
+      pokeDir.copy(pokeL).sub(sh0); var dl = pokeDir.length(); pokeDir.normalize();
+      var TIP = 0.36;   // wrist to finger tip at this hand size
+      var reach = Math.min(Math.max(0, dl - TIP + pk * 0.025), 1.05) * ein;   // out of reach (a far table spot, the plinko board): the arm stretches toward it and points
+      h.g.visible = ein > 0.08; h.g.position.copy(sh0).addScaledVector(pokeDir, reach);
+      pokeUp.set(0, 1, 0); h.g.position.addScaledVector(pokeUp, -0.18 * (1 - ein) * (1 - ein));   // comes up from below the view and drops back down
+      pokeQ.setFromUnitVectors(FWD, pokeDir); h.g.quaternion.copy(pokeQ);
+      h.g.rotateZ(-h.s * (0.5 - 0.1 * ein));     // turned a little onto its side (palm facing down and in), so the index finger reads clearly
+      h.g.rotateY(h.s * 0.12);                   // the knuckles angle in a touch, so the index lines up with the target
+      h.g.rotateX(-0.22 * (1 - ein) + 0.16 * pk); // the wrist is cocked back while reaching, and dips to push the button
+      h.g.scale.setScalar(0.7);
+      // fingers: index straight and a bit longer, the other three folded into the palm, the thumb tucked along the middle finger
+      h.f.forEach(function (f, k) {
+        if (k === 0) { f.rotation.x = f.userData.rx + 0.06 - 0.12 * pk; f.scale.set(1, 1, 1.18); }
+        else { f.rotation.x = f.userData.rx - (2.15 + k * 0.1) * Math.min(1, ein * 1.4); f.scale.set(1, 1, 1); }
+      });
+      h.tg.rotation.set(h.tr.x - 1.25, h.tr.y - h.s * 0.6, h.tr.z);   // the thumb folds under, along the curled middle finger
     }
+    function pokeRest(h) { h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); }
     [-1, 1].forEach(function (s) {
       var g = new T.Group();
       var sleeve = ink(new T.Mesh(new T.CylinderGeometry(0.1, 0.125, 1.1, 28), vmJacket), 0.014); sleeve.rotation.x = Math.PI / 2; sleeve.scale.y = 0.82; sleeve.position.set(0, 0, 0.32); g.add(sleeve);   // a slightly shorter forearm
