@@ -8007,44 +8007,61 @@ body.inlobby { padding-block: 0; }
       var x = st[key], v = st[key + "V"] || 0, a = w * w * (tgt - x) - 2 * w * v; v += a * dt; st[key] = x + v * dt; st[key + "V"] = v;
     }
     function pokeHand(h, now) {
-      // v187: the arm reaches out from the shoulder, like a real arm: the shoulder stays just below the corner of the view, the hand moves out and
-      // back along the line from the shoulder to the button (the elbow straightening and bending), with a slight lift on the way, and the
-      // forearm always points back to the shoulder. Only the reach is sprung (smooth, no snapping); the hand's turn follows the arm exactly
+      // v189: a real arm, not a stretching tube: an upper arm from the shoulder (just below and behind the view) and a forearm, both a fixed
+      // length, joined at an elbow that bends down and out (two-bone IK). The wrist travels out along the line to the button (sprung, smooth);
+      // a button out of reach is pointed at with the arm straight instead of the arm growing. The hand turns from the forearm toward the button
       var P = h.pk || (h.pk = { ext: 0, extV: 0, fold: 0, push: 0, t: now, live: false });
       if (now - P.t > 200) P.live = false;   // not drawn for a while (another view, a pause): start fresh from the shoulder
       var dt = clamp((now - P.t) / 1000, 0.001, 0.05); P.t = now;
       var el = now - pokeT;
       camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL);
-      if (pokeL.z > -0.2) { h.g.visible = false; P.live = false; pokeT = -1; pokeRest(h); return; }   // behind you
-      pkSh.set(h.s * 0.42, -0.72, -0.02);   // the shoulder, out of sight below the corner of the view
+      if (pokeL.z > -0.2) { h.g.visible = false; if (h.up) h.up.visible = false; P.live = false; pokeT = -1; pokeRest(h); return; }   // behind you
+      var UA = 0.33, FA = 0.31;   // upper arm and forearm, in view units (the hand from wrist to finger tip is PK_TIP)
+      pkSh.set(h.s * 0.27, -0.52, 0.02);   // the shoulder
       pokeDir.copy(pokeL).sub(pkSh); var dl = pokeDir.length(); pokeDir.normalize();
-      var maxR = 1.25;   // out of reach (a far table spot, the plinko board): the arm stretches toward it and points
+      var reachMax = UA + FA - 0.025;
       var phase = el < 300 ? "reach" : el < 390 ? "push" : el < 480 ? "release" : "away";
-      var full = Math.min(maxR, Math.max(0.3, dl - PK_TIP));
-      var tgt = phase === "push" ? full + 0.018 : phase === "away" ? 0.1 : full - 0.05;
-      if (!P.live) { P.ext = 0.1; P.extV = 0; P.fold = 0; P.foldV = 0; P.push = 0; P.pushV = 0; P.live = true; }
+      var full = Math.min(reachMax, Math.max(0.3, dl - PK_TIP));
+      var tgt = phase === "push" ? Math.min(reachMax, full + 0.018) : phase === "away" ? 0.16 : full - 0.05;
+      if (!P.live) { P.ext = 0.16; P.extV = 0; P.fold = 0; P.foldV = 0; P.push = 0; P.pushV = 0; P.live = true; }
       pkSpring(P, "ext", tgt, phase === "push" ? 34 : phase === "release" ? 26 : phase === "away" ? 15 : 19, dt);
       pkSpring(P, "fold", phase === "away" ? 0 : 1, phase === "away" ? 10 : 14, dt);
       pkSpring(P, "push", phase === "push" ? 1 : 0, 30, dt);
       var k = clamp(P.ext / Math.max(0.3, full), 0, 1.1);
-      h.g.position.copy(pkSh).addScaledVector(pokeDir, P.ext); h.g.position.y += Math.sin(Math.min(1, k) * Math.PI) * 0.035;   // a slight lift mid-reach
-      // the hand points along the arm, turned a little onto its side, knuckles angled in; the wrist is cocked back until it arrives and dips to push
-      pkQt.setFromUnitVectors(FWD, pokeDir); h.g.quaternion.copy(pkQt);
+      // the wrist, with a slight lift mid-reach
+      var W = pkV.copy(pkSh).addScaledVector(pokeDir, P.ext); W.y += Math.sin(Math.min(1, k) * Math.PI) * 0.03;
+      // elbow: law of cosines, bending down and out from the line shoulder -> wrist
+      var sw = pkA.copy(W).sub(pkSh), d = Math.min(sw.length(), UA + FA - 0.002); sw.normalize();
+      var ca = clamp((UA * UA + d * d - FA * FA) / (2 * UA * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
+      var pole = pkTgt.set(h.s * 0.55, -1, 0.25); pole.addScaledVector(sw, -pole.dot(sw)).normalize();
+      var E = (h.elb || (h.elb = new T.Vector3())).copy(pkSh).addScaledVector(sw, UA * ca).addScaledVector(pole, UA * sa);
+      // the forearm (the sleeve on the hand) runs from the elbow to the wrist; the hand itself turns part of the way toward the button
+      var fa = (h.fad || (h.fad = new T.Vector3())).copy(W).sub(E).normalize();
+      var toB = (h.tob || (h.tob = new T.Vector3())).copy(pokeL).sub(W).normalize();
+      var hd = (h.hd || (h.hd = new T.Vector3())).copy(fa).lerp(toB, 0.45 * Math.min(1, k)).normalize();
+      pkQt.setFromUnitVectors(FWD, hd); h.g.quaternion.copy(pkQt);
       var fo = clamp(P.fold, 0, 1);
-      h.g.rotateZ(-h.s * (0.25 + 0.25 * fo)); h.g.rotateY(h.s * 0.12 * fo); h.g.rotateX(-0.2 * (1 - Math.min(1, k)) + 0.14 * P.push);
-      h.g.scale.setScalar(0.7);
+      h.g.rotateZ(-h.s * (0.25 + 0.25 * fo)); h.g.rotateY(h.s * 0.1 * fo); h.g.rotateX(-0.15 * (1 - Math.min(1, k)) + 0.14 * P.push);
+      h.g.position.copy(W); h.g.scale.setScalar(0.7);
+      var slL = (FA + 0.03) / 0.7; h.sleeve.scale.y = slL / 1.1; h.sleeve.position.z = -0.13 + slL / 2;
+      // the upper arm: a jacket sleeve from the shoulder to the elbow, slightly thicker than the forearm, with a round elbow
+      if (!h.up) {
+        h.up = new T.Group(); var um = ink(new T.Mesh(new T.CylinderGeometry(0.092, 0.074, 1, 24), vmJacket), 0.012); h.up.add(um);
+        var eb = ink(new T.Mesh(new T.SphereGeometry(0.078, 20, 14), vmJacket), 0.01); eb.position.y = -0.5; h.up.add(eb); h.up.userData.eb = eb; vm.add(h.up);
+      }
+      var ud = (h.ud || (h.ud = new T.Vector3())).copy(E).sub(pkSh); var ul = ud.length(); ud.normalize();
+      h.up.position.copy(pkSh).addScaledVector(ud, ul / 2); h.up.quaternion.setFromUnitVectors(pkUpY, ud.negate()); h.up.scale.set(1, ul, 1); h.up.userData.eb.scale.set(1, 1 / ul, 1);
       // fingers fold into a pointing hand on the way out and relax again on the way back
       h.f.forEach(function (f, i) {
         if (i === 0) { f.rotation.x = f.userData.rx + 0.06 * fo - 0.16 * P.push; f.scale.set(1, 1, 1 + 0.18 * fo); }
         else { f.rotation.x = f.userData.rx - (0.35 + (1.8 + i * 0.1) * fo); f.scale.set(1, 1, 1); }
       });
       h.tg.rotation.set(h.tr.x - 0.3 - 0.95 * fo, h.tr.y - h.s * 0.6 * fo, h.tr.z);   // the thumb folds under, along the curled middle finger
-      h.g.visible = P.ext > 0.22;   // close to the shoulder it is below the view anyway
-      // v188: the sleeve always runs all the way back to the shoulder (below the corner of the view), so a long reach never shows the cut end of the arm
-      var slL = (P.ext + 0.35) / 0.7; h.sleeve.scale.y = slL / 1.1; h.sleeve.position.z = -0.13 + slL / 2;
-      if (phase === "away" && el > 620 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; P.live = false; pokeRest(h); }
+      h.g.visible = h.up.visible = P.ext > 0.22;   // close to the shoulder it is below the view anyway
+      if (phase === "away" && el > 620 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; h.up.visible = false; P.live = false; pokeRest(h); }
     }
-    function pokeRest(h) { h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); h.sleeve.scale.y = 0.82; h.sleeve.position.z = 0.32; }
+    var pkUpY = new T.Vector3(0, 1, 0);
+    function pokeRest(h) { if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); h.sleeve.scale.y = 0.82; h.sleeve.position.z = 0.32; }
     [-1, 1].forEach(function (s) {
       var g = new T.Group();
       var sleeve = ink(new T.Mesh(new T.CylinderGeometry(0.1, 0.125, 1.1, 28), vmJacket), 0.014); sleeve.rotation.x = Math.PI / 2; sleeve.scale.y = 0.82; sleeve.position.set(0, 0, 0.32); g.add(sleeve);   // a slightly shorter forearm
@@ -8408,6 +8425,7 @@ body.inlobby { padding-block: 0; }
         var dph = cam.lph == null ? 0 : ph - cam.lph; cam.lph = ph; if (Math.abs(dph) > 2) dph = 0; cam.hph = (cam.hph || 0) + dph * (0.62 - 0.06 * rn);
         vmHands.forEach(function (h) {
           var ph2 = cam.hph + (h.s > 0 ? Math.PI : 0); h.g.scale.setScalar(0.82);   // the hands swing a little slower than the steps feel, so they never look frantic
+          if (h.up && !(pokeP && pokeT >= 0)) h.up.visible = false;   // v189: the upper arm only shows during a press
           if (pokeP && pokeT >= 0 && h.s === pokeS) { if (!camFn) pokeHand(h, t); return; }   // v186: in a machine/table view the render step drives the press (once per frame, with that view camera)
           if (pokeP && h.s !== pokeS && pokeT >= 0) { h.g.visible = false; return; }
           var swing = Math.sin(ph2), lift = Math.max(0, Math.cos(ph2));
