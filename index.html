@@ -8040,9 +8040,11 @@ body.inlobby { padding-block: 0; }
       });
       h.tg.rotation.set(h.tr.x - 0.3 - 0.95 * fo, h.tr.y - h.s * 0.6 * fo, h.tr.z);   // the thumb folds under, along the curled middle finger
       h.g.visible = P.ext > 0.22;   // close to the shoulder it is below the view anyway
+      // v188: the sleeve always runs all the way back to the shoulder (below the corner of the view), so a long reach never shows the cut end of the arm
+      var slL = (P.ext + 0.35) / 0.7; h.sleeve.scale.y = slL / 1.1; h.sleeve.position.z = -0.13 + slL / 2;
       if (phase === "away" && el > 620 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; P.live = false; pokeRest(h); }
     }
-    function pokeRest(h) { h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); }
+    function pokeRest(h) { h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); h.sleeve.scale.y = 0.82; h.sleeve.position.z = 0.32; }
     [-1, 1].forEach(function (s) {
       var g = new T.Group();
       var sleeve = ink(new T.Mesh(new T.CylinderGeometry(0.1, 0.125, 1.1, 28), vmJacket), 0.014); sleeve.rotation.x = Math.PI / 2; sleeve.scale.y = 0.82; sleeve.position.set(0, 0, 0.32); g.add(sleeve);   // a slightly shorter forearm
