@@ -102,6 +102,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--brass); out
 .ans .m { grid-column: 1 / -1; color: var(--brass); font-family: var(--font-display); font-weight: 600; font-size: .95em; min-height: 1.4em; }
 .ans.right { background: #1a6a4a; border-color: var(--win); }
 .ans.wrong { background: #4a2323; border-color: var(--loss); }
+/* v190: game text is not selectable with the mouse (dragging to look around kept highlighting it); typing fields and the friend code still are */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+.frcode { -webkit-user-select: all; user-select: all; }
 .stage { position: relative; container-type: inline-size; aspect-ratio: 16 / 10; border: 2px solid var(--slot-edge); border-radius: 14px; overflow: hidden; background: #07051a; user-select: none; -webkit-user-select: none; touch-action: none; }
 @media (max-width: 640px) { .stage { aspect-ratio: 3 / 4; } }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2744%27%20height%3D%2744%27%20viewBox%3D%270%200%2044%2044%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fffbe8%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23f6cf62%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23b9821c%27%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%27s%27%20x%3D%27-40%25%27%20y%3D%27-40%25%27%20width%3D%27190%25%27%20height%3D%27190%25%27%3E%3CfeDropShadow%20dx%3D%27.6%27%20dy%3D%271.3%27%20stdDeviation%3D%271.1%27%20flood-color%3D%27%23000%27%20flood-opacity%3D%27.6%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20transform%3D%27translate%282%202%29%27%3E%3Cg%20filter%3D%27url%28%23s%29%27%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%2714.5%27%20fill%3D%27none%27%20stroke%3D%27%231a0f05%27%20stroke-width%3D%276%27%20opacity%3D%27.62%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%2714.5%27%20fill%3D%27none%27%20stroke%3D%27%23f2c24a%27%20stroke-width%3D%273.4%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%2714.5%27%20fill%3D%27none%27%20stroke%3D%27%23fffbe6%27%20stroke-width%3D%273.4%27%20stroke-dasharray%3D%274.55%206.8%27%20transform%3D%27rotate%28-14%2020%2020%29%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%279%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-opacity%3D%27.85%27%20stroke-width%3D%271.2%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%272.7%27%20fill%3D%27%23fff%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2720%27%20r%3D%272.7%27%20fill%3D%27none%27%20stroke%3D%27%232b1807%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") 22 22, crosshair; }
@@ -9491,6 +9495,7 @@ body.inlobby { padding-block: 0; }
     if (!TS) return; var S = TS; S.alive = false; clearInterval(S.walkT); if (me && me.sit) { me.sit = 0; if (S.seatLook) { var bx = me.x - S.seatLook.x, bz = me.z - S.seatLook.z, bl = Math.hypot(bx, bz) || 1; me.x += bx / bl * 0.75; me.z += bz / bl * 0.75; } } $("game").classList.remove("stand"); if (S.tb) { S.tb.inUse = false; if (S.tb.boardG) S.tb.boardG.visible = true; } if (S.cancelWait) S.cancelWait(); clearInterval(S.balT); tcOn = false; world.setCamFn(null); tcP = null; world.setHands(true);
     S.hall.children.forEach(function (o) { if (o.userData && o.userData.shaft) o.visible = true; }); if (S.cleanup) S.cleanup(); cardPool.slice().forEach(freeCard); S.tg.traverse(function (o) { if (o.userData && o.userData.di != null) chipFree[o.userData.di].push(o); }); if (S.tg.parent) S.tg.parent.remove(S.tg);
     S.hidden.forEach(function (b) { b.hide = false; }); if (S.dealer) { S.dealer.hold = false; S.dealer.gs = null; S.dealer.face = 0; S.dealer.talk = false; } if ($("tg")) $("tg").hidden = true; $("game").classList.remove("seated"); TS = null; casOpen = false; cgCur = null;
+    if (window.tryLock) setTimeout(tryLock, 0);   // v190: getting up gives the mouse back to looking around right away (no extra click on the screen)
   }
   // ---------- dealer gestures: aimed at a point of the table (table-local metres); the dealer turns, leans and reaches toward it ----------
   function dealerFrame(S) { // where the dealer stands, in the table's own frame (cached)
@@ -11432,7 +11437,7 @@ body.inlobby { padding-block: 0; }
     }
   };
 
-  function closeCasino() { if (casBusy) return; if (cgCur && cgCur.close) cgCur.close(); cgCur = null; casOpen = false; $("cg").hidden = true; $("cgBody").innerHTML = ""; }
+  function closeCasino() { if (casBusy) return; if (cgCur && cgCur.close) cgCur.close(); cgCur = null; casOpen = false; $("cg").hidden = true; $("cgBody").innerHTML = ""; if (window.tryLock) setTimeout(tryLock, 0); }
   // ----- cards -----
   var SU = ["♠", "♥", "♦", "♣"], RK = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
   function newDeck() { var d = []; for (var s = 0; s < 4; s++) for (var r = 1; r <= 13; r++) d.push({ r: r, s: s }); for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t; } return d; }
