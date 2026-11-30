@@ -7091,83 +7091,201 @@ body.inlobby { padding-block: 0; }
             geo.setAttribute("color", new T.BufferAttribute(col, 3)); geo.computeBoundingSphere();
             return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true }));
           }
-          // kind: "nike" (winged, striding, a laurel wreath held up), "amphora" (a goddess with a jar on her shoulder), "hero" (a youth with a spear)
-          function greekStatue(x, z, s, ph, kind, ry) {
-            var g = new T.Group(), fem = kind !== "hero";
-            // pedestal: a classical base with mouldings (marble too, a shade darker)
-            var ped = new T.Group();
-            [[0.9, 0.12, 0.9, 0.06], [0.78, 0.06, 0.78, 0.15], [0.66, ph - 0.36, 0.66, 0.18 + (ph - 0.36) / 2], [0.78, 0.06, 0.78, ph - 0.15], [0.86, 0.1, 0.86, ph - 0.07]].forEach(function (b) { var m = new T.Mesh(new T.BoxGeometry(b[0], b[1], b[2])); m.position.y = b[3]; ped.add(m); });
-            var pm = gkBake(ped, 0xd9d3c8); pm.position.set(x, 0, z); if (ry) pm.rotation.y = ry; hall.add(pm);
-            // ---- the figure (about 1.85 tall before scaling), facing +z ----
-            var step = kind === "nike" ? 0.16 : 0.07;
-            // legs: the right leg carries the weight (straight), the left one is relaxed and a little forward with the heel lifted
-            var hipR = new V3(0.09, 0.98, 0), hipL = new V3(-0.09, 0.95, 0.01), kR = new V3(0.085, 0.52, 0.0), kL = new V3(-0.1, 0.52, 0.06 + step), aR = new V3(0.08, 0.09, -0.02), aL = new V3(-0.11, 0.12, step * 0.6 - 0.04);
-            if (!fem) { gkLimb(g, hipR, kR, 0.085, 0.06); gkLimb(g, kR, aR, 0.058, 0.04); gkLimb(g, hipL, kL, 0.085, 0.06); gkLimb(g, kL, aL, 0.058, 0.04); }   // under a gown only the feet show
-            gkBall(g, aR.x, 0.045, aR.z + 0.06, 0.05, 0.9, 0.55, 2.0); gkBall(g, aL.x, 0.07, aL.z + 0.07, 0.05, 0.9, 0.55, 2.0).rotation.x = -0.35;
-            if (fem) {
-              // the chiton: a long gown from the waist to the feet, deep folds, flaring at the hem; it clings over the forward knee
-              gkLathe(g, [[0.001, 1.08], [0.16, 1.08], [0.2, 0.98], [0.23, 0.78], [0.25, 0.52], [0.28, 0.26], [0.32, 0.09], [0.34, 0.03], [0.001, 0.03]], 64, 15, 0.12);
-              // bodice with folds, and the belt under the bust
-              gkLathe(g, [[0.001, 1.05], [0.155, 1.05], [0.14, 1.15], [0.16, 1.27], [0.175, 1.36], [0.19, 1.44], [0.12, 1.5], [0.05, 1.53], [0.001, 1.53]], 48, 11, 0.06, 0, 0.72);
-              gkBall(g, 0.07, 1.33, 0.06, 0.068, 1, 0.85, 0.7); gkBall(g, -0.07, 1.33, 0.06, 0.068, 1, 0.85, 0.7);
-              var belt = new T.Mesh(new T.TorusGeometry(0.15, 0.014, 8, 40)); belt.rotation.x = Math.PI / 2; belt.position.y = 1.26; belt.scale.y = 0.75; g.add(belt);
-              // a himation (mantle) falling diagonally from the left shoulder to the right hip
-              var him = new T.Mesh(new T.TorusGeometry(0.22, 0.045, 10, 40, Math.PI * 1.05)); him.position.set(0.0, 1.22, 0.02); him.rotation.set(0.15, 0.1, -0.85); him.scale.set(1, 1.15, 0.6); g.add(him);
-            } else {
-              // a youth: a sculpted torso, and a cloak wrapped round the hips and over the left shoulder
-              gkLathe(g, [[0.001, 0.92], [0.15, 0.94], [0.155, 1.02], [0.135, 1.12], [0.15, 1.22], [0.19, 1.34], [0.205, 1.43], [0.16, 1.49], [0.06, 1.53], [0.001, 1.53]], 48, 0, 0, 0, 0.7);
-              gkBall(g, 0.07, 1.36, 0.075, 0.08, 1.1, 0.75, 0.6); gkBall(g, -0.07, 1.36, 0.075, 0.08, 1.1, 0.75, 0.6);   // chest
-              gkBall(g, 0, 1.16, 0.07, 0.11, 1.05, 1.0, 0.45, 20);   // stomach
-              gkLathe(g, [[0.001, 0.8], [0.19, 0.8], [0.21, 0.88], [0.19, 0.98], [0.17, 1.04], [0.001, 1.04]], 48, 9, 0.12);
-              var cl = new T.Mesh(new T.TorusGeometry(0.2, 0.05, 10, 40, Math.PI * 0.95)); cl.position.set(-0.04, 1.2, -0.01); cl.rotation.set(0.1, 0.15, -1.0); cl.scale.set(1, 1.25, 0.55); g.add(cl);
+          // ---------- v194: Greek marble statues, sculpted ----------
+          // Each figure is one continuous carved surface, not a set of parts: its shape is a smooth blend of many soft volumes (a signed
+          // distance field), with drapery folds, carved eyes, lips and curls cut into it, then turned into a mesh (surface nets) at a fine
+          // resolution - the head on its own extra-fine grid. Marble light, soft shadow in every crease (ambient occlusion measured from the
+          // shape itself), warm translucency and thin grey veins are baked into the vertex colours: one mesh and one draw call per statue.
+          // The figures are built a few moments after the world (one per tick, while you are still in the menu), never during play.
+          var SQ = { v: new V3() };
+          function sdSph(x, y, z, c, r) { var dx = x - c[0], dy = y - c[1], dz = z - c[2]; return Math.sqrt(dx * dx + dy * dy + dz * dz) - r; }
+          function sdEll(x, y, z, c, r) { var px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2], k0 = Math.sqrt(px * px + py * py + pz * pz), qx = px / r[0], qy = py / r[1], qz = pz / r[2], k1 = Math.sqrt(qx * qx + qy * qy + qz * qz); return k1 < 1e-9 ? -Math.min(r[0], r[1], r[2]) : k0 * (k0 - 1) / k1; }
+          function sdCone(px0, py0, pz0, a, b, r1, r2) {   // round cone between two spheres (iq)
+            var bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], l2 = bx * bx + by * by + bz * bz, rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1 / l2;
+            var px = px0 - a[0], py = py0 - a[1], pz = pz0 - a[2], y = px * bx + py * by + pz * bz, z = y - l2;
+            var xx = px * l2 - bx * y, xy = py * l2 - by * y, xz = pz * l2 - bz * y, x2 = xx * xx + xy * xy + xz * xz, y2 = y * y * l2, z2 = z * z * l2, k = Math.sign(rr) * rr * rr * x2;
+            if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - r2;
+            if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - r1;
+            return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+          }
+          function smin(a, b, k) { var h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
+          // a shape is a list of soft volumes; each has a bounding sphere so far-away volumes are skipped quickly
+          function SH() { this.p = []; }
+          SH.prototype.add = function (f, c, R, k, sub) { this.p.push({ f: f, c: c, R: R, k: k || 0.02, sub: !!sub }); return this; };
+          SH.prototype.sph = function (c, r, k) { return this.add(function (x, y, z) { return sdSph(x, y, z, c, r); }, c, r, k); };
+          SH.prototype.ell = function (c, r, k) { return this.add(function (x, y, z) { return sdEll(x, y, z, c, r); }, c, Math.max(r[0], r[1], r[2]), k); };
+          SH.prototype.cone = function (a, b, r1, r2, k) { var c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], h = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; return this.add(function (x, y, z) { return sdCone(x, y, z, a, b, r1, r2); }, c, h + Math.max(r1, r2), k); };
+          SH.prototype.chain = function (pts, r, k) { for (var i = 0; i < pts.length - 1; i++) this.cone(pts[i], pts[i + 1], typeof r === "number" ? r : r[i], typeof r === "number" ? r : r[i + 1], k); return this; };
+          SH.prototype.cut = function (f, c, R, k) { return this.add(f, c, R, k, true); };
+          SH.prototype.d = function (x, y, z) {
+            var d = 1e9, i, p, n = this.p.length;
+            for (i = 0; i < n; i++) { p = this.p[i]; if (p.sub) continue; var dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2], lb = Math.sqrt(dx * dx + dy * dy + dz * dz) - p.R; if (lb > d + p.k) continue; d = d > 1e8 ? p.f(x, y, z) : smin(d, p.f(x, y, z), p.k); }
+            for (i = 0; i < n; i++) { p = this.p[i]; if (!p.sub) continue; var ex = x - p.c[0], ey = y - p.c[1], ez = z - p.c[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - p.R > p.k) continue; d = -smin(-d, p.f(x, y, z), p.k); }
+            return d;
+          };
+          // surface nets: sample the field on a grid (coarse first, fine only near the surface), one vertex per crossing cell, quads across crossing edges
+          function sNets(fn, b0, b1, h) {
+            var nx = Math.ceil((b1[0] - b0[0]) / h) + 1, ny = Math.ceil((b1[1] - b0[1]) / h) + 1, nz = Math.ceil((b1[2] - b0[2]) / h) + 1, V = new Float32Array(nx * ny * nz), C = 4;
+            var cx = Math.ceil(nx / C) + 1, cy = Math.ceil(ny / C) + 1, cz = Math.ceil(nz / C) + 1, CV = new Float32Array(cx * cy * cz), i, j, k;
+            for (k = 0; k < cz; k++) for (j = 0; j < cy; j++) for (i = 0; i < cx; i++) CV[i + cx * (j + cy * k)] = fn(b0[0] + i * C * h, b0[1] + j * C * h, b0[2] + k * C * h);
+            var far = C * h * 1.9;
+            for (k = 0; k < nz; k++) for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
+              var cv = CV[Math.round(i / C) + cx * (Math.round(j / C) + cy * Math.round(k / C))];
+              V[i + nx * (j + ny * k)] = Math.abs(cv) > far ? cv : fn(b0[0] + i * h, b0[1] + j * h, b0[2] + k * h);
             }
-            // neck and head: an oval head, straight Greek nose, full lips, a strong chin
-            gkLimb(g, new V3(0, 1.5, 0), new V3(0, 1.62, 0.01), 0.055, 0.048);
-            var hy = 1.72, hz = 0.015; gkBall(g, 0, hy, hz, 0.1, 0.84, 1.08, 0.98, 28);
-            var nose = new T.Mesh(new T.ConeGeometry(0.018, 0.06, 4)); nose.position.set(0, hy - 0.005, hz + 0.095); nose.rotation.x = Math.PI / 2 + 0.25; nose.rotation.y = Math.PI / 4; nose.scale.set(1, 1, 0.8); g.add(nose);
-            gkBall(g, 0, hy - 0.058, hz + 0.075, 0.022, 1.3, 0.5, 0.6, 12); gkBall(g, 0, hy - 0.09, hz + 0.062, 0.03, 1, 0.75, 0.8, 12);
-            [-1, 1].forEach(function (q) { gkBall(g, q * 0.035, hy + 0.02, hz + 0.082, 0.018, 1.3, 0.6, 0.5, 10); gkBall(g, q * 0.085, hy, hz - 0.01, 0.022, 0.5, 1.2, 0.9, 10); });   // eyes (blank, as in marble), ears
-            // hair: a cap of curls; women have it gathered in a knot at the back, men short with a laurel wreath
-            for (var hi = 0; hi < 46; hi++) { var a = hi * 2.399, t = 0.08 + (hi / 46) * 0.85, rr = Math.sin(t * Math.PI * 0.62), cx = Math.cos(a) * rr * 0.09, cz = Math.sin(a) * rr * 0.1, cy = hy + 0.02 + Math.cos(t * Math.PI * 0.62) * 0.105; if (cz > 0.06 && cy < hy + 0.08) continue; gkBall(g, cx * 0.95, cy, hz + cz - 0.005, 0.03, 1, 0.85, 1, 10); }
-            if (fem) { gkBall(g, 0, hy + 0.03, hz - 0.11, 0.055, 1, 0.9, 0.9, 16); gkBall(g, 0, hy - 0.03, hz - 0.1, 0.04, 0.8, 1.1, 0.8, 12); var bd = new T.Mesh(new T.TorusGeometry(0.098, 0.009, 6, 32)); bd.position.set(0, hy + 0.06, hz); bd.rotation.x = Math.PI / 2 + 0.25; g.add(bd); }
-            else { var wr = new T.Mesh(new T.TorusGeometry(0.1, 0.01, 6, 32)); wr.position.set(0, hy + 0.05, hz); wr.rotation.x = Math.PI / 2 - 0.15; g.add(wr); for (var lf = 0; lf < 16; lf++) { var la = lf / 16 * Math.PI * 2; var leaf = gkBall(g, Math.cos(la) * 0.1, hy + 0.05 + Math.sin(la) * 0.015, hz + Math.sin(la) * 0.1, 0.018, 1.8, 0.4, 0.8, 8); leaf.rotation.y = -la; } }
-            // arms, per pose
-            var shR = new V3(0.21, 1.44, 0), shL = new V3(-0.21, 1.43, 0);
-            gkBall(g, shR.x, shR.y, shR.z, 0.062, 1, 0.9, 0.9); gkBall(g, shL.x, shL.y, shL.z, 0.062, 1, 0.9, 0.9);
-            function arm(sh, el, wr2, hand) { gkLimb(g, sh, el, 0.06, 0.045); gkLimb(g, el, wr2, 0.045, 0.034); gkBall(g, wr2.x + hand.x, wr2.y + hand.y, wr2.z + hand.z, 0.04, 0.8, 1.2, 0.6); }
-            if (kind === "nike") {
-              // both arms raised, the right hand holding a laurel wreath up high
-              var eR = new V3(0.33, 1.7, 0.08), wR = new V3(0.27, 1.98, 0.12); arm(shR, eR, wR, new V3(-0.01, 0.04, 0));
-              var eL = new V3(-0.36, 1.58, 0.06), wL = new V3(-0.42, 1.8, 0.14); arm(shL, eL, wL, new V3(0.0, 0.04, 0));
-              var wreath = new T.Mesh(new T.TorusGeometry(0.11, 0.016, 8, 32)); wreath.position.set(wR.x - 0.02, wR.y + 0.17, wR.z); wreath.rotation.x = 0.3; g.add(wreath);
-              for (var wl = 0; wl < 18; wl++) { var wa = wl / 18 * Math.PI * 2, lv = gkBall(g, wR.x - 0.02 + Math.cos(wa) * 0.115, wR.y + 0.17 + Math.sin(wa) * 0.115 * Math.cos(0.3), wR.z + Math.sin(wa) * 0.035, 0.022, 1.8, 0.5, 0.7, 8); lv.rotation.z = wa + Math.PI / 2; }
-              // wings: three rows of long feathers sweeping back and up from the shoulder blades
+            var P = [], I = [], idx = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], g = new Float32Array(8);
+            function vi(a, b2, c) { return a + nx * (b2 + ny * c); }
+            for (k = 0; k < nz - 1; k++) for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) {
+              var m = 0; for (var q = 0; q < 8; q++) { g[q] = V[vi(i + (q & 1), j + ((q >> 1) & 1), k + ((q >> 2) & 1))]; if (g[q] < 0) m |= 1 << q; }
+              if (m === 0 || m === 255) continue;
+              var sx = 0, sy = 0, sz = 0, cnt = 0;
+              for (var e = 0; e < 12; e++) { var a0 = E[e][0], a1 = E[e][1], v0 = g[a0], v1 = g[a1]; if ((v0 < 0) === (v1 < 0)) continue; var t = v0 / (v0 - v1); sx += (a0 & 1) + t * ((a1 & 1) - (a0 & 1)); sy += ((a0 >> 1) & 1) + t * (((a1 >> 1) & 1) - ((a0 >> 1) & 1)); sz += ((a0 >> 2) & 1) + t * (((a1 >> 2) & 1) - ((a0 >> 2) & 1)); cnt++; }
+              idx[i + (nx - 1) * (j + (ny - 1) * k)] = P.length / 3; P.push(b0[0] + (i + sx / cnt) * h, b0[1] + (j + sy / cnt) * h, b0[2] + (k + sz / cnt) * h);
+            }
+            function ci(a, b2, c) { return idx[a + (nx - 1) * (b2 + (ny - 1) * c)]; }
+            for (k = 1; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) { var s0 = V[vi(i, j, k)] < 0; if (s0 === (V[vi(i + 1, j, k)] < 0)) continue; var A = ci(i, j - 1, k - 1), B = ci(i, j, k - 1), Cc = ci(i, j, k), D = ci(i, j - 1, k); if (A < 0 || B < 0 || Cc < 0 || D < 0) continue; if (s0) I.push(A, B, Cc, A, Cc, D); else I.push(A, Cc, B, A, D, Cc); }
+            for (k = 1; k < nz - 1; k++) for (j = 0; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) { var s1 = V[vi(i, j, k)] < 0; if (s1 === (V[vi(i, j + 1, k)] < 0)) continue; var A2 = ci(i - 1, j, k - 1), B2 = ci(i, j, k - 1), C2 = ci(i, j, k), D2 = ci(i - 1, j, k); if (A2 < 0 || B2 < 0 || C2 < 0 || D2 < 0) continue; if (s1) I.push(A2, C2, B2, A2, D2, C2); else I.push(A2, B2, C2, A2, C2, D2); }
+            for (k = 0; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) { var s2 = V[vi(i, j, k)] < 0; if (s2 === (V[vi(i, j, k + 1)] < 0)) continue; var A3 = ci(i - 1, j - 1, k), B3 = ci(i, j - 1, k), C3 = ci(i, j, k), D3 = ci(i - 1, j, k); if (A3 < 0 || B3 < 0 || C3 < 0 || D3 < 0) continue; if (s2) I.push(A3, B3, C3, A3, C3, D3); else I.push(A3, C3, B3, A3, D3, C3); }
+            return { P: P, I: I };
+          }
+          // marble shading baked from the field: light, soft occlusion in creases, a warm glow where the stone is thin, grey veins
+          function marbleMesh(parts, base) {
+            var P = [], N = [], Cl = [], I = [], L1 = new V3(0.35, 0.85, 0.55).normalize(), L2 = new V3(-0.65, 0.35, 0.45).normalize(), c = new T.Color(base || 0xf3eee6), shade = new T.Color(0x625f69), warm = new T.Color(0xeedcc6), vein = new T.Color(0x8e8d97), t = new T.Color(), n = new V3();
+            parts.forEach(function (pt) {
+              var r = sNets(pt.fn, pt.b0, pt.b1, pt.h), off = P.length / 3, e = pt.h * 0.6, fn = pt.fn;
+              for (var v = 0; v < r.P.length; v += 3) {
+                var x = r.P[v], y = r.P[v + 1], z = r.P[v + 2];
+                n.set(fn(x + e, y, z) - fn(x - e, y, z), fn(x, y + e, z) - fn(x, y - e, z), fn(x, y, z + e) - fn(x, y, z - e)).normalize();
+                var occ = 0, aos = pt.aoS || 1; [0.012, 0.03, 0.065].forEach(function (dd0, q) { var dd = dd0 * aos; occ += Math.max(0, dd - fn(x + n.x * dd, y + n.y * dd, z + n.z * dd)) / dd * [0.5, 0.3, 0.2][q]; });
+                var ao = Math.max(0.25, 1 - occ * 1.15), dif = Math.max(0, n.dot(L1)) * 0.72 + Math.max(0, n.dot(L2)) * 0.22 + 0.06, sp = Math.pow(Math.max(0, n.y * 0.45 + n.z * 0.89), 24) * 0.25;
+                var thin = Math.max(0, Math.min(1, -fn(x - n.x * 0.04, y - n.y * 0.04, z - n.z * 0.04) / 0.04)), vn = Math.abs(Math.sin(x * 8.7 + Math.sin(y * 3.9 + z * 2.3) * 2.4 + z * 5.1 + Math.sin(x * 23 + y * 17) * 0.25)), vv = vn < 0.045 ? (1 - vn / 0.045) * 0.3 : 0;
+                t.copy(shade).lerp(c, Math.min(1, dif * 1.05 + 0.18) * ao); t.lerp(warm, 0.1 + 0.18 * (1 - thin)); t.lerp(vein, vv);
+                P.push(x, y, z); N.push(n.x, n.y, n.z); Cl.push(Math.min(1, t.r + sp), Math.min(1, t.g + sp), Math.min(1, t.b + sp));
+              }
+              for (var w = 0; w < r.I.length; w++) I.push(r.I[w] + off);
+            });
+            var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); geo.setAttribute("color", new T.Float32BufferAttribute(Cl, 3));
+            geo.setIndex(P.length / 3 > 65000 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1)); geo.computeBoundingSphere();
+            return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+          }
+          // drapery: folds cut into a volume, deeper towards the hem; fl = how many folds round the body
+          function folds(base, fl, amp, ax, az) { return function (x, y, z) { var an = Math.atan2(z - (az || 0), x - (ax || 0)), a = amp * (0.6 + 0.6 * Math.max(0, 1.0 - y)); return base(x, y, z) + a * (0.62 * Math.sin(an * fl + Math.sin(y * 2.7) * 0.8) + 0.25 * Math.sin(an * fl * 2.3 + y * 6.0) + 0.13 * Math.sin(an * fl * 4.1 - y * 9.0)); }; }
+          // the head (shared): an oval skull, brow, carved eye sockets with blank eyes, a straight nose, full lips, chin, ears; hair per figure
+          function headShape(fem, wreath) {
+            var S = new SH(), hy = 1.705;   // a shorter neck: the head sits lower on the shoulders
+            S.ell([0, hy + 0.012, -0.005], [0.083, 0.102, 0.098], 0.03);
+            S.ell([0, hy - 0.04, 0.028], [0.066, 0.075, 0.075], 0.035);
+            S.ell([0, hy - 0.085, 0.058], [0.032, 0.026, 0.026], 0.025);                       // chin
+            [-1, 1].forEach(function (q) { S.sph([q * 0.044, hy - 0.022, 0.062], 0.022, 0.025); S.ell([q * 0.083, hy - 0.005, -0.005], [0.011, 0.027, 0.018], 0.008); });   // cheekbones, ears
+            S.cone([-0.05, hy + 0.022, 0.076], [0.05, hy + 0.022, 0.076], 0.013, 0.013, 0.025);  // brow
+            S.cone([0, hy + 0.018, 0.09], [0, hy - 0.028, 0.111], 0.01, 0.014, 0.012);         // nose
+            [-1, 1].forEach(function (q) { S.sph([q * 0.009, hy - 0.03, 0.104], 0.007, 0.008); });
+            S.ell([0, hy - 0.056, 0.086], [0.019, 0.005, 0.0075], 0.008); S.ell([0, hy - 0.065, 0.084], [0.017, 0.006, 0.0075], 0.008);   // lips
+            S.cone([0, hy - 0.11, -0.015], [0, hy - 0.06, 0.0], 0.05, 0.048, 0.02);              // top of the neck
+            [-1, 1].forEach(function (q) {
+              S.cut(function (x, y, z) { return -sdEll(x, y, z, [q * 0.033, hy + 0.004, 0.104], [0.02, 0.011, 0.01]); }, [q * 0.033, hy + 0.004, 0.104], 0.021, 0.01);   // a shallow almond-shaped hollow for each eye
+              S.ell([q * 0.033, hy + 0.002, 0.083], [0.016, 0.0092, 0.011], 0.005);   // smooth blank eyes, as in marble
+              S.cone([q * 0.05, hy + 0.012, 0.087], [q * 0.016, hy + 0.011, 0.091], 0.0045, 0.004, 0.006);
+            });
+            S.cut(function (x, y, z) { return -sdEll(x, y, z, [0, hy - 0.0605, 0.092], [0.018, 0.0012, 0.004]); }, [0, hy - 0.0605, 0.092], 0.02, 0.002);      // the line between the lips
+            var hairBase = function (x, y, z) { return sdEll(x, y, z, [0, hy + 0.03, -0.012], fem ? [0.094, 0.097, 0.106] : [0.092, 0.093, 0.1]); };
+            var hair = fem ? function (x, y, z) { var an = Math.atan2(x, -z), d = hairBase(x, y, z) + 0.0045 * Math.sin(an * 22 + y * 30) + 0.002 * Math.sin(an * 51); return Math.max(d, (z - 0.03) - (y - hy - 0.06) * 0.9); }   // waves combed back from a hairline over the forehead
+                           : function (x, y, z) { var d = hairBase(x, y, z) - 0.006 * (Math.sin(x * 140) * Math.sin(y * 140 + 1.3) * Math.sin(z * 140 + 2.1)) - 0.003; return Math.max(d, (z - 0.035) - (y - hy - 0.055) * 0.9); };   // short curls
+            S.add(hair, [0, hy + 0.03, -0.01], 0.115, 0.012);
+            if (fem) { S.add(function (x, y, z) { var an = Math.atan2(y - (hy + 0.02), x); return sdSph(x, y, z, [0, hy + 0.02, -0.112], 0.05) + 0.004 * Math.sin(an * 10 + z * 60); }, [0, hy + 0.02, -0.112], 0.055, 0.02); }
+            if (wreath) for (var lf = 0; lf < 22; lf++) { var la = lf / 22 * Math.PI * 2, lc = [Math.cos(la) * 0.096, hy + 0.06 + Math.sin(la * 2) * 0.004, -0.01 + Math.sin(la) * 0.104]; S.ell(lc, [0.02, 0.008, 0.012], 0.01); }
+            return S;
+          }
+          function greekBody(kind) {
+            var S = new SH(), fem = kind !== "hero", nike = kind === "nike";
+            if (fem) {
+              var step = nike ? 0.18 : 0.08;
+              S.ell([0.09, 0.045, 0.07], [0.05, 0.035, 0.105], 0.02); S.ell([-0.1, 0.05, 0.08 + step], [0.05, 0.035, 0.105], 0.02);   // feet under the hem
+              // the gown: a long round cone with deep folds, swept back by the wind on the Victory; it clings over the leg that steps forward
+              var gown = folds(function (x, y, z) { return sdCone(x, y, z, [0, 0.06, nike ? -0.07 : -0.01], [0, 1.08, 0.0], 0.3, 0.165); }, 15, 0.016);
+              S.add(gown, [0, 0.57, 0], 0.62, 0.03);
+              S.cone([-0.09, 0.98, 0.03], [-0.1, 0.52, 0.06 + step * 0.8], 0.1, 0.075, 0.07); S.cone([-0.1, 0.52, 0.06 + step * 0.8], [-0.1, 0.12, 0.04 + step * 0.5], 0.068, 0.05, 0.06);
+              if (nike) S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.05, 0.25, -0.18], [0.0, 0.85, -0.12], 0.16, 0.12); }, 9, 0.014), [0.02, 0.55, -0.15], 0.45, 0.06);   // drapery streaming behind
+              // body under the chiton: hips, waist, rib cage, a soft bust, shoulders, with fine folds over it all
+              var torso = new SH(); torso.ell([0, 1.03, 0], [0.165, 0.12, 0.115], 0.04); torso.cone([0, 1.05, 0], [0, 1.27, 0.0], 0.13, 0.145, 0.05); torso.ell([0, 1.33, -0.005], [0.155, 0.135, 0.105], 0.05);
+              [-1, 1].forEach(function (q) { torso.sph([q * 0.062, 1.32, 0.06], 0.058, 0.045); torso.cone([q * 0.06, 1.46, -0.01], [q * 0.19, 1.445, -0.01], 0.05, 0.055, 0.05); });
+              torso.ell([0, 1.455, -0.025], [0.15, 0.05, 0.075], 0.05);
+              S.add(folds(function (x, y, z) { return torso.d(x, y, z); }, 22, 0.004), [0, 1.24, 0], 0.32, 0.04);
+              S.add(function (x, y, z) { var px = x, pz = z / 0.75, q = Math.sqrt(px * px + pz * pz) - 0.15; return Math.sqrt(q * q + (y - 1.255) * (y - 1.255)) - 0.012; }, [0, 1.255, 0], 0.18, 0.01);   // girdle under the bust
+              // the mantle across the body: from the left shoulder over the chest to the right hip, with its own folds
+              S.add(folds(function (x, y, z) { var d = 1e9; [[-0.16, 1.47, 0.03], [-0.04, 1.34, 0.115], [0.1, 1.15, 0.12], [0.2, 0.98, 0.07], [0.25, 0.6, 0.03]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.045, 0.05)); return b; }); return d; }, 30, 0.006), [0.05, 1.05, 0.07], 0.55, 0.03);
+              S.cone([0, 1.46, -0.005], [0, 1.61, 0.008], 0.054, 0.048, 0.03);   // neck
+            } else {
+              // a youth in contrapposto: the right leg carries the weight, the left relaxed and turned out with the heel raised
+              S.ell([0.085, 0.04, 0.06], [0.048, 0.035, 0.105], 0.02); S.ell([-0.125, 0.06, 0.075], [0.048, 0.035, 0.1], 0.02);
+              S.cone([0.09, 0.96, 0], [0.085, 0.52, 0.01], 0.085, 0.056, 0.04); S.ell([0.093, 0.78, 0.035], [0.062, 0.13, 0.058], 0.05); S.sph([0.087, 0.52, 0.03], 0.042, 0.03);
+              S.cone([0.085, 0.52, 0.01], [0.08, 0.09, -0.02], 0.056, 0.034, 0.03); S.ell([0.086, 0.37, -0.025], [0.046, 0.095, 0.047], 0.04);
+              S.cone([-0.09, 0.95, 0.01], [-0.115, 0.53, 0.085], 0.085, 0.056, 0.04); S.ell([-0.1, 0.77, 0.06], [0.06, 0.125, 0.056], 0.05); S.sph([-0.115, 0.53, 0.11], 0.042, 0.03);
+              S.cone([-0.115, 0.53, 0.085], [-0.125, 0.12, 0.0], 0.056, 0.034, 0.03); S.ell([-0.12, 0.38, 0.03], [0.046, 0.09, 0.046], 0.04);
+              S.ell([0, 0.985, -0.005], [0.158, 0.11, 0.1], 0.04); [-1, 1].forEach(function (q) { S.sph([q * 0.07, 0.95, -0.07], 0.075, 0.05); });
+              // torso: abdomen, rib cage, chest, shoulders; the six-pack and the line down the middle are carved in
+              var tor = new SH(); tor.cone([0, 1.0, 0.012], [0, 1.22, 0.02], 0.128, 0.14, 0.06); tor.ell([0, 1.32, -0.005], [0.162, 0.14, 0.104], 0.06);
+              [-1, 1].forEach(function (q) { tor.ell([q * 0.07, 1.355, 0.068], [0.078, 0.052, 0.04], 0.035); tor.sph([q * 0.2, 1.43, 0.0], 0.065, 0.045); tor.ell([q * 0.12, 1.12, 0.06], [0.04, 0.07, 0.04], 0.04); });
+              tor.ell([0, 1.455, -0.03], [0.15, 0.05, 0.075], 0.05);
+              S.add(function (x, y, z) { var d = tor.d(x, y, z); if (z > 0.04 && y > 1.04 && y < 1.27 && Math.abs(x) < 0.09) { d += 0.0035 * Math.pow(Math.cos((y - 1.04) * 41), 8) + 0.004 * Math.exp(-(x * x) / 0.00006); } if (y > 1.29 && y < 1.33 && z > 0.06) d += 0.004 * Math.exp(-((y - 1.31) * (y - 1.31)) / 0.0002); return d; }, [0, 1.24, 0], 0.35, 0.04);
+              // a cloak wrapped round the hips and thrown over the left shoulder, hanging down the back, deeply folded
+              S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.04, 0.6, 0.02], [0.0, 1.02, 0.0], 0.2, 0.17) + Math.max(0, (0.72 - y) * 0.35 * (0.5 - x * 2.5)); }, 13, 0.016), [0, 0.81, 0], 0.45, 0.03);   // falls lower on the right, up over the left thigh
+              S.add(folds(function (x, y, z) { var d = 1e9; [[0.17, 0.98, 0.07], [0.0, 1.1, 0.12], [-0.17, 1.4, 0.06], [-0.2, 1.48, -0.04], [-0.1, 1.25, -0.12], [0.02, 0.98, -0.12]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.04, 0.045)); return b; }); return d; }, 26, 0.006), [0, 1.2, 0], 0.5, 0.03);
+              S.cone([0, 1.46, -0.01], [0, 1.61, 0.008], 0.058, 0.05, 0.03);
+            }
+            // arms per pose (one smooth limb from shoulder to fingers)
+            function arm(sh, el, wr, hand, k) { S.cone(sh, el, 0.052, 0.04, k || 0.04); S.cone(el, wr, 0.04, 0.03, 0.03); S.ell(hand, [0.028, 0.045, 0.022], 0.02); }
+            if (nike) {
+              arm([0.2, 1.45, 0], [0.31, 1.72, 0.07], [0.27, 1.98, 0.12], [0.265, 2.03, 0.12]); arm([-0.2, 1.45, 0], [-0.36, 1.6, 0.06], [-0.43, 1.8, 0.13], [-0.435, 1.85, 0.13]);
+              [-1, 1].forEach(function (q) { S.ell([q * 0.31, 1.69, 0.06], [0.04, 0.07, 0.04], 0.03); });   // upper arm muscle
+              // the laurel wreath held up in the right hand
+              for (var lf = 0; lf < 20; lf++) { var la = lf / 20 * Math.PI * 2; S.ell([0.255 + Math.cos(la) * 0.1, 2.19 + Math.sin(la) * 0.095, 0.12 + Math.sin(la) * 0.02], [0.016, 0.022, 0.008], 0.008); }
+              // wings: three rows of long feathers fanning back and up from the shoulder blades, blended into one carved wing
               [-1, 1].forEach(function (q) {
-                for (var row = 0; row < 3; row++) for (var f = 0; f < 9; f++) {
-                  var k = f / 8, len = (0.28 + 0.5 * k) * (1 - row * 0.22), ang = -0.25 + k * 1.25, root = new V3(q * (0.08 + k * 0.05), 1.38 + k * 0.1 - row * 0.05, -0.12 - k * 0.05);
-                  var tip = new V3(root.x + q * Math.cos(ang) * len * 0.85, root.y + Math.sin(ang) * len, root.z - 0.2 - k * 0.25 - row * 0.03);
-                  var fm = gkLimb(g, root, tip, 0.035 - row * 0.006, 0.012, 10); fm.scale.x = 1.9;
+                for (var row = 0; row < 3; row++) for (var f = 0; f < 11; f++) {
+                  var kk = f / 10, len = (0.32 + 0.62 * kk) * (1 - row * 0.24), ang = -0.3 + kk * 1.35, root = [q * (0.07 + kk * 0.06), 1.36 + kk * 0.1 - row * 0.05, -0.11 - kk * 0.05 - row * 0.015];
+                  var tip = [root[0] + q * Math.cos(ang) * len * 0.82, root[1] + Math.sin(ang) * len, root[2] - 0.2 - kk * 0.28 - row * 0.02];
+                  S.cone(root, tip, 0.042 - row * 0.007, 0.014, 0.04);
+                  if (row === 0 && f % 3 === 1) S.ell([root[0] + (tip[0] - root[0]) * 0.45, root[1] + (tip[1] - root[1]) * 0.45, root[2] + (tip[2] - root[2]) * 0.45], [0.1, 0.12, 0.035], 0.06);
                 }
               });
             } else if (kind === "amphora") {
-              // the left hand steadies an amphora on the left shoulder, the right arm hangs relaxed holding the edge of the mantle
-              var eL2 = new V3(-0.34, 1.52, 0.06), wL2 = new V3(-0.26, 1.7, 0.1); arm(shL, eL2, wL2, new V3(0, 0.03, 0));
-              var amp = gkLathe(g, [[0.001, 0], [0.05, 0], [0.055, 0.02], [0.04, 0.05], [0.09, 0.14], [0.115, 0.24], [0.1, 0.33], [0.05, 0.4], [0.04, 0.47], [0.06, 0.5], [0.001, 0.5]], 32);
-              amp.position.set(-0.26, 1.58, -0.02); amp.rotation.z = 0.5; amp.rotation.x = -0.15;
-              [-1, 1].forEach(function (q) { var hd = new T.Mesh(new T.TorusGeometry(0.045, 0.009, 6, 16, Math.PI)); hd.position.set(-0.26 + q * 0.05, 1.86, -0.02); hd.rotation.set(0, Math.PI / 2, 0.5); g.add(hd); });
-              var eR2 = new V3(0.27, 1.17, 0.02), wR2 = new V3(0.26, 0.93, 0.08); arm(shR, eR2, wR2, new V3(0, -0.05, 0.01));
+              arm([-0.2, 1.45, 0], [-0.34, 1.52, 0.06], [-0.27, 1.7, 0.1], [-0.265, 1.75, 0.1]); arm([0.2, 1.45, 0], [0.27, 1.17, 0.02], [0.255, 0.93, 0.07], [0.252, 0.88, 0.075]);
             } else {
-              // a spear held upright in the left hand, the right hand resting on the hip
-              var eL3 = new V3(-0.33, 1.2, 0.08), wL3 = new V3(-0.3, 1.32, 0.2); arm(shL, eL3, wL3, new V3(0, 0, 0.02));
-              gkLimb(g, new V3(-0.3, 0.05, 0.22), new V3(-0.3, 2.35, 0.2), 0.016, 0.014, 8); var tipm = new T.Mesh(new T.ConeGeometry(0.035, 0.18, 4)); tipm.position.set(-0.3, 2.45, 0.2); g.add(tipm);
-              var eR3 = new V3(0.34, 1.2, -0.06), wR3 = new V3(0.2, 1.02, 0.04); arm(shR, eR3, wR3, new V3(0.01, 0, 0.01));
+              arm([0.2, 1.43, 0], [0.33, 1.2, -0.07], [0.2, 1.02, 0.035], [0.18, 1.0, 0.05]); S.ell([0.27, 1.33, -0.03], [0.045, 0.08, 0.045], 0.03);   // hand on the hip, biceps
+              arm([-0.2, 1.43, 0], [-0.31, 1.2, 0.07], [-0.29, 1.32, 0.19], [-0.29, 1.33, 0.215]); S.ell([-0.27, 1.33, 0.03], [0.045, 0.08, 0.045], 0.03);
             }
-            // contrapposto: the hips and the shoulders tilt against each other
-            g.children.forEach(function (m) { if (m.position.y > 1.08) { m.position.x += (m.position.y - 1.08) * 0.04; } });
-            var fig = gkBake(g, 0xf3eee6); fig.scale.setScalar(s); fig.position.set(x, ph, z); fig.rotation.y = ry || 0; hall.add(fig);
-            solidC(x, z0 - z, 0.62 * Math.max(1, s * 0.85));
-            return fig;
+            return S;
           }
+          function greekStatue(x, z, s, ph, kind, ry) {
+            // the pedestal: a classical base with mouldings, carved in a darker marble (built at once)
+            var ped = new T.Group();
+            [[0.92, 0.12, 0.92, 0.06], [0.8, 0.06, 0.8, 0.15], [0.68, ph - 0.36, 0.68, 0.18 + (ph - 0.36) / 2], [0.8, 0.06, 0.8, ph - 0.15], [0.88, 0.1, 0.88, ph - 0.07]].forEach(function (b) { var m = new T.Mesh(new T.BoxGeometry(b[0], b[1], b[2])); m.position.y = b[3]; ped.add(m); });
+            var pm = gkBake(ped, 0xd9d3c8); pm.position.set(x, 0, z); if (ry) pm.rotation.y = ry; hall.add(pm);
+            solidC(x, z0 - z, 0.62 * Math.max(1, s * 0.85));
+            GREEK.push({ x: x, z: z, s: s, ph: ph, kind: kind, ry: ry || 0 });
+          }
+          var GREEK = [];
+          function buildGreek(it) {   // the figure itself (heavy: done one per tick, after the world is up)
+            var body = greekBody(it.kind), head = headShape(it.kind !== "hero", it.kind === "hero"), nike = it.kind === "nike";
+            var top = nike ? 2.36 : 1.9, xs = nike ? 1.0 : 0.5, zb = nike ? -0.82 : -0.3;
+            var parts = [
+              { fn: function (x, y, z) { return body.d(x, y, z); }, b0: [-xs, -0.02, zb], b1: [xs, top, 0.45], h: nike ? 0.013 : 0.011 },
+              { fn: function (x, y, z) { return head.d(x, y, z); }, b0: [-0.135, 1.57, -0.18], b1: [0.135, 1.87, 0.15], h: 0.0042, aoS: 0.35 }
+            ];
+            var fig = marbleMesh(parts, 0xf3eee6); fig.scale.setScalar(it.s); fig.position.set(it.x, it.ph, it.z); fig.rotation.y = it.ry; hall.add(fig);
+            if (it.kind === "amphora") {   // the jar on her shoulder (turned on a lathe, same marble)
+              var g = new T.Group(); gkLathe(g, [[0.001, 0], [0.05, 0], [0.055, 0.02], [0.04, 0.05], [0.09, 0.14], [0.115, 0.24], [0.1, 0.33], [0.05, 0.4], [0.04, 0.47], [0.06, 0.5], [0.001, 0.5]], 40);
+              [-1, 1].forEach(function (q) { var hd = new T.Mesh(new T.TorusGeometry(0.045, 0.009, 8, 20, Math.PI)); hd.position.set(q * 0.05, 0.3, 0); hd.rotation.set(0, Math.PI / 2, 0); g.add(hd); });
+              var am = gkBake(g, 0xeee8dd); am.position.set(-0.27, 1.58, -0.02); am.rotation.set(-0.15, 0, 0.5); fig.add(am);
+            }
+            if (it.kind === "hero") {   // the spear (bronze-dark wood shaft, a leaf-shaped head)
+              var sg = new T.Group(); var sh = new T.Mesh(new T.CylinderGeometry(0.014, 0.017, 2.3, 10)); sh.position.set(-0.29, 1.2, 0.205); sg.add(sh);
+              var tipm = new T.Mesh(new T.SphereGeometry(0.04, 12, 8)); tipm.scale.set(0.7, 3.2, 0.25); tipm.position.set(-0.29, 2.47, 0.205); sg.add(tipm);
+              var sp = gkBake(sg, 0xe9e3d8); fig.add(sp);
+            }
+          }
+          setTimeout(function step() { var it = GREEK.shift(); if (!it) return; try { buildGreek(it); } catch (e) { if (window.console) console.error("statue", e); } setTimeout(step, 60); }, 900);
           // ---------- central arc bar ----------
           (function () {
             tableId++; var UC = 110, RC = 5.4, CWD = 1.2, deg = Math.PI / 180, LEDC = [0x9a4dff, 0x3d7bff, 0xc04dff, 0x3dd2ff], BOT = [0x8a5414, 0x1f6a2a, 0x2a4aa0, 0xb8b090, 0x8a1428, 0x6a2a90, 0xa88418, 0x1a7a7a];
@@ -7210,8 +7328,8 @@ body.inlobby { padding-block: 0; }
             });
             box(0xd8b25a, 0, 5.5, BP(0, 1.0)[1], 12.7, 0.14, 0.2); box(0xb86cff, 0, 5.38, BP(0, 0.9)[1], 12.6, 0.05, 0.05, 0, true); box(0xd8b25a, 0, 5.2, BP(0, 1.0)[1], 3.6, 0.1, 0.14);
             var hz = BP(0, 1.5)[1]; prim(G.tor, "v", 0xb86cff, 0, 3.4, hz, 0, 1.55, 1.55, 2.2, true); prim(G.tor, "v", 0x3df2ff, 0, 3.4, hz, 0, 1.25, 1.25, 1.6, true); prim(G.tor, "v", 0xff49d8, 0, 3.4, hz, 0, 1.85, 1.85, 1.2, true);
-            var cz = BP(0, 1.1)[1]; greekStatue(0, cz, 1.3, 1.0, "nike", 0);   // v193: a marble Winged Victory behind the bar pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
-            [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); greekStatue(tz[0], tz[1], 1.0, 1.0, q < 0 ? "amphora" : "hero", -q * 0.25); var tz2 = BP(q * 9.7, -2.6); greekStatue(tz2[0], tz2[1], 1.0, 1.0, q < 0 ? "hero" : "amphora", -q * 0.5); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
+            var cz = BP(0, 1.1)[1]; greekStatue(0, cz, 1.3, 1.0, "nike", 0); /* v193: a marble Winged Victory behind the bar */ pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
+            [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); greekStatue(tz[0], tz[1], 1.0, 1.0, q < 0 ? "amphora" : "hero", -q * 0.25); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
             [-1, 1].forEach(function (q) {
               var cp = BP(q * 6.95, 1.85); luxColumn(cp[0], cp[1], 5.9);
               var e = BP(q * 5.95, 0.6); luxUrn(e[0], 1.165, e[1] - 0.6, 0.7); luxUrn(e[0], 1.165, e[1] + 0.6, 0.7);
