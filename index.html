@@ -7054,6 +7054,120 @@ body.inlobby { padding-block: 0; }
             luxAdd(luxMesh(lathe([[0, 0], [0.3, 0], [0.32, 0.06], [0.3, 0.1], [0.44, 0.42], [0.46, 0.5], [0, 0.5]], 32), GOLDC), x, hgt - 0.6, z);
             luxAdd(luxMesh(new T.BoxGeometry(1.0, 0.12, 1.0), GOLDC), x, hgt - 0.05, z); solidC(x, z0 - z, 0.45);
           }
+          // ---------- v193: Greek marble statues ----------
+          // Classical figures carved in white marble: contrapposto stance (the weight on one leg, the hips and shoulders tilted against each
+          // other), drapery with deep vertical folds, a sculpted head with curls, and props (a laurel wreath held high, an amphora, a spear).
+          // Every statue is built from smooth parts, merged into one mesh, and its light, soft shadowing and grey marble veins are baked into
+          // the vertex colours (one draw call per statue, like the gold bar pieces)
+          var GK = { up: new V3(0, 1, 0) };
+          function gkLimb(grp, a, b, r0, r1, seg) {   // a capsule from a to b (r0 at a, r1 at b)
+            var d = new V3().subVectors(b, a), L = d.length(); var m = new T.Mesh(capsuleGeo(r0, r1, Math.max(0.001, L), seg || 18));
+            m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(GK.up, d.normalize()); grp.add(m); return m;
+          }
+          function gkBall(grp, x, y, z, r, sx, sy, sz, seg) { var m = new T.Mesh(new T.SphereGeometry(r, seg || 18, Math.max(8, (seg || 18) * 0.7 | 0))); m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1); grp.add(m); return m; }
+          function gkLathe(grp, pts, seg, folds, fdepth, y, sz) {   // a turned shape; folds: vertical drapery folds pushed into the surface
+            var g = new T.LatheGeometry(pts.map(function (q) { return new T.Vector2(q[0], q[1]); }), seg || 48), p = g.attributes.position;
+            if (folds) for (var i = 0; i < p.count; i++) { var x = p.getX(i), z = p.getZ(i), yy = p.getY(i), r = Math.hypot(x, z); if (r < 1e-4) continue; var an = Math.atan2(z, x), k = 1 + fdepth * (Math.sin(an * folds + Math.sin(yy * 3.1) * 0.9) * 0.7 + Math.sin(an * folds * 2.3 + yy * 5.0) * 0.3) / Math.max(0.12, r) * 0.12; p.setX(i, x * k); p.setZ(i, z * k); }
+            g.computeVertexNormals(); var m = new T.Mesh(g); if (y) m.position.y = y; if (sz) m.scale.z = sz; grp.add(m); return m;
+          }
+          function gkBake(grp, base) {   // merge every part into one geometry and bake marble light + veins into its colours
+            grp.updateMatrixWorld(true); var P = [], N = [], I = [], n = 0;
+            grp.traverse(function (o) {
+              if (!o.isMesh) return; var g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
+              var p = g.attributes.position, nn = g.attributes.normal; for (var i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(nn.getX(i), nn.getY(i), nn.getZ(i)); }
+              if (g.index) { for (var k = 0; k < g.index.count; k++) I.push(g.index.getX(k) + n); } else { for (var k2 = 0; k2 < p.count; k2++) I.push(k2 + n); }
+              n += p.count; g.dispose(); o.geometry.dispose();
+            });
+            var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); geo.setIndex(n > 65000 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1));
+            geo.computeBoundingBox(); var bb = geo.boundingBox, hgt = Math.max(0.01, bb.max.y - bb.min.y), col = new Float32Array(n * 3), c = new T.Color(base || 0xf1ece2), warm = new T.Color(0xe7d9c4), shade = new T.Color(0x6d6a74), vein = new T.Color(0x8d8c96), tmp = new T.Color(), nv = new V3(), L1 = new V3(0.35, 0.85, 0.5).normalize(), L2 = new V3(-0.6, 0.3, 0.4).normalize();
+            for (var j = 0; j < n; j++) {
+              var x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2]; nv.set(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]);
+              var d = Math.max(0, nv.dot(L1)) * 0.75 + Math.max(0, nv.dot(L2)) * 0.25, ao = 0.68 + 0.32 * Math.pow((y - bb.min.y) / hgt, 0.6), rim = Math.pow(1 - Math.abs(nv.z), 3) * 0.12;
+              var sp = Math.pow(Math.max(0, nv.y * 0.5 + nv.z * 0.85), 18) * 0.35;
+              var vn = Math.abs(Math.sin(x * 9.0 + Math.sin(y * 4.3 + z * 2.1) * 2.2 + z * 6.0)), vv = vn < 0.05 ? (1 - vn / 0.05) * 0.35 : 0;   // thin grey veins
+              tmp.copy(shade).lerp(c, Math.min(1, (0.32 + 0.68 * d) * ao + rim)); tmp.lerp(warm, 0.12); tmp.lerp(vein, vv);
+              col[j * 3] = Math.min(1, tmp.r + sp); col[j * 3 + 1] = Math.min(1, tmp.g + sp); col[j * 3 + 2] = Math.min(1, tmp.b + sp);
+            }
+            geo.setAttribute("color", new T.BufferAttribute(col, 3)); geo.computeBoundingSphere();
+            return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true }));
+          }
+          // kind: "nike" (winged, striding, a laurel wreath held up), "amphora" (a goddess with a jar on her shoulder), "hero" (a youth with a spear)
+          function greekStatue(x, z, s, ph, kind, ry) {
+            var g = new T.Group(), fem = kind !== "hero";
+            // pedestal: a classical base with mouldings (marble too, a shade darker)
+            var ped = new T.Group();
+            [[0.9, 0.12, 0.9, 0.06], [0.78, 0.06, 0.78, 0.15], [0.66, ph - 0.36, 0.66, 0.18 + (ph - 0.36) / 2], [0.78, 0.06, 0.78, ph - 0.15], [0.86, 0.1, 0.86, ph - 0.07]].forEach(function (b) { var m = new T.Mesh(new T.BoxGeometry(b[0], b[1], b[2])); m.position.y = b[3]; ped.add(m); });
+            var pm = gkBake(ped, 0xd9d3c8); pm.position.set(x, 0, z); if (ry) pm.rotation.y = ry; hall.add(pm);
+            // ---- the figure (about 1.85 tall before scaling), facing +z ----
+            var step = kind === "nike" ? 0.16 : 0.07;
+            // legs: the right leg carries the weight (straight), the left one is relaxed and a little forward with the heel lifted
+            var hipR = new V3(0.09, 0.98, 0), hipL = new V3(-0.09, 0.95, 0.01), kR = new V3(0.085, 0.52, 0.0), kL = new V3(-0.1, 0.52, 0.06 + step), aR = new V3(0.08, 0.09, -0.02), aL = new V3(-0.11, 0.12, step * 0.6 - 0.04);
+            if (!fem) { gkLimb(g, hipR, kR, 0.085, 0.06); gkLimb(g, kR, aR, 0.058, 0.04); gkLimb(g, hipL, kL, 0.085, 0.06); gkLimb(g, kL, aL, 0.058, 0.04); }   // under a gown only the feet show
+            gkBall(g, aR.x, 0.045, aR.z + 0.06, 0.05, 0.9, 0.55, 2.0); gkBall(g, aL.x, 0.07, aL.z + 0.07, 0.05, 0.9, 0.55, 2.0).rotation.x = -0.35;
+            if (fem) {
+              // the chiton: a long gown from the waist to the feet, deep folds, flaring at the hem; it clings over the forward knee
+              gkLathe(g, [[0.001, 1.08], [0.16, 1.08], [0.2, 0.98], [0.23, 0.78], [0.25, 0.52], [0.28, 0.26], [0.32, 0.09], [0.34, 0.03], [0.001, 0.03]], 64, 15, 0.12);
+              // bodice with folds, and the belt under the bust
+              gkLathe(g, [[0.001, 1.05], [0.155, 1.05], [0.14, 1.15], [0.16, 1.27], [0.175, 1.36], [0.19, 1.44], [0.12, 1.5], [0.05, 1.53], [0.001, 1.53]], 48, 11, 0.06, 0, 0.72);
+              gkBall(g, 0.07, 1.33, 0.06, 0.068, 1, 0.85, 0.7); gkBall(g, -0.07, 1.33, 0.06, 0.068, 1, 0.85, 0.7);
+              var belt = new T.Mesh(new T.TorusGeometry(0.15, 0.014, 8, 40)); belt.rotation.x = Math.PI / 2; belt.position.y = 1.26; belt.scale.y = 0.75; g.add(belt);
+              // a himation (mantle) falling diagonally from the left shoulder to the right hip
+              var him = new T.Mesh(new T.TorusGeometry(0.22, 0.045, 10, 40, Math.PI * 1.05)); him.position.set(0.0, 1.22, 0.02); him.rotation.set(0.15, 0.1, -0.85); him.scale.set(1, 1.15, 0.6); g.add(him);
+            } else {
+              // a youth: a sculpted torso, and a cloak wrapped round the hips and over the left shoulder
+              gkLathe(g, [[0.001, 0.92], [0.15, 0.94], [0.155, 1.02], [0.135, 1.12], [0.15, 1.22], [0.19, 1.34], [0.205, 1.43], [0.16, 1.49], [0.06, 1.53], [0.001, 1.53]], 48, 0, 0, 0, 0.7);
+              gkBall(g, 0.07, 1.36, 0.075, 0.08, 1.1, 0.75, 0.6); gkBall(g, -0.07, 1.36, 0.075, 0.08, 1.1, 0.75, 0.6);   // chest
+              gkBall(g, 0, 1.16, 0.07, 0.11, 1.05, 1.0, 0.45, 20);   // stomach
+              gkLathe(g, [[0.001, 0.8], [0.19, 0.8], [0.21, 0.88], [0.19, 0.98], [0.17, 1.04], [0.001, 1.04]], 48, 9, 0.12);
+              var cl = new T.Mesh(new T.TorusGeometry(0.2, 0.05, 10, 40, Math.PI * 0.95)); cl.position.set(-0.04, 1.2, -0.01); cl.rotation.set(0.1, 0.15, -1.0); cl.scale.set(1, 1.25, 0.55); g.add(cl);
+            }
+            // neck and head: an oval head, straight Greek nose, full lips, a strong chin
+            gkLimb(g, new V3(0, 1.5, 0), new V3(0, 1.62, 0.01), 0.055, 0.048);
+            var hy = 1.72, hz = 0.015; gkBall(g, 0, hy, hz, 0.1, 0.84, 1.08, 0.98, 28);
+            var nose = new T.Mesh(new T.ConeGeometry(0.018, 0.06, 4)); nose.position.set(0, hy - 0.005, hz + 0.095); nose.rotation.x = Math.PI / 2 + 0.25; nose.rotation.y = Math.PI / 4; nose.scale.set(1, 1, 0.8); g.add(nose);
+            gkBall(g, 0, hy - 0.058, hz + 0.075, 0.022, 1.3, 0.5, 0.6, 12); gkBall(g, 0, hy - 0.09, hz + 0.062, 0.03, 1, 0.75, 0.8, 12);
+            [-1, 1].forEach(function (q) { gkBall(g, q * 0.035, hy + 0.02, hz + 0.082, 0.018, 1.3, 0.6, 0.5, 10); gkBall(g, q * 0.085, hy, hz - 0.01, 0.022, 0.5, 1.2, 0.9, 10); });   // eyes (blank, as in marble), ears
+            // hair: a cap of curls; women have it gathered in a knot at the back, men short with a laurel wreath
+            for (var hi = 0; hi < 46; hi++) { var a = hi * 2.399, t = 0.08 + (hi / 46) * 0.85, rr = Math.sin(t * Math.PI * 0.62), cx = Math.cos(a) * rr * 0.09, cz = Math.sin(a) * rr * 0.1, cy = hy + 0.02 + Math.cos(t * Math.PI * 0.62) * 0.105; if (cz > 0.06 && cy < hy + 0.08) continue; gkBall(g, cx * 0.95, cy, hz + cz - 0.005, 0.03, 1, 0.85, 1, 10); }
+            if (fem) { gkBall(g, 0, hy + 0.03, hz - 0.11, 0.055, 1, 0.9, 0.9, 16); gkBall(g, 0, hy - 0.03, hz - 0.1, 0.04, 0.8, 1.1, 0.8, 12); var bd = new T.Mesh(new T.TorusGeometry(0.098, 0.009, 6, 32)); bd.position.set(0, hy + 0.06, hz); bd.rotation.x = Math.PI / 2 + 0.25; g.add(bd); }
+            else { var wr = new T.Mesh(new T.TorusGeometry(0.1, 0.01, 6, 32)); wr.position.set(0, hy + 0.05, hz); wr.rotation.x = Math.PI / 2 - 0.15; g.add(wr); for (var lf = 0; lf < 16; lf++) { var la = lf / 16 * Math.PI * 2; var leaf = gkBall(g, Math.cos(la) * 0.1, hy + 0.05 + Math.sin(la) * 0.015, hz + Math.sin(la) * 0.1, 0.018, 1.8, 0.4, 0.8, 8); leaf.rotation.y = -la; } }
+            // arms, per pose
+            var shR = new V3(0.21, 1.44, 0), shL = new V3(-0.21, 1.43, 0);
+            gkBall(g, shR.x, shR.y, shR.z, 0.062, 1, 0.9, 0.9); gkBall(g, shL.x, shL.y, shL.z, 0.062, 1, 0.9, 0.9);
+            function arm(sh, el, wr2, hand) { gkLimb(g, sh, el, 0.06, 0.045); gkLimb(g, el, wr2, 0.045, 0.034); gkBall(g, wr2.x + hand.x, wr2.y + hand.y, wr2.z + hand.z, 0.04, 0.8, 1.2, 0.6); }
+            if (kind === "nike") {
+              // both arms raised, the right hand holding a laurel wreath up high
+              var eR = new V3(0.33, 1.7, 0.08), wR = new V3(0.27, 1.98, 0.12); arm(shR, eR, wR, new V3(-0.01, 0.04, 0));
+              var eL = new V3(-0.36, 1.58, 0.06), wL = new V3(-0.42, 1.8, 0.14); arm(shL, eL, wL, new V3(0.0, 0.04, 0));
+              var wreath = new T.Mesh(new T.TorusGeometry(0.11, 0.016, 8, 32)); wreath.position.set(wR.x - 0.02, wR.y + 0.17, wR.z); wreath.rotation.x = 0.3; g.add(wreath);
+              for (var wl = 0; wl < 18; wl++) { var wa = wl / 18 * Math.PI * 2, lv = gkBall(g, wR.x - 0.02 + Math.cos(wa) * 0.115, wR.y + 0.17 + Math.sin(wa) * 0.115 * Math.cos(0.3), wR.z + Math.sin(wa) * 0.035, 0.022, 1.8, 0.5, 0.7, 8); lv.rotation.z = wa + Math.PI / 2; }
+              // wings: three rows of long feathers sweeping back and up from the shoulder blades
+              [-1, 1].forEach(function (q) {
+                for (var row = 0; row < 3; row++) for (var f = 0; f < 9; f++) {
+                  var k = f / 8, len = (0.28 + 0.5 * k) * (1 - row * 0.22), ang = -0.25 + k * 1.25, root = new V3(q * (0.08 + k * 0.05), 1.38 + k * 0.1 - row * 0.05, -0.12 - k * 0.05);
+                  var tip = new V3(root.x + q * Math.cos(ang) * len * 0.85, root.y + Math.sin(ang) * len, root.z - 0.2 - k * 0.25 - row * 0.03);
+                  var fm = gkLimb(g, root, tip, 0.035 - row * 0.006, 0.012, 10); fm.scale.x = 1.9;
+                }
+              });
+            } else if (kind === "amphora") {
+              // the left hand steadies an amphora on the left shoulder, the right arm hangs relaxed holding the edge of the mantle
+              var eL2 = new V3(-0.34, 1.52, 0.06), wL2 = new V3(-0.26, 1.7, 0.1); arm(shL, eL2, wL2, new V3(0, 0.03, 0));
+              var amp = gkLathe(g, [[0.001, 0], [0.05, 0], [0.055, 0.02], [0.04, 0.05], [0.09, 0.14], [0.115, 0.24], [0.1, 0.33], [0.05, 0.4], [0.04, 0.47], [0.06, 0.5], [0.001, 0.5]], 32);
+              amp.position.set(-0.26, 1.58, -0.02); amp.rotation.z = 0.5; amp.rotation.x = -0.15;
+              [-1, 1].forEach(function (q) { var hd = new T.Mesh(new T.TorusGeometry(0.045, 0.009, 6, 16, Math.PI)); hd.position.set(-0.26 + q * 0.05, 1.86, -0.02); hd.rotation.set(0, Math.PI / 2, 0.5); g.add(hd); });
+              var eR2 = new V3(0.27, 1.17, 0.02), wR2 = new V3(0.26, 0.93, 0.08); arm(shR, eR2, wR2, new V3(0, -0.05, 0.01));
+            } else {
+              // a spear held upright in the left hand, the right hand resting on the hip
+              var eL3 = new V3(-0.33, 1.2, 0.08), wL3 = new V3(-0.3, 1.32, 0.2); arm(shL, eL3, wL3, new V3(0, 0, 0.02));
+              gkLimb(g, new V3(-0.3, 0.05, 0.22), new V3(-0.3, 2.35, 0.2), 0.016, 0.014, 8); var tipm = new T.Mesh(new T.ConeGeometry(0.035, 0.18, 4)); tipm.position.set(-0.3, 2.45, 0.2); g.add(tipm);
+              var eR3 = new V3(0.34, 1.2, -0.06), wR3 = new V3(0.2, 1.02, 0.04); arm(shR, eR3, wR3, new V3(0.01, 0, 0.01));
+            }
+            // contrapposto: the hips and the shoulders tilt against each other
+            g.children.forEach(function (m) { if (m.position.y > 1.08) { m.position.x += (m.position.y - 1.08) * 0.04; } });
+            var fig = gkBake(g, 0xf3eee6); fig.scale.setScalar(s); fig.position.set(x, ph, z); fig.rotation.y = ry || 0; hall.add(fig);
+            solidC(x, z0 - z, 0.62 * Math.max(1, s * 0.85));
+            return fig;
+          }
           // ---------- central arc bar ----------
           (function () {
             tableId++; var UC = 110, RC = 5.4, CWD = 1.2, deg = Math.PI / 180, LEDC = [0x9a4dff, 0x3d7bff, 0xc04dff, 0x3dd2ff], BOT = [0x8a5414, 0x1f6a2a, 0x2a4aa0, 0xb8b090, 0x8a1428, 0x6a2a90, 0xa88418, 0x1a7a7a];
@@ -7096,8 +7210,8 @@ body.inlobby { padding-block: 0; }
             });
             box(0xd8b25a, 0, 5.5, BP(0, 1.0)[1], 12.7, 0.14, 0.2); box(0xb86cff, 0, 5.38, BP(0, 0.9)[1], 12.6, 0.05, 0.05, 0, true); box(0xd8b25a, 0, 5.2, BP(0, 1.0)[1], 3.6, 0.1, 0.14);
             var hz = BP(0, 1.5)[1]; prim(G.tor, "v", 0xb86cff, 0, 3.4, hz, 0, 1.55, 1.55, 2.2, true); prim(G.tor, "v", 0x3df2ff, 0, 3.4, hz, 0, 1.25, 1.25, 1.6, true); prim(G.tor, "v", 0xff49d8, 0, 3.4, hz, 0, 1.85, 1.85, 1.2, true);
-            var cz = BP(0, 1.1)[1]; luxStatue(0, cz, 1.35, 1.0, "orb", 0xffd23f); pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
-            [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); luxStatue(tz[0], tz[1], 0.85, 1.0, q < 0 ? "torch" : "orb", q < 0 ? 0x3df2ff : 0xff49d8); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
+            var cz = BP(0, 1.1)[1]; greekStatue(0, cz, 1.3, 1.0, "nike", 0);   // v193: a marble Winged Victory behind the bar pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
+            [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); greekStatue(tz[0], tz[1], 1.0, 1.0, q < 0 ? "amphora" : "hero", -q * 0.25); var tz2 = BP(q * 9.7, -2.6); greekStatue(tz2[0], tz2[1], 1.0, 1.0, q < 0 ? "hero" : "amphora", -q * 0.5); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
             [-1, 1].forEach(function (q) {
               var cp = BP(q * 6.95, 1.85); luxColumn(cp[0], cp[1], 5.9);
               var e = BP(q * 5.95, 0.6); luxUrn(e[0], 1.165, e[1] - 0.6, 0.7); luxUrn(e[0], 1.165, e[1] + 0.6, 0.7);
