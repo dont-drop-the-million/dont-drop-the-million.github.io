@@ -131,6 +131,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 @media (hover: none) and (pointer: coarse) { .joy { display: block; } }
 .stage .qov { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); width: min(92%, 760px); padding: 8px 14px; border-radius: 12px; background: rgba(4,22,15,.78); border: 1.5px solid var(--slot-edge); text-align: center; font-weight: 800; font-size: clamp(.95rem, 2.6cqw, 1.3rem); line-height: 1.35; pointer-events: none; z-index: 3; }
 .stage .qov:empty { display: none; }
+.stage .qov[data-n]::before { content: attr(data-n); display: inline-block; vertical-align: middle; margin-inline-end: 10px; padding: 1px 10px 2px; border-radius: 999px; background: linear-gradient(180deg, #ffe89a, #e3a92c); color: #2b1b00; font-size: .72em; font-weight: 800; -webkit-text-stroke: 0; letter-spacing: 0; }   /* v211: "question 3/12" badge */
 .joy.on { display: block; }
 .howto { margin: 10px 0 0; color: var(--mute); font-size: .92rem; }
 
@@ -3552,7 +3553,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     again: $("again"), exit: $("exit"), endBank: $("endBank")
   };
 
-  var db = null, roomMod = null, roomNs = null, lastPeerAt = 0, lastFbT = 0, lastFbAt = 0, lastFbWrite = 0, lastFbKey = "", lastGoneMsg = "", lastHbV = null, lastHbAt = 0;
+  var db = null, roomMod = null, roomNs = null, goneHideT = 0, lastPeerAt = 0, lastFbT = 0, lastFbAt = 0, lastFbWrite = 0, lastFbKey = "", lastGoneMsg = "", lastHbV = null, lastHbAt = 0;
   var clientId = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   var role = null, code = null, ref = null, unsub = null, doc = null, loadTimer = null;
   var muted = false, audioCtx = null, timers = [];
@@ -3640,6 +3641,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       var soft = audioCtx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 2800; soft.Q.value = 0.4;   // v208: even softer
       var comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -30; comp.knee.value = 20; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.25;
       var outG = audioCtx.createGain(); outG.gain.value = 0.4; soft.connect(comp); comp.connect(outG); outG.connect(audioCtx.destination);
+      // v211: rounder, nicer sounds everywhere: the harsh buzzy waves (square, sawtooth) play as soft triangle waves instead
+      try { var mkOsc = audioCtx.createOscillator.bind(audioCtx), oscType = Object.getOwnPropertyDescriptor(OscillatorNode.prototype, "type"); audioCtx.createOscillator = function () { var o = mkOsc(); try { Object.defineProperty(o, "type", { configurable: true, get: function () { return oscType.get.call(o); }, set: function (v) { oscType.set.call(o, v === "square" || v === "sawtooth" ? "triangle" : v); } }); } catch (e) { } return o; }; } catch (e) { }
       sfxBus = audioCtx.createGain(); sfxBus.connect(soft);
       musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
       applyVolumes();
@@ -4890,7 +4893,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function applyQuestion(d, masked, topicMask) {
     var Q = curQ(d), M = masked ? { q: topicMask ? "בוחרים נושא לשאלה..." : "השאלה תוצג כשהטיימר יתחיל", a: ["?", "?", "?", "?"] } : Q;
     els.question.textContent = M.q;
-    $("qov").textContent = M.q;
+    $("qov").textContent = M.q; $("qov").setAttribute("data-n", (window.DD_LANG === "en" ? "Question " : "שאלה ") + (d.q + 1) + "/" + TOTAL);   // v211: which question you are on
     if (world) world.newRound(d, M);
     for (var a = 0; a < 4; a++) {
       var n = ansNodes[a];
@@ -9609,7 +9612,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     var goneMsgs = [];
     others.forEach(function (c) { syncPeer(c, d, t, dt); if (c.gm) goneMsgs.push(c.gm); });
     var gmAll = goneMsgs.join(" · ");
-    if (gmAll !== lastGoneMsg) { lastGoneMsg = gmAll; var gpp = $("gonePill"); gpp.textContent = gmAll ? "⚠ " + gmAll : ""; gpp.hidden = !gmAll; }
+    if (gmAll !== lastGoneMsg) { lastGoneMsg = gmAll; var gpp = $("gonePill"); gpp.textContent = gmAll ? "⚠ " + gmAll : ""; gpp.hidden = !gmAll; clearTimeout(goneHideT); if (gmAll) goneHideT = setTimeout(function () { gpp.hidden = true; }, 4000); }   // v211: the notice goes away after 4 s (it stays in the chat)
 
     // reveal timeline
     if (rt >= 0) {
