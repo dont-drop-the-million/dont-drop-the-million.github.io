@@ -4788,7 +4788,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       box.appendChild(b);
     });
     clearInterval(tpTimer); var tick = function () { var r = Math.max(0, 15 - Math.floor((performance.now() - topicT0) / 1000)); $("tpTime").textContent = r + " שניות"; }; tick(); tpTimer = setInterval(tick, 250);
-    if (mine && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } }
+    if (mine && document.pointerLockElement) { window.__freeAt = performance.now(); try { document.exitPointerLock(); } catch (e) { } }   // v196: freeing the mouse to pick a topic is not a pause
   }
   function timeUp() {
     var b = $("banner"); b.textContent = "הזמן נגמר!"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
@@ -9463,7 +9463,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     var was = pLocked; pLocked = document.pointerLockElement === els.cv;
     els.game.classList.toggle("locked", pLocked);
     if (pLocked) autoLock = false;
-    if (was && !pLocked && me && $("settings").hidden && !casOpen && !window.__kioFree) openSettings();   // freeing the mouse for the wheel panel is not a pause
+    if (was && !pLocked && me && $("settings").hidden && !casOpen && !window.__kioFree && !(window.__freeAt && performance.now() - window.__freeAt < 1500)) openSettings();   // freeing the mouse for the wheel panel is not a pause
   });
   document.addEventListener("pointerlockerror", function () { if (autoLock) { autoLock = false; return; } lockFailed = true; els.game.classList.add("nolock"); });
   // hide the mouse and steer the view with it, without needing an extra click on the stage, whenever the browser still counts the last click/key as fresh
@@ -11282,7 +11282,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   }
   // ---------- pop-up windows (one at a time, in order) ----------
   function ovOpen(el, focusEl) {
-    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } keys = {};
+    window.__freeAt = performance.now(); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } keys = {};   // v196: a pop-up freeing the mouse is not a pause
     el._back = document.activeElement; el.hidden = false; setTimeout(function () { try { (focusEl || el.querySelector("button")).focus(); } catch (e) { } }, 30);
   }
   function ovClose(el) {
