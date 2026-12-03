@@ -44,3 +44,10 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - Test helpers go in a scratch copy of the file, never into `index.html`.
 - The user hears the browser pane: make every test copy silent (stub `window.AudioContext` so it stays suspended), and close the tab when done.
 - Both this cloud session and the user's PC session push to `main`: always `git pull` before starting work.
+
+## Story mode (v192, Dec 2026)
+- Personal progress per player (also in rooms with friends), stored in localStorage `dd-story` and in the cloud score doc (`story`).
+- Stage 1: win the trivia once (game ends with money in the pot, `creditWin` -> `storyTrivia`) -> the player gets their own random 4-digit casino code (`STORY.code`). The casino keypad only opens with your own code; the old fixed code 4827 is gone. A friend who opens the door opens it for everyone in the room (`doorOpen`).
+- Stage 2: reach ₪10,000,000 personal money. Stage 3: levels (`STORY_TIERS`, then x2). No loans in stage 3 (Tony and the cashier refuse). Under ₪100 in the casino for 3 s with nothing in play = death -> back to stage 3 level 1 with ₪10M, items lost (a 🛡️ shield saves you once).
+- Lucky items (`ITEMS`): 🪙 coin (+25% win bonus), 🎲 die (20% double), 💎 diamond (x12+ wins pay again), 🧲 magnet (+50% trivia), 🐷 piggy (10% on level up), 🛡️ shield. Bought in the pop-up between levels and at the Lucky Shop desk in the casino (near the entrance, next to Tony; `PHYS.shop`).
+- UI: 📖 chip in the game (top-left), line in the main menu (`#mmStory`), pop-ups `#storyPop`, `#storyOv`, `#shopOv`.
