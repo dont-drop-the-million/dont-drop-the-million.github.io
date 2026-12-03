@@ -8194,7 +8194,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           function npcStep() {
             if (!PEND.length) return;
             var t0 = performance.now(), ids = Object.keys(NEED);
-            if (ids.length) { var id = ids[0], nd = NEED[id]; delete NEED[id]; try { bakeLook(nd.L, nd.poses); } catch (e) { if (window.console) console.error("npc bake", e); } }
+            // v216: one pose per step (a whole look with all its poses took ~65 ms and stuttered the menu)
+            if (ids.length) { var id = ids[0], nd = NEED[id], pk = Object.keys(nd.poses), one = {}; one[pk[0]] = 1; delete nd.poses[pk[0]]; if (pk.length <= 1) delete NEED[id]; try { bakeLook(nd.L, one); } catch (e) { if (window.console) console.error("npc bake", e); } }
             var left = [], k;
             for (k = 0; k < PEND.length; k++) { if (BAKED[PEND[k].userData.spec.L.id + "|" + PEND[k].userData.spec.pose]) fillNPC(PEND[k]); else left.push(PEND[k]); }
             PEND = left;
@@ -8330,17 +8331,22 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
               keep.forEach(function (k) { k[0].frustumCulled = k[1]; }); hall.visible = vis; rt.dispose();
             } catch (e) { /* only a warm-up */ }
           }
-          setTimeout(warmHall, 1200);
+          ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function () { window.__lastIn = performance.now(); }, { capture: true, passive: true }); });
+          setTimeout(function warm1() { if (performance.now() - (window.__lastIn || 0) < 1000 && !window.__ldOn && els.game && els.game.hidden) { setTimeout(warm1, 300); return; } warmHall(); }, 1200);
           // the casino crowd is baked a little at a time while you are still in the menu or on the stage (not all at once at the door)
           // v179: one bake takes tens of milliseconds, and the old forced idle timeout (2 s) ran it in the middle of play, which showed as a short
           // hitch every ~2 s for the first minute. Now it bakes freely in the menu, hard during the loading screen (LOADSCR calls NPCBAKE.step),
           // and on the stage only when the browser really has a long idle gap
           var hallWarm2 = false; function bakeFree() { return !!(els.game && els.game.hidden) || !!window.__ldOn; }
+          // v216: in the menu the bake waits while you are using it (mouse, keys, touch in the last second) and leaves a gap between steps,
+          // so the menu stays smooth; the loading screen still bakes flat out whatever is left
+          function menuBusy() { return !window.__ldOn && !!(els.game && els.game.hidden) && performance.now() - (window.__lastIn || 0) < 1000; }
           (function bgBake() {
-            if (!PEND.length) { setTimeout(function () { if (!hallWarm2) { hallWarm2 = true; warmHall(); } }, 300); return; }
+            if (!PEND.length) { (function warm2() { if (hallWarm2) return; if (menuBusy()) { setTimeout(warm2, 300); return; } hallWarm2 = true; warmHall(); })(); return; }
             var go = function (dl) {
+              if (menuBusy()) { setTimeout(bgBake, 250); return; }
               if (PEND.length && (bakeFree() || !dl || dl.timeRemaining() >= 30)) { try { npcStep(); } catch (e) { /* retried at the door */ } }
-              setTimeout(bgBake, bakeFree() ? 16 : 140);
+              setTimeout(bgBake, window.__ldOn ? 16 : bakeFree() ? 90 : 140);
             };
             if (bakeFree()) setTimeout(go, 0); else if (window.requestIdleCallback) requestIdleCallback(go); else setTimeout(function () { setTimeout(bgBake, 500); }, 0);
           })();
