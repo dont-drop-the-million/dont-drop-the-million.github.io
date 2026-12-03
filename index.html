@@ -260,7 +260,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .mm-menu.haspill > .mmi.sel { background: none; box-shadow: none; transform: none; transition: color .22s ease; }
 .mm-menu.haspill > .mmi.sel:active { transform: none; box-shadow: none; }
 .mm-menu.haspill > .mmi::after { transition: opacity .2s; }
-@media (prefers-reduced-motion: reduce) { .mm-pill { transition: opacity .2s; } .mm-pill.moved::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mm-pill.moved::after { animation: none; } }   /* v207: the pill keeps sliding with its bounce (the user asked for it; their Windows has reduced animations on), only the shine is skipped */
 /* v204: the settings screen looks like a real game settings screen: tabs on top, one dark row per setting, a footer with hints and reset */
 #settings.setfull { padding: 0; place-items: stretch; }
 #settings.setfull .sheet { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; border: 0; padding: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(20,15,30,.95), rgba(9,7,14,.97)); box-shadow: none; }
