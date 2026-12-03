@@ -68,3 +68,4 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - Bananas: event `ban` (x, z) draws a peel on every page (`BAN`, `world.scene3()`); stepping within 0.45 m slips you and sends `bgone`. Peels expire after 2 minutes.
 - Testing in the desktop app: a background tab draws no frames (presence goes out from `frame`), so drive it by calling `frame(t)` in a loop through a test-only eval hook.
 - v198 topic pick (TV): the mouse stays locked (no extra click); pick by aiming at the TV and clicking, the cards, or keys 1-4 (`topicMine()`, `topicPickIx(ix)`). Don't free the mouse for it again.
+- v200 friend requests arrive at once: `frLink` puts `fq: [{u: other uid, at}]` (90 s) into the lobby presence; `frPingCheck()` (every frTick + onPeers) reloads requests and shows a toast. The 20 s poll stays as a fallback. Testing two users: second origin http://127.0.0.1:PORT has its own localStorage.
