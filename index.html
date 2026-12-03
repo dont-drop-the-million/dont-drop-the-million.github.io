@@ -244,6 +244,20 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .shoprow .shopbuy { white-space: nowrap; width: auto; min-width: 0; margin: 0; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
 .shopbuy:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 520px) { .shoprow { grid-template-columns: 34px 1fr; } .shopbuy { grid-column: 1 / -1; } .storytl { top: 54px; width: 170px; } }
+/* v203: the "stage passed!" moment */
+.stagefx { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(60,30,0,.55), rgba(4,2,14,.88) 70%); animation: sfxIn .35s ease-out both; }
+.stagefx.out { animation: sfxOut .5s ease-in both; }
+.stagefx .sfx-rays { position: absolute; width: 220vmax; height: 220vmax; left: 50%; top: 50%; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(from 0deg, rgba(255,210,63,.22) 0deg 7deg, transparent 7deg 18deg); animation: sfxSpin 9s linear infinite; -webkit-mask: radial-gradient(circle, #000 0, #000 18%, transparent 55%); mask: radial-gradient(circle, #000 0, #000 18%, transparent 55%); }
+.stagefx .sfx-box { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; animation: sfxPop .9s cubic-bezier(.18,1.5,.4,1) .25s both; }
+.stagefx .sfx-box b { font: 900 clamp(44px, 11vw, 120px)/1 Fredoka, system-ui, sans-serif; color: #ffe27a; letter-spacing: .02em; text-shadow: 0 0 18px rgba(255,190,40,.9), 0 0 60px rgba(255,140,0,.6), 0 6px 0 #8a5a00; }
+.stagefx .sfx-box span { font: 800 clamp(18px, 3.4vw, 30px) Fredoka, system-ui, sans-serif; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.8); opacity: 0; animation: sfxIn .5s ease-out 1s both; }
+.stagefx u { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation-name: sfxFall; animation-timing-function: cubic-bezier(.3,.6,.6,1); animation-fill-mode: both; }
+.stagefx.still .sfx-rays, .stagefx.still .sfx-box { animation: none; }
+@keyframes sfxIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sfxOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sfxSpin { to { transform: rotate(360deg); } }
+@keyframes sfxPop { 0% { transform: scale(3.2); opacity: 0; filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes sfxFall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), 110vh) rotate(var(--rot)); opacity: .9; } }
 /* v197: friends fun – the who-earned-what board, the prank pocket and the prank effects */
 .fschip { position: absolute; top: 58px; left: 214px; z-index: 6; padding: 7px 11px; border-radius: 12px; border: 1px solid rgba(243,210,127,.55); background: rgba(18,12,6,.82); color: #fff; font: 700 12.5px Fredoka, system-ui, Arial; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
 .fschip:hover, .fschip:focus-visible { border-color: #ffd23f; }
@@ -1475,6 +1489,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         <li id="wP4Row" hidden><span id="wP4"></span><span>הצטרף/ה</span></li>
       </ul>
       <button id="start" class="primary" type="button" disabled>מתחילים</button>
+      <button id="invLinkBtn" class="primary" type="button" style="margin-top:12px">🔗 קישור הזמנה לחברים</button>
       <button id="frInvBtn" class="ghost" type="button" hidden style="margin-top:12px">👥 הזמנת חברים לחדר</button>
       <p class="frmsg" id="frInvNote" role="status" aria-live="polite"></p>
       <p id="waitMsg" style="margin-top:14px"></p>
@@ -1659,7 +1674,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   Object.assign(D, {"אל תפיל את המיליון – משחק טריוויה וקזינו לעד 4 שחקנים": "Don't Drop the Million – a trivia and casino game for up to 4 players", "דלג לתוכן": "Skip to content", "קישורים באתר": "Site links", "הצהרת נגישות": "Accessibility statement", "מדיניות פרטיות": "Privacy policy", "הכסף במשחק וירטואלי בלבד. אין כסף אמיתי ואין קניות.": "The money in the game is virtual only. No real money and no purchases.", "למדיניות הפרטיות המלאה": "Full privacy policy"});
   Object.assign(D, {"מטבע הזהב": "Gold Coin", "כל זכייה בקזינו נותנת עוד 25% בונוס על הרווח.": "Every casino win gives another 25% bonus on the profit.", "קוביית המזל": "Lucky Die", "בכל זכייה בקזינו יש 20% סיכוי שהרווח יוכפל.": "Every casino win has a 20% chance to double the profit.", "יהלום הג׳קפוט": "Jackpot Diamond", "זכייה ענקית (פי 12 מההימור ומעלה) מקבלת עוד פעם את כל הרווח.": "A huge win (12x the bet or more) pays the whole profit once more.", "מגנט הכסף": "Money Magnet", "ניצחון במשחק אל תפיל את המיליון מכניס לכם עוד 50%.": "Winning Don't Drop the Million pays you 50% more.", "קופת החיסכון": "Piggy Bank", "בכל פעם שעוברים דרגה מקבלים מתנה של 10% מהכסף שיש לכם.": "Every time you pass a level you get a gift of 10% of your money.", "מגן החיים": "Life Shield", "מציל אתכם פעם אחת מהמוות: במקום למות מקבלים 10% מהיעד.": "Saves you from death once: instead of dying you get 10% of the goal.", "שלב 3 · דרגה": "Stage 3 · Level", "שלב 1": "Stage 1", "שלב 2": "Stage 2", "שלב 3": "Stage 3", "נצחו פעם אחת במשחק": "Win the game once", "הגיעו ל־": "Reach ", "נצחו פעם אחת כדי לקבל את הקוד לקזינו": "Win once to get the casino code", "מצב סיפור": "Story mode", "יש לכם": "You have", "(יש לכם": "(you have", "שלב 2 הושלם!": "Stage 2 complete!", "הגעתם ל־": "You reached ", "עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. אם נגמר לכם הכסף בקזינו – אתם מתים וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.": "Now stage 3 begins: every level needs more money. If you run out of money in the casino, you die and go back to the start of stage 3. There are no loans in stage 3.", "עברתם לדרגה": "You reached level", "היעד הבא:": "Next goal:", "קופת החיסכון נתנה לכם": "The piggy bank gave you", "שלב 1 הושלם!": "Stage 1 complete!", "ניצחתם במשחק! זה הקוד האישי שלכם לדלת הקזינו:": "You won the game! This is your personal code for the casino door:", "הדלת לקזינו נמצאת בקצה האולפן. הקוד מופיע תמיד גם בכפתור 📖 שלמעלה.": "The casino door is at the end of the studio. The code is always shown in the 📖 button at the top too.", "השלב הבא: להגיע ל־": "Next stage: reach ", "קוביית המזל הכפילה את הרווח!": "The lucky die doubled the profit!", "יהלום הג׳קפוט: עוד": "Jackpot diamond: another", "מגן החיים הציל אתכם!": "The life shield saved you!", "הכסף נגמר, אבל המגן נשבר במקומכם. קיבלתם": "Your money ran out, but the shield broke instead of you. You got", "תיזהרו!": "Careful!", "מתתם!": "You died!", "נגמר לכם הכסף בשלב 3. חוזרים להתחלה של שלב 3 עם": "You ran out of money in stage 3. Back to the start of stage 3 with", ", והחפצים שקניתם אבדו.": ", and the items you bought are lost.", "שלב 1: לנצח פעם אחת במשחק ולקבל את הקוד לקזינו. שלב 2: להגיע ל־": "Stage 1: win the game once and get the casino code. Stage 2: reach ", "שלב 3: דרגות עם יעדים גדולים יותר ויותר – ואם נגמר הכסף, מתים! בחנות המזל קונים חפצים שעוזרים בהימורים.": "Stage 3: levels with bigger and bigger goals, and if your money runs out, you die! At the Lucky Shop you buy items that help with the bets.", "כבר ניצחתם בעבר, אז שלב 1 מאחוריכם. זה הקוד האישי החדש שלכם לדלת הקזינו.": "You already won before, so stage 1 is behind you. This is your new personal code for the casino door.", "את ההתקדמות רואים תמיד בכפתור 📖 שלמעלה.": "You can always see your progress in the 📖 button at the top.", "יש לכם את המקסימום": "You have the maximum", "קנייה ·": "Buy ·", "אין מספיק כסף (צריך להישאר עם לפחות": "Not enough money (you must keep at least", "קניתם": "You bought", "הקוד:": "The code:", "החנות בין הדרגות: אפשר לקנות עכשיו אחד או יותר מהחפצים האלה.": "The shop between levels: you can buy one or more of these items now.", "מנסים שוב": "Try again", "ממשיכים": "Continue", "לנצח פעם אחת במשחק אל תפיל את המיליון ולקבל קוד לקזינו.": "Win Don't Drop the Million once and get a casino code.", "להגיע ל־": "Reach ", "(בקזינו או במשחק).": "(in the casino or in the game).", "דרגות עם יעדים גדולים יותר ויותר. נגמר הכסף בקזינו? מתים וחוזרים להתחלה של שלב 3.": "Levels with bigger and bigger goals. Out of money in the casino? You die and go back to the start of stage 3.", "עכשיו:": "Now:", "המשחק צריך להיגמר כשיש עוד כסף בקופה.": "The game has to end with money still in the pot.", "הקוד שלכם לדלת הקזינו:": "Your casino door code:", "החפצים שלכם": "Your items", "עוד אין לכם חפצים. קונים אותם בחנות המזל בקזינו (ליד הכניסה, בצד של טוני) ובחנות שנפתחת בין הדרגות.": "You have no items yet. Buy them at the Lucky Shop in the casino (by the entrance, on Tony's side) and in the shop that opens between levels.", "מספר המיתות:": "Deaths:", "הדרגה הכי גבוהה:": "Best level:", "המחירים עולים עם הדרגה": "prices go up with the level", "המוכר: ברוכים הבאים לחנות המזל! מה תרצו לקנות?": "Shopkeeper: Welcome to the Lucky Shop! What would you like to buy?", "חנות המזל": "Lucky Shop", "החפצים עובדים עד שמתים בשלב 3. אחרי קנייה צריך להישאר עם לפחות ₪1,000.": "Items work until you die in stage 3. After buying you must keep at least ₪1,000.", "📖 מצב סיפור:": "📖 Story mode:", "שלב 1 – לנצח פעם אחת במשחק ולקבל קוד אישי לדלת הקזינו. שלב 2 – להגיע ל־₪10,000,000. שלב 3 – דרגות עם יעדים גדולים יותר ויותר, ואם נגמר הכסף בקזינו מתים וחוזרים להתחלה של שלב 3. על כל שלב ודרגה מקבלים 🎟️ כרטיסי מזל, ובחנות המזל (בקזינו, ליד הכניסה) ובין הדרגות קונים בהם חפצים: רובם למשחק מסוים (מכונות מזל, רולטה, בלאק ג׳ק, פלינקו, מוקשים ועוד). במשחק עם חברים ההתקדמות משותפת לכל החדר: עושים הכול ביחד, הכסף של כולם נספר ביחד והיעדים גדלים לפי מספר השחקנים.": "Stage 1: win the game once and get a personal code for the casino door. Stage 2: reach ₪10,000,000. Stage 3: levels with bigger and bigger goals, and if you run out of money in the casino you die and go back to the start of stage 3. Every stage and level pays 🎟️ lucky tickets, and at the Lucky Shop (in the casino, by the entrance) and between levels you spend them on items: most are made for one game (slots, roulette, blackjack, plinko, mines and more). With friends the progress is shared by the whole room: you do everything together, everyone's money counts together and the goals grow with the number of players.", "🔒 עוד אין לכם את הקוד לקזינו. נצחו פעם אחת במשחק (סיימו עם כסף בקופה) ותקבלו אותו.": "🔒 You don't have the casino code yet. Win the game once (finish with money in the pot) and you'll get it.", "נעול": "Locked", "המגנט הוסיף": "The magnet added", "שלב 3, אה? אצלי אין יותר הלוואות. אם נגמר לך הכסף, אף אחד לא יציל אותך. אפשר רק להחזיר חוב.": "Stage 3, huh? No more loans from me. If your money runs out, nobody will save you. You can only pay back debt.", "בשלב 3 אני לא מלווה לאף אחד. פה, מי שנגמר לו הכסף – נגמר.": "In stage 3 I don't lend to anyone. Here, when your money's gone, you're gone.", "בשלב 3 אין הלוואות. מי שנגמר לו הכסף – מת!": "No loans in stage 3. Run out of money and you die!"});
   // v197: friends fun
-  Object.assign(D, {"📊 מי הרוויח לנו כמה?": "📊 Who earned us what?", "מי הרוויח לנו כמה": "Who earned us what", "מי הרוויח?": "Who earned?", "התעלולים שלכם": "Your pranks", "כמה כל אחד הכניס לקופה המשותפת (או הוציא ממנה) מאז שנכנסתם לחדר.": "How much each player brought into the shared pot (or took out of it) since you entered the room.", "😈 מכונת התעלולים": "😈 Prank Machine", "מכונת התעלולים": "Prank Machine", "משלמים מהקופה המשותפת – וכולם רואים מי בזבז! התעלולים נשמרים אצלכם בכיס ומפעילים אותם מתי שרוצים.": "You pay from the shared pot – and everyone sees who spent it! Pranks stay in your pocket and you use them whenever you like.", "על מי?": "On who?", "מרחק ראייה": "View distance", "קרוב": "Near", "רחוק": "Far", "נמכר ל־": "Sold to ", "יש בחנות המזל חפץ שאפשר לקנות עכשיו (🎟️": "The Lucky Shop has something you can buy now (🎟️", ") – מהרו לפני שהסחורה מתחלפת!": ") – hurry before the goods change!", "(ההתקדמות האישית שלך)": "(your personal progress)", "👥 הצוות ·": "👥 Team ·", "שלח/ה לך בקשת חברות! פתחו את 👥 החברים שלי כדי לאשר.": "sent you a friend request! Open 👥 My friends to accept.", "אישר/ה – אתם עכשיו חברים!": "accepted – you are friends now!", "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.": "Walk up to a friend and push – they fly and fall on their back.", "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.": "Throw it on the floor. Whoever steps on it slips and falls.", "המסך של החבר מתהפך לכמה שניות.": "Your friend's screen turns upside down for a few seconds.", "המסך של החבר מתנדנד ומיטשטש לכמה שניות.": "Your friend's screen wobbles and blurs for a few seconds.", "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.": "For your friend, forward goes back and right goes left, for a few seconds."});
+  Object.assign(D, {"📊 מי הרוויח לנו כמה?": "📊 Who earned us what?", "מי הרוויח לנו כמה": "Who earned us what", "מי הרוויח?": "Who earned?", "התעלולים שלכם": "Your pranks", "כמה כל אחד הכניס לקופה המשותפת (או הוציא ממנה) מאז שנכנסתם לחדר.": "How much each player brought into the shared pot (or took out of it) since you entered the room.", "😈 מכונת התעלולים": "😈 Prank Machine", "מכונת התעלולים": "Prank Machine", "משלמים מהקופה המשותפת – וכולם רואים מי בזבז! התעלולים נשמרים אצלכם בכיס ומפעילים אותם מתי שרוצים.": "You pay from the shared pot – and everyone sees who spent it! Pranks stay in your pocket and you use them whenever you like.", "על מי?": "On who?", "🔗 קישור הזמנה לחברים": "🔗 Invite link for friends", "🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר לחדר.": "🔗 Link copied! Send it to your friends – whoever opens it joins the room right away.", "העתיקו את הקישור ושלחו לחברים:": "Copy the link and send it to your friends:", "מרחק ראייה": "View distance", "קרוב": "Near", "רחוק": "Far", "נמכר ל־": "Sold to ", "יש בחנות המזל חפץ שאפשר לקנות עכשיו (🎟️": "The Lucky Shop has something you can buy now (🎟️", ") – מהרו לפני שהסחורה מתחלפת!": ") – hurry before the goods change!", "(ההתקדמות האישית שלך)": "(your personal progress)", "👥 הצוות ·": "👥 Team ·", "שלח/ה לך בקשת חברות! פתחו את 👥 החברים שלי כדי לאשר.": "sent you a friend request! Open 👥 My friends to accept.", "אישר/ה – אתם עכשיו חברים!": "accepted – you are friends now!", "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.": "Walk up to a friend and push – they fly and fall on their back.", "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.": "Throw it on the floor. Whoever steps on it slips and falls.", "המסך של החבר מתהפך לכמה שניות.": "Your friend's screen turns upside down for a few seconds.", "המסך של החבר מתנדנד ומיטשטש לכמה שניות.": "Your friend's screen wobbles and blurs for a few seconds.", "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.": "For your friend, forward goes back and right goes left, for a few seconds."});
   Object.assign(D, {"דובדבן הזהב": "Golden Cherry", "מכונות מזל: כל זכייה במכונות המזל מקבלת עוד 75% מהרווח.": "Slots: every slot machine win gets another 75% of the profit.", "כדור הרולטה המכושף": "Enchanted Roulette Ball", "רולטה: כל זכייה ברולטה מקבלת עוד 75% מהרווח.": "Roulette: every roulette win gets another 75% of the profit.", "אס בשרוול": "Ace up the Sleeve", "בלאק ג׳ק: כל יד שאתם מנצחים משלמת עוד 75% מהרווח.": "Blackjack: every hand you win pays another 75% of the profit.", "חץ הזהב": "Golden Arrow", "גבוה-נמוך: כל זכייה מקבלת עוד 75% מהרווח.": "Hi-Lo: every win gets another 75% of the profit.", "קוביות משוקללות": "Loaded Dice", "שולחן הקוביות: כל זכייה מקבלת עוד 75% מהרווח.": "Dice table: every win gets another 75% of the profit.", "כתר הבנקאי": "Banker's Crown", "בקרה: כל זכייה מקבלת עוד 75% מהרווח.": "Baccarat: every win gets another 75% of the profit.", "פרסת הסוס המהיר": "Fast Horse's Horseshoe", "מרוץ סוסים: זכייה במרוץ משלמת עוד 75% מהרווח.": "Horse racing: a race win pays another 75% of the profit.", "מסך הזהב": "Golden Screen", "וידאו פוקר: כל יד מנצחת משלמת עוד 75% מהרווח.": "Video poker: every winning hand pays another 75% of the profit.", "רשת הביטחון": "Safety Net", "פלינקו: כדור שנופל על פחות מ־x1 מחזיר לכם את כל ההימור.": "Plinko: a ball that lands on less than x1 gives your whole bet back.", "גלאי מוקשים": "Mine Detector", "מוקשים: פעם אחת בכל סיבוב הגלאי מצפצף כשאתם לוחצים על מוקש, והמוקש לא מתפוצץ.": "Mines: once every round the detector beeps when you click a mine, and the mine doesn't go off.", "בלם הגלגל": "Wheel Brake", "גלגל הכסף: כשהגלגל עוצר על x0.2 או x0.5 מקבלים את כל ההימור בחזרה.": "Money wheel: when the wheel stops on x0.2 or x0.5 you get your whole bet back.", "כל הקזינו: כל זכייה נותנת עוד 25% בונוס על הרווח.": "Whole casino: every win gives another 25% bonus on the profit.", "כוכב נופל": "Shooting Star", "כל הקזינו: בכל זכייה יש 20% סיכוי שהרווח יוכפל.": "Whole casino: every win has a 20% chance to double the profit.", "כל הקזינו: זכייה ענקית (פי 12 מההימור ומעלה) משלמת את כל הרווח עוד פעם.": "Whole casino: a huge win (12x the bet or more) pays the whole profit again.", "טריוויה: ניצחון במשחק אל תפיל את המיליון מכניס לכם עוד 50%.": "Trivia: winning Don't Drop the Million pays you 50% more.", "שלבים: בכל פעם שעוברים דרגה מקבלים מתנה של 10% מהכסף שיש לכם.": "Stages: every time you pass a level you get a gift of 10% of your money.", "שלבים: מציל אתכם פעם אחת מהמוות. במקום למות מקבלים 10% מהיעד.": "Stages: saves you from death once. Instead of dying you get 10% of the goal.", "למשחק מסוים": "For one game", "לכל הקזינו": "For the whole casino", "לטריוויה ולשלבים": "For trivia and stages", "כרטיסי מזל": "lucky tickets", "כרטיס מזל": "lucky ticket", "קיבלתם": "You got", "קונים בהם חפצים בחנות המזל שבקזינו.": "Spend them on items at the Lucky Shop in the casino.", "קונים בהם חפצים בחנות.": "Spend them on items in the shop.", "ועם": "and with", "החפצים והכרטיסים שהיו לכם אבדו.": "The items and tickets you had are lost.", "חדש: כרטיסי מזל!": "New: lucky tickets!", "עכשיו כל שלב ודרגה שעוברים נותנים כרטיסי מזל, ואת החפצים קונים בכרטיסים. יש גם הרבה חפצים חדשים, כל אחד למשחק אחר בקזינו.": "Now every stage and level you pass gives lucky tickets, and items are bought with tickets. There are also lots of new items, each one for a different casino game.", "על השלבים שכבר עברתם קיבלתם": "For the stages you already passed you got", "שלב 3: דרגות עם יעדים גדולים יותר ויותר – ואם נגמר הכסף, מתים! על כל שלב ודרגה מקבלים 🎟️ כרטיסי מזל, ובחנות המזל קונים בהם חפצים שעוזרים במשחקים של הקזינו.": "Stage 3: levels with bigger and bigger goals, and if your money runs out, you die! Every stage and level pays 🎟️ lucky tickets, and at the Lucky Shop you spend them on items that help in the casino games.", "קנייה של": "Buy", "ב־🎟️": "for 🎟️", "אין מספיק כרטיסי מזל": "Not enough lucky tickets", "החנות בין הדרגות:": "The shop between levels:", "פרס:": "Prize:", "דרגות עם יעדים גדולים יותר ויותר. כל דרגה נותנת יותר כרטיסי מזל. נגמר הכסף בקזינו? מתים וחוזרים להתחלה של שלב 3.": "Levels with bigger and bigger goals. Every level gives more lucky tickets. Out of money in the casino? You die and go back to the start of stage 3.", "הדרגה הזאת תיתן לכם": "This level will give you", "קונים בהם חפצים בחנות המזל שבקזינו (ליד הכניסה, בצד של טוני) ובחנות שנפתחת בין הדרגות.": "Spend them on items at the Lucky Shop in the casino (by the entrance, on Tony's side) and in the shop that opens between levels.", "עוד אין לכם חפצים.": "You have no items yet.", "קונים עם 🎟️ כרטיסי מזל, שמקבלים כשעוברים שלב או דרגה. החפצים עובדים עד שמתים בשלב 3.": "Pay with 🎟️ lucky tickets, which you get for passing a stage or level. Items work until you die in stage 3.", "כוכב נופל הכפיל את הרווח!": "The shooting star doubled the profit!"});
   Object.assign(D, {"המשימה שלכם": "Your mission", "חזרו לאולפן ונצחו במשחק": "Go back to the studio and win the game", "סיימו את המשחק כשנשאר כסף בקופה": "Finish the game with money left in the pot", "לכו לדלת הקזינו והקלידו את הקוד": "Go to the casino door and type the code", "היכנסו לקזינו": "Go into the casino", "לכו לחנות המזל וקנו חפץ": "go to the Lucky Shop and buy an item", "שחקו במשחקים של הקזינו": "play the casino games", "שחקו": "play", "במכונות המזל": "the slot machines", "ברולטה": "roulette", "בבלאק ג׳ק": "blackjack", "בגבוה-נמוך": "hi-lo", "בשולחן הקוביות": "the dice table", "בבקרה": "baccarat", "במרוץ הסוסים": "the horse race", "בווידאו פוקר": "video poker", "בפלינקו": "plinko", "במוקשים": "mines", "בגלגל הכסף": "the money wheel", "הגעתם": "You're here", "מ׳": "m"});
   Object.assign(D, {"נצחו ביחד במשחק": "Win the game together", "הגיעו ביחד ל־": "Reach together ", "להגיע ביחד ל־": "reach together ", "הגעתם ביחד ל־": "Together you reached ", "השלב הבא: להגיע ביחד ל־": "Next stage: reach together ", "חזרו ביחד לאולפן ונצחו במשחק": "Go back to the studio together and win the game", "סיימו ביחד את המשחק כשנשאר כסף בקופה": "Finish the game together with money left in the pot", "לכו ביחד לדלת הקזינו והקלידו את קוד הצוות": "Go together to the casino door and type the team code", "היכנסו ביחד לקזינו": "Go into the casino together", "הצוות מת!": "The team died!", "נגמר הכסף לכל הצוות בשלב 3. כולם חוזרים להתחלה של שלב 3, כל אחד עם": "The whole team ran out of money in stage 3. Everyone goes back to the start of stage 3, each with", "מגן החיים הציל את הצוות!": "The life shield saved the team!", "כל אחד בצוות קיבל": "everyone on the team got", "ניצחתם ביחד במשחק! זה הקוד של הצוות לדלת הקזינו (אותו קוד לכולם):": "You won the game together! This is the team's code for the casino door (the same code for everyone):", "עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. אם נגמר הכסף לכל הצוות – כולם מתים וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.": "Now stage 3 begins: every level needs more money. If the whole team runs out of money, everyone dies and goes back to the start of stage 3. There are no loans in stage 3.", "הצוות עבר לדרגה": "The team reached level", "(החפץ עוזר לכל הצוות)": "(the item helps the whole team)", "קנה/תה לצוות": "bought for the team", "החפץ עוזר לכולם.": "The item helps everyone.", "שלח/ה לכם": "sent you", "כדי שתוכלו להמשיך לשחק!": "so you can keep playing!", "נשאר/ה בלי כסף, אז שלחתם לו/ה": "ran out of money, so you sent them", "עושים את זה ביחד!": "We do it together!", "מצב סיפור של הצוות": "Team story mode", "משחקים ביחד! ההתקדמות משותפת לכל החדר:": "Playing together! The progress is shared by the whole room:", "שחקנים, ולכן כל היעדים גדולים פי": "players, so every goal is bigger by x", ", אבל הכסף של כולם נספר ביחד. כרטיסי המזל, החפצים והקוד לקזינו – של כל הצוות.": ", but everyone's money counts together. The lucky tickets, the items and the casino code belong to the whole team.", "אם למישהו נגמר הכסף, השחקן הכי עשיר שולח לו אוטומטית. מתים רק כשנגמר הכסף לכל הצוות. ההתקדמות האישית שלכם מחכה לכם כשתשחקו לבד.": "If someone runs out of money, the richest player sends them some automatically. You only die when the whole team runs out of money. Your own progress waits for you when you play alone.", "👥 מצב צוות:": "👥 Team mode:", "שחקנים, ההתקדמות משותפת לכל החדר והיעדים גדולים פי": "players, the progress is shared by the whole room and the goals are bigger by x", ". הכסף של כל אחד:": ". Everyone's money:", "מצב סיפור של הצוות (": "Team story mode (", "שחקנים)": "players)"});
@@ -3535,7 +3550,11 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     if (audioCtx) return true;
     try {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      sfxBus = audioCtx.createGain(); sfxBus.connect(audioCtx.destination);
+      // v203: every sound goes through a gentle chain: no harsh highs (low-pass), no sudden loud spikes (soft compressor), quieter overall
+      var soft = audioCtx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3600; soft.Q.value = 0.5;
+      var comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.25;
+      var outG = audioCtx.createGain(); outG.gain.value = 0.55; soft.connect(comp); comp.connect(outG); outG.connect(audioCtx.destination);
+      sfxBus = audioCtx.createGain(); sfxBus.connect(soft);
       musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
       applyVolumes();
       return true;
@@ -3544,7 +3563,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function applyVolumes() {
     if (!audioCtx) return;
     sfxBus.gain.value = muted ? 0 : settings.sfx;
-    musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.9;
+    musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.7;   // v203: a bit softer
     musicSync();
   }
   function tone(freq, dur, when, type, vol) {
@@ -4227,6 +4246,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     try { storyRoom(d); } catch (e) { /* never break the room */ }
     if (d.status === "lobby") showWait(d);
     else if (d.status === "play") showGame(d, prev);
+    else if (stayWin(d, prev)) { /* v203: passing stage 1 keeps you in the studio */ }
     else showEnd(d, prev);
     hostDrive(d);
   }
@@ -5293,6 +5313,24 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   }
   $("frBtn").addEventListener("click", frOpen);
   $("frInvBtn").addEventListener("click", frOpen);
+  // ---------- v203: invite friends with a link: ...?join=1234 opens the game and joins that room by itself ----------
+  function invLink() { var u = new URL(location.href); u.search = ""; u.hash = ""; var ns = null; try { ns = new URLSearchParams(location.search).get("ns"); } catch (e) { } if (ns) u.searchParams.set("ns", ns); u.searchParams.set("join", String(code || "")); return u.toString(); }
+  $("invLinkBtn").addEventListener("click", async function () {
+    if (!code || code === "solo") return; var url = invLink(), msg = $("frInvNote");
+    try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "אל תפיל את המיליון", text: "בואו לשחק איתי! חדר " + code, url: url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); msg.textContent = "🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר לחדר."; msg.className = "frmsg ok"; }
+    catch (e) { msg.textContent = "העתיקו את הקישור ושלחו לחברים: " + url; msg.className = "frmsg"; }
+  });
+  (function () {
+    var j = ""; try { j = (new URLSearchParams(location.search).get("join") || "").replace(/\D/g, ""); } catch (e) { }
+    if (j.length !== 4) return;
+    try { var u = new URL(location.href); u.searchParams.delete("join"); history.replaceState(null, "", u.toString()); } catch (e) { }
+    var tries = 0, iv = setInterval(function () {
+      if (++tries > 1200) { clearInterval(iv); return; }
+      if (!db || !userReady() || code || !els.lobby || els.lobby.hidden) return;   // waits for the main menu (and for a user name if this is a new player)
+      clearInterval(iv); els.codeIn.value = j; joinRoom();
+    }, 500);
+  })();
   $("frClose").addEventListener("click", function () { $("frov").hidden = true; });
   $("frov").addEventListener("click", function (e) { if (e.target === $("frov")) $("frov").hidden = true; });
   $("frCopy").addEventListener("click", frCopy);
@@ -5301,6 +5339,17 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   $("invYes").addEventListener("click", function () { var b = FR.shown; if (!b) return; FR.seen[b.k] = 1; $("invBar").hidden = true; FR.shown = null; els.codeIn.value = b.c; joinRoom(); });
   $("invNo").addEventListener("click", function () { if (FR.shown) FR.seen[FR.shown.k] = 1; $("invBar").hidden = true; FR.shown = null; });
 
+  // v203: winning the trivia while the story is at stage 1 does not leave the studio: the big "stage passed" moment and the casino
+  // code show right here (creditWin -> storyTrivia -> storyFx), and a moment later the host starts a new trivia game in the same room
+  var SW_KEY = "";
+  function stayWin(d, prev) {
+    var gid = d.code + ":" + d.createdAt;
+    if (SW_KEY === gid) return true;
+    if (!(prev && prev.status === "play" && (d.pot || 0) > 0 && STORY.st === 1 && !els.game.hidden)) return false;
+    SW_KEY = gid; creditWin(d);
+    if (role === "host") setTimeout(function () { if (doc && doc.status === "end" && SW_KEY === gid) startGame(); }, 9000);
+    return true;
+  }
   function showEnd(d, prev) {
     show("end");
     creditWin(d);
@@ -7202,6 +7251,30 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
             clearBase();
           }
           shopDesk(-40, 4.6);
+          // ---------- v203: a nicer hall: planters full of plants around the nave columns, potted palms between them, little lamps and warm light pools ----------
+          (function () {
+            var LEAF = [0x1f7a3a, 0x2a9a48, 0x17602e, 0x3aae5a, 0x248a40];
+            function clear(x, u, r) {   // nothing else stands here (stations, tables, solid blocks)
+              for (var i = 0; i < STS.length; i++) if (Math.hypot(STS[i].x - x, STS[i].u - u) < r + 1.6) return false;
+              for (var j = 0; j < COLS.length; j++) { var c = COLS[j]; if (c.t === 0) { if (x > c.x0 - r && x < c.x1 + r && u > c.u0 - r && u < c.u1 + r) return false; } else if (c.r !== 0.7 && Math.hypot(c.x - x, c.u - u) < c.r + r + 0.3) return false; }
+              return true;
+            }
+            function bush(x, y, z, n, rr, s0, i) { for (var k = 0; k < n; k++) { var a = k / n * Math.PI * 2 + i * 0.7; ball(LEAF[(k + i) % 5], x + Math.cos(a) * rr, y + (k % 2) * 0.16, z + Math.sin(a) * rr, s0 + (k % 3) * 0.05, 1.1); } ball(LEAF[i % 5], x, y + 0.3, z, s0 * 1.1, 1.2); }
+            function palm(x, z, i) {
+              cyl(0x3a1e10, x, 0.32, z, 0.42, 0.64); cyl(0xd8b25a, x, 0.66, z, 0.45, 0.05, true); cyl(0x6a4a2a, x, 1.3, z, 0.07, 1.3, false, 8);
+              for (var k = 0; k < 7; k++) { var a = k / 7 * Math.PI * 2 + i; box(LEAF[k % 5], x + Math.cos(a) * 0.42, 1.98 - (k % 2) * 0.08, z + Math.sin(a) * 0.42, 0.9, 0.04, 0.22, -a, false, 0, 0.35); }
+              ball(LEAF[i % 5], x, 2.0, z, 0.2, 0.8);
+            }
+            var i = 0;
+            COLS.slice().forEach(function (c) {
+              if (c.t !== 1 || c.r !== 0.7) return; var z = Zu(c.u); i++;
+              cyl(0x2a1a0e, c.x, 0.34, z, 1.2, 0.68); cyl(0xd8b25a, c.x, 0.7, z, 1.24, 0.05, true);   // a round planter around the column
+              bush(c.x, 0.9, z, 10, 0.95, 0.26, i);
+              [0, 1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2 + Math.PI / 4; ball(0xffd98a, c.x + Math.cos(a) * 1.24, 0.78, z + Math.sin(a) * 1.24, 0.07, 1, true); });   // little lamps on the rim
+              pool(c.x, c.u, 2.8, 0x5a3a10); c.r = 1.25;
+              var mu = c.u + 8; if (mu < cd - 6 && clear(c.x, mu, 0.6)) { palm(c.x, Zu(mu), i); pool(c.x, mu, 1.6, 0x3a2a10); solidC(c.x, mu, 0.55); }   // a potted palm halfway to the next column
+            });
+          })();
           // cashier cage (east wall, next to the entrance): three open teller windows. Each has a slanted console on the counter (a screen with your cash + a real LOAN button), a neon number above it and a teller behind; over the whole cage hangs the live board of the richest players
           TEX.cashLb = ctex(cv(1024, 384, function (g, w, h) { cashLbPaint(g, w, h); }));
           TEX.cashScr = ctex(cv(480, 200, function (g, w, h) { cashScrPaint(g, w, h, null, 0); }));
@@ -11219,15 +11292,15 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       storyPop({ icon: "🛡️", title: TEAM ? "מגן החיים הציל את הצוות!" : "מגן החיים הציל אתכם!", text: "הכסף נגמר, אבל המגן נשבר במקומכם. " + "קיבלתם " + money(back) + ". תיזהרו!" });
     }
     if (o.st === 1 && n.st >= 2) {
-      storyPop({ icon: "🎉", title: "שלב 1 הושלם!", text: TEAM ? "ניצחתם ביחד במשחק! זה הקוד של הצוות לדלת הקזינו (אותו קוד לכולם):" : "ניצחתם במשחק! זה הקוד האישי שלכם לדלת הקזינו:", code: n.code, reward: "קיבלתם " + tkText(3) + "! קונים בהם חפצים בחנות המזל שבקזינו.", sub: "הדלת לקזינו נמצאת בקצה האולפן. הקוד מופיע תמיד גם בכפתור 📖 שלמעלה. השלב הבא: להגיע " + (TEAM ? "ביחד " : "") + "ל־" + money(STORY_GOAL2 * N) + "." });
+      storyPop({ fx: { t: "שלב 1 הושלם!", s: TEAM ? "ניצחתם ביחד – הקזינו נפתח בשבילכם!" : "ניצחתם – הקזינו נפתח בשבילכם!" }, icon: "🎉", title: "שלב 1 הושלם!", text: TEAM ? "ניצחתם ביחד במשחק! זה הקוד של הצוות לדלת הקזינו (אותו קוד לכולם):" : "ניצחתם במשחק! זה הקוד האישי שלכם לדלת הקזינו:", code: n.code, reward: "קיבלתם " + tkText(3) + "! קונים בהם חפצים בחנות המזל שבקזינו.", sub: "הדלת לקזינו נמצאת בקצה האולפן. הקוד מופיע תמיד גם בכפתור 📖 שלמעלה. השלב הבא: להגיע " + (TEAM ? "ביחד " : "") + "ל־" + money(STORY_GOAL2 * N) + "." });
     }
     if (o.st === 2 && n.st === 3) {
-      storyPop({ icon: "🏆", title: "שלב 2 הושלם!", text: "הגעתם " + (TEAM ? "ביחד " : "") + "ל־" + money(STORY_GOAL2 * N) + "! עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. " + (TEAM ? "אם נגמר הכסף לכל הצוות – כולם מתים" : "אם נגמר לכם הכסף בקזינו – אתם מתים") + " וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.", reward: "קיבלתם " + tkText(STORY_TK3 + tkSum(0, n.tier)) + "! קונים בהם חפצים בחנות.", next: true, shop: true });
+      storyPop({ fx: { t: "שלב 2 הושלם!", s: "מתחיל שלב 3 – הדרגות!" }, icon: "🏆", title: "שלב 2 הושלם!", text: "הגעתם " + (TEAM ? "ביחד " : "") + "ל־" + money(STORY_GOAL2 * N) + "! עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. " + (TEAM ? "אם נגמר הכסף לכל הצוות – כולם מתים" : "אם נגמר לכם הכסף בקזינו – אתם מתים") + " וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.", reward: "קיבלתם " + tkText(STORY_TK3 + tkSum(0, n.tier)) + "! קונים בהם חפצים בחנות.", next: true, shop: true });
       sfx("big");
     } else if (o.st === 3 && n.st === 3 && n.tier > o.tier) {
       var pig = (o.items && o.items.piggy) || 0, gift = TEAM ? (n.pg || 0) : pig ? niceMoney(localTotal() * 0.1 * pig) : 0;
       if (gift && !TEAM) storyAdd(gift);
-      storyPop({ icon: "⭐", title: (TEAM ? "הצוות עבר" : "עברתם") + " לדרגה " + (n.tier + 1) + "!", text: "היעד הבא: " + money(storyTarget(n.tier) * N) + "." + (gift ? " 🐷 קופת החיסכון נתנה לכם " + money(gift) + "." : ""), reward: "קיבלתם " + tkText(tkSum(o.tier, n.tier)) + "! קונים בהם חפצים בחנות.", next: true, shop: true });
+      storyPop({ fx: { t: "דרגה " + (n.tier + 1) + "!", s: TEAM ? "הצוות עלה דרגה!" : "עליתם דרגה!" }, icon: "⭐", title: (TEAM ? "הצוות עבר" : "עברתם") + " לדרגה " + (n.tier + 1) + "!", text: "היעד הבא: " + money(storyTarget(n.tier) * N) + "." + (gift ? " 🐷 קופת החיסכון נתנה לכם " + money(gift) + "." : ""), reward: "קיבלתם " + tkText(tkSum(o.tier, n.tier)) + "! קונים בהם חפצים בחנות.", next: true, shop: true });
       sfx("big");
     }
   }
@@ -11387,9 +11460,25 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     });
     el.addEventListener("keyup", function (e) { e.stopPropagation(); });
   }
+  // ---------- v203: a dramatic "stage passed!" moment before the story pop-up: gold rays, a huge title, confetti and a fanfare ----------
+  function stageFx(fx, done) {
+    var red = false; try { red = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { }
+    var ov = document.createElement("div"); ov.className = "stagefx" + (red ? " still" : ""); ov.setAttribute("role", "status"); ov.setAttribute("aria-live", "assertive");
+    var rays = document.createElement("i"); rays.className = "sfx-rays"; ov.appendChild(rays);
+    var box = document.createElement("div"); box.className = "sfx-box";
+    var t = document.createElement("b"); t.textContent = fx.t; var s = document.createElement("span"); s.textContent = fx.s || "";
+    box.appendChild(t); box.appendChild(s); ov.appendChild(box);
+    if (!red) for (var i = 0; i < 90; i++) { var c = document.createElement("u"); c.style.left = (Math.random() * 100).toFixed(1) + "%"; c.style.background = ["#ffd23f", "#3dff9a", "#ff49d8", "#4aa8ff", "#ff8a1a", "#ffffff"][i % 6]; c.style.animationDelay = (Math.random() * 1.2).toFixed(2) + "s"; c.style.animationDuration = (2.2 + Math.random() * 1.6).toFixed(2) + "s"; c.style.setProperty("--dx", ((Math.random() - 0.5) * 240).toFixed(0) + "px"); c.style.setProperty("--rot", (Math.random() * 900 - 450).toFixed(0) + "deg"); ov.appendChild(c); }
+    document.body.appendChild(ov);
+    try { for (var k = 0; k < 14; k++) tone(180 + k * 6, 0.05, k * 0.05, "triangle", 0.025); [523, 659, 784, 1047, 1319].forEach(function (f, j) { tone(f, j === 4 ? 0.7 : 0.22, 0.75 + j * 0.13, "sine", 0.05); tone(f / 2, j === 4 ? 0.7 : 0.22, 0.75 + j * 0.13, "triangle", 0.025); }); } catch (e) { }
+    try { if (world && world.shake && settings.shake > 0) setTimeout(function () { world.shake(0.08, 0.5); }, 750); } catch (e) { }
+    setTimeout(function () { ov.classList.add("out"); }, 3300);
+    setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); if (done) done(); }, 3800);
+  }
   function storyPop(o) { storyPopQ.push(o); if (!storyPopOn) storyPopNext(); }
   function storyPopNext() {
     var o = storyPopQ.shift(), ov = $("storyPop"); if (!o) { storyPopOn = false; return; }
+    if (o.fx && !o.fxDone) { o.fxDone = 1; storyPopOn = true; stageFx(o.fx, function () { storyPopQ.unshift(o); storyPopNext(); }); return; }   // v203: the big moment first
     storyPopOn = true;
     var box = $("storyPopBody"); box.innerHTML = "";
     $("storyPopTitle").textContent = (o.icon ? o.icon + " " : "") + o.title;
@@ -11529,7 +11618,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function prSig() { return PR_OUT.length ? PR_OUT[PR_OUT.length - 1].id : ""; }
   var prToastT = 0;
   function prToast(t) { var e = $("prToast"); e.textContent = t; e.hidden = false; e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; clearTimeout(prToastT); prToastT = setTimeout(function () { e.hidden = true; }, 2600); }
-  function sndBoing() { try { if (!ensureAudio()) return; var t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(620, t0 + 0.12); o.frequency.exponentialRampToValueAtTime(140, t0 + 0.5); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55); o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.6); } catch (e) { } }
+  function sndBoing() { try { if (!ensureAudio()) return; var t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(620, t0 + 0.12); o.frequency.exponentialRampToValueAtTime(140, t0 + 0.5); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55); o.connect(g); g.connect(sfxBus); o.start(t0); o.stop(t0 + 0.6); } catch (e) { } }
   function sndLaugh() { [0, 0.13, 0.26, 0.39].forEach(function (w, i) { tone(520 - i * 40, 0.09, w, "square", 0.05); }); }
   function prName(r) { return nameOf(doc, r); }
   // a prank reached me
@@ -13336,7 +13425,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   // ---------- MINES: you sit at the table, 25 bevelled tiles in front of you. Pick how many mines, BET (your chips go on the felt),
   // then flip tiles: a cut gem raises the multiplier, a bomb burns its fuse and blows the tile apart. CASH OUT any time ----------
   var MNS_OPT = [1, 2, 3, 5, 8, 10, 15, 20, 24];
-  function mnsMult(m, k) { var v = 0.99; for (var i = 0; i < k; i++) v *= (25 - i) / (25 - m - i); return v; }
+  function mnsMult(m, k) { var v = 1; for (var i = 0; i < k; i++) v *= (25 - i) / (25 - m - i) * 1.06; return v; }   // v203: easier to win: +6% on top of the fair odds for every gem (was 1% less than fair)
   PHYS.mines = function (S) {
     return guard(S, async function () {
       var tg = S.tg, mi = 2, phase = "bet", bet = 0, bombs = {}, opened = 0, hover = -1, tiles = [], keyH, busy = false, TH = 0.05, Y = 0.953 + TH / 2 + 0.004;
@@ -13405,7 +13494,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         t.mat.color.setHex(bomb ? (dim ? 0x5a2430 : 0xd8283c) : (dim ? 0x1f5a44 : 0x19c27a)); t.mat.emissive.setHex(bomb ? 0x2a0408 : 0x063a22);
         var it = bomb ? bombMesh() : gemMesh(); it.position.set(t.g.position.x, Y + 0.03, t.g.position.z); it.scale.setScalar(0.001); tg.add(it); t.item = it;
         var tgt = dim ? 0.72 : 1;
-        return tween(dim ? 300 : 430, function (k) {
+        return tween(dim ? 220 : (bomb ? 430 : 300), function (k) {
           var f = Math.min(1, k * 1.35), e = f < 1 ? 1 - Math.pow(1 - f, 3) : 1; t.g.rotation.x = Math.PI * e; t.g.position.y = Y + Math.sin(f * Math.PI) * 0.1;
           var g = k < 0.45 ? 0 : (k - 0.45) / 0.55, over = g < 1 ? 1 + Math.sin(g * Math.PI) * 0.25 : 1; it.scale.setScalar(Math.max(0.001, tgt * g * over));
           it.position.y = Y + TH / 2 + (bomb ? 0.065 : 0.12) * g;
@@ -13443,10 +13532,10 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           await reveal(t, true); chk(); await explode(t); chk();
           S.pop("-" + bet.toLocaleString(), "BOOM! MINE HIT", "lose"); S.msg = "MINE! TRY AGAIN"; phase = "over"; busy = false; info();
           flyChips(spot, 0, -0.75, 650);
-          await sleep(650); chk(); for (var q = 0; q < 25; q++) if (!tiles[q].open) { reveal(tiles[q], !!bombs[q], true); await sleep(40); }
-          await sleep(2000); chk(); tiles.forEach(function (tt) { if (tt.scorch) { tg.remove(tt.scorch); tt.scorch = null; } }); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info(); return;
+          await sleep(400); chk(); for (var q = 0; q < 25; q++) if (!tiles[q].open) { reveal(tiles[q], !!bombs[q], true); await sleep(15); }
+          await sleep(1100);   // v203: shorter waits after a mine chk(); tiles.forEach(function (tt) { if (tt.scorch) { tg.remove(tt.scorch); tt.scorch = null; } }); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info(); return;
         }
-        await reveal(t, false); chk(); opened++; var m = MNS_OPT[mi];
+        reveal(t, false); opened++; var m = MNS_OPT[mi];   // v203: the next tile can be clicked at once (the flip plays on its own)
         pling(700 * Math.pow(1.06, opened), 0.09); tone(1400 * Math.pow(1.05, opened), 0.14, 0.05, "sine", 0.045);
         sparks(tg, t.g.position.x, Y + 0.12, t.g.position.z, 12, "gw", "g", 0.55, 650, 1.0, 0.045); t.gw.material.opacity = 0.9; tween(600, function (k) { t.gw.material.opacity = 0.9 * (1 - k) + 0.22 * k; });
         floatText(tg, mult().toFixed(2) + "x", t.g.position.x, Y + 0.27, t.g.position.z, "#3dff9a", 0.11);
@@ -13459,8 +13548,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         if (phase !== "play" || !opened || busy) return; busy = true; var pay = Math.floor(bet * mult()), net = pay - bet; casApply(pay); phase = "over";
         S.pop("+" + net.toLocaleString(), mult().toFixed(2) + "x CASHED OUT", "win"); if (net > 0) winFx(net, bet, "mines"); else sfx("win");
         S.msg = "CASHED OUT " + pay.toLocaleString(); busy = false; info(); setSpot(spot, pay);
-        for (var q = 0; q < 25; q++) if (!tiles[q].open) { reveal(tiles[q], !!bombs[q], true); await sleep(35); }
-        await sleep(900); chk(); flyChips(spot, 0, 1.25, 600); await sleep(1300); chk(); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info();
+        for (var q = 0; q < 25; q++) if (!tiles[q].open) { reveal(tiles[q], !!bombs[q], true); await sleep(15); }
+        await sleep(500); chk(); flyChips(spot, 0, 1.25, 600); await sleep(800);   // v203: shorter waits after cashing out chk(); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info();
       }
       S.onGo = function () { if (phase === "bet") start(); else if (phase === "play") cashOut(); };
       function tileAt(ev) { var p = tablePick(S, ev, Y + TH / 2); if (!p) return -1; var best = -1; tiles.forEach(function (t, q) { if (Math.abs(p.x - t.g.position.x) < MNS.T / 2 + 0.012 && Math.abs(p.z - t.g.position.z) < MNS.T / 2 + 0.012) best = q; }); return best; }

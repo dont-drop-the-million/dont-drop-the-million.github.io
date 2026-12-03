@@ -19,7 +19,7 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - Web mode: outside Claude there is no `window.claude`, so a small shim (first inline script) provides `db` / `room` / `user` over a public MQTT broker (wss://broker.emqx.io:8084, fallback hivemq). Rooms, leaderboard and friends work with no sign-in. Inside Claude the shim does nothing.
 - Character customizer: shirts, pants, shoes, hats, hair, skin, body-shape slider. Avatars have knees; walking / running / side steps / jumping / crouching are animated per direction.
 - First person: own body without head; hands swing when moving; when pressing a button the index finger really presses it.
-- Casino: slots (every machine always shows its real reels; several can run at once), Plinko (giant hall machines with real deterministic physics, played right at the machine), Mines, blackjack, poker, hi-lo, roulette, dice (craps), baccarat, horse racing, pool, video poker, money wheel (multipliers x0.1…x10 + free spin), bar, cashier, Tony the loan shark.
+- Casino: slots (every machine always shows its real reels; several can run at once), Plinko (giant hall machines with real deterministic physics, played right at the machine), Mines, blackjack, poker, hi-lo, roulette, dice (craps), baccarat, horse racing, video poker, money wheel (multipliers x0.1…x10 + free spin), bar, cashier, Tony (v202: no loans at all any more; the pool table is gone).
 - Tables: card tables (blackjack, poker, hi-lo) = you sit, first-person view with only fingertips on the felt. Roulette / dice / baccarat / mines = straight high view of the table.
 - Friends in a room see your slot spins and plinko balls, and see effects (lights, coins) when you win at a table — but never a "WIN"/amount text for someone else's win.
 - Can't copy other games (e.g. Who's Cheating, Gamble With Your Friends); build original versions inspired by the idea.
@@ -48,7 +48,7 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 ## Story mode (v192, Dec 2026)
 - Personal progress per player (also in rooms with friends), stored in localStorage `dd-story` and in the cloud score doc (`story`).
 - Stage 1: win the trivia once (game ends with money in the pot, `creditWin` -> `storyTrivia`) -> the player gets their own random 4-digit casino code (`STORY.code`). The casino keypad only opens with your own code; the old fixed code 4827 is gone. A friend who opens the door opens it for everyone in the room (`doorOpen`).
-- Stage 2: reach ₪10,000,000 personal money. Stage 3: levels (`STORY_TIERS`, then x2). No loans in stage 3 (Tony and the cashier refuse). Under ₪100 in the casino for 3 s with nothing in play = death -> back to stage 3 level 1 with ₪10M, items lost (a 🛡️ shield saves you once).
+- Stage 2: reach ₪10,000,000 personal money. Stage 3: levels (`STORY_TIERS`, then x2). No loans at all (v202). Under ₪100 in the casino for 3 s with nothing in play = death, in stage 2 too (v202: back to the start of stage 2 with ₪1M, `storyStart`) -> stage 3: back to level 1 with ₪10M, items lost (a 🛡️ shield saves you once).
 - v193 lucky tickets 🎟️ (`STORY.tk`, a currency of their own): stage 1 pays 3, stage 2 pays 4, level n of stage 3 pays n+2. Death resets to 4 tickets and no items. Items cost tickets (`c` + 1 per copy owned), never money.
 - Items (`ITEMS`, groups game / all / story): one per game via the `winFx` kind (+75% profit each copy: slot, roulette, blackjack, hilo, dice, baccarat, horses, vp), plus mechanics: 🥅 plinko net (`plkPayMult`), 📡 mines detector (in the mines `pick`), 🎡 wheel brake (`whPayMult`); casino-wide 🪙 coin, ⭐ shooting star (id "die"), 💎 diamond; story 🧲 magnet, 🐷 piggy, 🛡️ shield. Shop: pop-up between levels (3 random, 2 of them game items) and the Lucky Shop desk in the casino (`PHYS.shop`, all items by group).
 - UI: 📖 chip in the game (top-left), line in the main menu (`#mmStory`), pop-ups `#storyPop`, `#storyOv`, `#shopOv`.
@@ -76,3 +76,12 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - First come first served: each seat lists its bought spots in `sb_<seat>` = {w, s: [spots]}; solo: localStorage `dd-shopb`. `shopSold()` merges them.
 - Buying: aim the screen center at a good (`shopAimIx`, within ~4 m, ~9°) and press E (`takeHere` -> `shopBuyAim`); the E prompt label is `shopLabel()`. The station no longer opens a window (`#shopOv` stays for the between-levels pop-up).
 - Drawing: sprites (icon card + price tag, Hebrew drawn rtl) and a "NEW GOODS IN m:ss" sign, refreshed every 60 ms in a setInterval.
+
+## v202-v203 (Dec 2026)
+- Slot islands: back-to-back rows at `off = 0.56 * SLS` (0.38 made their backs overlap and flicker).
+- View distance setting (`settings.vd` near/normal/far -> `VD_K` 1/1.6/2.4 -> `world.setView`, multiplies fog and camera far).
+- Stage passed: `stageFx(fx, done)` (gold rays, huge title, confetti, fanfare) runs before any story pop-up that has `fx`. Winning the trivia at stage 1 stays in the studio (`stayWin`): no end screen, the host starts a new trivia game 9 s later.
+- Sounds: sfxBus -> low-pass 3600 Hz -> soft compressor -> 0.55 gain; music x0.7.
+- Mines: `mnsMult` = fair odds x1.06 per gem; gem flips don't block the next click; shorter waits after a mine / cash-out.
+- Invite link: `#invLinkBtn` in the room copies `?join=CODE` (share sheet on phones); opening it auto-joins once the main menu and a user name are there.
+- Hall decor: planters with plants and rim lamps around the nave columns (their collision radius is now 1.25) and potted palms halfway between them where nothing else stands.
