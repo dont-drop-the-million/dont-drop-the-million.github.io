@@ -5776,16 +5776,20 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       });
       // v182: the audience is a real stand behind the stage: four raised rows of bleachers with lit step edges, and the people on them are the
       // same characters as the players (random looks, seated, baked into one mesh per look and drawn as instances so they stay cheap)
-      var stepM = lam(0x15171f), AR = 4, RISE = 0.62, RD = 1.15, RZ0 = AUD_Z - 0.4 - AR * RD, AW = 34;
+      // v219: five rows (was four), red seat backs behind every row, a soft warm light over the stand so the faces read
+      var stepM = lam(0x1a1c26), seatM = lam(0x7a1428, { emissive: new T.Color(0x1a0408) }), AR = 5, RISE = 0.56, RD = 1.0, RZ0 = AUD_Z - 0.4 - AR * RD, AW = 34;
       for (var r = 0; r < AR; r++) {
         addB(new T.BoxGeometry(AW, RISE * (r + 1), RD), stepM, 0, RISE * (r + 1) / 2, RZ0 + RD / 2 + r * RD);
         addB(new T.BoxGeometry(AW, 0.05, 0.05), glowM(0xffcf6a, 0.7), 0, RISE * (r + 1) + 0.02, RZ0 + r * RD);
+        addB(new T.BoxGeometry(AW, 0.5, 0.08), seatM, 0, RISE * (r + 1) + 0.3, RZ0 + (r + 1) * RD - 0.1);   // seat back
+        addB(new T.BoxGeometry(AW, 0.03, 0.1), glowM(0xffcf6a, 0.35), 0, RISE * (r + 1) + 0.56, RZ0 + (r + 1) * RD - 0.1);   // a thin gold top on it
       }
+      var audL = new T.PointLight(0xffdcae, 0.45, 13, 1.6); audL.position.set(0, 5.6, RZ0 + 0.6); scene.add(audL);
       addB(new T.BoxGeometry(AW, 0.9, 0.06), darkM, 0, 0.45, RZ0 - 0.6); addB(new T.BoxGeometry(AW, 0.05, 0.05), glowM(0xffcf6a), 0, 0.92, RZ0 - 0.6);   // a low rail in front of the stand
       var AS = 0.92, crowd = [], NLOOK = 16, audRnd = 7331, LOOKS = [];   // v206: more different looks (was 10)
       function aR() { audRnd = (Math.imul(audRnd, 1664525) + 1013904223) >>> 0; return audRnd / 4294967296; }
-      for (var r2 = 0; r2 < AR; r2++) for (var sx = -15.5 + (r2 % 2) * 0.9; sx <= 15.5; sx += 1.8) {
-        if (aR() > 0.72) continue;
+      for (var r2 = 0; r2 < AR; r2++) for (var sx = -15.6 + (r2 % 2) * 0.75; sx <= 15.6; sx += 1.5) {   // v219: closer together, fewer empty seats
+        if (aR() > 0.86) continue;
         crowd.push({ x: sx + (aR() - 0.5) * 0.3, row: r2, z: RZ0 + RD * 0.55 + r2 * RD, k: Math.floor(aR() * NLOOK), ph: aR() * 6.3, sp: 1.5 + aR() * 2, st: aR() < 0.4, y0: 0, i: 0, sc: 0.94 + aR() * 0.12, fan: aR(), dl: aR() * 0.35 });   // v206: own size, how big a fan they are, how fast they react
       }
       var NC = crowd.length, stickG = new T.CylinderGeometry(0.025, 0.025, 0.4, 6), sI = new T.InstancedMesh(stickG, new T.MeshBasicMaterial({ fog: false }), NC), cc = new T.Color();
@@ -5850,7 +5854,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
             audI.push(im);
           } else B.geo.dispose();
         } catch (e) { if (window.console) console.error("audience", e); }
-        setTimeout(function () { buildAud(k + 1); }, 30);
+        (function next() { if (els.game && els.game.hidden && !window.__ldOn && performance.now() - (window.__lastIn || 0) < 1000) { setTimeout(next, 250); return; } setTimeout(function () { buildAud(k + 1); }, 60); })();   // v219: in the menu, wait while the player is using it (keeps the menu smooth)
       }
       setTimeout(function () { buildAud(0); }, 400);
       var o3 = new T.Object3D(), HIDE = new T.Matrix4().makeScale(0.0001, 0.0001, 0.0001).setPosition(0, -50, 0);
@@ -5861,12 +5865,12 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         var md = MOOD.v, cheer = Math.max(0, md - 2), tense = Math.max(0, Math.min(1, md - 1)) * (1 - cheer), ts = t / 1000;
         for (var n = 0; n < NC; n++) {
           var c = crowd[n], f = c.sp * (1 + 0.6 * tense + 1.3 * cheer);
-          var pose = MOOD.g > c.dl + 0.2 && c.fan > 0.12 ? 1 : MOOD.b > c.dl + 0.2 && c.fan > 0.08 ? 2 : (cheer > 0.5 && c.fan > 0.6) ? 1 : (md > 0.5 && md < 1.6 && c.fan > 0.85 && Math.sin(ts * 0.45 + c.ph * 3) > 0.93) ? 1 : 0;
+          var pose = MOOD.g > c.dl + 0.2 && c.fan > 0.12 ? 1 : MOOD.b > c.dl + 0.2 && c.fan > 0.08 ? 2 : (cheer > 0.5 && c.fan > 0.6) ? 1 : (md > 0.5 && md < 1.6 && c.fan > 0.85 && Math.sin(ts * 0.45 + c.ph * 3) > 0.93) ? 1 : (md <= 0.5 && c.fan > 0.7 && Math.sin(ts * 0.31 + c.ph * 5) > 0.975) ? 1 : 0;   // v219: when calm, a fan now and then jumps up for a moment
           if (!c.ims || !c.ims[pose]) pose = 0;
           var b = pose === 1 ? Math.max(0, Math.sin(ts * (6.5 + c.sp) + c.ph)) * 0.22 : pose === 2 ? Math.sin(ts * 3 + c.ph) * 0.015 : Math.abs(Math.sin(ts * f + c.ph)) * (0.03 + 0.04 * tense);
           var lean = pose === 2 ? -0.14 : pose === 1 ? -0.04 : 0.1 * tense, turn = Math.atan2(lookX - c.x, c.z + 2) * 0.6 + Math.sin(ts * 0.3 + c.ph) * 0.12 * (1 - tense);
           for (var p = 0; p < 3; p++) { var im = c.ims && c.ims[p]; if (!im) continue;
-            if (p === pose) { o3.position.set(c.x, c.ys[p] + b, c.z); o3.rotation.set(lean, turn, pose === 1 ? Math.sin(ts * 2.2 + c.ph) * 0.08 : 0); o3.scale.setScalar(AS * c.sc); o3.updateMatrix(); im.setMatrixAt(c.i, o3.matrix); }
+            if (p === pose) { o3.position.set(c.x, c.ys[p] + b, c.z); o3.rotation.set(lean + (pose === 0 ? Math.sin(ts * 0.7 + c.ph * 2) * 0.035 : 0), turn, pose === 1 ? Math.sin(ts * 2.2 + c.ph) * 0.08 : Math.sin(ts * (0.9 + 0.5 * c.fan) + c.ph) * (0.04 + 0.05 * tense)); /* v219: a gentle sway side to side and a slow lean, so a calm crowd still looks alive */ o3.scale.setScalar(AS * c.sc); o3.updateMatrix(); im.setMatrixAt(c.i, o3.matrix); }
             else im.setMatrixAt(c.i, HIDE);
           }
           if (pose !== 2 && (c.st || cheer > 0.3)) { var w = Math.sin(ts * c.sp * (1.4 + 2.5 * cheer) + c.ph) * (0.5 + 0.4 * cheer), up = (pose === 1 ? 2.35 : 1.85) + 0.3 * cheer; o3.position.set(c.x + 0.42 + Math.sin(w) * 0.2, RISE * c.row + up + b, c.z - 0.25); o3.rotation.set(0, 0, -w); o3.scale.setScalar(1); o3.updateMatrix(); sI.setMatrixAt(n, o3.matrix); }
