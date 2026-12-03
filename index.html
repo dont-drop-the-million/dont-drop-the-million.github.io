@@ -14175,12 +14175,12 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 
     // --- the yellow bubble sits on whatever the mouse is over (or the keyboard is on); it stays on the last one when the mouse leaves
     var nav = $("paths");
-    function selItem(b) { if (!b || b.classList.contains("sel")) return; Array.prototype.forEach.call(nav.querySelectorAll(":scope > .mmi"), function (x) { x.classList.toggle("sel", x === b); }); movePill(b); }
+    function selItem(b) { if (!b || b.classList.contains("sel")) return; pillSelT = performance.now(); Array.prototype.forEach.call(nav.querySelectorAll(":scope > .mmi"), function (x) { x.classList.toggle("sel", x === b); }); movePill(b); }
     nav.addEventListener("pointerover", function (e) { var b = e.target.closest && e.target.closest(".mmi"); if (b && b.parentNode === nav) selItem(b); });
     nav.addEventListener("focusin", function (e) { if (e.target.classList && e.target.classList.contains("mmi") && e.target.parentNode === nav) selItem(e.target); });
     // v205: one pill that slides between the items (position = the item's offset inside the menu)
     var pill = document.createElement("i"); pill.className = "mm-pill nofx"; pill.setAttribute("aria-hidden", "true"); nav.insertBefore(pill, nav.firstChild); nav.classList.add("haspill");
-    var pillAt = null, pillPlaced = false;
+    var pillAt = null, pillPlaced = false; var pillSelT = 0;
     function movePill(b, instant) {
       if (!b || !nav.offsetParent || !b.offsetWidth) return;
       if (!fontOk) return;   // v209: wait for the real font, or the pill gets the wrong size
@@ -14195,8 +14195,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     function pillSync(instant) { movePill(nav.querySelector(":scope > .mmi.sel"), instant); }
     // v209: entering the menu was jumpy: the pill was measured before the font had loaded (and while the menu was still appearing), then the words changed size.
     // Now every item is watched, a size change moves the pill along (the first placement is instant), and it only shows once the font is ready.
-    try { var pillRO = new ResizeObserver(function () { pillSync(!pillPlaced); }); pillRO.observe(nav); Array.prototype.forEach.call(nav.querySelectorAll(":scope > .mmi"), function (b) { pillRO.observe(b); }); } catch (e) { window.addEventListener("resize", function () { pillSync(true); }); }
-    var fontOk = false; try { document.fonts.ready.then(function () { fontOk = true; pillSync(true); }); } catch (e) { fontOk = true; }
+    try { var pillRO = new ResizeObserver(function () { pillSync(!pillPlaced || performance.now() - pillSelT > 600); }); /* v213: a size change on its own (font, layout) snaps the pill; only a new selection slides it */ pillRO.observe(nav); Array.prototype.forEach.call(nav.querySelectorAll(":scope > .mmi"), function (b) { pillRO.observe(b); }); } catch (e) { window.addEventListener("resize", function () { pillSync(true); }); }
+    var fontOk = false; try { var mmF = getComputedStyle(nav.querySelector(".mmi") || nav).fontFamily; Promise.all([document.fonts.load("600 32px " + mmF), document.fonts.load("800 32px " + mmF)]).then(function () { return document.fonts.ready; }).then(function () { fontOk = true; pillSync(true); }, function () { fontOk = true; pillSync(true); }); } catch (e) { fontOk = true; }   // v213: wait for the menu font itself
     setTimeout(function () { fontOk = true; pillSync(true); }, 1500);
     nav.addEventListener("pointerdown", function (e) { var b = e.target.closest && e.target.closest(".mmi"); if (b && b === pillAt) pill.classList.add("press"); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { nav.addEventListener(ev, function () { pill.classList.remove("press"); }); });
