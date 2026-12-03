@@ -1,0 +1,11 @@
+# secrets and local settings never go into the repository
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# system and editor files
+.DS_Store
+Thumbs.db
+node_modules/
