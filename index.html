@@ -249,7 +249,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .mm-pill { position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0; border-radius: 18px; pointer-events: none; opacity: 0;
   background: linear-gradient(180deg, #ffe89a, #f3c24f 60%, #e3a92c); box-shadow: 0 5px 0 #9b7424, 0 0 30px rgba(243, 194, 79, .4);
   transform: translate(var(--x, 0px), calc(var(--y, 0px) + var(--py, 0px))) scale(var(--s, 1));
-  transition: transform .42s cubic-bezier(.22, 1.28, .36, 1), width .42s cubic-bezier(.22, 1.2, .36, 1), height .3s ease, opacity .25s ease, box-shadow .15s; }
+  transition: transform .34s cubic-bezier(.25, 1.12, .4, 1), width .3s cubic-bezier(.3, .8, .3, 1), height .25s ease, opacity .25s ease, box-shadow .15s;   /* v208: a softer bounce, the width never overshoots */ }
 .mm-pill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.55) 48%, transparent 66%); background-size: 260% 100%; background-position: 130% 0; opacity: 0; }
 .mm-pill.on { opacity: 1; }
 .mm-pill.moved::after { animation: mmShine .6s ease-out; }
@@ -257,7 +257,8 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .mm-pill.nofx, .mm-pill.nofx::after { transition: none; animation: none; }
 @keyframes mmShine { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 0; background-position: -30% 0; } }
 .mm-menu > .mmi { z-index: 1; }
-.mm-menu.haspill > .mmi.sel { background: none; box-shadow: none; transform: none; transition: color .22s ease; }
+.mm-menu.haspill > .mmi { transition: color .26s ease .06s; }
+.mm-menu.haspill > .mmi.sel { background: none; box-shadow: none; transform: none; transition: color .2s ease .12s; }   /* v208: the text turns dark only once the pill is under it */
 .mm-menu.haspill > .mmi.sel:active { transform: none; box-shadow: none; }
 .mm-menu.haspill > .mmi::after { transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .mm-pill.moved::after { animation: none; } }   /* v207: the pill keeps sliding with its bounce (the user asked for it; their Windows has reduced animations on), only the shine is skipped */
@@ -3626,9 +3627,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     try {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       // v203: every sound goes through a gentle chain: no harsh highs (low-pass), no sudden loud spikes (soft compressor), quieter overall
-      var soft = audioCtx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3600; soft.Q.value = 0.5;
-      var comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.25;
-      var outG = audioCtx.createGain(); outG.gain.value = 0.55; soft.connect(comp); comp.connect(outG); outG.connect(audioCtx.destination);
+      var soft = audioCtx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 2800; soft.Q.value = 0.4;   // v208: even softer
+      var comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -30; comp.knee.value = 20; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.25;
+      var outG = audioCtx.createGain(); outG.gain.value = 0.4; soft.connect(comp); comp.connect(outG); outG.connect(audioCtx.destination);
       sfxBus = audioCtx.createGain(); sfxBus.connect(soft);
       musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
       applyVolumes();
@@ -3638,7 +3639,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function applyVolumes() {
     if (!audioCtx) return;
     sfxBus.gain.value = muted ? 0 : settings.sfx;
-    musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.7;   // v203: a bit softer
+    musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.55;   // v203: a bit softer
     musicSync();
   }
   function tone(freq, dur, when, type, vol) {
