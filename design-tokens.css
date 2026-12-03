@@ -1,0 +1,56 @@
+/* Design tokens for "Don't Drop the Million".
+   Every page (index.html, accessibility.html, privacy.html, 404.html) loads this file.
+   These are the exact colors and fonts the game already used ("Noir & Champagne" theme);
+   change a value here and every page follows. */
+:root {
+  /* surfaces */
+  --felt: #0a0810;
+  --felt-deep: #060409;
+  --slot: #17121f;
+  --slot-edge: #4d3f2b;
+  --glass: rgba(20, 14, 28, .72);
+  --glass-2: rgba(30, 22, 40, .84);
+
+  /* text */
+  --cash: #f6eedb;          /* main text: 16.9:1 on --felt */
+  --mute: #b9aec4;          /* secondary text: 9.0:1 on --felt */
+
+  /* gold accents */
+  --brass: #f3d27f;
+  --neon: #f3d27f;
+  --gold-1: #fff3cc;
+  --gold-2: #f3d27f;        /* 13.0:1 on --felt; also the focus ring */
+  --gold-3: #d6a53a;
+  --gold-4: #8a5f14;
+  --hair: rgba(243, 210, 127, .26);
+  --hair-2: rgba(243, 210, 127, .58);
+  --focus: #f3d27f;
+
+  /* states and players */
+  --win: #4fe0a0;
+  --loss: #ff5d73;
+  --host: #e65c4f;
+  --guest: #5b8cf0;
+
+  /* fonts (Fredoka everywhere, rounded) */
+  --font-luxe: Fredoka, "Varela Round", "Arial Hebrew", Arial, sans-serif;
+  --font-display: Fredoka, "Varela Round", "Arial Hebrew", Arial, sans-serif;
+  --font-body: Fredoka, "Varela Round", "Arial Hebrew", Arial, sans-serif;
+
+  /* spacing (multiples of 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* radius */
+  --radius-s: 10px;
+  --radius-m: 18px;
+  --radius-pill: 999px;
+
+  color-scheme: dark;
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>הצהרת נגישות – אל תפיל את המיליון</title>
+<meta name="description" content="הצהרת הנגישות של המשחק אל תפיל את המיליון: מה הונגש, אילו חלקים עדיין לא נגישים, ואיך משחקים עם מקלדת.">
+<link rel="canonical" href="https://dont-drop-the-million.github.io/accessibility.html">
+<meta name="theme-color" content="#0a0810">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:site_name" content="אל תפיל את המיליון">
+<meta property="og:title" content="הצהרת נגישות – אל תפיל את המיליון">
+<meta property="og:description" content="הצהרת הנגישות של המשחק אל תפיל את המיליון: מה הונגש, אילו חלקים עדיין לא נגישים, ואיך משחקים עם מקלדת.">
+<meta property="og:url" content="https://dont-drop-the-million.github.io/accessibility.html">
+<meta property="og:image" content="https://dont-drop-the-million.github.io/og-image.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="הלוגו של אל תפיל את המיליון: ערימת שטרות ירוקים וכיתוב זהב על רקע כהה">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="design-tokens.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<a class="skiplink" href="#main">דלג לתוכן</a>
+<div class="wrap">
+<header class="site-head">
+  <a class="home" href="./"><svg viewBox="0 0 120 74" aria-hidden="true" focusable="false"><g transform="rotate(-8 60 40)"><rect x="14" y="40" width="92" height="22" rx="4" fill="#1f7a45" stroke="#0b3d22" stroke-width="3"/><rect x="14" y="26" width="92" height="22" rx="4" fill="#2a9a58" stroke="#0b3d22" stroke-width="3"/><rect x="14" y="12" width="92" height="22" rx="4" fill="#38b86b" stroke="#0b3d22" stroke-width="3"/><rect x="52" y="10" width="16" height="54" rx="2" fill="#f3d27f" stroke="#8a5f14" stroke-width="2"/><circle cx="32" cy="23" r="5" fill="none" stroke="#0b3d22" stroke-width="2.5"/><circle cx="88" cy="23" r="5" fill="none" stroke="#0b3d22" stroke-width="2.5"/></g></svg><span>אל תפיל את המיליון</span></a>
+  <nav aria-label="ניווט ראשי"><a href="./">חזרה למשחק</a></nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>הצהרת נגישות</h1>
+<p class="lead">אנחנו רוצים שכמה שיותר אנשים יוכלו לשחק ב"אל תפיל את המיליון". בעמוד הזה מוסבר מה עשינו, מה עדיין לא נגיש, ואיך אפשר לשחק עם מקלדת.</p>
+<h2>רמת הנגישות</h2>
+<p>האתר <strong>מונגש באופן חלקי</strong>. התפריטים, החלונות והעמודים הכתובים הותאמו לפי התקן הישראלי ת"י 5568, שמבוסס על הנחיות WCAG 2.1 ברמה AA. עולם המשחק התלת־ממדי (האולפן והקזינו) לא נגיש במלואו. הפירוט נמצא בהמשך העמוד.</p>
+<h2>מה הונגש</h2>
+<ul>
+  <li>שפת העמוד מוגדרת כעברית, וכיוון הכתיבה מימין לשמאל. יש גם גרסה באנגלית (כפתור 🌐 בתפריט הראשי).</li>
+  <li>קישור "דלג לתוכן" בראש כל עמוד. הוא מופיע בלחיצה הראשונה על Tab.</li>
+  <li>מבנה כותרות מסודר ואזורים מוגדרים (כותרת עליונה, ניווט, תוכן ראשי, כותרת תחתונה).</li>
+  <li>אפשר להגיע לכל כפתור בתפריטים ובחלונות עם המקלדת, ויש מסגרת זהב ברורה סביב הכפתור שבפוקוס.</li>
+  <li>בחלונות קופצים (הגדרות, איך משחקים, טבלת מובילים, חברים) הפוקוס נכנס לחלון ונשאר בתוכו. Esc סוגר את החלון, והפוקוס חוזר לכפתור שפתח אותו.</li>
+  <li>לכל שדה יש תווית גלויה, ולכפתורי אייקון יש תווית שמתארת את הפעולה.</li>
+  <li>הודעות שמופיעות פתאום (חיבור לחדר, זכייה, הודעות המשחק) מוקראות בקורא מסך.</li>
+  <li>אפשר לכבות את רעידות המסך ואת הבזקי הצבע, ולהנמיך או להשתיק צלילים ומוזיקה (בהגדרות).</li>
+  <li>מי שהגדיר במכשיר "הפחתת תנועה" מקבל פחות אנימציות, ובכניסה הראשונה גם בלי רעידות ובלי הבזקים.</li>
+  <li>ניגודיות הצבעים של הטקסט עומדת ביחס של 4.5:1 לפחות.</li>
+  <li>אפשר לשנות את המקשים של המשחק (בהגדרות, בלשונית "שליטה ואפקטים").</li>
+</ul>
+<h2>מה עדיין לא נגיש</h2>
+<ul>
+  <li><strong>העולם התלת־ממדי.</strong> ההליכה באולפן ובקזינו, הפודיומים ומכונות הקזינו מצוירים בתלת־ממד. קורא מסך לא יכול לתאר אותם, ולכן המשחק עצמו דורש ראייה.</li>
+  <li><strong>מגבלת זמן.</strong> לכל שאלה יש 40 שניות, ואי אפשר להאריך את הזמן. זה חלק מכללי המשחק.</li>
+  <li><strong>משחקי הקזינו</strong> (מכונות מזל, פלינקו, רולטה, קלפים ועוד) מוצגים בעיקר כציור על המסך, ולא כולם עובדים במלואם עם מקלדת בלבד.</li>
+  <li><strong>שמות שחקנים</strong> שנבחרים על ידי שחקנים אחרים מוצגים כמו שהם נכתבו.</li>
+</ul>
+<p>אנחנו ממשיכים לשפר את הנגישות של המשחק.</p>
+<h2>איך משחקים עם מקלדת</h2>
+<ul>
+  <li><strong>Tab</strong> ו-<strong>Shift+Tab</strong>: מעבר בין כפתורים. <strong>Enter</strong> או <strong>רווח</strong>: לחיצה.</li>
+  <li><strong>חיצים למעלה ולמטה</strong>: מעבר בין הפריטים בתפריט הראשי.</li>
+  <li><strong>Esc</strong>: סגירת חלון. בתפריט הראשי Esc פותח את ההגדרות, ובתוך המשחק את תפריט ההשהיה.</li>
+  <li>בתוך המשחק: <strong>W A S D</strong> להליכה, <strong>חיצים</strong> לסיבוב המבט, <strong>E</strong> לקחת כסף, <strong>Q</strong> להניח, <strong>רווח</strong> לקפיצה, <strong>V</strong> להחלפת מבט.</li>
+</ul>
+<h2>איך בדקנו</h2>
+<p>בדקנו את האתר בסריקה אוטומטית של axe, ובמעבר מלא על התפריטים והחלונות עם מקלדת בלבד, בדפדפן Chrome. הבדיקה האחרונה נעשתה ב-3 בדצמבר 2026.</p>
+<h2>רכז/ת הנגישות</h2>
+<p>אם נתקלתם בבעיית נגישות, אפשר לפנות לרכז/ת הנגישות:</p>
+<ul>
+  <li>שם: <span class="ph">[שם רכז/ת הנגישות]</span></li>
+  <li>דרך ליצירת קשר: <span class="ph">[פרטי קשר לרכז/ת הנגישות]</span></li>
+</ul>
+<p class="updated">ההצהרה עודכנה לאחרונה ב-3 בדצמבר 2026.</p>
+</main>
+<footer class="site-foot">
+  <nav aria-label="קישורים באתר"><a href="accessibility.html">הצהרת נגישות</a><a href="privacy.html">מדיניות פרטיות</a></nav>
+  <small>הכסף במשחק וירטואלי בלבד. אין כסף אמיתי ואין קניות.</small>
+</footer>
+</div>
+</body>
+</html>

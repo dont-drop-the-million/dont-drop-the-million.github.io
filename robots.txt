@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dont-drop-the-million.github.io/sitemap.xml
