@@ -14162,6 +14162,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     var pillAt = null, pillPlaced = false;
     function movePill(b, instant) {
       if (!b || !nav.offsetParent || !b.offsetWidth) return;
+      if (!fontOk) return;   // v209: wait for the real font, or the pill gets the wrong size
       var first = !pillPlaced || instant; pillPlaced = true;
       if (first) pill.classList.add("nofx");
       pill.style.setProperty("--x", b.offsetLeft + "px"); pill.style.setProperty("--y", b.offsetTop + "px");
@@ -14171,7 +14172,11 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       pillAt = b;
     }
     function pillSync(instant) { movePill(nav.querySelector(":scope > .mmi.sel"), instant); }
-    try { new ResizeObserver(function () { pillSync(!pillPlaced); }).observe(nav); } catch (e) { window.addEventListener("resize", function () { pillSync(); }); }
+    // v209: entering the menu was jumpy: the pill was measured before the font had loaded (and while the menu was still appearing), then the words changed size.
+    // Now every item is watched, a size change moves the pill along (the first placement is instant), and it only shows once the font is ready.
+    try { var pillRO = new ResizeObserver(function () { pillSync(!pillPlaced); }); pillRO.observe(nav); Array.prototype.forEach.call(nav.querySelectorAll(":scope > .mmi"), function (b) { pillRO.observe(b); }); } catch (e) { window.addEventListener("resize", function () { pillSync(true); }); }
+    var fontOk = false; try { document.fonts.ready.then(function () { fontOk = true; pillSync(true); }); } catch (e) { fontOk = true; }
+    setTimeout(function () { fontOk = true; pillSync(true); }, 1500);
     nav.addEventListener("pointerdown", function (e) { var b = e.target.closest && e.target.closest(".mmi"); if (b && b === pillAt) pill.classList.add("press"); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { nav.addEventListener(ev, function () { pill.classList.remove("press"); }); });
     setTimeout(function () { pillSync(true); }, 60);
