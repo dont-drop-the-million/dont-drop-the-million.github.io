@@ -255,6 +255,8 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 @keyframes kpFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kpIn { from { transform: scale(.82) translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes kpOk { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+/* v214: the leaderboard is gone (the user asked): its buttons and the side panel stay in the page but never show */
+#lbBtn[hidden], #pzLb[hidden], #lbBtn2[hidden], .mm-panel[hidden] { display: none !important; }
 /* v205: ONE yellow pill slides smoothly (with a little bounce) to whatever menu item you point at, instead of jumping */
 .mm-menu { position: relative; }
 .mm-pill { position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0; border-radius: 18px; pointer-events: none; opacity: 0;
@@ -1369,7 +1371,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         <button id="pzSet" class="pzb" type="button">⚙ הגדרות</button>
         <button id="pzChar" class="pzb" type="button">🎨 התאמת דמות</button>
         <button id="pzFr" class="pzb" type="button">👥 הזמנת חבר למשחק</button>
-        <button id="pzLb" class="pzb" type="button">🏆 טבלת מובילים</button>
+        <button id="pzLb" class="pzb" type="button" hidden>🏆 טבלת מובילים</button>
         <button id="pzRules" class="pzb" type="button">❔ איך משחקים</button>
         <button id="pzMenu" class="pzb gap" type="button">תפריט ראשי</button>
         <p class="pz-keys"><kbd>Esc</kbd> המשך</p>
@@ -1503,7 +1505,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           </div>
           <button id="charBtn" class="mmi" type="button">התאמת דמות</button>
           <button id="frBtn" class="mmi" type="button">חברים<span class="frbadge" id="frBadge" hidden>0</span></button>
-          <button id="lbBtn" class="mmi" type="button">טבלת מובילים</button>
+          <button id="lbBtn" class="mmi" type="button" hidden>טבלת מובילים</button>
           <button id="mmRules" class="mmi" type="button">איך משחקים</button>
           <button id="mmSet" class="mmi" type="button">הגדרות</button>
           <button id="mmMute" class="mmi small" type="button" aria-pressed="false">צליל: פעיל</button>
@@ -1512,7 +1514,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         <p class="mm-keys" aria-hidden="true"><kbd>Enter</kbd> בחירה <kbd>Esc</kbd> הגדרות</p>
       </div>
       <div class="mm-side">
-        <div class="mm-panel">
+        <div class="mm-panel" hidden>
           <div class="mm-ptitle">🏆 מי הכי עשיר?</div>
           <ol class="mm-top" id="mmTop"><li class="mm-empty">טוענים…</li></ol>
           <div class="mm-me" id="mmMe"></div>
@@ -1678,7 +1680,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       <p class="end-msg" id="endMsg"></p>
       <div class="row">
         <button id="again" class="primary" type="button">משחק נוסף עם שאלות חדשות</button>
-        <button id="lbBtn2" class="ghost" type="button">🏆 טבלת מובילים</button>
+        <button id="lbBtn2" class="ghost" type="button" hidden>🏆 טבלת מובילים</button>
         <button id="exit" class="ghost" type="button">יציאה</button>
       </div>
       <p class="end-msg" id="endBank"></p>
@@ -4628,6 +4630,12 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     return rows.slice(0, 10);
   }
   function cashLbPaint(g, w, h) {
+    if (true) {   // v214: no rich list any more: the board over the cashier is a lucky sign
+      var bg0 = g.createLinearGradient(0, 0, 0, h); bg0.addColorStop(0, "#1a0d34"); bg0.addColorStop(1, "#06040f"); g.fillStyle = bg0; g.fillRect(0, 0, w, h);
+      g.lineJoin = "round"; g.strokeStyle = "#ffd23f"; g.lineWidth = 6; g.shadowColor = "#ff9a00"; g.shadowBlur = 14; g.strokeRect(8, 8, w - 16, h - 16); g.shadowBlur = 0; g.strokeStyle = "rgba(255,210,63,.35)"; g.lineWidth = 2; g.strokeRect(19, 19, w - 38, h - 38);
+      g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "#ff7a00"; g.shadowBlur = 22; g.fillStyle = "#ffe27a"; kioFit(g, "★  GOOD LUCK  ★", w * 0.8, 120, "900 "); g.fillText("★  GOOD LUCK  ★", w / 2, h * 0.42); g.shadowBlur = 0;
+      g.fillStyle = "#6dffb0"; kioFit(g, "BET SMART · DON'T DROP THE MILLION", w * 0.8, 44, "800 "); g.fillText("BET SMART · DON'T DROP THE MILLION", w / 2, h * 0.75); return;
+    }
     var st = CASLB.state, ok = st === "ok" || st === "nodb" || st === "err", list = ok ? cashLbList() : [], bg = g.createLinearGradient(0, 0, 0, h), colw = (w - 64) / 2, rh = 54, y0 = 88, i, r, x0, y, t, tag, tc, medal, nw;
     bg.addColorStop(0, "#150b2c"); bg.addColorStop(1, "#05040c"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.lineJoin = "round"; g.strokeStyle = "#ffd23f"; g.lineWidth = 6; g.shadowColor = "#ff9a00"; g.shadowBlur = 14; g.strokeRect(8, 8, w - 16, h - 16); g.shadowBlur = 0;
@@ -4688,6 +4696,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     CASLB.t = now; c = tx.image; cashLbPaint(c.getContext("2d"), c.width, c.height); tx.needsUpdate = true;
   }
   function cashLbLoad(force) {
+    return;   // v214: no rich list to load any more
     var now = Date.now();
     if (CASLB.busy || (!force && now - CASLB.at < 40000)) return;
     CASLB.at = now;
