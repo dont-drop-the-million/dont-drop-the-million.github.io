@@ -42,7 +42,7 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 ## Workflow
 - After a change: check the inline JS parses (`new Function` over each inline script), take a Playwright screenshot to verify visually, then commit with a short message and push to `main`.
 - Test helpers go in a scratch copy of the file, never into `index.html`.
-- The user hears the browser pane: make every test copy silent (stub `window.AudioContext` so it stays suspended), and close the tab when done.
+- The user hears the browser pane: every test copy must be fully silent. Suspending the AudioContext is NOT enough (sound leaked, Dec 2026): wrap `AudioContext` so each context gets a zero-gain GainNode as its `destination`, stays suspended, `resume` is a no-op; `HTMLMediaElement.prototype.play` does nothing. Check `audioCtx.destination.gain.value === 0`. Close the tab when done.
 - Both this cloud session and the user's PC session push to `main`: always `git pull` before starting work.
 
 ## Story mode (v192, Dec 2026)
