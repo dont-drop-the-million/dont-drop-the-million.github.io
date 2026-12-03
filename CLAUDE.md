@@ -24,6 +24,15 @@ A two-player Hebrew TV-studio quiz game with a big 3D casino, built as a single 
 - Friends in a room see your slot spins and plinko balls, and see effects (lights, coins) when you win at a table — but never a "WIN"/amount text for someone else's win.
 - Can't copy other games (e.g. Who's Cheating, Gamble With Your Friends); build original versions inspired by the idea.
 
+## Other files (Dec 2026)
+- `design-tokens.css`: colors, fonts, spacing for every page (index.html loads it right after the reset styles). `pages.css`: shared look of the text pages.
+- `accessibility.html`, `privacy.html`, `404.html`: text pages, Hebrew RTL, same header/footer. The footer links to them from the main menu too.
+- `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `og-image.png` (1200x630), `robots.txt`, `sitemap.xml`, `CREDITS.md`, `.gitignore`.
+- index.html has a Content-Security-Policy meta tag: a new outside host (script, font, websocket) must be added there or it is blocked.
+- Accessibility: skip link, `<main id="main">`, footer, and a small script at the end of the file that moves focus into pop-up windows (settings, rules, leaderboard, friends), keeps Tab inside, and returns focus on close.
+- The user asked: nothing related to email anywhere (no contact email, no email placeholders).
+- In this cloud container cdnjs is blocked: for Playwright tests serve three.js r128 from `npm pack three@0.128.0` with `page.route`.
+
 ## Workflow
 - After a change: check the inline JS parses (`new Function` over each inline script), take a Playwright screenshot to verify visually, then commit with a short message and push to `main`.
 - Test helpers go in a scratch copy of the file, never into `index.html`.
