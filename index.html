@@ -3635,6 +3635,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 
   // ---------- sound ----------
   var sfxBus = null, musicBus = null, musicTension = false, revWet = null;
+  // v217: no room echo in the menus (button sounds stay dry and crisp); a soft room in the studio, a bigger one in the casino hall
+  function revLevel() { try { if (!els.game || els.game.hidden) return 0; } catch (e) { return 0; } return HALLMUSIC ? 0.26 : 0.16; }
   function ensureAudio() {
     if (audioCtx) return true;
     try {
@@ -3651,7 +3653,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         var sr = audioCtx.sampleRate, rn = Math.floor(sr * 2.4), ir = audioCtx.createBuffer(2, rn, sr);
         for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch), lpv = 0; for (var ri = 0; ri < rn; ri++) { var tt = ri / rn; lpv += ((Math.random() * 2 - 1) - lpv) * (0.55 - 0.4 * tt); dd[ri] = lpv * Math.pow(1 - tt, 3.2) * (ri < sr * 0.012 ? ri / (sr * 0.012) : 1); } }
         var conv = audioCtx.createConvolver(); conv.buffer = ir; var rhp = audioCtx.createBiquadFilter(); rhp.type = "highpass"; rhp.frequency.value = 220;
-        revWet = audioCtx.createGain(); revWet.gain.value = 0.16; sfxBus.connect(rhp); rhp.connect(conv); conv.connect(revWet); revWet.connect(soft);
+        revWet = audioCtx.createGain(); revWet.gain.value = revLevel(); sfxBus.connect(rhp); rhp.connect(conv); conv.connect(revWet); revWet.connect(soft);
       } catch (e) { revWet = null; }
       musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
       applyVolumes();
@@ -4013,7 +4015,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     if (!audioCtx || audioCtx.state !== "running") return;
     var want = HALLMUSIC && !muted && settings.sfx > 0, t = audioCtx.currentTime;
     try {
-      if (revWet) revWet.gain.setTargetAtTime(HALLMUSIC ? 0.26 : 0.16, t, 0.6);
+      if (revWet) revWet.gain.setTargetAtTime(revLevel(), t, 0.15);
       if (want && !HAMB.on) {
         if (!HAMB.g) {
           HAMB.g = audioCtx.createGain(); HAMB.g.gain.value = 0.0001; HAMB.g.connect(sfxBus);
