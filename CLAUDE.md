@@ -85,3 +85,4 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - Mines: `mnsMult` = fair odds x1.06 per gem; gem flips don't block the next click; shorter waits after a mine / cash-out.
 - Invite link: `#invLinkBtn` in the room copies `?join=CODE` (share sheet on phones); opening it auto-joins once the main menu and a user name are there.
 - Hall decor: planters with plants and rim lamps around the nave columns (their collision radius is now 1.25) and potted palms halfway between them where nothing else stands.
+- v204 settings screen (full screen, `#settings.setfull` when not in character mode): tabs `game` / `kb` / `vid` / `snd` (+ `char` for the customizer), one `.setrow` per setting (label · control · value), option rows are `.sw.cyc` (the old buttons stay hidden, `‹ value ›` arrows click them), check rows `.chkrow` with ON/OFF text, sliders fill via `--p`, footer `#setFoot` with `#setReset` (defaults).

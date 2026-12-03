@@ -244,6 +244,55 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .shoprow .shopbuy { white-space: nowrap; width: auto; min-width: 0; margin: 0; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
 .shopbuy:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 520px) { .shoprow { grid-template-columns: 34px 1fr; } .shopbuy { grid-column: 1 / -1; } .storytl { top: 54px; width: 170px; } }
+/* v204: the settings screen looks like a real game settings screen: tabs on top, one dark row per setting, a footer with hints and reset */
+#settings.setfull { padding: 0; place-items: stretch; }
+#settings.setfull .sheet { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; border: 0; padding: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(20,15,30,.95), rgba(9,7,14,.97)); box-shadow: none; }
+#settings.setfull .sheet-head { position: sticky; top: 0; z-index: 2; margin: 0; padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: rgba(8,6,14,.94); border-bottom: 1px solid rgba(243,210,127,.22); }
+#settings.setfull .sheet-head h2 { margin: 0; font-size: 1.7rem; letter-spacing: .04em; }
+#settings.setfull .tabs { margin: 0; flex: 1; justify-content: center; gap: 8px; }
+#settings.setfull .tabs button { border-radius: 10px; padding: 9px 18px; font-weight: 800; font-size: .95rem; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); color: #e6dff0; transition: background .15s, transform .15s; }
+#settings.setfull .tabs button:hover { background: rgba(255,255,255,.12); }
+#settings.setfull .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #ffd76a, #e2a92a); color: #2b1b00; box-shadow: 0 4px 14px rgba(226,169,42,.35); border-color: transparent; }
+.setclose { display: inline-flex; align-items: center; gap: 8px; }
+.setclose kbd, .sethint kbd { display: inline-block; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); font: 800 .72rem Fredoka, system-ui, sans-serif; color: #fff; }
+.setpane { width: min(920px, calc(100% - 32px)); margin: 24px auto 12px; flex: 1 0 auto; }
+.setrow { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(190px, 340px) 92px; align-items: center; gap: 16px; padding: 13px 20px; margin: 0 0 8px; border-radius: 12px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.06); transition: background .15s, border-color .15s; }
+.setrow:hover { background: rgba(255,255,255,.085); }
+.setrow:focus-within { border-color: #e2b955; box-shadow: inset 0 0 0 1px #e2b955; }
+.setrow .sl { font-weight: 800; font-size: 1rem; color: #fff; cursor: default; }
+.setrow .sc { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.setrow .sv { text-align: end; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; min-width: 0; }
+.setrow input[type=range] { -webkit-appearance: none; appearance: none; direction: ltr; width: 100%; height: 6px; margin: 10px 0; border-radius: 3px; background: linear-gradient(to right, #e2b955 var(--p, 50%), rgba(255,255,255,.16) var(--p, 50%)); cursor: pointer; }
+.setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.setrow input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.chkrow { cursor: pointer; }
+.chkrow .sc { position: relative; }
+.chkrow input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chkrow .cbox { width: 30px; height: 30px; border-radius: 8px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12); display: grid; place-items: center; }
+.chkrow input:checked + .cbox::after { content: "✓"; color: #ffd23f; font: 900 20px/1 Fredoka, system-ui, sans-serif; }
+.chkrow input:focus-visible + .cbox { outline: 2px solid #e2b955; outline-offset: 2px; }
+.sw.cyc { display: none; }
+.cycw { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.cyca { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.4); color: #fff; font: 900 20px/1 Fredoka, system-ui, sans-serif; cursor: pointer; padding: 0; }
+.cyca:hover { background: rgba(226,185,85,.25); border-color: #e2b955; }
+.cycl { flex: 1; text-align: center; font-weight: 800; letter-spacing: .02em; color: #fff; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setpane .sub { color: #a99fb8; font-size: .9rem; padding: 4px 6px 10px; }
+.setpane .optcard { padding: 14px 20px; border-radius: 12px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.06); margin-bottom: 8px; }
+.setfoot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 12px 24px; background: rgba(8,6,14,.94); border-top: 1px solid rgba(243,210,127,.22); }
+.setfoot[hidden] { display: none; }
+.sethint { color: #cfc6dc; font-weight: 700; font-size: .9rem; display: inline-flex; align-items: center; gap: 8px; }
+.setreset { margin-inline-start: auto; padding: 10px 20px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07); color: #fff; font: 800 .95rem Fredoka, system-ui, sans-serif; cursor: pointer; }
+.setreset:hover { background: rgba(226,185,85,.22); border-color: #e2b955; }
+@media (max-width: 640px) {
+  #settings.setfull .sheet-head { padding: 10px 12px; gap: 8px; }
+  #settings.setfull .tabs { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
+  #settings.setfull .tabs button { flex: 0 0 auto; padding: 8px 12px; }
+  .setrow { grid-template-columns: 1fr auto; gap: 8px 12px; padding: 12px 14px; }
+  .setrow .sc { grid-column: 1 / -1; order: 3; }
+  .chkrow { grid-template-columns: 1fr auto auto; }
+  .chkrow .sc { grid-column: auto; order: 0; }
+  .sethint:first-child { display: none; }
+}
 /* v203: the "stage passed!" moment */
 .stagefx { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(60,30,0,.55), rgba(4,2,14,.88) 70%); animation: sfxIn .35s ease-out both; }
 .stagefx.out { animation: sfxOut .5s ease-in both; }
@@ -1303,12 +1352,15 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       </div>
     </div>
     <div class="sheet" id="sheet">
-      <div class="sheet-head"><h2 id="sheetTitle">הגדרות</h2><div class="tools"><button id="setLeave" class="ghost" type="button" hidden>יציאה מהמשחק</button><button id="setClose" class="ghost" type="button">סגירה</button></div></div>
-      <div class="tabs" role="tablist" id="tabsBar">
-        <button type="button" role="tab" data-tab="char" aria-selected="true">הדמות שלי</button>
-        <button type="button" role="tab" data-tab="snd" aria-selected="false">סאונד ומוזיקה</button>
-        <button type="button" role="tab" data-tab="ctl" aria-selected="false">שליטה ואפקטים</button>
-      </div>
+      <div class="sheet-head"><h2 id="sheetTitle">הגדרות</h2>
+        <div class="tabs" role="tablist" id="tabsBar">
+          <button type="button" role="tab" data-tab="char" aria-selected="false">הדמות שלי</button>
+          <button type="button" role="tab" data-tab="game" aria-selected="true">🎮 משחק</button>
+          <button type="button" role="tab" data-tab="kb" aria-selected="false">⌨️ מקלדת ועכבר</button>
+          <button type="button" role="tab" data-tab="vid" aria-selected="false">🖥️ תמונה</button>
+          <button type="button" role="tab" data-tab="snd" aria-selected="false">🔊 סאונד</button>
+        </div>
+        <div class="tools"><button id="setLeave" class="ghost" type="button" hidden>יציאה מהמשחק</button><button id="setClose" class="ghost setclose" type="button">סגירה <kbd>Esc</kbd></button></div></div>
       <div class="tabpane" id="tab-char">
         <div class="charlayout">
           <div class="charstage">
@@ -1339,24 +1391,30 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         </div>
         <p class="sub">זה בדיוק איך שהדמות נראית במשחק, ושאר השחקנים יראו אותה כך. הידיים שאתה רואה בגוף ראשון מקבלות את צבע העור והבגדים.</p>
       </div>
-      <div class="tabpane" id="tab-snd" hidden>
-        <div class="srow"><label for="sSfx">עוצמת אפקטים</label><output id="oSfx"></output><input type="range" id="sSfx" min="0" max="100" step="1"></div>
-        <label class="chk"><input type="checkbox" id="sMusicOn"> מוזיקת רקע</label>
-        <div class="optrow"><span>שיר</span><div class="sw" id="opt-song"></div></div>
-        <div class="srow"><label for="sMusic">עוצמת מוזיקה</label><output id="oMusic"></output><input type="range" id="sMusic" min="0" max="100" step="1"></div>
-        <p class="sub">המוזיקה נוצרת בדפדפן, ומתחזקת בעשר השניות האחרונות של כל שאלה.</p>
-      </div>
-      <div class="tabpane" id="tab-ctl" hidden>
-        <div class="srow"><label for="sSens">רגישות סיבוב המבט</label><output id="oSens"></output><input type="range" id="sSens" min="5" max="250" step="5"></div>
-        <div class="srow"><label for="sShake">עוצמת רעידת המסך</label><output id="oShake"></output><input type="range" id="sShake" min="0" max="100" step="5"></div>
-        <label class="chk"><input type="checkbox" id="sFlash"> בזקי צבע על המסך (אדום, ירוק)</label>
+      <div class="tabpane setpane" id="tab-game">
+        <div class="setrow"><span class="sl">מבט</span><div class="sc"><div class="sw cyc" id="opt-view"></div></div><span class="sv"></span></div>
+        <div class="setrow"><label class="sl" for="sShake">עוצמת רעידת המסך</label><div class="sc"><input type="range" id="sShake" min="0" max="100" step="5"></div><output class="sv" id="oShake"></output></div>
+        <label class="setrow chkrow"><span class="sl">בזקי צבע על המסך (אדום, ירוק)</span><span class="sc"><input type="checkbox" id="sFlash"><i class="cbox" aria-hidden="true"></i></span><span class="sv onoff"></span></label>
         <p class="sub">אם הרעידות או הבזקים לא נעימים, אפשר להוריד לאפס או לכבות.</p>
-        <div class="optrow"><span>מבט</span><div class="sw" id="opt-view"></div></div>
-        <div class="optrow"><span>גרפיקה</span><div class="sw" id="opt-gfx"></div></div>
-        <div class="optrow"><span>מרחק ראייה</span><div class="sw" id="opt-vd"></div></div>
+      </div>
+      <div class="tabpane setpane" id="tab-kb" hidden>
+        <div class="setrow"><label class="sl" for="sSens">רגישות סיבוב המבט</label><div class="sc"><input type="range" id="sSens" min="5" max="250" step="5"></div><output class="sv" id="oSens"></output></div>
         <div class="optcard"><span class="optt">⌨️ שינוי מקשים</span><div id="kbList"></div><button type="button" class="kbreset" id="kbReset">איפוס מקשים</button><p class="sub">לחצו על מקש כדי להחליף אותו, ואז לחצו על המקש החדש (Esc מבטל). Ctrl נשאר תמיד כמקש התכופפות נוסף.</p></div>
         <p class="sub"><b>איך משחקים (מקשי ברירת מחדל):</b> הולכים עם W A S D או עם הג'ויסטיק, ומסובבים את המבט בגרירה (במחשב גם עם החיצים). ליד הקופה, E או כפתור "קחו" מרים 100 אלף, ועוד לחיצה מוסיפה עוד 100 אלף. Space קופץ, Ctrl (או C) מתכופף, V מחליף בין גוף ראשון לגוף שלישי. כדי לנעול תשובה, עומדים ליד הכפתור הגדול שלצד הקופה ולוחצים E. Q או כפתור "הניחו" מניח את מה שבידיים: על פודיום עומדים כדי להניח על תשובה, ליד הקופה כדי להחזיר. על פודיום שהנחתם עליו, E לוקח בחזרה. Esc פותח את ההגדרות.</p>
       </div>
+      <div class="tabpane setpane" id="tab-vid" hidden>
+        <div class="setrow"><span class="sl">איכות גרפיקה</span><div class="sc"><div class="sw cyc" id="opt-gfx"></div></div><span class="sv"></span></div>
+        <div class="setrow"><span class="sl">מרחק ראייה</span><div class="sc"><div class="sw cyc" id="opt-vd"></div></div><span class="sv"></span></div>
+        <p class="sub">גרפיקה נמוכה ומרחק ראייה קרוב = המשחק רץ מהר יותר במחשבים ובטלפונים חלשים.</p>
+      </div>
+      <div class="tabpane setpane" id="tab-snd" hidden>
+        <div class="setrow"><label class="sl" for="sSfx">עוצמת אפקטים</label><div class="sc"><input type="range" id="sSfx" min="0" max="100" step="1"></div><output class="sv" id="oSfx"></output></div>
+        <label class="setrow chkrow"><span class="sl">מוזיקת רקע</span><span class="sc"><input type="checkbox" id="sMusicOn"><i class="cbox" aria-hidden="true"></i></span><span class="sv onoff"></span></label>
+        <div class="setrow"><span class="sl">שיר</span><div class="sc"><div class="sw cyc" id="opt-song"></div></div><span class="sv"></span></div>
+        <div class="setrow"><label class="sl" for="sMusic">עוצמת מוזיקה</label><div class="sc"><input type="range" id="sMusic" min="0" max="100" step="1"></div><output class="sv" id="oMusic"></output></div>
+        <p class="sub">המוזיקה נוצרת בדפדפן, ומתחזקת בעשר השניות האחרונות של כל שאלה.</p>
+      </div>
+      <div class="setfoot" id="setFoot"><span class="sethint"><kbd>Esc</kbd> סגירה</span><span class="sethint">השינויים נשמרים אוטומטית</span><button type="button" class="setreset" id="setReset">איפוס לברירת מחדל</button></div>
     </div>
   </div>
 
@@ -1674,7 +1732,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   Object.assign(D, {"אל תפיל את המיליון – משחק טריוויה וקזינו לעד 4 שחקנים": "Don't Drop the Million – a trivia and casino game for up to 4 players", "דלג לתוכן": "Skip to content", "קישורים באתר": "Site links", "הצהרת נגישות": "Accessibility statement", "מדיניות פרטיות": "Privacy policy", "הכסף במשחק וירטואלי בלבד. אין כסף אמיתי ואין קניות.": "The money in the game is virtual only. No real money and no purchases.", "למדיניות הפרטיות המלאה": "Full privacy policy"});
   Object.assign(D, {"מטבע הזהב": "Gold Coin", "כל זכייה בקזינו נותנת עוד 25% בונוס על הרווח.": "Every casino win gives another 25% bonus on the profit.", "קוביית המזל": "Lucky Die", "בכל זכייה בקזינו יש 20% סיכוי שהרווח יוכפל.": "Every casino win has a 20% chance to double the profit.", "יהלום הג׳קפוט": "Jackpot Diamond", "זכייה ענקית (פי 12 מההימור ומעלה) מקבלת עוד פעם את כל הרווח.": "A huge win (12x the bet or more) pays the whole profit once more.", "מגנט הכסף": "Money Magnet", "ניצחון במשחק אל תפיל את המיליון מכניס לכם עוד 50%.": "Winning Don't Drop the Million pays you 50% more.", "קופת החיסכון": "Piggy Bank", "בכל פעם שעוברים דרגה מקבלים מתנה של 10% מהכסף שיש לכם.": "Every time you pass a level you get a gift of 10% of your money.", "מגן החיים": "Life Shield", "מציל אתכם פעם אחת מהמוות: במקום למות מקבלים 10% מהיעד.": "Saves you from death once: instead of dying you get 10% of the goal.", "שלב 3 · דרגה": "Stage 3 · Level", "שלב 1": "Stage 1", "שלב 2": "Stage 2", "שלב 3": "Stage 3", "נצחו פעם אחת במשחק": "Win the game once", "הגיעו ל־": "Reach ", "נצחו פעם אחת כדי לקבל את הקוד לקזינו": "Win once to get the casino code", "מצב סיפור": "Story mode", "יש לכם": "You have", "(יש לכם": "(you have", "שלב 2 הושלם!": "Stage 2 complete!", "הגעתם ל־": "You reached ", "עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. אם נגמר לכם הכסף בקזינו – אתם מתים וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.": "Now stage 3 begins: every level needs more money. If you run out of money in the casino, you die and go back to the start of stage 3. There are no loans in stage 3.", "עברתם לדרגה": "You reached level", "היעד הבא:": "Next goal:", "קופת החיסכון נתנה לכם": "The piggy bank gave you", "שלב 1 הושלם!": "Stage 1 complete!", "ניצחתם במשחק! זה הקוד האישי שלכם לדלת הקזינו:": "You won the game! This is your personal code for the casino door:", "הדלת לקזינו נמצאת בקצה האולפן. הקוד מופיע תמיד גם בכפתור 📖 שלמעלה.": "The casino door is at the end of the studio. The code is always shown in the 📖 button at the top too.", "השלב הבא: להגיע ל־": "Next stage: reach ", "קוביית המזל הכפילה את הרווח!": "The lucky die doubled the profit!", "יהלום הג׳קפוט: עוד": "Jackpot diamond: another", "מגן החיים הציל אתכם!": "The life shield saved you!", "הכסף נגמר, אבל המגן נשבר במקומכם. קיבלתם": "Your money ran out, but the shield broke instead of you. You got", "תיזהרו!": "Careful!", "מתתם!": "You died!", "נגמר לכם הכסף בשלב 3. חוזרים להתחלה של שלב 3 עם": "You ran out of money in stage 3. Back to the start of stage 3 with", ", והחפצים שקניתם אבדו.": ", and the items you bought are lost.", "שלב 1: לנצח פעם אחת במשחק ולקבל את הקוד לקזינו. שלב 2: להגיע ל־": "Stage 1: win the game once and get the casino code. Stage 2: reach ", "שלב 3: דרגות עם יעדים גדולים יותר ויותר – ואם נגמר הכסף, מתים! בחנות המזל קונים חפצים שעוזרים בהימורים.": "Stage 3: levels with bigger and bigger goals, and if your money runs out, you die! At the Lucky Shop you buy items that help with the bets.", "כבר ניצחתם בעבר, אז שלב 1 מאחוריכם. זה הקוד האישי החדש שלכם לדלת הקזינו.": "You already won before, so stage 1 is behind you. This is your new personal code for the casino door.", "את ההתקדמות רואים תמיד בכפתור 📖 שלמעלה.": "You can always see your progress in the 📖 button at the top.", "יש לכם את המקסימום": "You have the maximum", "קנייה ·": "Buy ·", "אין מספיק כסף (צריך להישאר עם לפחות": "Not enough money (you must keep at least", "קניתם": "You bought", "הקוד:": "The code:", "החנות בין הדרגות: אפשר לקנות עכשיו אחד או יותר מהחפצים האלה.": "The shop between levels: you can buy one or more of these items now.", "מנסים שוב": "Try again", "ממשיכים": "Continue", "לנצח פעם אחת במשחק אל תפיל את המיליון ולקבל קוד לקזינו.": "Win Don't Drop the Million once and get a casino code.", "להגיע ל־": "Reach ", "(בקזינו או במשחק).": "(in the casino or in the game).", "דרגות עם יעדים גדולים יותר ויותר. נגמר הכסף בקזינו? מתים וחוזרים להתחלה של שלב 3.": "Levels with bigger and bigger goals. Out of money in the casino? You die and go back to the start of stage 3.", "עכשיו:": "Now:", "המשחק צריך להיגמר כשיש עוד כסף בקופה.": "The game has to end with money still in the pot.", "הקוד שלכם לדלת הקזינו:": "Your casino door code:", "החפצים שלכם": "Your items", "עוד אין לכם חפצים. קונים אותם בחנות המזל בקזינו (ליד הכניסה, בצד של טוני) ובחנות שנפתחת בין הדרגות.": "You have no items yet. Buy them at the Lucky Shop in the casino (by the entrance, on Tony's side) and in the shop that opens between levels.", "מספר המיתות:": "Deaths:", "הדרגה הכי גבוהה:": "Best level:", "המחירים עולים עם הדרגה": "prices go up with the level", "המוכר: ברוכים הבאים לחנות המזל! מה תרצו לקנות?": "Shopkeeper: Welcome to the Lucky Shop! What would you like to buy?", "חנות המזל": "Lucky Shop", "החפצים עובדים עד שמתים בשלב 3. אחרי קנייה צריך להישאר עם לפחות ₪1,000.": "Items work until you die in stage 3. After buying you must keep at least ₪1,000.", "📖 מצב סיפור:": "📖 Story mode:", "שלב 1 – לנצח פעם אחת במשחק ולקבל קוד אישי לדלת הקזינו. שלב 2 – להגיע ל־₪10,000,000. שלב 3 – דרגות עם יעדים גדולים יותר ויותר, ואם נגמר הכסף בקזינו מתים וחוזרים להתחלה של שלב 3. על כל שלב ודרגה מקבלים 🎟️ כרטיסי מזל, ובחנות המזל (בקזינו, ליד הכניסה) ובין הדרגות קונים בהם חפצים: רובם למשחק מסוים (מכונות מזל, רולטה, בלאק ג׳ק, פלינקו, מוקשים ועוד). במשחק עם חברים ההתקדמות משותפת לכל החדר: עושים הכול ביחד, הכסף של כולם נספר ביחד והיעדים גדלים לפי מספר השחקנים.": "Stage 1: win the game once and get a personal code for the casino door. Stage 2: reach ₪10,000,000. Stage 3: levels with bigger and bigger goals, and if you run out of money in the casino you die and go back to the start of stage 3. Every stage and level pays 🎟️ lucky tickets, and at the Lucky Shop (in the casino, by the entrance) and between levels you spend them on items: most are made for one game (slots, roulette, blackjack, plinko, mines and more). With friends the progress is shared by the whole room: you do everything together, everyone's money counts together and the goals grow with the number of players.", "🔒 עוד אין לכם את הקוד לקזינו. נצחו פעם אחת במשחק (סיימו עם כסף בקופה) ותקבלו אותו.": "🔒 You don't have the casino code yet. Win the game once (finish with money in the pot) and you'll get it.", "נעול": "Locked", "המגנט הוסיף": "The magnet added", "שלב 3, אה? אצלי אין יותר הלוואות. אם נגמר לך הכסף, אף אחד לא יציל אותך. אפשר רק להחזיר חוב.": "Stage 3, huh? No more loans from me. If your money runs out, nobody will save you. You can only pay back debt.", "בשלב 3 אני לא מלווה לאף אחד. פה, מי שנגמר לו הכסף – נגמר.": "In stage 3 I don't lend to anyone. Here, when your money's gone, you're gone.", "בשלב 3 אין הלוואות. מי שנגמר לו הכסף – מת!": "No loans in stage 3. Run out of money and you die!"});
   // v197: friends fun
-  Object.assign(D, {"📊 מי הרוויח לנו כמה?": "📊 Who earned us what?", "מי הרוויח לנו כמה": "Who earned us what", "מי הרוויח?": "Who earned?", "התעלולים שלכם": "Your pranks", "כמה כל אחד הכניס לקופה המשותפת (או הוציא ממנה) מאז שנכנסתם לחדר.": "How much each player brought into the shared pot (or took out of it) since you entered the room.", "😈 מכונת התעלולים": "😈 Prank Machine", "מכונת התעלולים": "Prank Machine", "משלמים מהקופה המשותפת – וכולם רואים מי בזבז! התעלולים נשמרים אצלכם בכיס ומפעילים אותם מתי שרוצים.": "You pay from the shared pot – and everyone sees who spent it! Pranks stay in your pocket and you use them whenever you like.", "על מי?": "On who?", "🔗 קישור הזמנה לחברים": "🔗 Invite link for friends", "🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר לחדר.": "🔗 Link copied! Send it to your friends – whoever opens it joins the room right away.", "העתיקו את הקישור ושלחו לחברים:": "Copy the link and send it to your friends:", "מרחק ראייה": "View distance", "קרוב": "Near", "רחוק": "Far", "נמכר ל־": "Sold to ", "יש בחנות המזל חפץ שאפשר לקנות עכשיו (🎟️": "The Lucky Shop has something you can buy now (🎟️", ") – מהרו לפני שהסחורה מתחלפת!": ") – hurry before the goods change!", "(ההתקדמות האישית שלך)": "(your personal progress)", "👥 הצוות ·": "👥 Team ·", "שלח/ה לך בקשת חברות! פתחו את 👥 החברים שלי כדי לאשר.": "sent you a friend request! Open 👥 My friends to accept.", "אישר/ה – אתם עכשיו חברים!": "accepted – you are friends now!", "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.": "Walk up to a friend and push – they fly and fall on their back.", "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.": "Throw it on the floor. Whoever steps on it slips and falls.", "המסך של החבר מתהפך לכמה שניות.": "Your friend's screen turns upside down for a few seconds.", "המסך של החבר מתנדנד ומיטשטש לכמה שניות.": "Your friend's screen wobbles and blurs for a few seconds.", "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.": "For your friend, forward goes back and right goes left, for a few seconds."});
+  Object.assign(D, {"📊 מי הרוויח לנו כמה?": "📊 Who earned us what?", "מי הרוויח לנו כמה": "Who earned us what", "מי הרוויח?": "Who earned?", "התעלולים שלכם": "Your pranks", "כמה כל אחד הכניס לקופה המשותפת (או הוציא ממנה) מאז שנכנסתם לחדר.": "How much each player brought into the shared pot (or took out of it) since you entered the room.", "😈 מכונת התעלולים": "😈 Prank Machine", "מכונת התעלולים": "Prank Machine", "משלמים מהקופה המשותפת – וכולם רואים מי בזבז! התעלולים נשמרים אצלכם בכיס ומפעילים אותם מתי שרוצים.": "You pay from the shared pot – and everyone sees who spent it! Pranks stay in your pocket and you use them whenever you like.", "על מי?": "On who?", "🎮 משחק": "🎮 Gameplay", "⌨️ מקלדת ועכבר": "⌨️ Keyboard & mouse", "🖥️ תמונה": "🖥️ Video", "🔊 סאונד": "🔊 Audio", "איכות גרפיקה": "Graphics quality", "גרפיקה נמוכה ומרחק ראייה קרוב = המשחק רץ מהר יותר במחשבים ובטלפונים חלשים.": "Low graphics and a near view distance = the game runs faster on weak computers and phones.", "השינויים נשמרים אוטומטית": "Changes are saved automatically", "איפוס לברירת מחדל": "Reset to defaults", "ההגדרות חזרו לברירת המחדל.": "Settings are back to the defaults.", "פעיל": "ON", "כבוי": "OFF", "הקודם": "Previous", "הבא": "Next", "🔗 קישור הזמנה לחברים": "🔗 Invite link for friends", "🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר לחדר.": "🔗 Link copied! Send it to your friends – whoever opens it joins the room right away.", "העתיקו את הקישור ושלחו לחברים:": "Copy the link and send it to your friends:", "מרחק ראייה": "View distance", "קרוב": "Near", "רחוק": "Far", "נמכר ל־": "Sold to ", "יש בחנות המזל חפץ שאפשר לקנות עכשיו (🎟️": "The Lucky Shop has something you can buy now (🎟️", ") – מהרו לפני שהסחורה מתחלפת!": ") – hurry before the goods change!", "(ההתקדמות האישית שלך)": "(your personal progress)", "👥 הצוות ·": "👥 Team ·", "שלח/ה לך בקשת חברות! פתחו את 👥 החברים שלי כדי לאשר.": "sent you a friend request! Open 👥 My friends to accept.", "אישר/ה – אתם עכשיו חברים!": "accepted – you are friends now!", "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.": "Walk up to a friend and push – they fly and fall on their back.", "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.": "Throw it on the floor. Whoever steps on it slips and falls.", "המסך של החבר מתהפך לכמה שניות.": "Your friend's screen turns upside down for a few seconds.", "המסך של החבר מתנדנד ומיטשטש לכמה שניות.": "Your friend's screen wobbles and blurs for a few seconds.", "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.": "For your friend, forward goes back and right goes left, for a few seconds."});
   Object.assign(D, {"דובדבן הזהב": "Golden Cherry", "מכונות מזל: כל זכייה במכונות המזל מקבלת עוד 75% מהרווח.": "Slots: every slot machine win gets another 75% of the profit.", "כדור הרולטה המכושף": "Enchanted Roulette Ball", "רולטה: כל זכייה ברולטה מקבלת עוד 75% מהרווח.": "Roulette: every roulette win gets another 75% of the profit.", "אס בשרוול": "Ace up the Sleeve", "בלאק ג׳ק: כל יד שאתם מנצחים משלמת עוד 75% מהרווח.": "Blackjack: every hand you win pays another 75% of the profit.", "חץ הזהב": "Golden Arrow", "גבוה-נמוך: כל זכייה מקבלת עוד 75% מהרווח.": "Hi-Lo: every win gets another 75% of the profit.", "קוביות משוקללות": "Loaded Dice", "שולחן הקוביות: כל זכייה מקבלת עוד 75% מהרווח.": "Dice table: every win gets another 75% of the profit.", "כתר הבנקאי": "Banker's Crown", "בקרה: כל זכייה מקבלת עוד 75% מהרווח.": "Baccarat: every win gets another 75% of the profit.", "פרסת הסוס המהיר": "Fast Horse's Horseshoe", "מרוץ סוסים: זכייה במרוץ משלמת עוד 75% מהרווח.": "Horse racing: a race win pays another 75% of the profit.", "מסך הזהב": "Golden Screen", "וידאו פוקר: כל יד מנצחת משלמת עוד 75% מהרווח.": "Video poker: every winning hand pays another 75% of the profit.", "רשת הביטחון": "Safety Net", "פלינקו: כדור שנופל על פחות מ־x1 מחזיר לכם את כל ההימור.": "Plinko: a ball that lands on less than x1 gives your whole bet back.", "גלאי מוקשים": "Mine Detector", "מוקשים: פעם אחת בכל סיבוב הגלאי מצפצף כשאתם לוחצים על מוקש, והמוקש לא מתפוצץ.": "Mines: once every round the detector beeps when you click a mine, and the mine doesn't go off.", "בלם הגלגל": "Wheel Brake", "גלגל הכסף: כשהגלגל עוצר על x0.2 או x0.5 מקבלים את כל ההימור בחזרה.": "Money wheel: when the wheel stops on x0.2 or x0.5 you get your whole bet back.", "כל הקזינו: כל זכייה נותנת עוד 25% בונוס על הרווח.": "Whole casino: every win gives another 25% bonus on the profit.", "כוכב נופל": "Shooting Star", "כל הקזינו: בכל זכייה יש 20% סיכוי שהרווח יוכפל.": "Whole casino: every win has a 20% chance to double the profit.", "כל הקזינו: זכייה ענקית (פי 12 מההימור ומעלה) משלמת את כל הרווח עוד פעם.": "Whole casino: a huge win (12x the bet or more) pays the whole profit again.", "טריוויה: ניצחון במשחק אל תפיל את המיליון מכניס לכם עוד 50%.": "Trivia: winning Don't Drop the Million pays you 50% more.", "שלבים: בכל פעם שעוברים דרגה מקבלים מתנה של 10% מהכסף שיש לכם.": "Stages: every time you pass a level you get a gift of 10% of your money.", "שלבים: מציל אתכם פעם אחת מהמוות. במקום למות מקבלים 10% מהיעד.": "Stages: saves you from death once. Instead of dying you get 10% of the goal.", "למשחק מסוים": "For one game", "לכל הקזינו": "For the whole casino", "לטריוויה ולשלבים": "For trivia and stages", "כרטיסי מזל": "lucky tickets", "כרטיס מזל": "lucky ticket", "קיבלתם": "You got", "קונים בהם חפצים בחנות המזל שבקזינו.": "Spend them on items at the Lucky Shop in the casino.", "קונים בהם חפצים בחנות.": "Spend them on items in the shop.", "ועם": "and with", "החפצים והכרטיסים שהיו לכם אבדו.": "The items and tickets you had are lost.", "חדש: כרטיסי מזל!": "New: lucky tickets!", "עכשיו כל שלב ודרגה שעוברים נותנים כרטיסי מזל, ואת החפצים קונים בכרטיסים. יש גם הרבה חפצים חדשים, כל אחד למשחק אחר בקזינו.": "Now every stage and level you pass gives lucky tickets, and items are bought with tickets. There are also lots of new items, each one for a different casino game.", "על השלבים שכבר עברתם קיבלתם": "For the stages you already passed you got", "שלב 3: דרגות עם יעדים גדולים יותר ויותר – ואם נגמר הכסף, מתים! על כל שלב ודרגה מקבלים 🎟️ כרטיסי מזל, ובחנות המזל קונים בהם חפצים שעוזרים במשחקים של הקזינו.": "Stage 3: levels with bigger and bigger goals, and if your money runs out, you die! Every stage and level pays 🎟️ lucky tickets, and at the Lucky Shop you spend them on items that help in the casino games.", "קנייה של": "Buy", "ב־🎟️": "for 🎟️", "אין מספיק כרטיסי מזל": "Not enough lucky tickets", "החנות בין הדרגות:": "The shop between levels:", "פרס:": "Prize:", "דרגות עם יעדים גדולים יותר ויותר. כל דרגה נותנת יותר כרטיסי מזל. נגמר הכסף בקזינו? מתים וחוזרים להתחלה של שלב 3.": "Levels with bigger and bigger goals. Every level gives more lucky tickets. Out of money in the casino? You die and go back to the start of stage 3.", "הדרגה הזאת תיתן לכם": "This level will give you", "קונים בהם חפצים בחנות המזל שבקזינו (ליד הכניסה, בצד של טוני) ובחנות שנפתחת בין הדרגות.": "Spend them on items at the Lucky Shop in the casino (by the entrance, on Tony's side) and in the shop that opens between levels.", "עוד אין לכם חפצים.": "You have no items yet.", "קונים עם 🎟️ כרטיסי מזל, שמקבלים כשעוברים שלב או דרגה. החפצים עובדים עד שמתים בשלב 3.": "Pay with 🎟️ lucky tickets, which you get for passing a stage or level. Items work until you die in stage 3.", "כוכב נופל הכפיל את הרווח!": "The shooting star doubled the profit!"});
   Object.assign(D, {"המשימה שלכם": "Your mission", "חזרו לאולפן ונצחו במשחק": "Go back to the studio and win the game", "סיימו את המשחק כשנשאר כסף בקופה": "Finish the game with money left in the pot", "לכו לדלת הקזינו והקלידו את הקוד": "Go to the casino door and type the code", "היכנסו לקזינו": "Go into the casino", "לכו לחנות המזל וקנו חפץ": "go to the Lucky Shop and buy an item", "שחקו במשחקים של הקזינו": "play the casino games", "שחקו": "play", "במכונות המזל": "the slot machines", "ברולטה": "roulette", "בבלאק ג׳ק": "blackjack", "בגבוה-נמוך": "hi-lo", "בשולחן הקוביות": "the dice table", "בבקרה": "baccarat", "במרוץ הסוסים": "the horse race", "בווידאו פוקר": "video poker", "בפלינקו": "plinko", "במוקשים": "mines", "בגלגל הכסף": "the money wheel", "הגעתם": "You're here", "מ׳": "m"});
   Object.assign(D, {"נצחו ביחד במשחק": "Win the game together", "הגיעו ביחד ל־": "Reach together ", "להגיע ביחד ל־": "reach together ", "הגעתם ביחד ל־": "Together you reached ", "השלב הבא: להגיע ביחד ל־": "Next stage: reach together ", "חזרו ביחד לאולפן ונצחו במשחק": "Go back to the studio together and win the game", "סיימו ביחד את המשחק כשנשאר כסף בקופה": "Finish the game together with money left in the pot", "לכו ביחד לדלת הקזינו והקלידו את קוד הצוות": "Go together to the casino door and type the team code", "היכנסו ביחד לקזינו": "Go into the casino together", "הצוות מת!": "The team died!", "נגמר הכסף לכל הצוות בשלב 3. כולם חוזרים להתחלה של שלב 3, כל אחד עם": "The whole team ran out of money in stage 3. Everyone goes back to the start of stage 3, each with", "מגן החיים הציל את הצוות!": "The life shield saved the team!", "כל אחד בצוות קיבל": "everyone on the team got", "ניצחתם ביחד במשחק! זה הקוד של הצוות לדלת הקזינו (אותו קוד לכולם):": "You won the game together! This is the team's code for the casino door (the same code for everyone):", "עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. אם נגמר הכסף לכל הצוות – כולם מתים וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.": "Now stage 3 begins: every level needs more money. If the whole team runs out of money, everyone dies and goes back to the start of stage 3. There are no loans in stage 3.", "הצוות עבר לדרגה": "The team reached level", "(החפץ עוזר לכל הצוות)": "(the item helps the whole team)", "קנה/תה לצוות": "bought for the team", "החפץ עוזר לכולם.": "The item helps everyone.", "שלח/ה לכם": "sent you", "כדי שתוכלו להמשיך לשחק!": "so you can keep playing!", "נשאר/ה בלי כסף, אז שלחתם לו/ה": "ran out of money, so you sent them", "עושים את זה ביחד!": "We do it together!", "מצב סיפור של הצוות": "Team story mode", "משחקים ביחד! ההתקדמות משותפת לכל החדר:": "Playing together! The progress is shared by the whole room:", "שחקנים, ולכן כל היעדים גדולים פי": "players, so every goal is bigger by x", ", אבל הכסף של כולם נספר ביחד. כרטיסי המזל, החפצים והקוד לקזינו – של כל הצוות.": ", but everyone's money counts together. The lucky tickets, the items and the casino code belong to the whole team.", "אם למישהו נגמר הכסף, השחקן הכי עשיר שולח לו אוטומטית. מתים רק כשנגמר הכסף לכל הצוות. ההתקדמות האישית שלכם מחכה לכם כשתשחקו לבד.": "If someone runs out of money, the richest player sends them some automatically. You only die when the whole team runs out of money. Your own progress waits for you when you play alone.", "👥 מצב צוות:": "👥 Team mode:", "שחקנים, ההתקדמות משותפת לכל החדר והיעדים גדולים פי": "players, the progress is shared by the whole room and the goals are bigger by x", ". הכסף של כל אחד:": ". Everyone's money:", "מצב סיפור של הצוות (": "Team story mode (", "שחקנים)": "players)"});
@@ -13879,7 +13937,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (tb) {
       tb.addEventListener("click", function () {
         Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.setAttribute("aria-selected", String(x === tb)); });
-        ["char", "snd", "ctl"].forEach(function (n) { $("tab-" + n).hidden = n !== tb.getAttribute("data-tab"); });
+        ["char", "game", "kb", "vid", "snd"].forEach(function (n) { $("tab-" + n).hidden = n !== tb.getAttribute("data-tab"); });
       });
     });
     $("turnL").addEventListener("click", function () { if (world && world.previewTurn) world.previewTurn(-1.1); });
@@ -13887,13 +13945,36 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     $("setClose").addEventListener("click", closeSettings);
     $("kbReset").addEventListener("click", function () { settings.keys = JSON.parse(JSON.stringify(KB_DEF)); saveSettings(); refreshKeyUi(); });
     $("settings").addEventListener("click", function (e) { if (e.target === $("settings")) closeSettings(); });
+    // v204: "‹ value ›" arrows for the option rows (the old buttons stay underneath and do the real work), ON/OFF text for the check rows, reset to defaults
+    Array.prototype.forEach.call(document.querySelectorAll(".sw.cyc"), function (sw) {
+      var wrap = document.createElement("div"), prev = document.createElement("button"), next = document.createElement("button"), lab = document.createElement("b");
+      wrap.className = "cycw"; prev.type = next.type = "button"; prev.className = next.className = "cyca"; prev.textContent = "‹"; next.textContent = "›";
+      prev.setAttribute("aria-label", "הקודם"); next.setAttribute("aria-label", "הבא"); lab.className = "cycl"; lab.setAttribute("aria-live", "polite");
+      wrap.appendChild(next); wrap.appendChild(lab); wrap.appendChild(prev); sw.parentNode.insertBefore(wrap, sw);
+      function btns() { return Array.prototype.filter.call(sw.children, function (b) { return b.tagName === "BUTTON"; }); }
+      function cur() { var l = btns(); for (var i = 0; i < l.length; i++) if (l[i].getAttribute("aria-pressed") === "true") return i; return 0; }
+      function show() { var l = btns(); lab.textContent = l.length ? l[cur()].textContent : ""; }
+      function go(d) { var l = btns(); if (!l.length) return; var i = (cur() + d + l.length) % l.length; l[i].click(); setTimeout(show, 0); }
+      prev.addEventListener("click", function () { go(-1); }); next.addEventListener("click", function () { go(1); });
+      new MutationObserver(show).observe(sw, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] }); show();
+    });
+    function rangeFill(el) { var mn = +el.min || 0, mx = +el.max || 100; el.style.setProperty("--p", ((+el.value - mn) / (mx - mn) * 100).toFixed(1) + "%"); }
+    Array.prototype.forEach.call(document.querySelectorAll(".setrow input[type=range]"), function (el) { rangeFill(el); el.addEventListener("input", function () { rangeFill(el); }); });
+    function onoff() { Array.prototype.forEach.call(document.querySelectorAll(".chkrow"), function (r) { var c = r.querySelector("input"), v = r.querySelector(".onoff"); if (c && v) v.textContent = c.checked ? "פעיל" : "כבוי"; }); }
+    Array.prototype.forEach.call(document.querySelectorAll(".chkrow input"), function (c) { c.addEventListener("change", onoff); }); onoff();
+    $("setReset").addEventListener("click", function () {
+      [["sSfx", 80], ["sMusic", 50], ["sSens", 100], ["sShake", 40]].forEach(function (p) { var el = $(p[0]); el.value = String(p[1]); el.dispatchEvent(new Event("input")); });
+      [["sMusicOn", true], ["sFlash", true]].forEach(function (p) { var el = $(p[0]); if (el.checked !== p[1]) { el.checked = p[1]; el.dispatchEvent(new Event("change")); } });
+      [["opt-view", 0], ["opt-gfx", 2], ["opt-vd", 1]].forEach(function (p) { var b = $(p[0]).children[p[1]]; if (b) b.click(); });
+      onoff(); btoast("ההגדרות חזרו לברירת המחדל.", true);
+    });
   }
   var pzFrom = false;   // the settings sheet was opened from the pause menu, so closing it goes back there
   function inPlay() { return !els.game.hidden && !!role; }
   function openPause() {
     if (world && world.previewStop) world.previewStop();
     pzFrom = false; keys = {};
-    $("sheet").hidden = true; $("pz").hidden = false; $("settings").hidden = false;
+    $("sheet").hidden = true; $("pz").hidden = false; $("settings").hidden = false; $("settings").classList.remove("setfull");
     $("settings").setAttribute("aria-label", "תפריט השהיה");
     var room = $("pzRoom"), pm = $("pzMenu");
     room.textContent = "";
@@ -13909,19 +13990,19 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     if (!$("storyPop").hidden || !$("storyOv").hidden || !$("shopOv").hidden) return;   // v192: a story / shop window is open (Esc closes it, not the game)
     if (!mode && inPlay()) { openPause(); return; }
     if (mode === "pause") { openPause(); return; }
-    $("pz").hidden = true; $("sheet").hidden = false; $("settings").setAttribute("aria-label", "הגדרות");
+    $("pz").hidden = true; $("sheet").hidden = false; $("settings").setAttribute("aria-label", "הגדרות"); $("settings").classList.toggle("setfull", mode !== "char");
     buildSettings(); refreshKeyUi(); refreshLookUi(); refreshViewUi(); refreshSongUi(); refreshGfxUi();
     var charMode = mode === "char";
     $("sheetTitle").textContent = charMode ? "התאמת דמות" : "הגדרות";
     $("tabsBar").hidden = charMode;
-    var tbs = document.querySelectorAll(".tabs button"), cur = "snd";
+    var tbs = document.querySelectorAll(".tabs button"), cur = "game";
     Array.prototype.forEach.call(tbs, function (b) {
       var tname = b.getAttribute("data-tab");
       b.hidden = tname === "char";
       if (b.getAttribute("aria-selected") === "true" && tname !== "char") cur = tname;
     });
     Array.prototype.forEach.call(tbs, function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === cur)); });
-    ["char", "snd", "ctl"].forEach(function (n) { $("tab-" + n).hidden = charMode ? n !== "char" : n !== cur; });
+    ["char", "game", "kb", "vid", "snd"].forEach(function (n) { $("tab-" + n).hidden = charMode ? n !== "char" : n !== cur; }); $("setFoot").hidden = charMode;
     $("setLeave").hidden = !role || charMode; keys = {}; $("settings").hidden = false; kickAudio(); $("setClose").focus();
     $("sheet").classList.toggle("charmode", charMode);
     if (charMode) setCtab(curTab);
