@@ -4297,7 +4297,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         if (!c || c.phase !== "locked" || (c.q + ":" + c.order.join("")) !== qk) return;
         var lost = lostOf(c);
         enqueue(function () { return ref.update({ phase: "reveal", lost: lost, potAfter: c.pot - lost }); });
-      }, 2200);
+      }, 1200);   // v199: shorter wait after locking (was 2.2 s)
     }
     if (d.phase === "reveal" && advanceGuard !== qk) {
       advanceGuard = qk;
@@ -4311,7 +4311,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           lockGuard = null; revealGuard = null;
           enqueue(function () { return ref.update(f); });
         }
-      }, 7500);
+      }, 4800);   // v199: the next question comes sooner (was 7.5 s; the verdict shows at 2.4 s and fallen players are back at 2.8 s)
     }
   }
 
