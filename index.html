@@ -1122,7 +1122,7 @@ body.inlobby { padding-block: 0; }
 
 /* v126 · no mouse arrow while walking around in first person: the gold dot in the middle is the aim.
    (At a table you sit down and the cursor comes back for clicking chips and cards.) */
-#game:not(.seated) .stage canvas, #game:not(.seated) .stage canvas:active { cursor: none !important; }
+#game.locked:not(.seated) .stage canvas, #game.locked:not(.seated) .stage canvas:active { cursor: none !important; }   /* v212: hide the mouse only while it is really locked to the game; a free mouse is always visible */
 .lockhint { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); z-index: 6; padding: 7px 16px; border-radius: 999px; background: rgba(10, 6, 20, .78); border: 1px solid rgba(243, 210, 127, .55); color: var(--gold-1); font-weight: 800; font-size: .92rem; white-space: nowrap; pointer-events: none; animation: lhPulse 1.8s ease-in-out infinite; }
 @keyframes lhPulse { 50% { opacity: .55; } }
 #game.locked .lockhint, #game.nolock .lockhint, #game.seated .lockhint { display: none; }
@@ -3996,6 +3996,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 
   function show(which) {
     ["lobby", "wait", "game", "end"].forEach(function (k) { els[k].hidden = k !== which; });
+    if (which !== "game" && document.pointerLockElement) { window.__freeAt = performance.now(); try { document.exitPointerLock(); } catch (e) { } }   // v212: leaving the 3D game always gives the mouse back
     els.leave.hidden = which === "lobby";
     document.body.classList.toggle("ingame", which === "game");
     document.body.classList.toggle("inlobby", which === "lobby");
