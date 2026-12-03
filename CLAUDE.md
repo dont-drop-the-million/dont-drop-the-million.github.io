@@ -59,3 +59,11 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
   - Goals x the number of players (`teamN()` = voters). Tickets, items and the casino code (`teamCode()`, from the room code) are shared. Death when the shared money is under ₪100 and nobody has money in play (`tm_<seat>` = {b, n}).
   - Shim fix: an incoming write to a field is skipped only if it is an older echo of our own write (a friend's write is never skipped).
   - Test: scratchpad `team.js` (3 players).
+
+## Friends fun (v197, Dec 2026)
+- Only in rooms with 2+ players (`TEAM && TEAM.got`). Spec/plan: `docs/superpowers/specs/2026-12-03-friends-fun-design.md`, `docs/superpowers/plans/2026-12-03-friends-fun.md`.
+- 📊 board (`#fsChip` -> `#fsOv`, `fsRender()`): per-seat room field `fs_<seat>` = {n: net money brought into the pot, pk: spent on pranks, big: biggest single payout}, written only by that seat from `teamApply(delta, kind)` -> `fsNote`. `casApply(delta, "prank")` counts only as prank spending. Titles: 👑 top net, 💸 lowest net (if negative), 😈 most prank spending, 🎰 biggest payout.
+- 😈 Prank machine: casino station `g: "prank"` (`prankDesk(-34, 4.6)`, next to the Lucky Shop), `PHYS.prank` opens `#prOv`. Pranks (`PRANKS`): push F, banana B, flip G, blur H, rev J; price = % of team money (1/1/2/2/3%, min ₪1,000), must leave ≥ ₪1,000. Bought pranks sit in a pocket (`PK`, localStorage `dd-pk-<room code>`), shown in `#pkBar`.
+- Delivery: presence field `pr` (`prOut`/`prSig`/`prRemote(list, fromSeat)`, events kept 5 s, de-duplicated by id). The victim applies it to itself (`prHit`): push = knock-back + `me.kd` knockdown (`prKnock`, ~2.2 s; sent in presence as `kd`, `setAvatar` lays the body back); screen = class `pr-flip`/`pr-blur`/`pr-rev` on `#game` (4 s, 2 s at a table), rev also flips WASD via `PRK.rev`. 6 s protection after any hit (`PRK.safe`). Seated players can't be pushed.
+- Bananas: event `ban` (x, z) draws a peel on every page (`BAN`, `world.scene3()`); stepping within 0.45 m slips you and sends `bgone`. Peels expire after 2 minutes.
+- Testing in the desktop app: a background tab draws no frames (presence goes out from `frame`), so drive it by calling `frame(t)` in a loop through a test-only eval hook.
