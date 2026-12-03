@@ -3634,7 +3634,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   loadSettings();
 
   // ---------- sound ----------
-  var sfxBus = null, musicBus = null, musicTension = false;
+  var sfxBus = null, musicBus = null, musicTension = false, revWet = null;
   function ensureAudio() {
     if (audioCtx) return true;
     try {
@@ -3646,6 +3646,13 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       // v211: rounder, nicer sounds everywhere: the harsh buzzy waves (square, sawtooth) play as soft triangle waves instead
       try { var mkOsc = audioCtx.createOscillator.bind(audioCtx), oscType = Object.getOwnPropertyDescriptor(OscillatorNode.prototype, "type"); audioCtx.createOscillator = function () { var o = mkOsc(); try { Object.defineProperty(o, "type", { configurable: true, get: function () { return oscType.get.call(o); }, set: function (v) { oscType.set.call(o, v === "square" || v === "sawtooth" ? "triangle" : v); } }); } catch (e) { } return o; }; } catch (e) { }
       sfxBus = audioCtx.createGain(); sfxBus.connect(soft);
+      // v215: every sound plays in a room: a soft generated reverb (a bigger, longer hall in the casino, set in hallTick)
+      try {
+        var sr = audioCtx.sampleRate, rn = Math.floor(sr * 2.4), ir = audioCtx.createBuffer(2, rn, sr);
+        for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch), lpv = 0; for (var ri = 0; ri < rn; ri++) { var tt = ri / rn; lpv += ((Math.random() * 2 - 1) - lpv) * (0.55 - 0.4 * tt); dd[ri] = lpv * Math.pow(1 - tt, 3.2) * (ri < sr * 0.012 ? ri / (sr * 0.012) : 1); } }
+        var conv = audioCtx.createConvolver(); conv.buffer = ir; var rhp = audioCtx.createBiquadFilter(); rhp.type = "highpass"; rhp.frequency.value = 220;
+        revWet = audioCtx.createGain(); revWet.gain.value = 0.16; sfxBus.connect(rhp); rhp.connect(conv); conv.connect(revWet); revWet.connect(soft);
+      } catch (e) { revWet = null; }
       musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
       applyVolumes();
       return true;
@@ -3669,6 +3676,11 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g); g.connect(sfxBus);
       o.start(t0); o.stop(t0 + dur + 0.05);
+      // v215: every beep gets body: a quiet bell-like partner an octave up and a warm one a little detuned, so it no longer sounds like a lone buzzer
+      var o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain(), d2 = Math.max(0.03, dur * 0.6), v2 = (vol || 0.14) * 0.16;
+      o2.type = "sine"; o2.frequency.value = freq * 2; g2.gain.setValueAtTime(0.0001, t0); g2.gain.exponentialRampToValueAtTime(v2, t0 + 0.006); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d2);
+      o2.connect(g2); g2.connect(sfxBus); o2.start(t0); o2.stop(t0 + d2 + 0.05);
+      if (dur >= 0.1) { var o3 = audioCtx.createOscillator(), g3 = audioCtx.createGain(); o3.type = "sine"; o3.frequency.value = freq * 1.004; g3.gain.setValueAtTime(0.0001, t0); g3.gain.exponentialRampToValueAtTime((vol || 0.14) * 0.3, t0 + 0.03); g3.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 1.15); o3.connect(g3); g3.connect(sfxBus); o3.start(t0); o3.stop(t0 + dur * 1.15 + 0.05); }
     } catch (e) { /* sound is optional */ }
   }
   // ---------- music engine: original procedural songs (chords, a bass line, drums and a real melody) scheduled sample-accurately, with a track switcher; there is no noise bed any more ----------
@@ -3993,7 +4005,33 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function sndLand(carpet, imp) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; var k = Math.min(1, (imp || 4) / 9), t = audioCtx.currentTime; stepNoise(t, carpet ? 330 : 800, carpet ? 160 : 380, 0.6, carpet ? 1300 : 2400, 0.16, 0.024 + 0.055 * k, 0); thump(t, carpet ? 110 : 140, 56, 0.2, 0.02 + 0.05 * k, 0); }
   function sndCard() { if (muted || settings.sfx <= 0 || !ensureAudio()) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
   // is the player inside the casino hall? (decides which songs the automatic playlist plays)
-  function hallTick() { try { HALLMUSIC = !!(world && me && doc && doc.status === "play" && exitOpen[-1] && -me.x > XEND + 0.5); } catch (e) { HALLMUSIC = false; } }
+  function hallTick() { try { HALLMUSIC = !!(world && me && doc && doc.status === "play" && exitOpen[-1] && -me.x > XEND + 0.5); } catch (e) { HALLMUSIC = false; } hallAmb(); }
+  // v215: the casino sounds alive: a soft murmur of people far away and now and then a slot machine chiming somewhere in the hall.
+  // It plays only inside the hall, through the effects volume (so mute / the effects slider silence it too), and the room gets a bigger reverb there.
+  var HAMB = { on: false, g: null, src: null, next: 0 };
+  function hallAmb() {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    var want = HALLMUSIC && !muted && settings.sfx > 0, t = audioCtx.currentTime;
+    try {
+      if (revWet) revWet.gain.setTargetAtTime(HALLMUSIC ? 0.26 : 0.16, t, 0.6);
+      if (want && !HAMB.on) {
+        if (!HAMB.g) {
+          HAMB.g = audioCtx.createGain(); HAMB.g.gain.value = 0.0001; HAMB.g.connect(sfxBus);
+          var s = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), lp = audioCtx.createBiquadFilter(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+          s.buffer = ambBuf(); s.loop = true; bp.type = "bandpass"; bp.frequency.value = 520; bp.Q.value = 0.9; lp.type = "lowpass"; lp.frequency.value = 900;
+          lfo.type = "sine"; lfo.frequency.value = 0.13; lg.gain.value = 260; lfo.connect(lg); lg.connect(bp.frequency);   // the murmur rises and falls slowly, like a crowd
+          s.connect(bp); bp.connect(lp); lp.connect(HAMB.g); s.start(); lfo.start(); HAMB.src = s;
+        }
+        HAMB.g.gain.setTargetAtTime(0.05, t, 1.2); HAMB.on = true;
+      } else if (!want && HAMB.on) { HAMB.g.gain.setTargetAtTime(0.0001, t, 0.4); HAMB.on = false; }
+      if (HAMB.on && performance.now() > HAMB.next) {   // a far slot machine: a short soft chime, low and dull because it is far
+        HAMB.next = performance.now() + 2200 + Math.random() * 4200;
+        var base = [523, 587, 659, 784, 880][Math.floor(Math.random() * 5)], n = 2 + Math.floor(Math.random() * 3), pan = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null, fg = audioCtx.createGain(), flp = audioCtx.createBiquadFilter();
+        flp.type = "lowpass"; flp.frequency.value = 1500; fg.gain.value = 0.35; flp.connect(fg); if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; fg.connect(pan); pan.connect(sfxBus); } else fg.connect(sfxBus);
+        for (var i = 0; i < n; i++) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(), tt = t + i * 0.09; o.type = "sine"; o.frequency.value = base * [1, 1.25, 1.5, 2][i]; g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.03, tt + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.5); o.connect(g); g.connect(flp); o.start(tt); o.stop(tt + 0.55); }
+      }
+    } catch (e) { /* sound is optional */ }
+  }
   setInterval(hallTick, 400);
 
   function show(which) {
@@ -5503,8 +5541,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           fragmentShader: "uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(th, th + 0.22, l); gl_FragColor = vec4(c * k, 1.0); }" });
         mBl = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
           fragmentShader: "uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }" });
-        mCo = new T.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, s: { value: 0.9 }, vg: { value: 0.28 } }, vertexShader: VS, depthTest: false, depthWrite: false,
-          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * s; vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });
+        mCo = new T.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, s: { value: 0.9 }, vg: { value: 0.28 }, gr: { value: 0.45 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; uniform float gr; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * s; vec3 f = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0); c = mix(c, f, gr); float L = dot(c, vec3(0.299, 0.587, 0.114)); c += vec3(0.018, 0.010, -0.004) * (1.0 - smoothstep(0.0, 0.45, L)) * gr; c = mix(vec3(L), c, 1.0 + 0.08 * gr); vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });   // v215: a soft film curve (rich darks, highlights roll off instead of clipping), a warm lift in the shadows and a touch more colour
         qs = new T.Scene(); qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(2, 2), mCo); quad.frustumCulled = false; qs.add(quad);
         ready = true;
       } catch (e) { ready = false; }
@@ -6289,7 +6327,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           function solidC(x, u, r) { COLS.push({ t: 1, x: x, u: u, r: r }); }
           function station(g, label, x, u, r, ax, au) { STS.push({ g: g, label: label, x: x, u: u, r: r }); }
           // ---------- merged-geometry builder (vertex-colour shaded, one draw call per chunk) ----------
-          function Acc(key) { this.key = key; this.p = []; this.c = []; this.u = []; this.i = []; this.n = 0; }
+          function Acc(key) { this.key = key; this.p = []; this.c = []; this.u = []; this.i = []; this.n = 0; this.f = []; }
+          var LPOOLS = [];   // v215: every light pool on the floor (x, z, r, colour), used to bake warm light onto what stands near it
           var _v = new T.Vector3(), _n = new T.Vector3(), _nm = new T.Matrix3(), _col = new T.Color(), LG = new T.Vector3(0.5, 0.85, 0.35).normalize();
           // v117: the emissive palette is graded warm (cyan/blue -> champagne white, purple -> gold, pink -> amber) so the hall reads as a casino, not an RGB rig
           // v120: architecture stays warm, but screens, machines, tables, pools and signs keep their own vivid colours (GRADE off while they are built)
@@ -6312,13 +6351,32 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
             for (i = 0; i < pos.count; i++) {
               _v.fromBufferAttribute(pos, i).applyMatrix4(m); this.p.push(_v.x, _v.y, _v.z);
               if (glow) sh = 1; else { _n.fromBufferAttribute(nor, i).applyMatrix3(_nm).normalize(); sh = 0.52 + 0.4 * Math.max(0, _n.dot(LG)) + 0.14 * _n.y; sh = Math.min(1.1, Math.max(0.36, sh)) * 0.5; }
-              this.c.push(_col.r * sh, _col.g * sh, _col.b * sh);
+              this.c.push(_col.r * sh, _col.g * sh, _col.b * sh); this.f.push(glow ? 0 : 1);
               if (this.key !== "v") this.u.push(uv.getX(i), uv.getY(i));
             }
             for (i = 0; i < idx.count; i++) this.i.push(idx.getX(i) + this.n);
             this.n += pos.count;
           };
+          // v215: a second, softer bake before the chunk is built: things get darker toward the floor (contact shade), the light pools
+          // on the floor spill their colour onto the machines, tables and columns around them, and high parts take a faint cool top light
+          var LPG = null;
+          function lpGrid() { if (LPG) return LPG; LPG = {}; LPOOLS.forEach(function (lp) { var R = lp.r * 1.6, gx0 = Math.floor((lp.x - R) / 8), gx1 = Math.floor((lp.x + R) / 8), gz0 = Math.floor((lp.z - R) / 8), gz1 = Math.floor((lp.z + R) / 8); for (var gx = gx0; gx <= gx1; gx++) for (var gz = gz0; gz <= gz1; gz++) (LPG[gx + "_" + gz] || (LPG[gx + "_" + gz] = [])).push(lp); }); return LPG; }
+          Acc.prototype.relight = function () {
+            if (this.key !== "v" || !this.f.length) return; var gr = lpGrid(), p = this.p, c = this.c, f = this.f, i, x, y, z, k, lr, lg, lb, list, j, lp, dx, dz, d, w, top;
+            for (i = 0; i < this.n; i++) {
+              if (!f[i]) continue; x = p[i * 3]; y = p[i * 3 + 1]; z = p[i * 3 + 2];
+              k = Math.min(1, Math.max(0, y / 1.15)); k = RL.lo + (1 - RL.lo) * k * k * (3 - 2 * k);
+              lr = lg = lb = 0; list = gr[Math.floor(x / 8) + "_" + Math.floor(z / 8)];
+              if (list) for (j = 0; j < list.length; j++) { lp = list[j]; dx = x - lp.x; dz = z - lp.z; d = Math.sqrt(dx * dx + dz * dz) / (lp.r * 1.6); if (d >= 1) continue; w = (1 - d) * (1 - d) * (y < 2.6 ? 1 : 0.4); lr += lp.c.r * w; lg += lp.c.g * w; lb += lp.c.b * w; }
+              top = y > 3 ? Math.min(0.12, (y - 3) * 0.03) : 0;
+              c[i * 3] = Math.min(1.15, c[i * 3] * k * (1 + lr * RL.pk) + lr * 0.025);
+              c[i * 3 + 1] = Math.min(1.15, c[i * 3 + 1] * k * (1 + lg * RL.pk) + lg * 0.025 + top * 0.02);
+              c[i * 3 + 2] = Math.min(1.15, c[i * 3 + 2] * k * (1 + lb * RL.pk) + lb * 0.025 + top * 0.05);
+            }
+          };
+          var RL = { lo: 0.62, pk: 0.55 };   // contact shade floor level, how strongly the pools tint their surroundings
           Acc.prototype.mesh = function (mat) {
+            this.relight();
             var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3));
             if (this.key !== "v") g.setAttribute("uv", new T.Float32BufferAttribute(this.u, 2));
             g.setIndex(this.n > 65000 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return new T.Mesh(g, mat);
@@ -6347,7 +6405,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           function cone(c, x, y, z, rt, rb, h, glow) { prim(coneG(rt, rb), "v", c, x, y, z, 0, 1, h, 1, glow); }
           function quad(key, x, y, z, w, h, ry, rx, color) { prim(G.plane, key, color == null ? 0xffffff : color, x, y, z, ry, w, h, 1, true, rx); }
           function flat(key, x, y, z, w, d, color, ry) { prim(G.plane, key, color == null ? 0xffffff : color, x, y, z, ry || 0, w, d, 1, true, -Math.PI / 2); }
-          function pool(x, u, r, col) { var o = GRADE; GRADE = false; quad("pool", x, 0.05, Zu(u), r * 2, r * 2, 0, -Math.PI / 2, col); GRADE = o; }
+          function pool(x, u, r, col) { var lc = new T.Color(col == null ? 0xffffff : col), lm = Math.max(lc.r, lc.g, lc.b) || 1; lc.multiplyScalar(1 / lm); lc.lerp(new T.Color(1, 0.86, 0.66), 0.35); LPOOLS.push({ x: x, z: Zu(u), r: r, c: lc }); LPG = null; var o = GRADE; GRADE = false; quad("pool", x, 0.05, Zu(u), r * 2, r * 2, 0, -Math.PI / 2, col); GRADE = o; }
           function vivid(fn) { return function () { var o = GRADE; GRADE = false; try { return fn.apply(this, arguments); } finally { GRADE = o; } }; }
           // ---------- textures ----------
           var TEX = {}, MATS = {};
@@ -12359,7 +12417,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         var fl = Math.floor(r.p), fr2 = r.p - fl; g.textAlign = "center"; g.textBaseline = "middle";
         for (var k = -1; k <= 3; k++) {
           var sym = r.strip[(((fl + k) % S.L) + S.L) % S.L], y = top + (k - fr2 + 0.5) * ch, hi = S.winLine && !r.spin && k === 1;
-          if (r.spin) { for (var q = -2; q <= 2; q++) { g.globalAlpha = 0.28 - Math.abs(q) * 0.07; drawSym(g, sym, x + cw / 2, y + q * ch * 0.11, ch * 0.6); } g.globalAlpha = 1; }
+          if (r.spin && (r.vv || 0) > 3) { var bl = Math.min(1, (r.vv - 3) / 20); for (var q = -2; q <= 2; q++) { g.globalAlpha = q === 0 ? 1 - 0.72 * bl : 0.28 * bl - Math.abs(q) * 0.07 * bl; drawSym(g, sym, x + cw / 2, y + q * ch * 0.11 * bl, ch * 0.6); } g.globalAlpha = 1; }   // v215: the blur grows with the reel's speed
           else if (hi) {
             var pulse = 0.5 + 0.5 * Math.sin(now / 110);
             g.save(); g.shadowColor = "#ffd23f"; g.shadowBlur = 18 + pulse * 14; g.fillStyle = "rgba(255,210,63," + (0.25 + pulse * 0.25) + ")"; rrect(g, x + 8, y - ch * 0.46, cw - 16, ch * 0.92, 12); g.fill(); g.restore();
@@ -12397,14 +12455,14 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     S.press = press;
     S.remoteSpin = function (fin, bet) {   // a friend spun this machine: same reels and result, no money changes hands here
       if (S.busy) return; S.remote = true; S.bet = bet || S.bet; S.busy = true; S.win = 0; S.winLine = false; S.flash = 0; drawInfo();
-      var t0 = performance.now(), stopT = []; for (var i = 0; i < n; i++) { var r = S.reels[i]; r.spin = true; r.easing = null; r.v = 26 + i * 2; stopT.push(t0 + 900 + i * (n === 5 ? 380 : 520)); }
+      var t0 = performance.now(), stopT = []; for (var i = 0; i < n; i++) { var r = S.reels[i]; r.spin = true; r.easing = null; r.v = 26 + i * 2; r.t0 = t0 + i * 45; r.p0 = r.p; stopT.push(t0 + 900 + i * (n === 5 ? 380 : 520)); }
       S.fin = fin; S.stopT = stopT; S.stopped = 0;
     };
     function spin() {
       if (S.busy) return; if (!(S.free > 0) && casBal < S.bet) { hudMsg("אין מספיק כסף להימור הזה – הורידו הימור.", "lose"); tone(200, 0.2, 0, "sawtooth", 0.08); return; }
       if (S.free > 0) { S.free--; S.wasFree = true; } else { casApply(-S.bet); S.wasFree = false; } S.busy = true; S.win = 0; S.winLine = false; S.flash = 0; drawInfo(); hudMsg("");
       var fin = []; for (var i = 0; i < n; i++) fin.push([slotPick(), slotPick(), slotPick()]);
-      var t0 = performance.now(), stopT = []; for (i = 0; i < n; i++) { var r = S.reels[i]; r.spin = true; r.easing = null; r.v = 26 + i * 2; stopT.push(t0 + 900 + i * (n === 5 ? 380 : 520)); }
+      var t0 = performance.now(), stopT = []; for (i = 0; i < n; i++) { var r = S.reels[i]; r.spin = true; r.easing = null; r.v = 26 + i * 2; r.t0 = t0 + i * 45; r.p0 = r.p; stopT.push(t0 + 900 + i * (n === 5 ? 380 : 520)); }
       S.spinTimer = setInterval(function () { tone(300 + Math.random() * 120, 0.025, 0, "square", 0.03); }, 85);
       S.fin = fin; S.stopT = stopT; S.stopped = 0;
       try { var H0 = world.casApi(), idx = H0.stations.filter(function (x) { return x.g === "slots"; }).map(function (x) { return x.m; }).indexOf(S.mk); if (idx >= 0) SL_OUT.push({ id: clientId + ":" + (++slSeq), i: idx, b: S.bet, f: fin.map(function (c) { return c.map(function (sy) { for (var q = 0; q < SLOT_SYM.length; q++) if (SLOT_SYM[q][0] === sy) return q; return 0; }); }), at: Date.now() }); } catch (e) { /* only for friends */ }
@@ -12431,8 +12489,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       if (!S.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
       for (var i = 0; i < S.n; i++) {
         var r = S.reels[i];
-        if (r.spin && !r.easing) { r.p -= r.v * dt; if (S.stopT && now >= S.stopT[i]) { var pt = Math.floor(r.p) - 3, fn2 = S.fin[i]; for (var q = 0; q < 3; q++) r.strip[(((pt + q) % S.L) + S.L) % S.L] = fn2[q]; r.easing = { t0: now, from: r.p, to: pt, d: 360 }; } }
-        if (r.easing) { var e = r.easing, k = Math.min(1, (now - e.t0) / e.d), ek = 1 - Math.pow(1 - k, 3); r.p = e.from + (e.to - e.from) * ek + (k > 0.8 ? Math.sin((k - 0.8) * 5 * Math.PI) * 0.03 * (1 - k) : 0); if (k >= 1) { r.p = e.to; r.easing = null; r.spin = false; tone(110, 0.09, 0, "square", 0.13); S.stopped++; if (S.stopped === S.n) settleSpin(); } }
+        // v215: a reel first winds back a little (a quick tug), then picks up speed smoothly instead of jumping to full speed; it lands with a soft overshoot
+        if (r.spin && !r.easing) { var ag = now - (r.t0 || 0); if (r.t0 && ag < 150) { r.p = r.p0 + 0.2 * Math.sin(Math.max(0, ag) / 150 * Math.PI); r.vv = 0; } else { var rm = r.t0 ? Math.min(1, (ag - 150) / 300) : 1; rm = rm * rm * (3 - 2 * rm); r.vv = r.v * rm; r.p -= r.vv * dt; } if (S.stopT && now >= S.stopT[i]) { var pt = Math.floor(r.p) - 3, fn2 = S.fin[i]; for (var q = 0; q < 3; q++) r.strip[(((pt + q) % S.L) + S.L) % S.L] = fn2[q]; r.easing = { t0: now, from: r.p, to: pt, d: 470 }; } }
+        if (r.easing) { var e = r.easing, k = Math.min(1, (now - e.t0) / e.d), k1 = k - 1, ek = 1 + 2.1 * k1 * k1 * k1 + 1.1 * k1 * k1; r.vv = k < 0.6 ? r.v * (1 - k / 0.6) : 0; r.p = e.from + (e.to - e.from) * ek; if (k >= 1) { r.p = e.to; r.easing = null; r.spin = false; tone(110, 0.09, 0, "square", 0.13); S.stopped++; if (S.stopped === S.n) settleSpin(); } }
       }
       if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 0.35);
       /* (no chase lights: the cabinet's own frame is static) */
