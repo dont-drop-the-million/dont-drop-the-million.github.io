@@ -1,6 +1,6 @@
 # אל תפיל את המיליון (Don't Drop the Million)
 
-A two-player Hebrew TV-studio quiz game with a big 3D casino, built as a single page: `index.html`.
+A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a single page: `index.html`.
 
 ## About the user
 - The user writes in Hebrew and is not technical. Answer in simple Hebrew, step by step, and do the technical work yourself.
@@ -23,6 +23,12 @@ A two-player Hebrew TV-studio quiz game with a big 3D casino, built as a single 
 - Tables: card tables (blackjack, poker, hi-lo) = you sit, first-person view with only fingertips on the felt. Roulette / dice / baccarat / mines = straight high view of the table.
 - Friends in a room see your slot spins and plinko balls, and see effects (lights, coins) when you win at a table — but never a "WIN"/amount text for someone else's win.
 - Can't copy other games (e.g. Who's Cheating, Gamble With Your Friends); build original versions inspired by the idea.
+
+## Multiplayer (2-4 players, shared pot)
+- Seats: `host`, `guest`, `p3`, `p4` (`ROLES`). Per-seat fields in the room document: `<seat>Id`, `<seat>Name`, placements/ready/start via `SEAT[r]` (ah/ag/a3/a4, rh/rg/r3/r4, gh/gg/g3/g4), plus `pos_`/`hb_`/`gone_<seat>`.
+- `players(d)` = taken seats, `voters(d)` = who must agree (players who closed the page don't block). Joining takes the first free seat and re-reads to resolve races.
+- `others` = one character per other player; `syncPeer(c, ...)` follows each one. Players 3 and 4 pile money in front of players 1 and 2 on each podium. End money is split equally.
+- To test multiplayer here: run a local MQTT broker (aedes + ws) and open the page with `?broker=ws://localhost:PORT/mqtt&ns=test...` in separate browser contexts with `bypassCSP: true`.
 
 ## Other files (Dec 2026)
 - `design-tokens.css`: colors, fonts, spacing for every page (index.html loads it right after the reset styles). `pages.css`: shared look of the text pages.
