@@ -1447,6 +1447,13 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 .mtab .mt-v.up { color: #4fe08a; } .mtab .mt-v.dn { color: #ff6b6b; }
 #game.seated .mtab { top: 64px; }
 #game.inlobby #ansRow, #game.inlobby #pot, #game.inlobby .hudtop, #game.inlobby #timer, #game.inlobby #qov, #game.inlobby #carryPill, #game.inlobby #banner, #game.inlobby #tpick, #game.inlobby #cashPill, #game.inlobby .lockhint { display: none !important; }
+.vcbox { margin-top: 14px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(243, 210, 127, .25); display: grid; gap: 8px; }
+.vcbox .vc-h { font-size: 1rem; color: #e9c46a; } .vcbox .vc-s { color: #b8ab92; font-size: .8rem; }
+.vcbox .vc-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vcbox .vc-r button { min-width: 96px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(243, 210, 127, .5); background: rgba(255, 255, 255, .06); color: #f1e6cc; font-family: inherit; font-weight: 700; }
+.vcbox .vc-r button.on { background: rgba(80, 200, 120, .2); border-color: rgba(80, 200, 120, .6); color: #b8f0c8; }
+.vcbox .vc-r select { max-width: 55%; padding: 6px 10px; border-radius: 12px; background: #1a1424; color: #f1e6cc; border: 1px solid rgba(243, 210, 127, .35); font-family: inherit; }
+.vcbox .vc-r input[type=range] { width: 50%; accent-color: #e9c46a; }
 .shopinfo .si-b { margin: 4px 0 0; font-size: .82rem; font-weight: 700; color: #ffd28a; }
 /* v247: Tony's clock in the story chip, and the moment he collects */
 .storychip .debtline { display: block; margin-top: 3px; font-size: .78rem; font-weight: 700; color: #ffd9a0; font-variant-numeric: tabular-nums; }
@@ -9758,7 +9765,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var gz = clamp(ang, -0.7, 0.7) * 0.05;
         av.pupils[0].position.x = -0.115 + gz; av.pupils[1].position.x = 0.115 + gz;
         // tags
-        var nm = (c.name || "") + "";
+        var nm = (c.talking ? "🔊 " : "") + (c.name || "") + "";   // v247: who is talking right now
         drawPill(av.nameS, nm, "rgba(14,8,44,.88)", "#f1ead2", ROLE_COL[c.r] || "#5b8cf0", '800 60px Fredoka, "Arial Hebrew", Arial, sans-serif');
         drawPill(av.carryS, c.carry > 0 ? money(c.carry) : "", "#f1ead2", "#231a00", null, '800 64px Fredoka, "Arial Hebrew", Arial, sans-serif');
       },
@@ -10051,7 +10058,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       }
       if (best) peer = best.presence;
     }
-    if (peer) { c.lpa = lastPeerAt = performance.now(); if (peer.pk) { try { plkRemote(peer.pk); } catch (e) { /* cosmetic */ } } if (peer.sl) { try { slRemote(peer.sl); } catch (e) { /* cosmetic */ } } if (peer.tb) { try { tbRemote(peer.tb); } catch (e) { /* cosmetic */ } } if (peer.pr) { try { prRemote(peer.pr, c.r); } catch (e) { /* cosmetic */ } } if (peer.wn) { try { wnRemote(peer.wn); } catch (e) { /* cosmetic */ } }  }
+    if (peer) { c.lpa = lastPeerAt = performance.now(); if (peer.pk) { try { plkRemote(peer.pk); } catch (e) { /* cosmetic */ } } if (peer.sl) { try { slRemote(peer.sl); } catch (e) { /* cosmetic */ } } if (peer.tb) { try { tbRemote(peer.tb); } catch (e) { /* cosmetic */ } } if (peer.pr) { try { prRemote(peer.pr, c.r); } catch (e) { /* cosmetic */ } } if (peer.wn) { try { wnRemote(peer.wn); } catch (e) { /* cosmetic */ } } c.vc = peer.vc ? 1 : 0; if (peer.vo) { try { voRemote(peer.vo, c.r); } catch (e) { /* voice is optional */ } }  }
     else if (code !== "solo" && d["pos_" + c.r] && d["pos_" + c.r].t !== c.lfbt) {
       c.lfbt = d["pos_" + c.r].t; c.lfba = performance.now();
     }
@@ -10307,12 +10314,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // presence
     // v147: moves go out every ~35 ms; a new machine event (a slot spin, a plinko ball, a table win) or picking up / putting down money
     // goes out on this very frame, marked urgent so the connection sends it without waiting its turn
-    var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0), urgentEv = evSig !== lastEvSig;
+    var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0) + "|" + vcSig() + "|" + (WN_OUT.length ? WN_OUT[WN_OUT.length - 1].id : "") + "|" + (me.dn || 0), urgentEv = evSig !== lastEvSig;
     if (roomNs && (urgentEv || t - lastSend > 35)) {
       var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + me.jy.toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, dn: me.dn || 0, wn: wnOut(), hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
@@ -12874,6 +12881,109 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       TASK_GN = { slots: "במכונות המזל", roulette: "ברולטה", blackjack: "בבלאק ג׳ק", hilo: "בגבוה-נמוך", craps: "בשולחן הקוביות", baccarat: "בבקרה", horse: "במרוץ הסוסים", vpoker: "בווידאו פוקר", plinko: "בפלינקו", mines: "במוקשים", wheel: "בגלגל הכסף" };
   var taskText = null, taskArrow = null;
   function hallPt(lx, u) { return { x: -(XEND + u), z: EXIT_Z - lx }; }   // casino map spot -> world position
+  // ===================== v247: PROXIMITY VOICE CHAT =====================
+  // Friends in the same room talk with their microphones; you hear a friend louder the closer they stand, from their side (left/right).
+  // Each pair of players gets a direct WebRTC connection; the offer and answer travel inside the room presence ("vo"), with all their network
+  // candidates gathered first (no trickle), so no extra server is needed. On some networks a direct connection is impossible (no relay server).
+  // Settings (Sound tab): voice on/off, my microphone on/off (M), my microphone volume, friends' volume, which microphone, which speaker.
+  var VC = { peers: {}, out: [], seen: {}, seq: 0, stream: null, sendTrack: null, micGain: null, bus: null, denied: false, asking: false };
+  if (settings.vc == null) settings.vc = true; if (settings.mic == null) settings.mic = true; if (settings.micVol == null) settings.micVol = 1; if (settings.vcVol == null) settings.vcVol = 1;
+  function vcSig() { return VC.out.length ? VC.out[VC.out.length - 1].id : ""; }
+  function voOut() { var now = Date.now(); VC.out = VC.out.filter(function (o) { return now - o.at < 8000; }); return VC.out.map(function (o) { return [o.id, o.to, o.t, o.sdp, o.sid]; }); }
+  function vcSend(to, t, sdp, sid) { VC.out.push({ id: clientId + ":v" + (++VC.seq), to: to, t: t, sdp: sdp, sid: sid, at: Date.now() }); }
+  function vcBus() { if (!VC.bus && ensureAudio()) { VC.bus = audioCtx.createGain(); VC.bus.gain.value = settings.vcVol; VC.bus.connect(audioCtx.destination); } return VC.bus; }
+  async function vcMic() {
+    if (VC.sendTrack || VC.denied || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return VC.sendTrack;
+    if (VC.asking) return null; VC.asking = true;
+    try {
+      var s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: settings.inDev ? { exact: settings.inDev } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      VC.stream = s;
+      if (ensureAudio() && audioCtx.createMediaStreamDestination) { var src = audioCtx.createMediaStreamSource(s), dst = audioCtx.createMediaStreamDestination(); VC.micGain = audioCtx.createGain(); VC.micGain.gain.value = settings.micVol; src.connect(VC.micGain); VC.micGain.connect(dst); VC.sendTrack = dst.stream.getAudioTracks()[0]; }
+      else VC.sendTrack = s.getAudioTracks()[0];
+      VC.sendTrack.enabled = !!settings.mic;
+    } catch (e) { VC.denied = true; btoast(L("🎤 אין רשות למיקרופון – אפשר לשמוע את החברים אבל לא לדבר.", "🎤 No microphone permission – you can hear friends but not talk."), false); }
+    VC.asking = false; return VC.sendTrack;
+  }
+  function vcClose(r) { var P = VC.peers[r]; if (!P) return; delete VC.peers[r]; try { P.pc.close(); } catch (e) { } try { if (P.src) P.src.disconnect(); if (P.g) P.g.disconnect(); if (P.pan) P.pan.disconnect(); } catch (e) { } try { if (P.el) { P.el.srcObject = null; } } catch (e) { } }
+  function vcCloseAll() { Object.keys(VC.peers).forEach(vcClose); }
+  async function vcNew(r, sid) {
+    var pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] }), P = VC.peers[r] = { pc: pc, sid: sid, t0: performance.now(), r: r };
+    var tr = settings.mic ? await vcMic() : null;
+    if (VC.peers[r] !== P) return P;
+    if (tr) pc.addTrack(tr, new MediaStream([tr])); else pc.addTransceiver("audio", { direction: "recvonly" });
+    pc.ontrack = function (e) { vcAttach(P, e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track])); };
+    return P;
+  }
+  function vcGather(pc) { return new Promise(function (res) { if (pc.iceGatheringState === "complete") return res(); var to = setTimeout(res, 3000); pc.addEventListener("icegatheringstatechange", function () { if (pc.iceGatheringState === "complete") { clearTimeout(to); res(); } }); }); }
+  async function vcOffer(r) { var sid = clientId + "." + (++VC.seq), P = await vcNew(r, sid); try { var of = await P.pc.createOffer(); await P.pc.setLocalDescription(of); await vcGather(P.pc); if (VC.peers[r] === P) vcSend(r, "o", P.pc.localDescription.sdp, sid); } catch (e) { vcClose(r); } }
+  function voRemote(list, from) {
+    if (!Array.isArray(list) || !settings.vc) return;
+    list.forEach(function (e) {
+      if (!Array.isArray(e) || VC.seen[e[0]] || e[1] !== role) return; VC.seen[e[0]] = 1; var t = e[2], sdp = String(e[3] || ""), sid = e[4];
+      if (t === "o") { (async function () { vcClose(from); var P = await vcNew(from, sid); try { await P.pc.setRemoteDescription({ type: "offer", sdp: sdp }); var an = await P.pc.createAnswer(); await P.pc.setLocalDescription(an); await vcGather(P.pc); if (VC.peers[from] === P) vcSend(from, "a", P.pc.localDescription.sdp, sid); } catch (er) { vcClose(from); } })(); }
+      else if (t === "a") { var Q = VC.peers[from]; if (Q && Q.sid === sid && Q.pc.signalingState === "have-local-offer") Q.pc.setRemoteDescription({ type: "answer", sdp: sdp }).catch(function () { vcClose(from); }); }
+    });
+  }
+  function vcAttach(P, stream) {
+    try { if (!P.el) { P.el = new Audio(); P.el.muted = true; } P.el.srcObject = stream; var pp = P.el.play && P.el.play(); if (pp && pp.catch) pp.catch(function () { }); } catch (e) { }   // Chrome only plays a remote stream into Web Audio while a (muted) media element holds it
+    if (!ensureAudio()) return; try { if (P.src) P.src.disconnect(); } catch (e) { }
+    var src = audioCtx.createMediaStreamSource(stream), g = audioCtx.createGain(), pan = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null, an = audioCtx.createAnalyser(); an.fftSize = 256;
+    g.gain.value = 0; src.connect(an); src.connect(g); if (pan) { g.connect(pan); pan.connect(vcBus()); } else g.connect(vcBus());
+    P.src = src; P.g = g; P.pan = pan; P.an = an; P.buf = new Uint8Array(an.fftSize);
+  }
+  setInterval(function () {   // who should I be connected to?
+    try {
+      if (!settings.vc || !code || code === "solo" || !doc || !role || els.game.hidden) { vcCloseAll(); return; }
+      var want = {}; players(doc).forEach(function (r) { if (r === role) return; var c = others.filter(function (o) { return o.r === r; })[0]; if (c && c.vc) want[r] = 1; });
+      if (Object.keys(want).length && settings.mic && !VC.sendTrack && !VC.denied) { vcMic(); return; }   // first the microphone (the browser asks once), then the connections
+      Object.keys(VC.peers).forEach(function (r) { if (!want[r]) vcClose(r); });
+      Object.keys(want).forEach(function (r) { var P = VC.peers[r]; if (P && (P.pc.connectionState === "failed" || P.pc.connectionState === "closed" || (P.pc.connectionState !== "connected" && performance.now() - P.t0 > 16000))) { vcClose(r); P = null; } if (!P && ROLES.indexOf(role) < ROLES.indexOf(r)) vcOffer(r); });
+    } catch (e) { }
+  }, 1000);
+  setInterval(function () {   // distance -> volume and side, and who is talking right now
+    if (!me || !audioCtx) return; var t = audioCtx.currentTime;
+    Object.keys(VC.peers).forEach(function (r) {
+      var P = VC.peers[r], c = others.filter(function (o) { return o.r === r; })[0]; if (!P.g || !c) return;
+      var dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz), v = d < 2 ? 1 : d > 30 ? 0 : Math.pow(2 / d, 1.1); P.g.gain.setTargetAtTime(v, t, 0.08);
+      if (P.pan) { var side = (dx * Math.cos(me.yaw) - dz * Math.sin(me.yaw)) / Math.max(1, d); P.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, side * 0.8)), t, 0.1); }
+      try { P.an.getByteTimeDomainData(P.buf); var mx = 0; for (var i = 0; i < P.buf.length; i += 4) mx = Math.max(mx, Math.abs(P.buf[i] - 128)); c.talking = mx > 9; } catch (e) { }
+    });
+    if (VC.bus) VC.bus.gain.setTargetAtTime(settings.vcVol, t, 0.1); if (VC.micGain) VC.micGain.gain.setTargetAtTime(settings.micVol, t, 0.1); if (VC.sendTrack) VC.sendTrack.enabled = !!settings.mic;
+  }, 100);
+  function vcMicToggle() { settings.mic = !settings.mic; saveSettings(); if (VC.sendTrack) VC.sendTrack.enabled = settings.mic; if (settings.mic && !VC.sendTrack && !VC.denied) { vcCloseAll(); } btoast(settings.mic ? L("🎤 המיקרופון פתוח", "🎤 Microphone on") : L("🔇 המיקרופון סגור", "🔇 Microphone off"), settings.mic); vcUi(); }
+  window.addEventListener("keydown", function (e) { if (e.code !== "KeyM" || e.repeat || els.game.hidden) return; var tg = e.target, tn = tg && tg.tagName; if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT") return; if (!code || code === "solo") return; vcMicToggle(); });
+  async function vcDevices() {
+    var ins = $("vcIn"), outs = $("vcOut"); if (!ins || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    var list = []; try { list = await navigator.mediaDevices.enumerateDevices(); } catch (e) { }
+    function fill(sel, kind, cur, def) { sel.innerHTML = ""; var o0 = document.createElement("option"); o0.value = ""; o0.textContent = def; sel.appendChild(o0); list.filter(function (d) { return d.kind === kind && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications"; }).forEach(function (d, i) { var o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || (kind === "audioinput" ? "מיקרופון " : "רמקול ") + (i + 1); if (d.deviceId === cur) o.selected = true; sel.appendChild(o); }); }
+    fill(ins, "audioinput", settings.inDev || "", L("ברירת המחדל", "Default")); fill(outs, "audiooutput", settings.outDev || "", L("ברירת המחדל", "Default"));
+    outs.disabled = !(audioCtx && audioCtx.setSinkId);
+  }
+  function vcUi() {
+    var box = $("vcBox"), pane = $("tab-snd"); if (!pane) return;
+    if (!box) {
+      box = cge("div", "vcbox", ""); box.id = "vcBox"; pane.appendChild(box);
+      box.innerHTML = '<b class="vc-h">🎙️ ' + L("צ'אט קולי עם חברים", "Voice chat with friends") + '</b><small class="vc-s">' + L("שומעים חזק יותר את מי שקרוב אליכם. הדפדפן יבקש רשות למיקרופון. ברשתות מסוימות החיבור הקולי לא מצליח.", "You hear friends louder the closer they are. The browser asks for microphone permission. On some networks voice can't connect.") + '</small>' +
+        '<div class="vc-r"><span>' + L("צ'אט קולי", "Voice chat") + '</span><button type="button" id="vcOn"></button></div>' +
+        '<div class="vc-r"><span>' + L("המיקרופון שלי (M)", "My microphone (M)") + '</span><button type="button" id="vcMicB"></button></div>' +
+        '<div class="vc-r"><span>' + L("עוצמת המיקרופון שלי", "My microphone volume") + '</span><input type="range" id="vcMicVol" min="0" max="200" step="5"></div>' +
+        '<div class="vc-r"><span>' + L("עוצמת החברים", "Friends' volume") + '</span><input type="range" id="vcVol" min="0" max="200" step="5"></div>' +
+        '<div class="vc-r"><span>' + L("מאיזה מיקרופון", "Microphone") + '</span><select id="vcIn"></select></div>' +
+        '<div class="vc-r"><span>' + L("מאיפה שומעים את המשחק", "Where you hear the game") + '</span><select id="vcOut"></select></div>';
+      $("vcOn").onclick = function () { settings.vc = !settings.vc; saveSettings(); if (!settings.vc) vcCloseAll(); vcUi(); };
+      $("vcMicB").onclick = function () { vcMicToggle(); };
+      $("vcMicVol").oninput = function () { settings.micVol = +this.value / 100; saveSettings(); };
+      $("vcVol").oninput = function () { settings.vcVol = +this.value / 100; saveSettings(); };
+      $("vcIn").onchange = function () { settings.inDev = this.value; saveSettings(); try { if (VC.stream) VC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } VC.stream = null; VC.sendTrack = null; VC.denied = false; vcCloseAll(); };
+      $("vcOut").onchange = function () { settings.outDev = this.value; saveSettings(); try { if (audioCtx && audioCtx.setSinkId) audioCtx.setSinkId(this.value || ""); } catch (e) { } };
+      vcDevices();
+    }
+    $("vcOn").textContent = settings.vc ? L("פועל", "On") : L("כבוי", "Off"); $("vcOn").className = settings.vc ? "on" : "";
+    $("vcMicB").textContent = settings.mic ? "🎤 " + L("פתוח", "On") : "🔇 " + L("סגור", "Off"); $("vcMicB").className = settings.mic ? "on" : "";
+    $("vcMicVol").value = Math.round(settings.micVol * 100); $("vcVol").value = Math.round(settings.vcVol * 100);
+  }
+  setTimeout(function () { try { vcUi(); if (settings.outDev && audioCtx && audioCtx.setSinkId) audioCtx.setSinkId(settings.outDev).catch(function () { }); } catch (e) { } }, 1500);
+  document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest('[data-tab="snd"]')) setTimeout(function () { vcUi(); vcDevices(); }, 50); }, true);
   // ===================== v247: THE LOBBY (the world builds it, see lobbyBuild) =====================
   // You come here: at the start of a game with friends (invite more from the board), and in stage 3 after every level you pass or every death.
   // Everyone in the room stands on the green READY circle for 3 seconds -> back to the game (the studio at the start, the casino entrance in stage 3).
