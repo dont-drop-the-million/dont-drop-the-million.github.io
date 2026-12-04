@@ -7531,10 +7531,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             c = BW(0, 0.496); wallSign("SHOP", "#ffd23f", "#3dff9a", 1.5, 0.46, c[0], 0.5, c[1], ba0, 78);
             // shelves behind the shopkeeper, full of glowing jars and boxes
             var sz = -2.6;
-            box(0x2a1a10, 0, 1.4, sz - 0.25, 5.2, 2.8, 0.1);
-            for (k = 0; k < 3; k++) box(0x6a4a2a, 0, 0.55 + k * 0.8, sz, 5.0, 0.05, 0.45);
-            var JC = [0xffd23f, 0x3dff9a, 0x4aa8ff, 0xff49d8, 0xff8a1a, 0xd8203a];
-            for (k = 0; k < 3; k++) for (var j = 0; j < 8; j++) { var jx = -2.1 + j * 0.6, jy = 0.58 + k * 0.8, col = JC[(j + k * 3) % JC.length]; if ((j + k) % 2) ball(col, jx, jy + 0.16, sz, 0.15, 1.0, true); else box(col, jx, jy + 0.14, sz, 0.26, 0.26, 0.26, 0.3); }
+            box(0x1c120c, 0, 1.4, sz - 0.25, 5.2, 2.8, 0.1);   /* v244: dark wood back, wood shelves with a gold lip, tidy rows of jars and wrapped gift boxes */
+            for (k = 0; k < 3; k++) { box(0x3a2414, 0, 0.55 + k * 0.8, sz, 5.0, 0.05, 0.45); box(0xd8b25a, 0, 0.55 + k * 0.8, sz + 0.235, 5.0, 0.055, 0.02); box(0xffd9a0, 0, 0.515 + k * 0.8, sz + 0.2, 4.8, 0.012, 0.012, 0, true); }
+            var JC = [0x2f7a4a, 0x2a4f8a, 0x7a2a4a, 0x8a6a1a, 0x5a3a8a, 0x8a3a1a];
+            for (k = 0; k < 3; k++) for (var j = 0; j < 8; j++) { var jx = -2.1 + j * 0.6, jy = 0.575 + k * 0.8, col = JC[(j + k * 3) % JC.length]; if ((j + k) % 2) { cyl(col, jx, jy + 0.13, sz, 0.11, 0.26); cyl(0xe9dfc4, jx, jy + 0.12, sz, 0.114, 0.08); cyl(0xc9a96a, jx, jy + 0.285, sz, 0.115, 0.05); ball(0xc9a96a, jx, jy + 0.32, sz, 0.03, 1); } else { box(col, jx, jy + 0.12, sz, 0.24, 0.24, 0.24); box(0xd8b25a, jx, jy + 0.12, sz, 0.05, 0.245, 0.245); box(0xd8b25a, jx, jy + 0.12, sz, 0.245, 0.245, 0.05); box(0xd8b25a, jx, jy + 0.255, sz, 0.1, 0.03, 0.1); } }
             c = BW(0, -2.45); wallSign("LUCKY SHOP", "#3dff9a", "#ffd23f", 5.0, 0.9, c[0], 3.35, c[1], ba0, 56);
             c = BW(0, 1.55); pool(c[0], z0 - c[1], 3.0, 0x0e3a2a);
             solidLocal(-1.5, 1.5, -1.9, 0.6); solidLocal(-2.6, 2.6, -2.9, -2.3);
@@ -7623,12 +7623,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             prim(G.disc, "v", 0x14101c, 0, 1.171, BARL.gz, 0, 0.17, 0.17, 1, true, -Math.PI / 2); prim(G.tor, "v", 0xb86cff, 0, 1.176, BARL.gz, 0, 0.15, 0.15, 0.4, true, Math.PI / 2);
             clearBase();
           }
+          // v244: a real bottle (body, cream label, shoulder, neck, champagne cap) instead of a plain cylinder; h = full height from the base
+          var BOTGLASS = [0x8a4a12, 0x1f5a2a, 0x2a3f6a, 0xd8d2c0, 0x6a1020];
+          function bottle(c, x, y0, z, h, r) { cyl(c, x, y0 + h * 0.3, z, r, h * 0.6); cyl(0xe9dfc4, x, y0 + h * 0.3, z, r * 1.04, h * 0.2); cone(c, x, y0 + h * 0.68, z, r * 0.36, r, h * 0.16); cyl(c, x, y0 + h * 0.84, z, r * 0.34, h * 0.16, false, 8); cyl(0xc9a96a, x, y0 + h * 0.95, z, r * 0.38, h * 0.06, false, 8); }
           // bar (west wall)
           (function () {
             tableId++; var ox = -24, du = 24, bz = Zu(65 + du), L = 18;
             box(0x2a160c, -23 + ox, 0.55, bz, 1.1, 1.1, L); box(0xefe6d6, -22.85 + ox, 1.14, bz, 1.5, 0.07, L + 0.2); box(0x6a1020, -22.0 + ox, 1.08, bz, 0.22, 0.12, L + 0.1); box(0xd8b25a, -22.2 + ox, 0.18, bz, 0.07, 0.07, L); box(0xff9a3d, -22.46 + ox, 0.62, bz, 0.04, 0.08, L - 0.3, 0, true);
-            box(0x2a160c, -30.4 + ox, 0.55, bz, 1.0, 1.1, L - 0.6); box(0x3a6a88, -31.7 + ox, 2.7, bz, 0.05, 2.6, L - 0.6, 0, true);
-            [1.5, 2.3, 3.1].forEach(function (y) { box(0x3a1d10, -31.2 + ox, y, bz, 0.5, 0.06, L - 0.8); box(0xffd9a0, -31.45 + ox, y - 0.04, bz, 0.04, 0.04, L - 0.8, 0, true); for (var u = 65 + du - 8.2; u < 65 + du + 8.2; u += 0.5) { var bc = [0xc8741a, 0x2a8a3a, 0x3a6ad0, 0xe8e0c0, 0xa01830][Math.floor(R() * 5)]; cyl(bc, -31.2 + ox + (R() - 0.5) * 0.15, y + 0.2, Zu(u), 0.07, 0.34, false, 8); } });
+            box(0x2a160c, -30.4 + ox, 0.55, bz, 1.0, 1.1, L - 0.6); box(0x1c120c, -31.7 + ox, 2.4, bz, 0.06, 2.4, L - 0.6);   /* v244: a dark wood back wall (it was a flat glowing panel) */
+            [1.5, 2.3, 3.1].forEach(function (y) { box(0x3a1d10, -31.2 + ox, y, bz, 0.5, 0.06, L - 0.8); box(0xffd9a0, -31.45 + ox, y - 0.04, bz, 0.04, 0.04, L - 0.8, 0, true); for (var u = 65 + du - 8.2, bk = 0; u < 65 + du + 8.2; u += 0.5, bk++) { R(); R(); bottle(BOTGLASS[(bk + Math.round(y * 3)) % 5], -31.2 + ox, y + 0.03, Zu(u), 0.34 + ((bk * 7 + Math.round(y * 10)) % 3) * 0.04, 0.055); }   /* v244: tidy rows of real bottles (two R() calls kept so the rest of the hall stays the same) */ });
             for (var s = 65 + du - 8; s < 65 + du + 8; s += 1.4) { stool(-21.4 + ox, Zu(s), 0x6a1020); if (R() < 0.8) SEATS.push({ x: -21.4 + ox, z: Zu(s), ry: -Math.PI / 2, kind: "seat", tbl: tableId }); }
             [-5, 0, 5].forEach(function (d) { DEALERS.push({ x: -25.6 + ox, z: Zu(65 + du + d), ry: Math.PI / 2, tbl: tableId, role: "bar" }); });
             solidR(-31.95 + ox, -22.3 + ox, 65 + du - 8.8, 65 + du + 8.8); pool(-23 + ox, 65 + du, 7, 0x6a3a18);
@@ -7971,14 +7974,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             });
             solidR(-6.5, 6.5, UC + 0.7, UC + 2.1);
             var bz = BP(0, 1.88)[1]; box(0x140a12, 0, 2.75, bz, 12.8, 5.5, 0.2);
-            for (i = -6; i < 6; i++) { if (Math.abs(i + 0.5) < 1.6) continue; box(i % 2 ? 0x4a2810 : 0x2a1a4a, i + 0.5, 2.6, BP(0, 1.74)[1], 0.96, 4.6, 0.02, 0, true); }
+            /* v244: the back bar is one calm dark wall (the striped glowing panels are gone) */
             [-1, 1].forEach(function (q) {
               [1.6, 2.3, 3.0, 3.7].forEach(function (y, ti) {
-                var sz = BP(0, 1.25)[1]; box(0xbfe8ff, q * 3.95, y, sz, 4.5, 0.035, 0.5, 0, true); box(ti % 2 ? 0xffc27a : 0xb86cff, q * 3.95, y - 0.03, BP(0, 0.99)[1], 4.5, 0.03, 0.03, 0, true);
+                var sz = BP(0, 1.25)[1]; box(0x2a1a10, q * 3.95, y, sz, 4.5, 0.04, 0.5); box(0xd8b25a, q * 3.95, y, BP(0, 0.99)[1], 4.5, 0.045, 0.02); box(0xffc27a, q * 3.95, y - 0.035, BP(0, 1.02)[1], 4.4, 0.012, 0.012, 0, true);
                 for (var x = 1.9; x < 6.0; x += 0.27) {
                   var bi = (Math.floor(x * 9) + ti * 3) % 8, h = 0.3 + ((Math.floor(x * 13) + ti) % 5) * 0.045;
                   if ((Math.floor(x * 7) + ti) % 5 === 0) { cone(0xdfeaff, q * x, y + 0.09, sz, 0.015, 0.06, 0.1, true); cyl(0xdfeaff, q * x, y + 0.03, sz, 0.012, 0.06, true, 8); }
-                  else { cyl(BOT[bi], q * x, y + h / 2 + 0.02, sz, 0.05, h, true, 8); cyl(0x222222, q * x, y + h + 0.06, sz, 0.018, 0.1, false, 8); }
+                  else bottle(BOTGLASS[bi % 5], q * x, y + 0.02, sz, h + 0.08, 0.05);
                 }
               });
               box(0xd8b25a, q * 1.78, 2.75, BP(0, 1.0)[1], 0.12, 5.5, 0.12); box(0xff49d8, q * 1.78, 2.75, BP(0, 0.93)[1], 0.03, 5.4, 0.03, 0, true);
