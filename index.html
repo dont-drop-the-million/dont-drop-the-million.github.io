@@ -7119,26 +7119,26 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
             box(lo, 0, 0.04, -0.05, ty === 1 ? 1.02 : 0.96, 0.08, 0.86); box(FG, 0, 0.085, 0.37, ty === 1 ? 1.0 : 0.94, 0.012, 0.012, 0, true);   // plinth with one thin light line
             if (ty === 0) {   // LUCKY 7: a low rounded top over the sign, a lever on the side
               box(0x050508, 0, 1.62, 0.12, 0.76, 0.54, 0.06); quad("scr0", 0, 1.62, 0.16, 0.62, 0.4, 0); slFrame(0, 1.62, 0.66, 0.44, 0.152);
-              box(lo, 0, 2.38, -0.12, 1.0, 0.44, 0.52); prim(G.slotQ[0], "slotTop", 0xffffff, 0, 2.38, 0.15, 0, 0.94, 0.38, 1, true); slFrame(0, 2.38, 0.94, 0.38, 0.145);
-              prim(G.half, "v", hi, 0, 2.6, -0.12, 0, 0.5, 0.52, 0.16, false, -Math.PI / 2, 0);
+              box(lo, 0, 2.35, -0.165, 0.94, 0.5, 0.61);   /* v241: the sign block now sinks into the housing (no gap) and its back lines up with the housing back */ prim(G.slotQ[0], "slotTop", 0xffffff, 0, 2.38, 0.15, 0, 0.94, 0.38, 1, true); slFrame(0, 2.38, 0.94, 0.38, 0.145);
+              prim(G.half, "v", hi, 0, 2.6, -0.165, 0, 0.47, 0.61, 0.16, false, -Math.PI / 2, 0);
               cyl(TRIM, 0.58, 1.55, 0.0, 0.03, 0.6, false, 8); ball(0xb01020, 0.58, 1.9, 0.0, 0.09, 1);
             } else if (ty === 1) {   // DIAMOND: the widest, tallest screen and a slim sign on a flat top
               box(0x03050a, 0, 1.72, 0.1, 0.96, 0.8, 0.07); quad("scr1", 0, 1.72, 0.145, 0.9, 0.72, 0); slFrame(0, 1.72, 0.92, 0.74, 0.14);
-              box(lo, 0, 2.44, -0.14, 1.04, 0.5, 0.56); prim(G.slotQ[1], "slotTop", 0xffffff, 0, 2.44, 0.15, 0, 0.98, 0.42, 1, true); slFrame(0, 2.44, 0.98, 0.42, 0.14);
+              box(lo, 0, 2.44, -0.165, 1.0, 0.5, 0.61); prim(G.slotQ[1], "slotTop", 0xffffff, 0, 2.44, 0.15, 0, 0.98, 0.42, 1, true); slFrame(0, 2.44, 0.98, 0.42, 0.14);
             } else if (ty === 2) {   // JACKPOT: a tall, narrow topper above the sign with a small gold dome
               box(0x050508, 0, 1.64, 0.12, 0.7, 0.68, 0.06); quad("scr2", 0, 1.64, 0.155, 0.62, 0.62, 0); slFrame(0, 1.64, 0.66, 0.66, 0.152);
-              box(lo, 0, 2.5, -0.12, 0.8, 0.56, 0.5); prim(G.slotQ[2], "slotTop", 0xffffff, 0, 2.5, 0.14, 0, 0.74, 0.3, 1, true); slFrame(0, 2.5, 0.74, 0.3, 0.135);
-              box(hi, 0, 3.02, -0.12, 0.5, 0.5, 0.4); box(TRIM, 0, 3.28, -0.12, 0.54, 0.025, 0.44); ball(TRIM, 0, 3.3, -0.12, 0.12, 0.7);
+              box(lo, 0, 2.44, -0.167, 0.8, 0.68, 0.595); prim(G.slotQ[2], "slotTop", 0xffffff, 0, 2.5, 0.14, 0, 0.74, 0.3, 1, true); slFrame(0, 2.5, 0.74, 0.3, 0.135);
+              box(hi, 0, 3.0, -0.167, 0.5, 0.48, 0.4); box(TRIM, 0, 3.25, -0.167, 0.54, 0.025, 0.44); ball(TRIM, 0, 3.27, -0.167, 0.12, 0.7);
             } else {   // ROYAL: an arched crown with a thin trim along the arch
               box(0x050508, 0, 1.64, 0.12, 0.8, 0.58, 0.06); quad("scr3", 0, 1.64, 0.16, 0.74, 0.52, 0); slFrame(0, 1.64, 0.78, 0.56, 0.152);
-              prim(G.half, "v", hi, 0, 2.15, -0.2, 0, 0.47, 0.6, 0.3, false, -Math.PI / 2, 0); prim(G.torH, "v", FG, 0, 2.15, 0.105, 0, 0.47, 0.3, 2, true); prim(G.slotQ[3], "slotTop", 0xffffff, 0, 2.27, 0.108, 0, 0.5, 0.2, 1, true);
+              prim(G.half, "v", hi, 0, 2.12, -0.2, 0, 0.47, 0.6, 0.3, false, -Math.PI / 2, 0); prim(G.torH, "v", FG, 0, 2.12, 0.105, 0, 0.47, 0.3, 2, true); prim(G.slotQ[3], "slotTop", 0xffffff, 0, 2.24, 0.108, 0, 0.5, 0.2, 1, true);
             }
             // v240: two tidy light elements in the family colour: a thin lit line up each side of the upper housing, and one evenly spaced row of small lights under the sign (along the arch on ROYAL)
             var hw = (ty === 1 ? 0.97 : 0.9) / 2, hy0 = 1.15, hy1 = ty === 1 ? 2.22 : 2.12, lx = ty === 1 ? 0.478 : hw - 0.02, lz = ty === 1 ? 0.142 : 0.088;
             [-1, 1].forEach(function (sd) { box(FG, sd * lx, (hy0 + hy1) / 2, lz, 0.014, hy1 - hy0, 0.012, 0, true); });
             var DOT = [[2.15, 0.16, 0.8, 9], [2.19, 0.16, 0.86, 11], [2.31, 0.15, 0.62, 7]][ty];
             if (DOT) { for (var di = 0; di < DOT[3]; di++) prim(G.sph6, "v", FG, -DOT[2] / 2 + DOT[2] * di / (DOT[3] - 1), DOT[0], DOT[1], 0, 0.016, 0.016, 0.016, true); }
-            else { for (var ai = 1; ai < 12; ai++) { var aa = Math.PI * ai / 12; prim(G.sph6, "v", FG, Math.cos(aa) * 0.41, 2.15 + Math.sin(aa) * 0.24, 0.12, 0, 0.016, 0.016, 0.016, true); } }
+            else { for (var ai = 1; ai < 12; ai++) { var aa = Math.PI * ai / 12; prim(G.sph6, "v", FG, Math.cos(aa) * 0.41, 2.12 + Math.sin(aa) * 0.24, 0.12, 0, 0.016, 0.016, 0.016, true); } }
             slDeck();
             // a soft ring of coloured light around the screen (the screen is the light source of a dark casino)
             quad("halo", 0, ty === 1 ? 1.72 : 1.64, 0.3, ty === 1 ? 2.5 : 2.2, ty === 1 ? 2.2 : 1.9, 0, 0, HALOC[ty] || HALOC[0]);
