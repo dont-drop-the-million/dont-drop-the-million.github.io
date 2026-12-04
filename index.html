@@ -4988,7 +4988,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if ((!a || a.k !== "casino") && waiterNear()) { waiterBuy(); return; }   // v247: buy a drink from a passing waitress
     if (a && a.k !== "door" && world && world.poke) world.poke(1, (a.k === "lock" || a.k === "start") && world.lockTop ? world.lockTop() : null);   // the hands only reach out when there is really something to take or press (v210: the finger really goes to the lock button)
     if (!a) { if (canAct()) setHint(me.carry > 0 ? "יש לכם כסף בידיים. הניחו אותו עם " + keyLabel(settings.keys.drop) + " או כפתור ההנחה." : "התקרבו לקופה כדי לקחת כסף, או עמדו על פודיום שהנחתם עליו כדי לקחת בחזרה."); return; }
-    if (a.k === "casino") { if (a.g === "shop") { shopBuyAim(); return; } if (a.g === "plinko" && a.tbl != null && !a.m) { plkHallDrop(a.tbl); } else if (a.g === "juke") jukePress(); else if (a.g === "wc" || a.g === "sink") wcUse(a); else if (a.g === "secret") secretOpen(a); else if (a.g === "slots" && a.m) { if (SLV) SLV.press("spin"); } else if (KIOS[a.g] && a.m) { if (KIO && KIO.mk === a.m) KIO.press(KIOS[a.g].act); } else if (a.tbl != null && PHYS[a.g]) sitDown(a); else btoast("המשחק הזה עוד לא פתוח.", false); } else if (a.k === "door") openKeypad(a.s); else if (a.k === "start") startGo(); else if (a.k === "lock") onLockClick(); else if (a.k === "bank") pickUp(); else takeBack(a.i);
+    if (a.k === "casino") { if (a.g === "shop") { shopBuyAim(); return; } if (a.g === "plinko" && a.tbl != null && !a.m) { plkHallDrop(a.tbl); } else if (a.g === "juke") jukePress(); else if (a.g === "wc" || a.g === "sink") wcUse(a); else if (a.g === "secret") secretOpen(a); else if (a.g === "slots" && a.m) { if (SLV) SLV.press("spin"); } else if (KIOS[a.g] && a.m) { if (KIO && KIO.mk === a.m) { if (KIO.seat && !me.sit) kioSit(KIO); else KIO.press(KIOS[a.g].act); } } else if (a.tbl != null && PHYS[a.g]) sitDown(a); else btoast("המשחק הזה עוד לא פתוח.", false); } else if (a.k === "door") openKeypad(a.s); else if (a.k === "start") startGo(); else if (a.k === "lock") onLockClick(); else if (a.k === "bank") pickUp(); else takeBack(a.i);
   }
   function dropHere() {
     var a = dropAction();
@@ -9692,7 +9692,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var dyaw = Math.atan2(Math.sin(me.yaw - cam.yaw), Math.cos(me.yaw - cam.yaw)), dtk = Math.max(dtf, 0.004), kt = 1 - Math.exp(-dtf * 13);
         cam.yaw = me.yaw; cam.turn += (dyaw / dtk * 0.13 - cam.turn) * kt;
         cam.pitchd += ((me.pitch - cam.pitch) / dtk * 0.13 - cam.pitchd) * kt; cam.pitch = me.pitch;
-        camera.position.set(me.x + Math.cos(me.yaw) * sway, EYE + me.y + me.jy - 0.5 * me.cr + bobY + breathe + dip - fall * fall * 6 - (me.kd || 0) * 1.25, me.z - Math.sin(me.yaw) * sway);
+        camera.position.set(me.x + Math.cos(me.yaw) * sway, EYE + me.y + me.jy - 0.5 * me.cr + bobY + breathe + dip - fall * fall * 6 - (me.kd || 0) * 1.25 - (me.kioSat ? 0.42 : 0), me.z - Math.sin(me.yaw) * sway);
         camera.rotation.set(me.pitch + Math.sin(2 * ph) * 0.004 * bobA + airP - 0.014 * rn + dip * 0.5 + (me.kd || 0) * 0.9, me.yaw, -Math.sin(ph) * 0.0045 * bobA + cam.roll + (me.kd || 0) * 0.35);
         var su = shk.t0 >= 0 ? 1 - (t - shk.t0) / shk.dur : 0;
         if (su > 0) { var sa = shk.amp * su * su; camera.position.x += (Math.random() - 0.5) * sa; camera.position.y += (Math.random() - 0.5) * sa; camera.rotation.z += (Math.random() - 0.5) * sa * 0.3; }
@@ -10027,6 +10027,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (PRK.rev > t) { fw = -fw; st = -st; }   // v197 prank: reversed controls
       var len = Math.max(1, Math.hypot(fw, st)), wantRun = (keys.Shift || joyHold > 0.45) && fw > 0.2 && me.cr < 0.35;   // run: Shift, or hold the stick fully pushed for a moment
       mag = Math.min(1, Math.hypot(fw, st)); if (mag > 0.2 && me.dn) danceStop();   // v247: walking ends the dance
+      if (me.kioSat) { if (mag > 0.2) kioRise(); else { fw = 0; st = 0; mag = 0; } }   // v247: sitting at a machine: moving stands you up
       if (me.tipsy > 0.05 && mag > 0.1) { var wob = Math.sin(t / 520) * 0.45 * me.tipsy; st += wob; fw *= 1 - 0.15 * me.tipsy; }   // v247: tipsy: the walk wobbles a little
       // stamina: running drains it (about 10 s of running), it refills when you stop running; empty = no running until it is back to 30%
       if (me.stam == null) { me.stam = 1; me.tired = false; me.stT = 0; }
@@ -10219,12 +10220,20 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var p = els.cv.requestPointerLock(); if (p && p.catch) p.catch(function () { autoLock = false; });
     } catch (x) { autoLock = false; }
   };
+  // v247: browsers sometimes report one huge fake mouse jump (often right after a short freeze or when the mouse gets locked), which threw the
+  // view to the side. Moves right after the lock are skipped, and a single move far bigger than how the mouse was moving a moment before is ignored.
+  var mvAvg = 8, mvLockT = 0;
+  document.addEventListener("pointerlockchange", function () { mvLockT = performance.now(); mvAvg = 8; });
   document.addEventListener("mousemove", function (e) {
     if (!me) return;
     var hov = lockFailed && e.target === els.cv && $("settings").hidden;
     if (pLocked || hov) {
-      lookDelta.x -= e.movementX * 0.0022 * settings.sens;
-      lookDelta.y -= e.movementY * 0.0019 * settings.sens;
+      var mx = e.movementX || 0, my = e.movementY || 0, mag = Math.abs(mx) + Math.abs(my), now = performance.now();
+      if (pLocked && now - mvLockT < 160) return;
+      if (mag > 120 && mag > mvAvg * 8) return;
+      mvAvg = mvAvg * 0.9 + Math.min(mag, 250) * 0.1;
+      lookDelta.x -= mx * 0.0022 * settings.sens;
+      lookDelta.y -= my * 0.0019 * settings.sens;
     }
   });
   els.cv.addEventListener("pointerdown", function (e) {
@@ -13214,7 +13223,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var H = world.casApi(), m = a.m, lg = new T.Group(); lg.position.set(m.x, 0, m.z); lg.rotation.y = m.a || 0; lg.scale.setScalar(m.s || 1); H.hall.add(lg);
     var K = KIO = { g: a.g, D: D, tg: lg, alive: true, mk: a.m, hall: H.hall, H: H, btns: [], disp: [], timers: [], byAct: {}, tapObj: null };
     K.hud = kioHud;
-    K.hidden = []; var sd0 = m.seatD != null ? m.seatD : D.seatD; if (sd0) { var sx2 = m.x + Math.sin(m.a || 0) * sd0, sz2 = m.z + Math.cos(m.a || 0) * sd0; (H.bots || []).forEach(function (bt) { if (bt.kind === "seat" && !bt.hide && !bt.gone && Math.hypot(bt.x - sx2, bt.z - sz2) < (m.seatR || 0.75)) { bt.hide = true; if (bt.o) bt.o.visible = false; K.hidden.push(bt); } }); }   // whoever sits on the stool in front of this machine makes room
+    K.hidden = []; var sd0 = m.seatD != null ? m.seatD : D.seatD; if (sd0) { var sx2 = m.x + Math.sin(m.a || 0) * sd0, sz2 = m.z + Math.cos(m.a || 0) * sd0; K.seat = { x: sx2, z: sz2 }; (H.bots || []).forEach(function (bt) { if (bt.kind === "seat" && !bt.hide && !bt.gone && Math.hypot(bt.x - sx2, bt.z - sz2) < (m.seatR || 0.75)) { bt.hide = true; if (bt.o) bt.o.visible = false; K.hidden.push(bt); } }); }   // whoever sits on the stool in front of this machine makes room
     K.later = function (ms, fn) { K.timers.push(setTimeout(function () { if (K.alive) fn(); }, ms)); };
     K.canvas = function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; var tx = new T.CanvasTexture(c); tx.anisotropy = 4; K.disp.push(tx); return { cv: c, g: c.getContext("2d"), tex: tx }; };
     K.screen = function (cw, ch, pw, ph, parent) { var C = K.canvas(cw, ch), geo = new T.PlaneGeometry(pw, ph), mat = new T.MeshBasicMaterial({ map: C.tex }); K.disp.push(geo, mat); C.mesh = new T.Mesh(geo, mat); (parent || lg).add(C.mesh); return C; };
@@ -13245,8 +13254,16 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     (function loop(now) { if (!K.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; try { if (D.tick) D.tick(K, dt, now); } catch (e) { } K.raf = requestAnimationFrame(loop); })(performance.now());
     sfx("chip");
   }
+  // v247: machines with a stool (video poker, the bar): E sits you down on it (friends see you sitting), moving stands you up again
+  function kioSit(K) {
+    if (!K || !K.seat || !me || me.sit || !world) return false;
+    var H = world.casApi(), w = H.toW({ x: K.seat.x, z: K.seat.z }), mw = H.toW({ x: K.mk.x, z: K.mk.z });
+    me.x = w.x; me.z = w.z; me.vx = 0; me.vz = 0; me.yaw = Math.atan2(-(mw.x - w.x), -(mw.z - w.z)); me.pitch = K.g === "vpoker" ? 0.16 : -0.1; me.sit = 1; me.kioSat = true; keys = {}; me.lx = me.x; me.lz = me.z;
+    try { sndStep && sndStep(false, true); } catch (e) { } setHint(L("ישבתם 🪑 · זזים עם WASD כדי לקום", "You sat down 🪑 · move (WASD) to stand up")); return true;
+  }
+  function kioRise() { if (!me || !me.kioSat) return; me.sit = 0; me.kioSat = false; }
   function kioStop() {
-    var K = KIO; if (!K) return; KIO = null; K.alive = false; (K.hidden || []).forEach(function (bt) { bt.hide = false; });
+    var K = KIO; if (!K) return; KIO = null; K.alive = false; kioRise(); (K.hidden || []).forEach(function (bt) { bt.hide = false; });
     try { if (K.D.end) K.D.end(K); } catch (e) { }
     try { if (K.cleanup) K.cleanup(); } catch (e) { }
     K.timers.forEach(clearTimeout); if (K.raf) cancelAnimationFrame(K.raf); if (K.tg.parent) K.tg.parent.remove(K.tg);
