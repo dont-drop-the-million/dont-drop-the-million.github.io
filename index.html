@@ -1388,6 +1388,14 @@ a:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-vis
 .sitefoot a:hover, .priv-body a.privlink:hover { color: var(--gold-1); }
 body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 @media (prefers-reduced-motion: reduce) { .skiplink { transition: none; } }
+/* v247: every button is round and soft (the user asked: no square / box-like buttons) */
+.primary, .gate, .ghost, .shoprow .shopbuy, .setreset, .kbrow button, .kbreset, .mpctl button, .mplist button, .pzb, .whp-leave, .pkq button,
+#tg .tgb, #tg .tgb.bhit, #tg .tgb.bstand, #tg .tgb.bdbl, #tg .tgb.bsplit, #wc .wcb, #wc #wcMax, #settings.setfull .tabs button,
+.plkp-bet button, .plkp-seg button, .plkp-chips button, .cyca, .pkbar button { border-radius: 999px !important; }
+.ans, #game .ans { border-radius: 20px !important; }
+#wc .wcmain, #hbMap, #hbToast, .story-now, .story-reward, .story-steps li, .vpay, .note { border-radius: 18px !important; }
+.chkrow .cbox { border-radius: 999px !important; }
+button:not(:disabled):active { filter: brightness(.9); }
 </style>
 
 <div id="app" dir="rtl" lang="he">
@@ -4084,7 +4092,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (!audioCtx || audioCtx.state !== "running") return;
     var want = HALLMUSIC && !muted && settings.sfx > 0, t = audioCtx.currentTime;
     try {
-      HAMB.on = want;   // v227: the noise "crowd murmur" is gone (it sounded like strong wind); only the far slot chimes remain
+      HAMB.on = false && want;   // v227: the noise "crowd murmur" is gone (it sounded like strong wind). v247: the far slot "win" chimes are gone too (every few seconds it sounded like someone won)
       if (HAMB.on && performance.now() > HAMB.next) {   // a far slot machine: a short soft chime, low and dull because it is far
         HAMB.next = performance.now() + 2200 + Math.random() * 4200;
         var base = [523, 587, 659, 784, 880][Math.floor(Math.random() * 5)], n = 2 + Math.floor(Math.random() * 3), pan = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null, fg = audioCtx.createGain(), flp = audioCtx.createBiquadFilter();
@@ -5940,6 +5948,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var P = [], N = [], C = [], I = [], n = 0, va = new T.Vector3(), na = new T.Vector3(), nm = new T.Matrix3(), col = new T.Color(), minY = 1e9;
         (function walk(o) {
           if (!o.visible) return;
+          if (o.isMesh && o.userData.gls && o.material && o.material.transparent) return;   // v247: the audience has no see-through lens (baked it was an opaque disc)
           if (o.isMesh && o.geometry && o.geometry.attributes.position) {
             var g = o.geometry, pos = g.attributes.position, nor = g.attributes.normal, mat = Array.isArray(o.material) ? o.material[0] : o.material, hull = mat === inkMat;
             if (!nor) { g.computeVertexNormals(); nor = g.attributes.normal; }
@@ -6356,16 +6365,20 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // ---- casino entrance at the end of the corridor ----
         var carpet = new T.Mesh(new T.PlaneGeometry(1.7, ROOMD), lam(0x8a0f1e)); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.035, -ROOMD / 2); rm.add(carpet);
         var cz = -ROOMD + 0.1;
-        var cc = makeCanvas(512, 192), cg = cc.getContext("2d");
-        cg.fillStyle = "#12041f"; cg.fillRect(0, 0, 512, 192);
-        cg.lineWidth = 8; cg.strokeStyle = "#ffd23f"; cg.shadowColor = "#ffb300"; cg.shadowBlur = 16; cg.strokeRect(10, 10, 492, 172);
-        cg.font = "900 110px Fredoka, Arial, sans-serif"; cg.textAlign = "center"; cg.textBaseline = "middle";
-        cg.shadowColor = "#ff2d95"; cg.shadowBlur = 26; cg.fillStyle = "#ff7ac8"; cg.fillText("CASINO", 256, 100);
-        cg.shadowBlur = 8; cg.fillStyle = "#fff"; cg.fillText("CASINO", 256, 100);
-        cg.shadowBlur = 10; cg.shadowColor = "#ffd23f"; cg.fillStyle = "#ffd23f"; cg.font = "34px Fredoka, Arial, sans-serif";
-        cg.fillText("♠", 56, 46); cg.fillText("♥", 456, 46); cg.fillText("♦", 56, 154); cg.fillText("♣", 456, 154);
+        // v247: the casino has a name: ROYAL FORTUNE. A calm, classy sign: deep night-blue panel, a thin double gold frame, a small crown, gold lettering
+        var cc = makeCanvas(1024, 384), cg = cc.getContext("2d");
+        var cbg = cg.createLinearGradient(0, 0, 0, 384); cbg.addColorStop(0, "#14122a"); cbg.addColorStop(1, "#07060f"); cg.fillStyle = cbg; cg.fillRect(0, 0, 1024, 384);
+        var cgold = cg.createLinearGradient(0, 40, 0, 344); cgold.addColorStop(0, "#fff1c4"); cgold.addColorStop(0.45, "#e9bd5a"); cgold.addColorStop(0.55, "#c8932e"); cgold.addColorStop(1, "#f4d68a");
+        cg.strokeStyle = cgold; cg.lineWidth = 7; cg.strokeRect(16, 16, 992, 352); cg.lineWidth = 2; cg.strokeRect(32, 32, 960, 320);
+        cg.fillStyle = cgold; cg.beginPath(); cg.moveTo(472, 92); cg.lineTo(480, 52); cg.lineTo(498, 76); cg.lineTo(512, 44); cg.lineTo(526, 76); cg.lineTo(544, 52); cg.lineTo(552, 92); cg.closePath(); cg.fill();   // the crown
+        [480, 512, 544].forEach(function (x, i) { cg.beginPath(); cg.arc(x, i === 1 ? 42 : 50, 5, 0, Math.PI * 2); cg.fill(); });
+        cg.textAlign = "center"; cg.textBaseline = "middle"; cg.font = "700 118px Fredoka, Arial, sans-serif";
+        cg.shadowColor = "rgba(255,190,80,.55)"; cg.shadowBlur = 22; cg.fillStyle = cgold; cg.fillText("ROYAL FORTUNE", 512, 186);
+        cg.shadowBlur = 0; cg.lineWidth = 1.5; cg.strokeStyle = "rgba(90,50,0,.55)"; cg.strokeText("ROYAL FORTUNE", 512, 186);
+        cg.fillStyle = "#f3e6c8"; cg.font = "600 44px Fredoka, Arial, sans-serif"; var ctx2 = "C  A  S  I  N  O"; cg.fillText(ctx2, 512, 292);
+        var cw2 = cg.measureText(ctx2).width; cg.fillStyle = cgold; cg.fillRect(512 - cw2 / 2 - 190, 290, 150, 3); cg.fillRect(512 + cw2 / 2 + 40, 290, 150, 3);
         var signC = new T.Mesh(new T.PlaneGeometry(3.4, 1.275), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cc), fog: false })); signC.position.set(0, 3.85, cz + 0.05); rm.add(signC);
-        var glowC = new T.Mesh(new T.PlaneGeometry(4.2, 1.9), new T.MeshBasicMaterial({ color: 0xff2d95, transparent: true, opacity: 0.2, fog: false })); glowC.position.set(0, 3.85, cz + 0.03); rm.add(glowC);
+        var glowC = new T.Mesh(new T.PlaneGeometry(4.0, 1.7), new T.MeshBasicMaterial({ color: 0xffc870, transparent: true, opacity: 0.1, fog: false })); glowC.position.set(0, 3.85, cz + 0.03); rm.add(glowC);
         // marquee bulbs around the sign
         for (var bi = 0; bi < 26; bi++) {
           var u = bi / 26, bx, by, per = 2 * (3.5 + 1.35);
@@ -7128,6 +7141,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               box(lo, 0, 2.35, -0.165, 0.94, 0.5, 0.61);   /* v241: the sign block now sinks into the housing (no gap) and its back lines up with the housing back */ prim(G.slotQ[0], "slotTop", 0xffffff, 0, 2.38, 0.148, 0, 0.88, 0.38, 1, true); slFrame(0, 2.38, 0.88, 0.38, 0.14);
               prim(G.half, "v", hi, 0, 2.6, -0.165, 0, 0.47, 0.61, 0.16, false, -Math.PI / 2, 0);
               cyl(TRIM, 0.58, 1.55, 0.0, 0.03, 0.6, false, 8); ball(0xb01020, 0.58, 1.9, 0.0, 0.09, 1);
+              box(0x1c1c24, 0.468, 1.25, 0.0, 0.05, 0.22, 0.2); box(TRIM, 0.536, 1.25, 0.0, 0.1, 0.05, 0.05); ball(TRIM, 0.58, 1.25, 0.0, 0.04, 1);   // v247: the lever is fixed to the cabinet: a mounting plate on the side and an arm out to the rod (it used to float in the air)
             } else if (ty === 1) {   // DIAMOND: the widest, tallest screen and a slim sign on a flat top
               box(0x03050a, 0, 1.72, 0.1, 0.96, 0.8, 0.07); quad("scr1", 0, 1.72, 0.145, 0.9, 0.72, 0); slFrame(0, 1.72, 0.9, 0.72, 0.135);
               box(lo, 0, 2.44, -0.165, 1.0, 0.5, 0.61); prim(G.slotQ[1], "slotTop", 0xffffff, 0, 2.44, 0.148, 0, 0.92, 0.42, 1, true); slFrame(0, 2.44, 0.92, 0.42, 0.14);
@@ -7568,14 +7582,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               bush(c.x, 0.9, z, 10, 0.95, 0.26, i);
               [0, 1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2 + Math.PI / 4; ball(0xffd98a, c.x + Math.cos(a) * 1.24, 0.78, z + Math.sin(a) * 1.24, 0.07, 1, true); });   // little lamps on the rim
               pool(c.x, c.u, 2.8, 0x5a3a10); c.r = 1.25;
-              var mu = c.u + 8; if (mu < cd - 6 && clear(c.x, mu, 0.6)) { palm(c.x, Zu(mu), i); pool(c.x, mu, 1.6, 0x3a2a10); solidC(c.x, mu, 0.55); }   // a potted palm halfway to the next column
+              var mu = c.u + 8, nearOld = [[-6.5, 4], [6.5, 4], [-6.5, 40], [6.5, 40], [-6.5, 76], [6.5, 76], [-6.5, 118], [6.5, 118], [-52, 76], [-52, 102], [52, 76], [52, 106], [-52, 50], [52, 40]].some(function (p) { return Math.hypot(p[0] - c.x, p[1] - mu) < 3.5; });   /* v247: no palm right next to one of the big marble planters (they stood in odd pairs) */
+              if (!nearOld && mu < cd - 6 && clear(c.x, mu, 0.6)) { palm(c.x, Zu(mu), i); pool(c.x, mu, 1.6, 0x3a2a10); solidC(c.x, mu, 0.55); }   // a potted palm halfway to the next column
             });
           })();
           // cashier cage (east wall, next to the entrance): three open teller windows. Each has a slanted console on the counter (a screen with your cash + a real LOAN button), a neon number above it and a teller behind; over the whole cage hangs the live board of the richest players
           TEX.cashLb = ctex(cv(1024, 384, function (g, w, h) { cashLbPaint(g, w, h); }));
           TEX.cashScr = ctex(cv(480, 200, function (g, w, h) { cashScrPaint(g, w, h, null, 0); }));
           TEX.cashLoan = ctex(cv(256, 206, function (g, w, h) { cashBtnDraw(g, w, h, "ready", true); }));
-          (function () {
+          // v247: the cashier cage with its LOAN buttons is gone (there are no loans at all); the east wall by the entrance is free
+          if (false) (function () {
             tableId++; var cxo = 50.4, cu0 = 6, wins = [cu0 - 3, cu0, cu0 + 3], bx = cxo + 2.55;
             box(0x2a160c, cxo, 0.55, Zu(cu0), 1.0, 1.1, 8.4); box(0xd8b25a, cxo, 1.13, Zu(cu0), 1.1, 0.06, 8.5); box(0xd8b25a, cxo, 2.7, Zu(cu0), 0.14, 0.14, 8.5);
             box(0x6dffb0, cxo - 0.51, 0.88, Zu(cu0), 0.03, 0.05, 8.4, 0, true);
@@ -8107,7 +8123,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           [[-38, 28, 0], [-30, 46, 1], [-22, 64, 2], [-46, 30, 3], [-38, 66, 4], [-46, 52, 0], [-30, 30, 3], [-22, 40, 4], [20, 26, 1], [34, 26, 0], [20, 46, 4], [34, 46, 2], [20, 62, 3], [34, 62, 1], [46, 30, 2], [46, 50, 3], [32, 92, 0], [22, 92, 1], [46, 92, 4], [-34, 90, 3], [-26, 118, 2], [-38, 118, 4], [29, 120, 0], [16, 120, 2], [42, 120, 3], [0, 60, 4], [0, 30, 2]].forEach(function (s) { spot(s[0], s[1], SPOTC[s[2]], 3.6); });
           // wall-mounted & hanging signs
           function signWall(text, col, col2, w, h, x, y, z, ry, fs) { var t = new T.CanvasTexture(neonCanvas(text, col, col2, 512, Math.round(512 * h / w), fs)), m = new T.MeshBasicMaterial({ map: t, fog: false }), p = new T.Mesh(new T.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; hall.add(p); box(0xd8b25a, x, y, z + (ry === 0 ? -0.04 : 0.04), w + 0.5, h + 0.5, 0.06); }
-          signWall("★ LUCKY 7 CASINO ★", "#ffe27a", "#ff3fb4", 10, 1.8, 0, 7.6, z0 - 0.1, Math.PI, 54);
+          signWall("ROYAL FORTUNE", "#ffe27a", "#ffb43f", 10, 1.8, 0, 7.6, z0 - 0.1, Math.PI, 54);   // v247: the casino's name
           signMesh("SLOTS", "#ffe27a", "#ff3fb4", 7, 1.6, -38, 7.2, Zu(20), 0, 80); signMesh("SLOTS", "#ffe27a", "#ff3fb4", 7, 1.6, -26, 7.2, Zu(20), 0, 80);
           signMesh("BLACKJACK", "#7dffb0", "#ffd23f", 7, 1.5, 28, 7.0, Zu(19), 0, 66); signMesh("ROULETTE", "#ff6b8a", "#ffd23f", 6.4, 1.4, 50, 7.0, Zu(18), 0, 66);
           signMesh("CRAPS", "#ffb34a", "#3df2ff", 4.8, 1.3, 50, 7.0, Zu(61), 0, 66); signMesh("HIGHER OR LOWER", "#7ad0ff", "#ffd23f", 7, 1.5, 27, 7.0, Zu(61), 0, 40);
@@ -8211,6 +8227,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             function addMesh(o) {
               var g = o.geometry, pos = g.attributes.position; if (!pos) return; _m4.multiplyMatrices(_inv, o.matrixWorld);
               var mat = o.material; if (Array.isArray(mat)) mat = mat[0]; if (!mat) return;
+              if (o.userData.gls && (CELL > 0 || mat.transparent)) return;   // v247: no lens in a baked person, no glasses at all in the far versions
               if (mat.map && mat !== inkMat) {
                 var gg = g.clone(); gg.applyMatrix4(_m4); if (!gg.attributes.normal) gg.computeVertexNormals(); var t = tex[mat.uuid] || (tex[mat.uuid] = { mat: texMat(mat), list: [] }); t.list.push(gg); return;
               }
@@ -8235,7 +8252,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             list.forEach(function (g) { var pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, idx = g.index; for (var i = 0; i < pos.count; i++) { P.push(pos.getX(i), pos.getY(i), pos.getZ(i)); N.push(nor.getX(i), nor.getY(i), nor.getZ(i)); U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0); } var cnt = idx ? idx.count : pos.count; for (var k = 0; k < cnt; k++) I.push((idx ? idx.getX(k) : k) + n); n += pos.count; });
             var cl = cluster(P, N, null, U, I), bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(cl.P, 3)); bg.setAttribute("normal", new T.Float32BufferAttribute(cl.N, 3)); bg.setAttribute("uv", new T.Float32BufferAttribute(cl.U, 2)); bg.setIndex(cl.P.length / 3 > 65000 ? new T.Uint32BufferAttribute(cl.I, 1) : new T.Uint16BufferAttribute(cl.I, 1)); bg.computeBoundingSphere(); return bg;
           }
-          function styleOf(L) { if (L.bw == null) L.bw = [0, 1, 1, 1, 2, 2, 3, 0, 1, 4][Math.floor(R() * 10)]; return { skin: LOOK_OPTS.sk[L.sk], hair: LOOK_OPTS.hr[L.hr], jacket: L.jacket, hs: L.hs, gl: L.gl, sh: L.sh, pn: L.pn, sz: L.sz, bw: L.bw, pants: L.pants, band: 0, plain: true }; }
+          function styleOf(L) { if (L.bw == null) L.bw = [0, 1, 1, 0, 1, 2, 1, 0, 1, 3][Math.floor(R() * 10)];   /* v247: most guests are slim or normal, a heavy one is rare */ return { skin: LOOK_OPTS.sk[L.sk], hair: LOOK_OPTS.hr[L.hr], jacket: L.jacket, hs: L.hs, gl: L.gl, sh: L.sh, pn: L.pn, sz: L.sz, bw: L.bw, pants: L.pants, band: 0, plain: true }; }
           function addExtras(L, av) {
             var r = av.root, tm;
             function add(m, x, y, z) { m.position.set(x, y, z); r.add(m); return m; }
@@ -8333,8 +8350,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           DEALERS.forEach(function (d) { var r = d.role || "dealer", gm = TT[d.tbl] && TT[d.tbl].g, o = look(r, r === "dealer" && gm ? "dealer_" + gm : null); addBot(o, d.x, d.z, d.ry, 0, "dealer").tbl = d.tbl; });
           // v119: the hall felt overcrowded, so only about a third of the seats and standing spots get a guest. A private random stream decides, so everything else in the hall stays exactly as it was.
           var thinSeed = 20261126; function thin() { thinSeed = (Math.imul(thinSeed, 1664525) + 1013904223) >>> 0; return thinSeed / 4294967296; }
-          SEATS.forEach(function (s) { if (thin() > (s.kind === "slot" ? 0.3 : 0.38)) return; var o = look("guest"); o.seat = true; if (s.kind === "slot") { o.fem = R() < 0.5; } addBot(o, s.x, s.z, s.ry, s.y || 0, "seat").tbl = s.tbl; });
-          STAND.forEach(function (s) { if (thin() > 0.3) return; var o = look("guest"); addBot(o, s.x, s.z, s.ry, 0, "stand"); });
+          // v247: fewer people (the user found the hall too crowded): a second private stream sends about 45% of them home; they are still made (so the rest of the hall stays exactly as it was) but never drawn
+          var lessSeed = 20261204; function less() { lessSeed = (Math.imul(lessSeed, 1664525) + 1013904223) >>> 0; return lessSeed / 4294967296 < 0.45; }
+          SEATS.forEach(function (s) { if (thin() > (s.kind === "slot" ? 0.3 : 0.38)) return; var o = look("guest"); o.seat = true; if (s.kind === "slot") { o.fem = R() < 0.5; } var sb = addBot(o, s.x, s.z, s.ry, s.y || 0, "seat"); sb.tbl = s.tbl; if (less()) { sb.gone = true; sb.o.visible = false; } });
+          STAND.forEach(function (s) { if (thin() > 0.3) return; var o = look("guest"); var sb = addBot(o, s.x, s.z, s.ry, 0, "stand"); if (less()) { sb.gone = true; sb.o.visible = false; } });
           TGOON.forEach(function (g) { var o = look("guard"); o.walk = false; addBot(o, g.x, g.z, g.ry, 0, "stand"); });
           // band on stage
           [[0, 70.9, 0, { mic: true, fem: true, jacket: 0xe0b020, pants: 0xe0b020, pn: 6, hs: "long" }, "stand"], [-3.6, 72.2, 0.25, { guitar: true, jacket: 0x111111, hs: "short" }, "stand"], [-5.6, 73.4, 0.35, { guitar: true, jacket: 0x4a1018, gl: "cap" }, "stand"], [-1.2, 73.4, 0, { jacket: 0x2a4a7a }, "stand"], [4.4, 73.8, 0, { drum: true, jacket: 0x111111 }, "seat"]].forEach(function (p) {
@@ -8342,7 +8361,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           });
           // customers at the cashier, fountain crowd
           [4.5].forEach(function (u) { var o = look("guest"); o.fem = false; o = Object.assign(look("guest"), { fem: false }); addBot(o, 45.6, Zu(u), Math.PI / 2, 0, "stand"); });
-          for (var fi = 0; fi < 3; fi++) { var fa = fi / 3 * Math.PI * 2 + 0.9, fo = look("guest"); addBot(fo, Math.cos(fa) * 3.9, Zu(14) + Math.sin(fa) * 3.9, Math.atan2(-Math.cos(fa), -Math.sin(fa)), 0, "stand"); }
+          // v247: no more people staring at the fountain: three friends chat in a small circle beside it, facing each other
+          for (var fi = 0; fi < 3; fi++) { var fa = fi / 3 * Math.PI * 2 + 0.4, gcx = Math.cos(0.9) * 5.4, gcz = Zu(14) + Math.sin(0.9) * 5.4, fo = look("guest"); addBot(fo, gcx + Math.cos(fa) * 0.72, gcz + Math.sin(fa) * 0.72, Math.atan2(-Math.cos(fa), -Math.sin(fa)), 0, "stand"); }
           // walking guests, waitresses, guards: grid path finding
           var GS = 0.5, NX = Math.round(cw / GS), NU = Math.round(cd / GS), blocked = new Uint8Array(NX * NU);
           function insideCol(x, u, pad) {
@@ -8350,7 +8370,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             return false;
           }
           for (var gi = 0; gi < NX; gi++) for (var gj = 0; gj < NU; gj++) { var gx = -HW + (gi + 0.5) * GS, gu = (gj + 0.5) * GS; if (gx < -HW + 1.2 || gx > HW - 1.2 || gu < 1.6 || gu > cd - 1.4 || insideCol(gx, gu, 0.5)) blocked[gi + gj * NX] = 1; }
-          BOTS.forEach(function (b) { if (b.kind === "walker") return; var ci = Math.floor((b.x + HW) / GS), cj = Math.floor((z0 - b.z) / GS); for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) { var ii = ci + di, jj = cj + dj; if (ii >= 0 && jj >= 0 && ii < NX && jj < NU) blocked[ii + jj * NX] = 1; } });
+          BOTS.forEach(function (b) { if (b.kind === "walker" || b.gone) return; var ci = Math.floor((b.x + HW) / GS), cj = Math.floor((z0 - b.z) / GS); for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) { var ii = ci + di, jj = cj + dj; if (ii >= 0 && jj >= 0 && ii < NX && jj < NU) blocked[ii + jj * NX] = 1; } });
           var par = new Int32Array(NX * NU), stamp = new Int32Array(NX * NU), stampN = 0, que = new Int32Array(NX * NU);
           function los(ax, au, bx, bu) { var d = Math.hypot(bx - ax, bu - au), n = Math.ceil(d / 0.25); for (var i = 1; i < n; i++) { var x = ax + (bx - ax) * i / n, u = au + (bu - au) * i / n, ci = Math.floor((x + HW) / GS), cj = Math.floor(u / GS); if (blocked[ci + cj * NX]) return false; } return true; }
           function findPath(x0, u0, x1, u1) {
@@ -8434,7 +8454,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             LDM.forEach(function (m, i) { m.material.color.setScalar(0.74 + 0.26 * (0.5 + 0.5 * Math.sin(t / 650 + i * 1.9))); }); if (LDCONE) LDCONE.material.color.setScalar(0.78 + 0.22 * Math.sin(t / 1300)); if (t - lastBoard > 800) { lastBoard = t; boardStep(t); } if (t - lastVP > 650 && Math.abs(u - 125) < 42 && lx > -4 && lx < 62) { lastVP = t; vpPaint(VPAg, (vpCell % 2) * 512, Math.floor((vpCell % 4) / 2) * 384, 512, 384, vpIdle()); vpCell++; TEX.vp.needsUpdate = true; }
             if (FN.update) FN.update(t, dt);   // v192: the fountain water
             for (var i = 0; i < BOTS.length; i++) {
-              var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 && !b.hide; if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var lk2 = (typeof VDM === "number" && VDM > 1) ? Math.pow(VDM, 0.7) : 1, nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 * lk2 ? 2 : d2 > 81 * lk2 ? 1 : 0);   /* v245: a farther view-distance setting keeps the detailed characters farther out too (far: about 12 m / 27 m) */ if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
+              var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 * (typeof VDM === "number" && VDM > 1 ? VDM * VDM : 1) && !b.hide && !b.gone; /* v247: people are drawn as far as the view-distance setting reaches (50 m x VDM: normal 80 m, far 120 m) */ if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var lk2 = (typeof VDM === "number" && VDM > 1) ? Math.pow(VDM, 0.7) : 1, nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 * lk2 ? 2 : d2 > 81 * lk2 ? 1 : 0);   /* v245: a farther view-distance setting keeps the detailed characters farther out too (far: about 12 m / 27 m) */ if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
               var tt = t / 1000 + b.ph;
               if (b.kind === "walker") {
                 if (b.path) {
@@ -8942,14 +8962,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         dome(0.24, 0.075, pc2, 0, 0.36, 0, 0.009);
       }
       if (st.gl === "glasses") {
-        var glM = new T.MeshBasicMaterial({ color: 0x0c0c14 });
-        var lensM = new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.22, depthWrite: false });
+        // v247: thin real frames; baked crowds skip the see-through lenses and the far versions skip the glasses (merged, they made a black stripe over the eyes)
+        var glM = new T.MeshBasicMaterial({ color: 0x1a1416 });
+        var lensM = new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.16, depthWrite: false });
         [-1, 1].forEach(function (sg) {
-          var ring = new T.Mesh(new T.TorusGeometry(0.095, 0.018, 12, 32), glM); ring.position.set(sg * 0.125, 0.05, -0.31); head.add(ring);
-          var lens = new T.Mesh(new T.CircleGeometry(0.095, 28), lensM); lens.position.set(sg * 0.125, 0.05, -0.312); lens.rotation.y = Math.PI; head.add(lens);
-          var arm2 = new T.Mesh(new T.BoxGeometry(0.02, 0.02, 0.3), glM); arm2.position.set(sg * 0.245, 0.05, -0.17); head.add(arm2);
+          var ring = new T.Mesh(new T.TorusGeometry(0.088, 0.0085, 8, 40), glM); ring.position.set(sg * 0.122, 0.045, -0.305); ring.userData.gls = 1; head.add(ring);
+          var lens = new T.Mesh(new T.CircleGeometry(0.086, 32), lensM); lens.position.set(sg * 0.122, 0.045, -0.306); lens.rotation.y = Math.PI; lens.userData.gls = 1; head.add(lens);
+          var arm2 = new T.Mesh(new T.BoxGeometry(0.012, 0.012, 0.3), glM); arm2.position.set(sg * 0.232, 0.05, -0.165); arm2.userData.gls = 1; head.add(arm2);
         });
-        var bridge = new T.Mesh(new T.BoxGeometry(0.07, 0.022, 0.022), glM); bridge.position.set(0, 0.06, -0.31); head.add(bridge);
+        var bridge = new T.Mesh(new T.TorusGeometry(0.03, 0.007, 6, 16, Math.PI), glM); bridge.position.set(0, 0.05, -0.31); bridge.userData.gls = 1; head.add(bridge);
       }
       if (st.hs === "long") {
         flow(0);
@@ -9757,11 +9778,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (PRK.rev > t) { fw = -fw; st = -st; }   // v197 prank: reversed controls
       var len = Math.max(1, Math.hypot(fw, st)), wantRun = (keys.Shift || joyHold > 0.45) && fw > 0.2 && me.cr < 0.35;   // run: Shift, or hold the stick fully pushed for a moment
       mag = Math.min(1, Math.hypot(fw, st));
-      // stamina: running drains it (about 6 s of running), it refills when you stop running; empty = no running until it is back to 30%
+      // stamina: running drains it (about 10 s of running), it refills when you stop running; empty = no running until it is back to 30%
       if (me.stam == null) { me.stam = 1; me.tired = false; me.stT = 0; }
       if (me.tired && me.stam >= 0.3) me.tired = false;
       if (me.tired) wantRun = false;
-      if (wantRun && mag > 0.2) { me.stam = Math.max(0, me.stam - dt / 6); me.stT = t; if (me.stam <= 0) me.tired = true; }
+      if (wantRun && mag > 0.2) { me.stam = Math.max(0, me.stam - dt / 10); me.stT = t; if (me.stam <= 0) me.tired = true; }   // v247: about 10 s of running (was 6)
       me.run += ((wantRun ? 1 : 0) - me.run) * Math.min(1, dt * 7);
       var top = 5.6 * (1 - 0.45 * me.cr) * (1 + 0.5625 * me.run) * (fw < -0.15 && Math.abs(st) < 0.7 ? 0.86 : 1);
       var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw);
@@ -9793,7 +9814,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     me.lx = me.x; me.lz = me.z;
     me.lat = me.vx * Math.cos(me.yaw) - me.vz * Math.sin(me.yaw);   // sideways speed (right is positive): the camera leans into a strafe
-    // jump (Space) and crouch (Ctrl or C): a firm, snappy arc, a short tap is a short hop, a press just before landing is remembered, landing has weight
+    // jump (Space) and crouch (C): a firm, snappy arc, a short tap is a short hop, a press just before landing is remembered, landing has weight
     var spaceDown = !!keys[" "];
     if (spaceDown && !me.spPrev) me.jbuf = 0.15;
     me.spPrev = spaceDown; me.jbuf = Math.max(0, (me.jbuf || 0) - dt);
@@ -9998,6 +10019,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   els.joy.addEventListener("pointerup", endJoy);
   els.joy.addEventListener("pointercancel", endJoy);
+  els.joy.addEventListener("lostpointercapture", endJoy);
   els.actBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); takeHere(); });
   els.actBtn.addEventListener("click", function (e) { if (e.detail === 0) takeHere(); });
   els.dropBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); dropHere(); });
@@ -10007,10 +10029,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   els.gear.addEventListener("click", function (e) { if (e.detail === 0) openSettings(); });
 
   // Keys are read by physical position, so W A S D and E work on a Hebrew keyboard layout too.
-  var CODE_KEYS_OLD = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", KeyQ: "q", Space: " ", ControlLeft: "c", ControlRight: "c", KeyC: "c", KeyV: "v", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight" };
+  var CODE_KEYS_OLD = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", KeyQ: "q", Space: " ", KeyC: "c", KeyV: "v", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight" };
   var KB_ACTS = [["fwd", "קדימה", "w"], ["back", "אחורה", "s"], ["left", "שמאלה", "a"], ["right", "ימינה", "d"], ["act", "קחו / אשרו", "e"], ["drop", "הניחו", "q"], ["jump", "קפיצה", "jump"], ["crouch", "התכופפות", "c"], ["view", "החלפת מבט", "v"]];
   var KB_DEF = { fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", act: "KeyE", drop: "KeyQ", jump: "Space", crouch: "KeyC", view: "KeyV" };
-  var FIXED = { ShiftLeft: "Shift", ShiftRight: "Shift", ControlLeft: "c", ControlRight: "c", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight" };
+  var FIXED = { ShiftLeft: "Shift", ShiftRight: "Shift", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight" };
   var INTERNAL = { fwd: "w", back: "s", left: "a", right: "d", act: "e", drop: "q", jump: " ", crouch: "c", view: "v" };
   function codeKey(code) {
     var ks = settings.keys;
@@ -10492,7 +10514,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   function tgCharge(n) { if (casBal < n) { hudMsg("אין מספיק כסף אישי.", "lose"); return false; } casApply(-n); sfx("chip"); return true; }
   // ---------- sitting down ----------
-  function botsOfTable(id) { var H = world.casApi(); return H.bots.filter(function (b) { return b.tbl === id; }); }
+  function botsOfTable(id) { var H = world.casApi(); return H.bots.filter(function (b) { return b.tbl === id && !b.gone; }); }   // v247: guests sent home never play at a table
   function sitDown(a) {
     if (casOpen) return; var H = world.casApi(), tb = H.tables[a.tbl], maker = PHYS[a.g]; if (!tb || !maker) { btoast("המשחק הזה עוד לא פתוח.", false); return; }
     var stand = false;   // you always sit down at a table
@@ -10528,6 +10550,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (!TS) return; var S = TS; S.alive = false; clearInterval(S.walkT); if (me && me.sit) { me.sit = 0; if (S.seatLook) { var bx = me.x - S.seatLook.x, bz = me.z - S.seatLook.z, bl = Math.hypot(bx, bz) || 1; me.x += bx / bl * 0.75; me.z += bz / bl * 0.75; } } $("game").classList.remove("stand"); if (S.tb) { S.tb.inUse = false; if (S.tb.boardG) S.tb.boardG.visible = true; } if (S.cancelWait) S.cancelWait(); clearInterval(S.balT); tcOn = false; world.setCamFn(null); tcP = null; world.setHands(true);
     S.hall.children.forEach(function (o) { if (o.userData && o.userData.shaft) o.visible = true; }); if (S.cleanup) S.cleanup(); cardPool.slice().forEach(freeCard); S.tg.traverse(function (o) { if (o.userData && o.userData.di != null) chipFree[o.userData.di].push(o); }); if (S.tg.parent) S.tg.parent.remove(S.tg);
     S.hidden.forEach(function (b) { b.hide = false; }); if (S.dealer) { S.dealer.hold = false; S.dealer.gs = null; S.dealer.face = 0; S.dealer.talk = false; } if ($("tg")) $("tg").hidden = true; $("game").classList.remove("seated"); TS = null; casOpen = false; cgCur = null;
+    try { if (S.hudClean) S.hudClean(); } catch (e) { } var wcl = $("wc"); if (wcl) wcl.remove();   // v247: the bet bar never stays on screen after you get up
     if (window.tryLock) setTimeout(tryLock, 0);   // v190: getting up gives the mouse back to looking around right away (no extra click on the screen)
   }
   // ---------- dealer gestures: aimed at a point of the table (table-local metres); the dealer turns, leans and reaches toward it ----------
@@ -11151,15 +11174,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         camX = -2.4; camMode = "race"; S.refit(); await sleep(900); chk();
         for (var cd = 3; cd >= 1; cd--) { S.big(String(cd)); sfx("tick"); await sleep(650); chk(); }
         S.big("GO!"); sfx("big"); S.msg = "THEY'RE OFF!"; info(); setTimeout(function () { S.big(""); }, 700);
-        var Tend = Math.max.apply(null, R.tf) + 2.6;
+        // v247: the race is decided as soon as the first horse crosses the line (no waiting for the last one); the others finish behind it while the result shows
+        var Tend = R.tf[R.order[0]] + 0.8, TendAll = Math.max.apply(null, R.tf) + 2.6, t0r = performance.now(), rnNow = raceNo;
         await new Promise(function (res) {
-          var t0 = performance.now();
           (function step(now) {
-            if (!S.alive) { res(); return; } var t = (now - t0) / 1000, lead = setHorses(t); camX = Math.min(2.4, Math.max(-2.6, lead - 0.5)); S.refit();
+            if (!S.alive) { res(); return; } var t = (now - t0r) / 1000, lead = setHorses(t); camX = Math.min(2.4, Math.max(-2.6, lead - 0.5)); S.refit();
             if (t < Tend) requestAnimationFrame(step); else res();
-          })(t0);
+          })(t0r);
         });
-        chk(); setHorses(Tend);
+        chk();
+        (function tail(now) { if (!S.alive || raceNo !== rnNow || phase !== "run") return; var t = (now - t0r) / 1000; setHorses(Math.min(t, TendAll)); if (t < TendAll) requestAnimationFrame(tail); })(performance.now());
         // ---------- result ----------
         var win = R.order[0]; drawBoard("res"); S.msg = "#" + (win + 1) + " " + R.names[win] + " WINS"; camX = 1.6; camMode = "race"; S.refit();
         var ret = bets[win] > 0 ? Math.floor(bets[win] * R.odds[win]) : 0, net = ret - stake, hd = "#" + (win + 1) + " " + R.names[win] + " WINS";
@@ -12253,7 +12277,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var k = storyTask(); box.hidden = false;
       if (k.t !== taskText) { taskText = k.t; $("storyTaskT").textContent = k.t; }
       var ar = $("storyTaskA"), ds = $("storyTaskD");
-      if (!k.to) { ar.hidden = true; ds.textContent = ""; return; }
+      if (!k.to || true) { ar.hidden = true; ds.textContent = ""; return; }   // v247: the box only says the stage and what to do; no arrow / distance any more (the user asked)
       var dx = k.to.x - me.x, dz = k.to.z - me.z, d = Math.hypot(dx, dz);
       ar.hidden = false;
       if (d < 2.5) { ar.classList.add("here"); ar.style.transform = ""; ds.textContent = "📍 הגעתם"; return; }
@@ -12707,7 +12731,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var H = world.casApi(), m = a.m, lg = new T.Group(); lg.position.set(m.x, 0, m.z); lg.rotation.y = m.a || 0; lg.scale.setScalar(m.s || 1); H.hall.add(lg);
     var K = KIO = { g: a.g, D: D, tg: lg, alive: true, mk: a.m, hall: H.hall, H: H, btns: [], disp: [], timers: [], byAct: {}, tapObj: null };
     K.hud = kioHud;
-    K.hidden = []; var sd0 = m.seatD != null ? m.seatD : D.seatD; if (sd0) { var sx2 = m.x + Math.sin(m.a || 0) * sd0, sz2 = m.z + Math.cos(m.a || 0) * sd0; (H.bots || []).forEach(function (bt) { if (bt.kind === "seat" && !bt.hide && Math.hypot(bt.x - sx2, bt.z - sz2) < (m.seatR || 0.75)) { bt.hide = true; if (bt.o) bt.o.visible = false; K.hidden.push(bt); } }); }   // whoever sits on the stool in front of this machine makes room
+    K.hidden = []; var sd0 = m.seatD != null ? m.seatD : D.seatD; if (sd0) { var sx2 = m.x + Math.sin(m.a || 0) * sd0, sz2 = m.z + Math.cos(m.a || 0) * sd0; (H.bots || []).forEach(function (bt) { if (bt.kind === "seat" && !bt.hide && !bt.gone && Math.hypot(bt.x - sx2, bt.z - sz2) < (m.seatR || 0.75)) { bt.hide = true; if (bt.o) bt.o.visible = false; K.hidden.push(bt); } }); }   // whoever sits on the stool in front of this machine makes room
     K.later = function (ms, fn) { K.timers.push(setTimeout(function () { if (K.alive) fn(); }, ms)); };
     K.canvas = function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; var tx = new T.CanvasTexture(c); tx.anisotropy = 4; K.disp.push(tx); return { cv: c, g: c.getContext("2d"), tex: tx }; };
     K.screen = function (cw, ch, pw, ph, parent) { var C = K.canvas(cw, ch), geo = new T.PlaneGeometry(pw, ph), mat = new T.MeshBasicMaterial({ map: C.tex }); K.disp.push(geo, mat); C.mesh = new T.Mesh(geo, mat); (parent || lg).add(C.mesh); return C; };
@@ -13244,6 +13268,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   // =====================================================================
   function wcHud(S, mode) {
     var old = $("wc"); if (old) old.remove();
+
     var d = cge("div", "", ""); d.id = "wc";
     d.innerHTML = '<div id="wcBig"></div><div id="wcPop"></div><div class="wcinfo"><span id="wcL"></span><span id="wcM"></span><span id="wcR"></span></div><div class="wcmain"><div class="wcbal"><div>CHIPS: <b id="wcChips"></b></div><div class="wclim">MAX BET <b id="wcLim"></b></div><div id="wcBetRow"></div></div><div class="wcsel"><button id="wcDn" class="wcpm" type="button" aria-label="smaller chip">&minus;</button><span class="wcchip"><span id="wcIc"></span><b id="wcVal"></b></span><button id="wcUp" class="wcpm" type="button" aria-label="bigger chip">+</button><button id="wcMax" type="button">MAX</button></div><button id="wcUndo" class="wcb" type="button">UNDO</button><button id="wcClear" class="wcb" type="button">CLEAR</button><button id="wcGo" class="wcb wcgo" type="button" style="display:none"></button><button id="wcX" class="wcb" type="button" style="display:none"></button><div id="wcAct" style="display:none"><button id="wcHit" class="wcb wca" type="button">HIT</button><button id="wcStand" class="wcb wca" type="button">STAND</button><button id="wcDbl" class="wcb wca" type="button">DOUBLE</button><button id="wcSplit" class="wcb wca" type="button">SPLIT</button></div></div><div class="wcq">[Q] TO LEAVE</div>';
     $("game").appendChild(d); if ($("tgBar")) $("tgBar").style.display = "none"; if ($("tgMsg")) $("tgMsg").style.display = "none";
@@ -13264,7 +13289,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       if (on && av) [["wcHit", "hit", "HIT"], ["wcStand", "stand", "STAND"], ["wcDbl", "dbl", "DOUBLE"], ["wcSplit", "split", "SPLIT"]].forEach(function (b) { var e = $(b[0]), t = lab && lab[b[1]] !== undefined ? lab[b[1]] : b[2]; e.disabled = !av[b[1]]; e.textContent = t || ""; e.style.display = t === null ? "none" : ""; });
     };
     if (mode === "pk") { var pm = document.querySelector("#wc .wcmain"); if (pm) pm.classList.add("pk"); }
-    S.hudT = setInterval(function () { var e = $("wcChips"), lm = $("wcLim"); if (e) e.textContent = casBal.toLocaleString(); if (lm) lm.textContent = betLim().lim.toLocaleString(); if (S.ci > betLim().top && !S.onStep) { S.ci = betLim().top; showVal(); } }, 250); $("wcChips").textContent = casBal.toLocaleString();
+    S.hudT = setInterval(function () { if (S.alive === false) { S.hudClean(); return; } /* v247: the game is over (you got up): the bet bar goes */ var e = $("wcChips"), lm = $("wcLim"); if (e) e.textContent = casBal.toLocaleString(); if (lm) lm.textContent = betLim().lim.toLocaleString(); if (S.ci > betLim().top && !S.onStep) { S.ci = betLim().top; showVal(); } }, 250); $("wcChips").textContent = casBal.toLocaleString();
     S.setInfo = function (l, m, r) { var a = $("wcL"), b = $("wcM"), c = $("wcR"); if (!a) return; a.textContent = l || ""; b.textContent = m || ""; c.textContent = r || ""; };
     S.setBet = function (t) { var e = $("wcBetRow"); if (e) e.innerHTML = t == null ? "" : "BET <b>" + t.toLocaleString() + "</b>"; };
     S.setGo = function (t, on, cls) { var g = $("wcGo"); if (!g) return; g.textContent = t || ""; g.disabled = !on; g.className = "wcb wcgo " + (cls || ""); g.style.display = t ? "" : "none"; };
@@ -13870,7 +13895,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
           S.pop("-" + bet.toLocaleString(), "BOOM! MINE HIT", "lose"); S.msg = "MINE! TRY AGAIN"; phase = "over"; busy = false; info();
           flyChips(spot, 0, -0.75, 650);
           await sleep(400); chk(); for (var q = 0; q < 25; q++) if (!tiles[q].open) { reveal(tiles[q], !!bombs[q], true); await sleep(15); }
-          await sleep(1100);   // v203: shorter waits after a mine chk(); tiles.forEach(function (tt) { if (tt.scorch) { tg.remove(tt.scorch); tt.scorch = null; } }); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info(); return;
+          await sleep(1100); chk(); tiles.forEach(function (tt) { if (tt.scorch) { tg.remove(tt.scorch); tt.scorch = null; } }); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info(); return;   /* v203: shorter waits after a mine (v247: this note used to be a line comment that switched off the board reset, so mines got stuck) */
         }
         reveal(t, false); opened++; var m = MNS_OPT[mi];   // v203: the next tile can be clicked at once (the flip plays on its own)
         pling(700 * Math.pow(1.06, opened), 0.09); tone(1400 * Math.pow(1.05, opened), 0.14, 0.05, "sine", 0.045);
@@ -13886,7 +13911,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         S.pop("+" + net.toLocaleString(), mult().toFixed(2) + "x CASHED OUT", "win"); if (net > 0) winFx(net, bet, "mines"); else sfx("win");
         S.msg = "CASHED OUT " + pay.toLocaleString(); busy = false; info(); setSpot(spot, pay);
         for (var q = 0; q < 25; q++) if (!tiles[q].open) { reveal(tiles[q], !!bombs[q], true); await sleep(15); }
-        await sleep(500); chk(); flyChips(spot, 0, 1.25, 600); await sleep(800);   // v203: shorter waits after cashing out chk(); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info();
+        await sleep(500); chk(); flyChips(spot, 0, 1.25, 600); await sleep(800); chk(); await resetBoard(); phase = "bet"; S.msg = "PICK MINES · BET"; info();   /* v203: shorter waits after cashing out */
       }
       S.onGo = function () { if (phase === "bet") start(); else if (phase === "play") cashOut(); };
       function tileAt(ev) { var p = tablePick(S, ev, Y + TH / 2); if (!p) return -1; var best = -1; tiles.forEach(function (t, q) { if (Math.abs(p.x - t.g.position.x) < MNS.T / 2 + 0.012 && Math.abs(p.z - t.g.position.z) < MNS.T / 2 + 0.012) best = q; }); return best; }
@@ -14021,13 +14046,14 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (e.code === "KeyN" && !codeKey(e.code)) { if (!e.repeat) btoast("♪ " + musicNextTrack(e.shiftKey ? -1 : 1), true); return; }
     var k = codeKey(e.code);
     if (!k) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) { keys = {}; return; }   // v247: Ctrl/Cmd/Alt shortcuts belong to the browser (Ctrl+W closed the tab, Ctrl+D opened a dialog and left a walk key held forever)
     els.joy.style.display = "none";
     if (k === "e" || k === "q") {
       if (!e.repeat) { if (k === "e") takeHere(); else dropHere(); }
     } else if (k === "v") {
       if (!e.repeat) toggleView();
     } else {
-      if (k === " " || (k === "c" && e.ctrlKey)) e.preventDefault();
+      if (k === " ") e.preventDefault();
       keys[k] = true;
       if (k.indexOf("Arrow") === 0) e.preventDefault();
     }
@@ -14035,7 +14061,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   window.addEventListener("keyup", function (e) {
     var k = codeKey(e.code);
     if (k) keys[k] = false;
-    if (k === "c" || e.key === "Control") keys.c = !!(e.ctrlKey && false);
+    if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") keys = {};
   });
   function toggleView() {
     settings.view = settings.view === "third" ? "first" : "third"; saveSettings();
@@ -14069,7 +14095,10 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   })();
   $("viewBtn").addEventListener("pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); toggleView(); });
   $("viewBtn").addEventListener("click", function (e) { if (e.detail === 0) toggleView(); });
-  window.addEventListener("blur", function () { keys = {}; });
+  function inputReset() { keys = {}; joyId = null; joyVec.x = 0; joyVec.y = 0; try { els.joyKnob.style.transform = ""; } catch (e) { } }   // v247: nothing stays held when the page loses the keyboard / touch
+  window.addEventListener("blur", inputReset);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) inputReset(); });
+  document.addEventListener("pointerlockchange", function () { if (!document.pointerLockElement) keys = {}; });
 
   // ---------- wiring ----------
   els.solo.addEventListener("click", startSolo);
