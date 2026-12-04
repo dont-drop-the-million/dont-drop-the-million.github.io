@@ -1326,7 +1326,11 @@ body.inlobby { padding-block: 0; }
 /* v226: the loading screen stacks the million: cash bundles fall onto a lit podium and the counter counts up to 1,000,000 */
 .ld-stage { gap: 6px; }
 .ld-title { margin-bottom: 2px; }
-.ld-stack { display: block; width: min(560px, 90vw); height: min(300px, 40vh); }
+.ld-stackwrap { position: relative; width: min(560px, 90vw); height: min(300px, 40vh); overflow: hidden; }
+.ld-stack { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* v229: each bundle is its own element with a CSS fall, so it stays smooth even while the game is busy loading behind the screen */
+.ld-b { position: absolute; background-size: 100% 100%; transform-origin: 50% 100%; will-change: transform; animation: ldDrop .54s both; }
+@keyframes ldDrop { 0% { transform: translateY(var(--dy)); animation-timing-function: cubic-bezier(.5, 0, 1, .6); } 70% { transform: translateY(0) scaleY(1); animation-timing-function: ease-out; } 82% { transform: translateY(0) scaleY(.84); } 100% { transform: translateY(0) scaleY(1); } }
 .ld-count { margin-top: -4px; }
 .ld-count b { display: block; font: 700 clamp(2.4rem, 7vw, 3.6rem)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .01em; color: #ffe6a6; text-shadow: 0 2px 0 #7a4f0c, 0 0 28px rgba(255, 196, 80, .45); }
 .ld-count b.full { color: #fff6d6; text-shadow: 0 2px 0 #7a4f0c, 0 0 40px rgba(255, 214, 120, .9); }
@@ -1569,7 +1573,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     <div class="ld-beam l" aria-hidden="true"></div><div class="ld-beam r" aria-hidden="true"></div>
     <div class="ld-stage">
       <h2 class="ld-title">אל תפיל את המיליון</h2>
-      <canvas class="ld-stack" id="ldStack" aria-hidden="true"></canvas>
+      <div class="ld-stackwrap" id="ldStackW" aria-hidden="true"><canvas class="ld-stack" id="ldStack"></canvas></div>
       <div class="ld-count" dir="ltr"><b id="loadPct">₪0</b><i id="loadFill" hidden></i></div>
       <p class="ld-tip" id="loadTip">מכינים את האולפן...</p>
     </div>
@@ -14462,17 +14466,10 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     }
     // v226: the million, stacked: 40 bundles of 25,000 fall one by one onto a lit podium (rows 9-8-7-6-5-4-1); the counter shows the money on the stack
     var STK = (function () {
-      var cv = $("ldStack"), g = cv && cv.getContext("2d"), W = 0, H = 0, R = 1, ROWS = [9, 8, 7, 6, 5, 4, 1], N = 40, slots = [], bs = [], want = 0, lastSpawn = 0, shown = 0, money = 0;
-      function fit() {
-        if (!cv) return; var cw = cv.clientWidth || 560, ch = cv.clientHeight || 300; R = Math.min(2, devicePixelRatio || 1);
-        if (cw === W && ch === H && cv.width === Math.round(cw * R)) return; W = cw; H = ch; cv.width = Math.round(W * R); cv.height = Math.round(H * R);
-        var bw = Math.min(W * 0.098, H * 0.27), bh = bw * 0.34, gap = bw * 0.06, y = H * 0.84, k = 0; slots = [];
-        ROWS.forEach(function (n, r) { var tw = n * bw + (n - 1) * gap, x0 = W / 2 - tw / 2 - bw * 0.08; for (var i = 0; i < n; i++) slots[k++] = { x: x0 + i * (bw + gap), y: y - r * bh, w: bw, h: bh }; });
-        // bundles land from the middle of each row outward, so the stack always looks centred while it grows
-        order = []; k = 0; ROWS.forEach(function (n) { var ix = []; for (var i = 0; i < n; i++) ix.push(i); ix.sort(function (a, b) { return Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b; }); ix.forEach(function (i) { order.push(k + i); }); k += n; });
-      }
-      var order = [];
-      function bundle(s, yOff, sq) {
+      // v229: the canvas only paints the still background (spotlight + podium) when the size changes; every bundle is a small element
+      // with a CSS fall animation, which the browser runs apart from the page's scripts, so the bundles fall smoothly even while the game loads
+      var wrap = $("ldStackW"), cv = $("ldStack"), g = cv && cv.getContext("2d"), W = 0, H = 0, R = 1, ROWS = [9, 8, 7, 6, 5, 4, 1], N = 40, slots = [], bs = [], want = 0, lastSpawn = 0, shown = 0, money = 0, order = [], sprite = "", DX = 0, DY = 0;
+      function bundle(g, s, yOff, sq) {
         var x = s.x, w = s.w, h = s.h * sq, y = s.y + yOff, dx = w * 0.16, dy = w * 0.12, bx = x + w * 0.42, bw2 = w * 0.16, i;
         // top: the bill itself, green with a light oval and a gold paper band across it
         g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + dx, y - h - dy); g.lineTo(x + w + dx, y - h - dy); g.lineTo(x + w, y - h); g.closePath();
@@ -14487,29 +14484,38 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         g.beginPath(); g.moveTo(x + w, y - h); g.lineTo(x + w + dx, y - h - dy); g.lineTo(x + w + dx, y - dy); g.lineTo(x + w, y); g.closePath(); g.fillStyle = "#a99a6c"; g.fill();
         g.fillStyle = "rgba(40,24,0,.35)"; g.fillRect(x, y - Math.max(1, h * 0.08), w, Math.max(1, h * 0.08));
       }
-      function draw(now, prog, full) {
-        if (!g) return; fit(); g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H);
-        var cx = W / 2, py = H * 0.86;
-        // spotlight from above and the podium (a lit trapdoor ring)
+      function place(el, s) { el.style.left = s.x + "px"; el.style.top = (s.y - s.h - DY) + "px"; el.style.width = (s.w + DX) + "px"; el.style.height = (s.h + DY) + "px"; el.style.setProperty("--dy", -(s.y + s.h * 2) + "px"); }
+      function fit() {
+        if (!cv || !wrap) return; var cw = wrap.clientWidth || 560, ch = wrap.clientHeight || 300; R = Math.min(2, devicePixelRatio || 1);
+        if (cw === W && ch === H) return; W = cw; H = ch; cv.width = Math.round(W * R); cv.height = Math.round(H * R);
+        var bw = Math.min(W * 0.098, H * 0.27), bh = bw * 0.34, gap = bw * 0.06, y = H * 0.84, k = 0; slots = []; DX = bw * 0.16; DY = bw * 0.12;
+        ROWS.forEach(function (n, r) { var tw = n * bw + (n - 1) * gap, x0 = W / 2 - tw / 2 - bw * 0.08; for (var i = 0; i < n; i++) slots[k++] = { x: x0 + i * (bw + gap), y: y - r * bh, w: bw, h: bh }; });
+        // bundles land from the middle of each row outward, so the stack always looks centred while it grows
+        order = []; k = 0; ROWS.forEach(function (n) { var ix = []; for (var i = 0; i < n; i++) ix.push(i); ix.sort(function (a, b) { return Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b; }); ix.forEach(function (i) { order.push(k + i); }); k += n; });
+        // the still background: spotlight from above and the podium (a lit trapdoor ring)
+        g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H); var cx = W / 2, py = H * 0.86;
         var sp = g.createRadialGradient(cx, py - H * 0.25, 4, cx, py - H * 0.2, W * 0.5); sp.addColorStop(0, "rgba(255,226,160,.22)"); sp.addColorStop(1, "rgba(255,226,160,0)"); g.fillStyle = sp; g.fillRect(0, 0, W, H);
         g.save(); g.translate(cx, py + H * 0.02); g.scale(1, 0.16);
         var pg = g.createRadialGradient(0, 0, 10, 0, 0, W * 0.48); pg.addColorStop(0, "rgba(255,210,120,.35)"); pg.addColorStop(0.7, "rgba(60,30,110,.55)"); pg.addColorStop(1, "rgba(20,10,40,0)"); g.fillStyle = pg; g.beginPath(); g.arc(0, 0, W * 0.48, 0, 6.3); g.fill();
         g.lineWidth = 6; g.strokeStyle = "rgba(255,214,120,.85)"; g.shadowColor = "#ffcf6a"; g.shadowBlur = 18; g.beginPath(); g.arc(0, 0, W * 0.44, 0, 6.3); g.stroke();
         g.lineWidth = 3; g.strokeStyle = "rgba(255,214,120,.35)"; g.shadowBlur = 0; g.beginPath(); g.arc(0, 0, W * 0.36, 0, 6.3); g.stroke(); g.restore();
-        // bundles: one more falls whenever the loading moves on; at the end the rest rain down quickly
+        // one bundle picture, used by every falling bundle
+        var c2 = document.createElement("canvas"), g2 = c2.getContext("2d"); c2.width = Math.ceil((bw + DX) * R); c2.height = Math.ceil((bh + DY) * R); g2.setTransform(R, 0, 0, R, 0, 0);
+        bundle(g2, { x: 0, y: bh + DY, w: bw, h: bh }, 0, 1); sprite = "url(" + c2.toDataURL() + ")";
+        bs.forEach(function (b) { place(b.el, slots[b.slot]); b.el.style.backgroundImage = sprite; });
+      }
+      function draw(now, prog, full) {
+        if (!g) return 0; fit();
+        // one more bundle falls whenever the loading moves on; at the end the rest rain down quickly
         want = full ? N : Math.min(N - 1, Math.floor(prog * N));
-        while (bs.length < want && now - lastSpawn > (full ? 28 : 90)) { lastSpawn = now; bs.push({ t0: now }); }
-        var landed = 0, at = [];
-        for (var j = 0; j < bs.length; j++) at[order[j]] = bs[j];   // drawn by position (left to right, bottom row first) so the bundles overlap correctly
-        for (var i = 0; i < slots.length; i++) {
-          var s = slots[i], b = at[i]; if (!s || !b) continue; var t = (now - b.t0) / 380, yOff = 0, sq = 1;
-          if (t < 1) yOff = -(s.y + s.h * 2) * (1 - t * t); else { landed++; var u = (now - b.t0 - 380) / 160; if (u < 1) sq = 1 - 0.18 * Math.sin(u * Math.PI); }
-          bundle(s, yOff, sq);
+        while (bs.length < want && now - lastSpawn > (full ? 28 : 90)) {
+          lastSpawn = now; var si = order[bs.length], el = document.createElement("div"); el.className = "ld-b"; el.style.zIndex = String(si + 1); el.style.backgroundImage = sprite; place(el, slots[si]); wrap.appendChild(el); bs.push({ t0: now, slot: si, el: el });
         }
+        var landed = 0; for (var i = 0; i < bs.length; i++) if (now - bs[i].t0 >= 380) landed++;
         var target = landed * 25000; money += (target - money) * 0.25; if (Math.abs(target - money) < 300) money = target; shown = landed;
         return Math.round(money / 1000) * 1000;
       }
-      function reset() { bs = []; lastSpawn = 0; money = 0; shown = 0; W = 0; }
+      function reset() { bs.forEach(function (b) { if (b.el.parentNode) b.el.parentNode.removeChild(b.el); }); bs = []; lastSpawn = 0; money = 0; shown = 0; }
       return { draw: draw, reset: reset, count: function () { return shown; } };
     })();
     function setMoney(v, full) { if (!pct) return; pct.textContent = "₪" + v.toLocaleString("en-US"); pct.classList.toggle("full", !!full); }
