@@ -7112,19 +7112,32 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
               box(0x23232f, 0, 1.08, 0.2, 0.96, 0.1, 0.52); box(0xd8b25a, 0, 1.0, 0.46, 0.96, 0.04, 0.04); box(0x1a1a24, 0, 0.56, 0.4, 0.5, 0.26, 0.04); box(0xffe27a, 0, 0.56, 0.425, 0.46, 0.04, 0.01, 0, true);
               box(0x1a0610, 0, 2.38, -0.12, 1.0, 0.44, 0.52); prim(G.slotQ[0], "slotTop", 0xffffff, 0, 2.38, 0.15, 0, 0.94, 0.38, 1, true); box(ac, 0, 2.17, 0.14, 1.04, 0.022, 0.022, 0, true); box(ac, 0, 2.6, 0.14, 1.04, 0.022, 0.022, 0, true);
               cyl(0xd8b25a, 0.58, 1.55, 0.0, 0.03, 0.6, false, 8); ball(0xe0102a, 0.58, 1.9, 0.0, 0.1, 1); slDress(ac, 0.47, 0.95, 2.15, 0.1);
+              // v233 retro shape: a round tube lying across the top, chrome pillars down both sides, a chrome kick band at the floor
+              prim(G.cyl16, "v", 0x6e0b1e, 0, 2.62, -0.14, 0, 0.27, 1.04, 0.27, false, 0, Math.PI / 2); [-0.5, 0.5].forEach(function (ex) { prim(G.cyl16, "v", 0xd8dbe6, ex, 2.62, -0.14, 0, 0.29, 0.05, 0.29, false, 0, Math.PI / 2); });
+              [-0.5, 0.5].forEach(function (sx) { cyl(0xc9ccd8, sx, 1.5, 0.12, 0.055, 2.0, false); ball(0xd8dbe6, sx, 2.52, 0.12, 0.075, 1); });
+              box(0xc9ccd8, 0, 0.06, 0.37, 0.98, 0.1, 0.04); box(0xc9ccd8, 0, 0.06, -0.05, 0.98, 0.1, 0.86);
             } else if (ty === 1) { // wide video slot with the big screen and the DIAMOND sign
               box(0x0c1230, 0, 0.5, -0.05, 1.0, 1.0, 0.86); box(0x10296a, 0, 1.55, -0.22, 1.0, 1.4, 0.56); box(0x03050a, 0, 1.72, 0.1, 0.96, 0.8, 0.07); quad("scr1", 0, 1.72, 0.145, 0.9, 0.72, 0); slBezel(ac, 0, 1.72, 0.96, 0.8, 0.138);
               box(0x23232f, 0, 1.08, 0.22, 1.02, 0.1, 0.54); box(ac, 0, 1.0, 0.5, 1.0, 0.04, 0.04, 0, true); box(0x0a0a14, 0, 0.52, 0.42, 0.7, 0.3, 0.04); box(0x3df2ff, 0, 0.52, 0.445, 0.66, 0.04, 0.01, 0, true);
-              box(0x07102c, 0, 2.44, -0.14, 1.04, 0.5, 0.56); prim(G.slotQ[1], "slotTop", 0xffffff, 0, 2.44, 0.15, 0, 0.98, 0.42, 1, true); box(ac, 0, 2.2, 0.14, 1.08, 0.022, 0.022, 0, true); box(ac, 0, 2.69, 0.14, 1.08, 0.022, 0.022, 0, true); slDress(ac, 0.5, 0.85, 2.25, 0.06);
+              box(0x07102c, 0, 2.44, -0.14, 1.04, 0.5, 0.56, 0, false, -0.22); prim(G.slotQ[1], "slotTop", 0xffffff, 0, 2.45, 0.19, 0, 0.98, 0.42, 1, true, -0.22); box(ac, 0, 2.2, 0.08, 1.08, 0.022, 0.022, 0, true); box(ac, 0, 2.71, 0.2, 1.08, 0.022, 0.022, 0, true); slDress(ac, 0.5, 0.85, 2.25, 0.06);
+              // v233 wide shape: angled side wings with lit edges hug the big screen, the sign leans forward like a visor, a chamfered foot
+              [-1, 1].forEach(function (sd) { box(0x0a1a44, sd * 0.6, 1.62, -0.02, 0.1, 1.5, 0.5, sd * 0.42); box(ac, sd * 0.665, 1.62, 0.2, 0.018, 1.5, 0.018, sd * 0.42, true); box(ac, sd * 0.6, 0.88, -0.02, 0.12, 0.02, 0.5, sd * 0.42, true); });
+              box(0x0c1230, 0, 0.12, 0.42, 1.0, 0.24, 0.2, 0, false, 0.5); box(ac, 0, 0.24, 0.47, 1.0, 0.016, 0.016, 0, true);
             } else if (ty === 2) { // jackpot tower: sign on the head, a thin lit spine up the tower and a gold beacon
               box(0x08160e, 0, 0.5, -0.05, 0.94, 1.0, 0.82); box(0x0d4a28, 0, 1.55, -0.2, 0.94, 1.2, 0.6); box(0x050508, 0, 1.64, 0.12, 0.7, 0.68, 0.06); quad("scr2", 0, 1.64, 0.155, 0.62, 0.62, 0); slBezel(ac, 0, 1.64, 0.7, 0.68, 0.152);
               box(0x23232f, 0, 1.08, 0.2, 0.96, 0.1, 0.52); box(0xd8b25a, 0, 1.0, 0.46, 0.96, 0.04, 0.04); box(0x1a1a24, 0, 0.56, 0.4, 0.5, 0.26, 0.04); box(0x7dffb0, 0, 0.56, 0.425, 0.46, 0.04, 0.01, 0, true);
               box(0x0a2a16, 0, 2.5, -0.12, 0.8, 0.56, 0.5); prim(G.slotQ[2], "slotTop", 0xffffff, 0, 2.5, 0.14, 0, 0.74, 0.3, 1, true); box(ac, 0, 2.22, 0.13, 0.84, 0.022, 0.022, 0, true); box(ac, 0, 2.78, 0.13, 0.84, 0.022, 0.022, 0, true);
-              box(0x0a2a16, 0, 3.02, -0.12, 0.5, 0.5, 0.4); box(ac, 0, 3.02, 0.085, 0.03, 0.4, 0.014, 0, true); box(0x14241c, 0, 3.3, -0.12, 0.36, 0.06, 0.3); ball(0xffd23f, 0, 3.42, -0.12, 0.14, 1, true); slDress(ac, 0.47, 0.95, 2.15, 0.1);
+              // v233 tower shape: stepped tiers, a round lit column on top with a gold beacon, two thin lit spires along the sides
+              box(0x0f3a22, 0, 2.86, -0.12, 0.66, 0.08, 0.44); box(0x0a2a16, 0, 2.94, -0.12, 0.54, 0.08, 0.38); cyl(0x0a2a16, 0, 3.22, -0.12, 0.2, 0.5, false); cyl(ac, 0, 3.22, -0.12, 0.205, 0.04, true); cyl(ac, 0, 3.08, -0.12, 0.205, 0.03, true);
+              box(0x14241c, 0, 3.49, -0.12, 0.34, 0.05, 0.34); ball(0xffd23f, 0, 3.62, -0.12, 0.14, 1, true); slDress(ac, 0.47, 0.95, 2.15, 0.1);
+              [-0.44, 0.44].forEach(function (sx) { cyl(0x0a2a16, sx, 1.9, 0.08, 0.04, 1.9, false); cyl(ac, sx, 1.9, 0.08, 0.018, 1.95, true); ball(ac, sx, 2.9, 0.08, 0.05, 1, true); });
             } else { // deluxe cabinet: a real arched crown (half cylinder standing on the housing) with the ROYAL sign
               box(0x160a24, 0, 0.5, -0.05, 0.94, 1.0, 0.82); box(0x3a1260, 0, 1.55, -0.2, 0.94, 1.2, 0.6); box(0x050508, 0, 1.64, 0.12, 0.8, 0.58, 0.06); quad("scr3", 0, 1.64, 0.16, 0.74, 0.52, 0); slBezel(ac, 0, 1.64, 0.8, 0.58, 0.152);
               box(0x23232f, 0, 1.08, 0.2, 0.96, 0.1, 0.52); box(ac, 0, 1.0, 0.46, 0.96, 0.04, 0.04, 0, true); box(0x1a1a24, 0, 0.56, 0.4, 0.5, 0.26, 0.04); box(0xff3fb4, 0, 0.56, 0.425, 0.46, 0.04, 0.01, 0, true);
               prim(G.half, "v", 0x2a0a4a, 0, 2.15, -0.2, 0, 0.47, 0.6, 0.3, false, -Math.PI / 2, 0); prim(G.torH, "v", ac, 0, 2.15, 0.105, 0, 0.47, 0.3, 2, true); prim(G.slotQ[3], "slotTop", 0xffffff, 0, 2.27, 0.108, 0, 0.5, 0.2, 1, true); slDress(ac, 0.47, 0.95, 2.15, 0.1);
+              // v233 deluxe shape: a rounded belly at the front of the base, gold columns with gold balls on both sides of the crown
+              ell(0x2a0d46, 0, 0.42, 0.24, 0.47, 0.84, 0.2); ell(0xd8b25a, 0, 0.86, 0.24, 0.48, 0.03, 0.21);
+              [-0.52, 0.52].forEach(function (sx) { cyl(0xd8b25a, sx, 1.3, 0.1, 0.045, 2.6, false); ball(0xffd23f, sx, 2.66, 0.1, 0.085, 1, true); box(0xd8b25a, sx, 0.05, 0.1, 0.16, 0.1, 0.16); });
             }
             // v120: a soft ring of coloured light around the screen (the screen is the light source of a dark casino)
             quad("halo", 0, ty === 1 ? 1.72 : 1.64, 0.3, ty === 1 ? 2.5 : 2.2, ty === 1 ? 2.2 : 1.9, 0, 0, HALOC[ty] || HALOC[0]);
