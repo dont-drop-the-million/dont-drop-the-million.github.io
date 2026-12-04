@@ -364,11 +364,11 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .prpick { display: grid; gap: 8px; margin-top: 8px; }
 .prpick button { padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font: 700 16px Fredoka, system-ui, Arial; cursor: pointer; border-inline-start: 6px solid var(--pc, #ff49d8); }
 .prpick button:hover, .prpick button:focus-visible { background: rgba(255,73,216,.18); }
-#cv { transition: transform .45s ease, filter .45s ease; }
+#cv { transition: transform .45s ease, filter .45s ease; filter: brightness(var(--bri, 1)); }   /* v246: --bri = brightness setting x darker casino */
 #game.pr-flip #cv { transform: rotate(180deg); }
-#game.pr-blur #cv { filter: blur(5px) hue-rotate(120deg) saturate(2.2); animation: prwob .6s ease-in-out infinite alternate; }
+#game.pr-blur #cv { filter: brightness(var(--bri, 1)) blur(5px) hue-rotate(120deg) saturate(2.2); animation: prwob .6s ease-in-out infinite alternate; }
 @keyframes prwob { from { transform: skewX(-6deg) scale(1.04); } to { transform: skewX(6deg) scale(1.04); } }
-#game.pr-rev #cv { filter: invert(1) hue-rotate(180deg); }
+#game.pr-rev #cv { filter: brightness(var(--bri, 1)) invert(1) hue-rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { #game.pr-blur #cv { animation: none; } }
 @media (max-width: 520px) { .cashpill { left: 164px; transform: none; } }
 .cg { position: absolute; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(40,8,50,.88), rgba(4,2,12,.94)); }
@@ -1477,6 +1477,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       <div class="tabpane setpane" id="tab-vid" hidden>
         <div class="setrow"><span class="sl">איכות גרפיקה</span><div class="sc"><div class="sw cyc" id="opt-gfx"></div></div><span class="sv"></span></div>
         <div class="setrow"><span class="sl">מרחק ראייה</span><div class="sc"><div class="sw cyc" id="opt-vd"></div></div><span class="sv"></span></div>
+        <div class="setrow"><label class="sl" for="sBright">בהירות</label><div class="sc"><input type="range" id="sBright" min="50" max="150" step="5"></div><output class="sv" id="oBright"></output></div>
         <p class="sub">גרפיקה נמוכה ומרחק ראייה קרוב = המשחק רץ מהר יותר במחשבים ובטלפונים חלשים.</p>
       </div>
       <div class="tabpane setpane" id="tab-snd" hidden>
@@ -3649,7 +3650,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
 
   // ---------- settings, look ----------
   var SET_KEY = "dtm-settings-v1";
-  var settings = { sfx: 0.8, music: 0.5, musicOn: true, sens: 1, shake: 0.4, flash: true, view: "first", gfx: "high", vd: "normal", song: 0, keys: { fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", act: "KeyE", drop: "KeyQ", jump: "Space", crouch: "KeyC", view: "KeyV" }, lookSet: false, look: { sk: 1, hr: 1, jk: 0, hs: 0, gl: 0, sh: 0, pn: 0, sz: 0, bw: 1 } };
+  var settings = { bright: 100, sfx: 0.8, music: 0.5, musicOn: true, sens: 1, shake: 0.4, flash: true, view: "first", gfx: "high", vd: "normal", song: 0, keys: { fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", act: "KeyE", drop: "KeyQ", jump: "Space", crouch: "KeyC", view: "KeyV" }, lookSet: false, look: { sk: 1, hr: 1, jk: 0, hs: 0, gl: 0, sh: 0, pn: 0, sz: 0, bw: 1 } };
   var LOOK_OPTS = {
     sk: [0xf8dcc4, 0xefc29b, 0xd9a074, 0xb97a52, 0x8a5a3a, 0x5e3b26],
     hr: [0x1a1a22, 0x2b1b12, 0x6b3f1d, 0xb8782e, 0xe3c06b, 0xb3402b, 0x9a9aa6, 0x3b6ee0, 0xb04fd8],
@@ -4072,7 +4073,10 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function sndLand(carpet, imp) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; var k = Math.min(1, (imp || 4) / 9), t = audioCtx.currentTime; stepNoise(t, carpet ? 330 : 800, carpet ? 160 : 380, 0.6, carpet ? 1300 : 2400, 0.16, 0.024 + 0.055 * k, 0); thump(t, carpet ? 110 : 140, 56, 0.2, 0.02 + 0.05 * k, 0); }
   function sndCard() { if (muted || settings.sfx <= 0 || !ensureAudio()) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
   // is the player inside the casino hall? (decides which songs the automatic playlist plays)
-  function hallTick() { try { HALLMUSIC = !!(world && me && doc && doc.status === "play" && exitOpen[-1] && -me.x > XEND + 0.5); } catch (e) { HALLMUSIC = false; } hallAmb(); }
+  // v246: brightness of the 3D picture: the player's setting (Picture tab, 50-150%) times a darker casino (78%, like a real casino at night); the studio keeps its own light
+  var brightK = -1;
+  function applyBright() { try { var k = Math.round((settings.bright || 100) * (HALLMUSIC ? 0.78 : 1)) / 100; if (k === brightK || !els.cv) return; brightK = k; els.cv.style.setProperty("--bri", String(k)); } catch (e) { } }
+  function hallTick() { try { HALLMUSIC = !!(world && me && doc && doc.status === "play" && exitOpen[-1] && -me.x > XEND + 0.5); } catch (e) { HALLMUSIC = false; } hallAmb(); applyBright(); }
   // v215: the casino sounds alive: now and then a slot machine chiming somewhere in the hall.
   // It plays only inside the hall, through the effects volume (so mute / the effects slider silence it too), and the room gets a bigger reverb there.
   var HAMB = { on: false, g: null, src: null, next: 0 };
@@ -14200,6 +14204,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     }
     var pct = function (v) { return v + "%"; };
     slider("sSfx", "oSfx", function () { return settings.sfx * 100; }, function (v) { settings.sfx = v / 100; }, pct, function () { kickAudio(); soundPick(); });
+    slider("sBright", "oBright", function () { return settings.bright; }, function (v) { settings.bright = v; applyBright(); }, pct);   // v246: brightness of the 3D picture
     slider("sMusic", "oMusic", function () { return settings.music * 100; }, function (v) { settings.music = v / 100; }, pct, kickAudio);
     slider("sSens", "oSens", function () { return settings.sens * 100; }, function (v) { settings.sens = v / 100; }, pct);
     slider("sShake", "oShake", function () { return settings.shake * 100; }, function (v) { settings.shake = v / 100; }, function (v) { return v === 0 ? "כבוי" : v + "%"; }, function () { if (world && settings.shake > 0) world.shake(0.16, 0.5); });
@@ -14254,7 +14259,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     function onoff() { Array.prototype.forEach.call(document.querySelectorAll(".chkrow"), function (r) { var c = r.querySelector("input"), v = r.querySelector(".onoff"); if (c && v) v.textContent = c.checked ? "פעיל" : "כבוי"; }); }
     Array.prototype.forEach.call(document.querySelectorAll(".chkrow input"), function (c) { c.addEventListener("change", onoff); }); onoff();
     $("setReset").addEventListener("click", function () {
-      [["sSfx", 80], ["sMusic", 50], ["sSens", 100], ["sShake", 40]].forEach(function (p) { var el = $(p[0]); el.value = String(p[1]); el.dispatchEvent(new Event("input")); });
+      [["sSfx", 80], ["sMusic", 50], ["sSens", 100], ["sShake", 40], ["sBright", 100]].forEach(function (p) { var el = $(p[0]); el.value = String(p[1]); el.dispatchEvent(new Event("input")); });
       [["sMusicOn", true], ["sFlash", true]].forEach(function (p) { var el = $(p[0]); if (el.checked !== p[1]) { el.checked = p[1]; el.dispatchEvent(new Event("change")); } });
       [["opt-view", 0], ["opt-gfx", 2], ["opt-vd", 1]].forEach(function (p) { var b = $(p[0]).children[p[1]]; if (b) b.click(); });
       onoff(); btoast("ההגדרות חזרו לברירת המחדל.", true);
