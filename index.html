@@ -913,6 +913,7 @@ body::after {
 #wc .wcb { min-width: 100px; padding: 16px 16px; font-size: 21px; border-radius: 14px; }
 #wc .wca { padding: 18px 8px; font-size: 19px; }
 #wc .wcq { font-size: 13px; }
+#wc .wclim { font-size: 13px; color: #c9b98a; } #wc .wclim b { color: #ffd23f !important; }
 @media (max-width: 640px) { #wcVal { font-size: 24px !important; } #wc .wcpm { width: 42px; height: 42px; } #wc .wcb { min-width: 80px; padding: 13px 10px; font-size: 17px; } #wcBetRow { font-size: 22px !important; } }
 #tg .tgb { border: 1px solid rgba(243, 210, 127, .5); border-radius: 12px; background: linear-gradient(180deg, rgba(44, 34, 58, .94), rgba(22, 16, 30, .94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 14px rgba(0, 0, 0, .45); }
 #tg .tgb.go { background: linear-gradient(180deg, #ffeaa8, #d6a53a); color: #2b1b00; border-color: rgba(255, 238, 176, .9); }
@@ -7089,7 +7090,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           G.tor2 = new T.TorusGeometry(1, 0.026, 5, 36);
           var LDA = {}, LDK = new Acc("v"), LDC = [], LDB = [], LDM = [], LDCONE = null, lastBoard = 0;
           var RED37 = { 1: 1, 3: 1, 5: 1, 7: 1, 9: 1, 12: 1, 14: 1, 16: 1, 18: 1, 19: 1, 21: 1, 23: 1, 25: 1, 27: 1, 30: 1, 32: 1, 34: 1, 36: 1 };
-          var PLQ = [["BLACKJACK", "MIN 100  ·  MAX 100,000,000", "#3dff9a"], ["HIGHER OR LOWER", "MIN 100  ·  MAX 100,000,000", "#58b8ff"], ["BACCARAT", "MIN 100  ·  MAX 100,000,000", "#b98aff"], ["CRAPS", "MIN 100  ·  MAX 10,000,000 PER BOX", "#ffa63a"], ["TEXAS HOLD'EM", "BLINDS 50/100  -  1K/2K", "#ffe9a0"], ["VIDEO POKER", "JACKS OR BETTER  ·  UP TO x500", "#a98aff"], ["LUCKY WHEEL", "PAYS UP TO x20  ·  JOKER x22", "#ffe27a"], ["CASHIER", "CASH OUT  ·  SMALL LOANS", "#7dffb0"]];
+          var PLQ = [["BLACKJACK", "MIN 100  ·  MAX BY STAGE", "#3dff9a"], ["HIGHER OR LOWER", "MIN 100  ·  MAX BY STAGE", "#58b8ff"], ["BACCARAT", "MIN 100  ·  MAX BY STAGE", "#b98aff"], ["CRAPS", "MIN 100  ·  MAX BY STAGE", "#ffa63a"], ["TEXAS HOLD'EM", "BLINDS 50/100  -  1K/2K", "#ffe9a0"], ["VIDEO POKER", "JACKS OR BETTER  ·  UP TO x500", "#a98aff"], ["LUCKY WHEEL", "PAYS UP TO x20  ·  JOKER x22", "#ffe27a"], ["CASHIER", "CASH OUT  ·  SMALL LOANS", "#7dffb0"]];
           function fitFont(g, txt, maxW, px) { var f = px; do { g.font = "900 " + f + "px Fredoka, Arial, sans-serif"; if (g.measureText(txt).width <= maxW) break; f -= 2; } while (f > 14); }
           TEX.plq = ctex(cv(1024, 512, function (g) {
             PLQ.forEach(function (p, i) {
@@ -10347,7 +10348,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function getCard(r, s, parent) { var m = cardFree.pop() || newCard(); cardId(m, r, s); m.userData.fresh = true; m.visible = true; m.rotation.set(0, 0, 0); m.scale.setScalar(1.2); parent.add(m); cardPool.push(m); return m; }
   function freeCard(m) { if (m.parent) m.parent.remove(m); m.visible = false; var i = cardPool.indexOf(m); if (i >= 0) cardPool.splice(i, 1); cardFree.push(m); }
   // ---------- chips ----------
-  var TBL_MAX = 100000000;   // v221: the most you can put on one bet at a table (was 1,000,000)
+  // v222: table limits grow with the story: stages 1-2 as before (chips up to 100K, 1M per bet); in stage 3 every level doubles the limit
+  // (level 1: 2M, 2: 4M, 3: 8M ... at most 50M), the biggest chip is about a quarter of the limit, craps boxes a tenth
+  function betLim() { var s = (typeof STORY !== "undefined" && STORY) || {}, lim = 1000000, box = 100000, top = 6, i; if (s.st >= 3) { lim = Math.min(50000000, 1000000 * Math.pow(2, (s.tier || 0) + 1)); box = Math.max(100000, Math.round(lim / 10)); for (i = 6; i < DEN.length; i++) if (DEN[i] <= lim / 4) top = i; } return { lim: lim, box: box, top: top }; }
   var DEN = [100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000, 5000000, 10000000], DENC = ["#e8e8f0", "#c4122e", "#1f5fd0", "#12945a", "#1a1a22", "#7a1fa8", "#f08a10", "#c99a12", "#14a9bd", "#d8336f", "#3a2a92"], /* v221: chips up to 10M */ CHIP_TEX = null, chipFree = [], chipGeo = null;
   function chipMats() {
     if (CHIP_TEX) return CHIP_TEX; CHIP_TEX = [];
@@ -10554,7 +10557,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       S.refit();
       // ---------- betting controls ----------
       function place() {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > TBL_MAX) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > betLim().lim) return;
         casApply(-v); myBet += v; undo.push(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true);
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", myBet > 0); };
@@ -10706,7 +10709,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       S.refit();
       // ---------- betting controls ----------
       function place() {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > TBL_MAX) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > betLim().lim) return;
         casApply(-v); myBet += v; undo.push(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true);
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", myBet > 0); };
@@ -10848,7 +10851,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function myTotal() { return mine.P + mine.B + mine.T; }
       function refresh() { ["P", "B", "T"].forEach(function (z) { setSpot(spotFor(me, z), mine[z]); }); S.setBet(myTotal()); S.setGo("DEAL", myTotal() >= 100); S.setX(lastBets && !myTotal() ? "REBET" : "", true); }
       function place(z) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (mine[z] + v > TBL_MAX) { S.pop("TABLE LIMIT", "MAX 100,000,000 PER BET", "lose"); return; }
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (mine[z] + v > betLim().lim) { S.pop("TABLE LIMIT", "MAX " + betLim().lim.toLocaleString() + " PER BET", "lose"); return; }
         casApply(-v); mine[z] += v; undo.push([z, v]); refresh(); sfx("chip");
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); mine[u[0]] -= u[1]; casApply(u[1]); refresh(); sfx("chip"); };
@@ -11035,7 +11038,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       wcHud(S, "bj"); S.setBet(0); camX = 0; S.refit();
       // ---------- betting ----------
       function place(h) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (bets[h] + v > TBL_MAX) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (bets[h] + v > betLim().lim) return;
         casApply(-v); bets[h] += v; undo.push([h, v]); setSpot(spots[h], bets[h]); sfx("chip"); S.setBet(total()); S.setGo("START", total() >= 100); drawBoard("bet"); info();
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); bets[u[0]] -= u[1]; casApply(u[1]); setSpot(spots[u[0]], bets[u[0]]); sfx("chip"); S.setBet(total()); S.setGo("START", total() >= 100); drawBoard("bet"); info(); };
@@ -13139,13 +13142,14 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function wcHud(S, mode) {
     var old = $("wc"); if (old) old.remove();
     var d = cge("div", "", ""); d.id = "wc";
-    d.innerHTML = '<div id="wcBig"></div><div id="wcPop"></div><div class="wcinfo"><span id="wcL"></span><span id="wcM"></span><span id="wcR"></span></div><div class="wcmain"><div class="wcbal"><div>CHIPS: <b id="wcChips"></b></div><div id="wcBetRow"></div></div><div class="wcsel"><button id="wcDn" class="wcpm" type="button" aria-label="smaller chip">&minus;</button><span class="wcchip"><span id="wcIc"></span><b id="wcVal"></b></span><button id="wcUp" class="wcpm" type="button" aria-label="bigger chip">+</button><button id="wcMax" type="button">MAX</button></div><button id="wcUndo" class="wcb" type="button">UNDO</button><button id="wcClear" class="wcb" type="button">CLEAR</button><button id="wcGo" class="wcb wcgo" type="button" style="display:none"></button><button id="wcX" class="wcb" type="button" style="display:none"></button><div id="wcAct" style="display:none"><button id="wcHit" class="wcb wca" type="button">HIT</button><button id="wcStand" class="wcb wca" type="button">STAND</button><button id="wcDbl" class="wcb wca" type="button">DOUBLE</button><button id="wcSplit" class="wcb wca" type="button">SPLIT</button></div></div><div class="wcq">[Q] TO LEAVE</div>';
+    d.innerHTML = '<div id="wcBig"></div><div id="wcPop"></div><div class="wcinfo"><span id="wcL"></span><span id="wcM"></span><span id="wcR"></span></div><div class="wcmain"><div class="wcbal"><div>CHIPS: <b id="wcChips"></b></div><div class="wclim">MAX BET <b id="wcLim"></b></div><div id="wcBetRow"></div></div><div class="wcsel"><button id="wcDn" class="wcpm" type="button" aria-label="smaller chip">&minus;</button><span class="wcchip"><span id="wcIc"></span><b id="wcVal"></b></span><button id="wcUp" class="wcpm" type="button" aria-label="bigger chip">+</button><button id="wcMax" type="button">MAX</button></div><button id="wcUndo" class="wcb" type="button">UNDO</button><button id="wcClear" class="wcb" type="button">CLEAR</button><button id="wcGo" class="wcb wcgo" type="button" style="display:none"></button><button id="wcX" class="wcb" type="button" style="display:none"></button><div id="wcAct" style="display:none"><button id="wcHit" class="wcb wca" type="button">HIT</button><button id="wcStand" class="wcb wca" type="button">STAND</button><button id="wcDbl" class="wcb wca" type="button">DOUBLE</button><button id="wcSplit" class="wcb wca" type="button">SPLIT</button></div></div><div class="wcq">[Q] TO LEAVE</div>';
     $("game").appendChild(d); if ($("tgBar")) $("tgBar").style.display = "none"; if ($("tgMsg")) $("tgMsg").style.display = "none";
     S.ci = 2; for (var i = DEN.length - 1; i >= 0; i--) { if (DEN[i] <= casBal) { S.ci = Math.min(S.ci, i); break; } }
+    S.ci = Math.min(S.ci, betLim().top);   // v222: never above the biggest chip of your stage
     function showVal() { $("wcVal").textContent = DEN[S.ci].toLocaleString(); $("wcIc").style.background = DENC[S.ci]; }
-    $("wcUp").onclick = function () { if (S.onStep) { S.onStep(1); return; } S.ci = Math.min(DEN.length - 1, S.ci + 1); showVal(); sfx("chip"); };
+    $("wcUp").onclick = function () { if (S.onStep) { S.onStep(1); return; } S.ci = Math.min(betLim().top, S.ci + 1); showVal(); sfx("chip"); };
     $("wcDn").onclick = function () { if (S.onStep) { S.onStep(-1); return; } S.ci = Math.max(0, S.ci - 1); showVal(); sfx("chip"); };
-    $("wcMax").onclick = function () { if (S.onMaxBtn) { S.onMaxBtn(); return; } var b = 0; DEN.forEach(function (v, i) { if (v <= casBal) b = i; }); S.ci = b; showVal(); sfx("chip"); };
+    $("wcMax").onclick = function () { if (S.onMaxBtn) { S.onMaxBtn(); return; } var b = 0; DEN.forEach(function (v, i) { if (v <= casBal && i <= betLim().top) b = i; }); S.ci = b; showVal(); sfx("chip"); };
     $("wcUndo").onclick = function () { if (S.onUndo) S.onUndo(); };
     $("wcClear").onclick = function () { if (S.onClear) S.onClear(); };
     $("wcGo").onclick = function () { if (S.onGo) S.onGo(); };
@@ -13157,7 +13161,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       if (on && av) [["wcHit", "hit", "HIT"], ["wcStand", "stand", "STAND"], ["wcDbl", "dbl", "DOUBLE"], ["wcSplit", "split", "SPLIT"]].forEach(function (b) { var e = $(b[0]), t = lab && lab[b[1]] !== undefined ? lab[b[1]] : b[2]; e.disabled = !av[b[1]]; e.textContent = t || ""; e.style.display = t === null ? "none" : ""; });
     };
     if (mode === "pk") { var pm = document.querySelector("#wc .wcmain"); if (pm) pm.classList.add("pk"); }
-    S.hudT = setInterval(function () { var e = $("wcChips"); if (e) e.textContent = casBal.toLocaleString(); }, 250); $("wcChips").textContent = casBal.toLocaleString();
+    S.hudT = setInterval(function () { var e = $("wcChips"), lm = $("wcLim"); if (e) e.textContent = casBal.toLocaleString(); if (lm) lm.textContent = betLim().lim.toLocaleString(); if (S.ci > betLim().top && !S.onStep) { S.ci = betLim().top; showVal(); } }, 250); $("wcChips").textContent = casBal.toLocaleString();
     S.setInfo = function (l, m, r) { var a = $("wcL"), b = $("wcM"), c = $("wcR"); if (!a) return; a.textContent = l || ""; b.textContent = m || ""; c.textContent = r || ""; };
     S.setBet = function (t) { var e = $("wcBetRow"); if (e) e.innerHTML = t == null ? "" : "BET <b>" + t.toLocaleString() + "</b>"; };
     S.setGo = function (t, on, cls) { var g = $("wcGo"); if (!g) return; g.textContent = t || ""; g.disabled = !on; g.className = "wcb wcgo " + (cls || ""); g.style.display = t ? "" : "none"; };
@@ -13285,7 +13289,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function info() { var t = tot(); S.setInfo(last.length ? "LAST " + last[0] : "", S.msg || "", "ON TABLE " + t.toLocaleString()); S.setGo(phase === "bet" ? "SPIN NOW" : S.goT || "", phase === "bet" && t > 0, phase === "bet" ? "" : "res"); }
       function upd(k) { var c = cellOf(k), p = cpos(c); if (!spots[k]) spots[k] = newSpot(tg, p.x, p.z, PL.y + 0.003); setSpot(spots[k], bets[k] || 0); }
       function place(k) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > TBL_MAX) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > betLim().lim) return;
         casApply(-v); bets[k] = (bets[k] || 0) + v; undo.push([k, v]); upd(k); sfx("chip"); S.pop("-" + v.toLocaleString(), "BET PLACED"); info();
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); bets[u[0]] -= u[1]; if (bets[u[0]] <= 0) delete bets[u[0]]; casApply(u[1]); upd(u[0]); sfx("chip"); info(); };
@@ -13373,7 +13377,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function info() { S.setInfo(lastDice ? "DICE " + lastDice[0] + " + " + lastDice[1] : "", S.msg || "", "ON TABLE " + tot().toLocaleString()); S.setBet(DEN[S.ci]); }
       function upd(k) { var b = boxOf(k), p = cpos(b); if (!spots[k]) spots[k] = newSpot(tg, p.x, p.z, PL.y + 0.003); setSpot(spots[k], bets[k] || 0); }
       function place(k) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > 10000000) { S.pop("MAX BET", "10,000,000 PER BOX", "lose"); return; }
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > betLim().box) { S.pop("MAX BET", betLim().box.toLocaleString() + " PER BOX", "lose"); return; }
         casApply(-v); bets[k] = (bets[k] || 0) + v; undo.push([k, v]); upd(k); sfx("chip"); S.pop("-" + v.toLocaleString(), "BET PLACED"); info();
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); bets[u[0]] -= u[1]; if (bets[u[0]] <= 0) delete bets[u[0]]; casApply(u[1]); upd(u[0]); sfx("chip"); info(); };
