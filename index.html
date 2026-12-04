@@ -10560,9 +10560,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > betLim().lim) return;
         casApply(-v); myBet += v; undo.push(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true);
       }
-      S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", myBet > 0); };
-      S.onClear = function () { if (phase !== "bet" || !myBet) return; casApply(myBet); myBet = 0; undo.length = 0; myHand.bet = 0; setSpot(myHand.spot, 0); S.setBet(0); S.setGo("DEAL", false); };
-      S.onGo = function () { if (phase === "bet" && myBet >= 100) S.dealNow = true; };
+      S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true); };
+      S.onClear = function () { if (phase !== "bet" || !myBet) return; casApply(myBet); myBet = 0; undo.length = 0; myHand.bet = 0; setSpot(myHand.spot, 0); S.setBet(0); S.setGo("DEAL", true); };
+      S.onGo = function () { if (phase !== "bet") return; if (myBet < 100) place(); if (myBet >= 100) S.dealNow = true; };   /* v223: DEAL with nothing on the table puts the chosen amount down and deals (no need to click the circle) */
       S.onX = function () { if (phase !== "bet" || !lastBet || myBet) return; var v = Math.min(lastBet, casBal); if (v < 100) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } casApply(-v); myBet = v; undo = [v]; myHand.bet = v; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true); S.setX("", false); };
       wcInput(S, function (ev) { if (phase !== "bet") return; var p = tablePick(S, ev, 0.962); if (!p || p.z < 0.15 || Math.hypot(p.x, p.z) > 1.9) return; place(); });
       function askAct(av, ms) {
@@ -10577,11 +10577,11 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       var prevClean = S.cleanup; S.cleanup = function () { if (phase === "bet" && myBet > 0) casApply(myBet); document.removeEventListener("keydown", S.onKey); if (prevClean) prevClean(); };
       while (S.alive) {
         // ---------- betting ----------
-        phase = "bet"; S.reveal = false; S.msg = "PLACE YOUR BET"; S.dealNow = false;
+        phase = "bet"; S.reveal = false; S.msg = "PICK AN AMOUNT AND PRESS DEAL"; S.dealNow = false;
         seats.forEach(function (s) { s.hands.forEach(function (hd) { setSpot(hd.spot, 0); }); s.hands = []; });
         dealer.cards = []; dealer.objs = []; myBet = 0; undo = [];
         myHand = newHand(me, 0); seats.forEach(function (s) { if (!s.me) { var hb = newHand(s, rpick([500, 1000, 1000, 2000, 2000, 5000, 10000])); showBet(s, hb, 0); } });
-        S.setActs(false); S.setBet(0); S.setGo("DEAL", false); S.setX(lastBet ? "REBET" : "", true); info();
+        S.setActs(false); S.setBet(0); S.setGo("DEAL", true); S.setX(lastBet ? "REBET" : "", true); info();
         while (!S.dealNow) { await sleep(90); chk(); }
         phase = "play"; S.setGo("", false); S.setX("", false); lastBet = myBet; S.msg = "DEALING"; info();
         // ---------- deal ----------
@@ -10712,9 +10712,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > betLim().lim) return;
         casApply(-v); myBet += v; undo.push(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true);
       }
-      S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", myBet > 0); };
-      S.onClear = function () { if (phase !== "bet" || !myBet) return; casApply(myBet); myBet = 0; undo.length = 0; me.bet = 0; showBet(me); S.setBet(0); S.setGo("DEAL", false); };
-      S.onGo = function () { if (phase === "bet" && myBet >= 100) S.dealNow = true; };
+      S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true); };
+      S.onClear = function () { if (phase !== "bet" || !myBet) return; casApply(myBet); myBet = 0; undo.length = 0; me.bet = 0; showBet(me); S.setBet(0); S.setGo("DEAL", true); };
+      S.onGo = function () { if (phase !== "bet") return; if (myBet < 100) place(); if (myBet >= 100) S.dealNow = true; };   /* v223: DEAL with nothing on the table puts the chosen amount down and deals (no need to click the circle) */
       S.onX = function () { if (phase !== "bet" || !lastBet || myBet) return; var v = Math.min(lastBet, casBal); if (v < 100) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } casApply(-v); myBet = v; undo = [v]; me.bet = v; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true); S.setX("", false); };
       wcInput(S, function (ev) { if (phase !== "bet") return; var p = tablePick(S, ev, 0.962); if (!p || p.z < 0.15 || Math.hypot(p.x, p.z) > 1.9) return; place(); });
       function askPick(od) {
@@ -10737,7 +10737,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         seats.forEach(function (s) { s.pick = null; s.res = null; if (!s.me) { s.bet = rpick([500, 1000, 1000, 2000, 2000, 5000, 10000]); showBet(s); } });
         showBet(me);
         S.msg = od.hi ? (od.lo ? "HIGHER x" + od.hi.toFixed(2) + "  |  LOWER x" + od.lo.toFixed(2) : "ONLY HIGHER x" + od.hi.toFixed(2)) : "ONLY LOWER x" + od.lo.toFixed(2);
-        S.setActs(false); S.setBet(0); S.setGo("DEAL", false); S.setX(lastBet ? (lastWin ? "LET IT RIDE" : "REBET") : "", true); info();
+        S.setActs(false); S.setBet(0); S.setGo("DEAL", true); S.setX(lastBet ? (lastWin ? "LET IT RIDE" : "REBET") : "", true); info();
         while (!S.dealNow) { await sleep(90); chk(); }
         phase = "pick"; S.setGo("", false); S.setX("", false); lastBet = myBet; lastWin = false; S.msg = "HIGHER OR LOWER?"; info();
         // the other players choose while you decide
