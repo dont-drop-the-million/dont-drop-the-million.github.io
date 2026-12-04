@@ -1555,7 +1555,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       </div>
     </div>
   </section>
-  <div class="loadscr" id="loadScr" hidden role="status" aria-live="polite" aria-label="טוענים את המשחק">
+  <div class="loadscr boot" id="loadScr" role="status" aria-live="polite" aria-label="טוענים את המשחק">
     <canvas class="ld-dust" id="ldDust" aria-hidden="true"></canvas>
     <div class="ld-beam l" aria-hidden="true"></div><div class="ld-beam r" aria-hidden="true"></div>
     <div class="ld-stage">
@@ -5893,7 +5893,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       }
       var audMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, emissive: 0x2a2018 });   // v206: a soft warm glow so the stand is not lost in the dark
       function buildAud(k) {   // one look in one pose per tick (the world is built in the menu, so this never lands in the middle of play)
-        if (k >= NLOOK * 3) { audReady = true; crowdPose(0); return; }
+        if (k >= NLOOK * 3) { audReady = true; window.__audReady = true; crowdPose(0); return; }
         var lk2 = Math.floor(k / 3), pose = k % 3;
         try {
           var B = bakeAud(lk2, pose), mine = crowd.filter(function (c) { return c.k === lk2; });
@@ -5904,7 +5904,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
             audI.push(im);
           } else B.geo.dispose();
         } catch (e) { if (window.console) console.error("audience", e); }
-        (function next() { if (els.game && els.game.hidden && !window.__ldOn && performance.now() - (window.__lastIn || 0) < 1000) { setTimeout(next, 250); return; } setTimeout(function () { buildAud(k + 1); }, 60); })();   // v219: in the menu, wait while the player is using it (keeps the menu smooth)
+        (function next() { if (els.game && els.game.hidden && !window.__ldOn && performance.now() - (window.__lastIn || 0) < 1000) { setTimeout(next, 250); return; } setTimeout(function () { buildAud(k + 1); }, window.__ldOn ? 0 : 60); })();   // v219: in the menu, wait while the player is using it (keeps the menu smooth)
       }
       setTimeout(function () { buildAud(0); }, 400);
       var o3 = new T.Object3D(), HIDE = new T.Matrix4().makeScale(0.0001, 0.0001, 0.0001).setPosition(0, -50, 0);
@@ -14408,6 +14408,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     }
     function splashShow(force) {
       try {
+        if ($("loadScr") && $("loadScr").classList.contains("boot")) { window.__splashWait = true; return; }   // v224: the start-up loading screen is still up: ask after it
         if (!force && navigator.userActivation && navigator.userActivation.hasBeenActive) return;
         if (!ensureAudio()) return;
         if (!force && audioCtx.state === "running") return;   // this browser already allows sound: no need to ask
@@ -14429,6 +14430,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   window.LOADSCR = (function () {
     var el = $("loadScr"), fill = $("loadFill"), tip = $("loadTip"), pct = $("loadPct"), hintEl = $("loadHint"), raf = 0, t0 = 0, last = 0, good = 0, prog = 0, hist = [], tipI = -1;
     var TIPS = ["מכינים את האולפן...", "סופרים את המיליון...", "מדליקים את הזרקורים...", "מסדרים את הפודיומים...", "כמעט מוכן..."];
+    // v224: two modes. "boot" = right when the site opens, until the 3D world, the casino crowd and the studio audience are ready
+    // (so the menu is smooth afterwards); "game" = entering the stage, now a little longer so the first moments of play are smooth too
+    var mode = "game", bootRdy = 0, GAME_TIPS = TIPS, BOOT_TIPS = ["טוענים את המשחק...", "בונים את הקזינו...", "מושיבים את הקהל...", "מדליקים את האורות...", "כמעט מוכן..."];
     var HINTS = ["💡 טיפ: אפשר לפצל את הכסף בין כמה תשובות כשלא בטוחים", "💡 טיפ: בשאלות 2, 6 ו-10 בוחרים נושא – על המסך הגדול או בכפתורים", "💡 טיפ: Shift או החזקת הג'ויסטיק עד הסוף = ריצה (שימו לב לסטמינה)", "💡 טיפ: בהגדרות אפשר לבחור גרפיקה נמוכה, בינונית או גבוהה", "💡 טיפ: ב-10 השניות האחרונות האולפן נצבע באדום – זה הזמן להחליט!", "💡 טיפ: V מחליף בין מבט מגוף ראשון לגוף שלישי"];
     // gold dust drifting up through the light
     var dc = $("ldDust"), dg = dc && dc.getContext("2d"), dust = [], dW = 0, dH = 0;
@@ -14443,6 +14447,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     function done() {
       window.__ldOn = false; if (!raf) return; cancelAnimationFrame(raf); raf = 0; fill.style.width = "100%"; if (pct) pct.textContent = "100%"; tip.textContent = "יאללה!";
       el.classList.add("out"); setTimeout(function () { el.hidden = true; el.classList.remove("out"); }, 460);
+      var wasBoot = mode === "boot"; el.classList.remove("boot"); mode = "game"; TIPS = GAME_TIPS;
+      if (wasBoot) { if (window.__splashWait && window.MM && MM.splash) MM.splash(false); return; }
       if (window.tryLock) setTimeout(tryLock, 0);
     }
     function frame(now) {
@@ -14450,20 +14456,24 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       var dt = last ? now - last : 16, el2 = now - t0; last = now;
       hist.push(dt); if (hist.length > 14) hist.shift(); var srt = hist.slice().sort(function (a, b) { return a - b; }), med = srt[srt.length >> 1] || 16;
       good = hist.length >= 14 && srt[srt.length - 1] < Math.max(45, med * 1.7) ? good + 1 : 0;   // steady frames (no stutter spikes), even on a slower device
-      var target = Math.min(0.95, 0.15 + el2 / 6000 * 0.6 + good / 4 * 0.4); prog += (target - prog) * 0.12; fill.style.width = Math.round(prog * 100) + "%"; if (pct) pct.textContent = Math.round(prog * 100) + "%";
+      var target = mode === "boot" ? Math.min(0.95, 0.08 + el2 / 6000 * 0.8 + (window.__audReady ? 0.1 : 0)) : Math.min(0.95, 0.15 + el2 / 3500 * 0.6 + good / 8 * 0.4); prog += (target - prog) * 0.12; fill.style.width = Math.round(prog * 100) + "%"; if (pct) pct.textContent = Math.round(prog * 100) + "%";
       setTip(Math.min(TIPS.length - 1, Math.floor(el2 / 1400))); dustDraw(now);
       // v179: finish baking the casino crowd behind the loading screen (each bake is a short stall), so it never stutters during play
       var nb = window.NPCBAKE, bakeLeft = nb && el2 < 15000 ? nb.left() : 0;
       if (bakeLeft) { var b0 = performance.now(); do { nb.step(); } while (nb.left() && performance.now() - b0 < 40); if (!nb.left()) nb.warm(); good = 0; hist = []; }
-      if ((!bakeLeft && good >= 4 && el2 > 900) || (!bakeLeft && el2 > 6000) || el2 > 15000 || els.game.hidden) done();
+      if (mode === "boot") { var rdy = nb && !bakeLeft && window.__audReady; if (rdy && !bootRdy) bootRdy = el2; if (!rdy) bootRdy = 0; if ((rdy && el2 > 3500 && (good >= 4 || el2 - bootRdy > 2500)) || (el2 > 6000 && !world) || el2 > 20000) done(); return; }
+      if ((!bakeLeft && good >= 8 && el2 > 2500) || (!bakeLeft && el2 > 7000) || el2 > 15000 || els.game.hidden) done();
     }
-    function start() {
+    function start(m) {
+      if (raf && mode === "boot" && m !== "boot") { mode = "game"; TIPS = GAME_TIPS; el.classList.remove("boot"); t0 = performance.now(); }   // a saved room reopened while still booting: carry on as the game screen
+      mode = m === "boot" ? "boot" : "game"; TIPS = mode === "boot" ? BOOT_TIPS : GAME_TIPS;
       window.__ldOn = true; if (raf) return; el.hidden = false; el.classList.remove("out"); fill.style.width = "8%"; tip.textContent = TIPS[0]; tipI = 0; if (pct) pct.textContent = "8%";
       if (hintEl) hintEl.textContent = HINTS[Math.floor(Math.random() * HINTS.length)]; dustInit();
       t0 = performance.now(); last = 0; good = 0; hist = []; prog = 0.08; raf = requestAnimationFrame(frame);
     }
     return { start: start, done: done };
   })();
+  if ($("loadScr").classList.contains("boot")) { if (!els.game.hidden) $("loadScr").classList.remove("boot"); LOADSCR.start($("loadScr").classList.contains("boot") ? "boot" : "game"); }
 
   // ---------- v127: chat box for game messages ----------
   // The old message spots (hint line, verdict, toast, gate tip) stay in the page and keep being written by the game code;
