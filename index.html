@@ -1323,6 +1323,14 @@ body.inlobby { padding-block: 0; }
 .ld-hint { position: absolute; bottom: 5vh; left: 50%; transform: translateX(-50%); width: min(560px, 88vw); margin: 0; padding: 10px 16px; border-radius: 14px; color: #e8dcc0; font-weight: 600; font-size: .9rem;
   background: rgba(255, 255, 255, .04); border: 1px solid rgba(217, 180, 90, .25); }
 .ld-hint:empty { display: none; }
+/* v226: the loading screen stacks the million: cash bundles fall onto a lit podium and the counter counts up to 1,000,000 */
+.ld-stage { gap: 6px; }
+.ld-title { margin-bottom: 2px; }
+.ld-stack { display: block; width: min(560px, 90vw); height: min(300px, 40vh); }
+.ld-count { margin-top: -4px; }
+.ld-count b { display: block; font: 700 clamp(2.4rem, 7vw, 3.6rem)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .01em; color: #ffe6a6; text-shadow: 0 2px 0 #7a4f0c, 0 0 28px rgba(255, 196, 80, .45); }
+.ld-count b.full { color: #fff6d6; text-shadow: 0 2px 0 #7a4f0c, 0 0 40px rgba(255, 214, 120, .9); }
+.ld-tip { font-size: 1.05rem; color: #cfc3a6; }
 @media (prefers-reduced-motion: reduce) { .ld-coin, .ld-shadow, .ld-beam, .ld-title, .ld-halo { animation-duration: 6s; } }
 
 /* v129 · entry screen: browsers allow no sound before the first click or key press, so when sound is still blocked
@@ -1559,10 +1567,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     <canvas class="ld-dust" id="ldDust" aria-hidden="true"></canvas>
     <div class="ld-beam l" aria-hidden="true"></div><div class="ld-beam r" aria-hidden="true"></div>
     <div class="ld-stage">
-      <div class="ld-coinwrap" aria-hidden="true"><div class="ld-halo"></div><div class="ld-coin"><span class="f">₪</span><span class="b">₪</span></div><div class="ld-shadow"></div></div>
       <h2 class="ld-title">אל תפיל את המיליון</h2>
-      <p class="ld-sub">המיליון מחכה לכם באולפן</p>
-      <div class="ld-prog"><div class="ld-bar"><i id="loadFill"></i></div><b class="ld-pct" id="loadPct">0%</b></div>
+      <canvas class="ld-stack" id="ldStack" aria-hidden="true"></canvas>
+      <div class="ld-count" dir="ltr"><b id="loadPct">₪0</b><i id="loadFill" hidden></i></div>
       <p class="ld-tip" id="loadTip">מכינים את האולפן...</p>
     </div>
     <p class="ld-hint" id="loadHint"></p>
@@ -14443,9 +14450,67 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         var tw = 0.35 + 0.65 * Math.abs(Math.sin(now / 900 + p.a)); dg.globalAlpha = tw * p.s; dg.fillStyle = "#ffd98a"; dg.beginPath(); dg.arc(p.x, p.y, p.r, 0, 6.3); dg.fill(); }
       dg.globalAlpha = 1;
     }
+    // v226: the million, stacked: 40 bundles of 25,000 fall one by one onto a lit podium (rows 9-8-7-6-5-4-1); the counter shows the money on the stack
+    var STK = (function () {
+      var cv = $("ldStack"), g = cv && cv.getContext("2d"), W = 0, H = 0, R = 1, ROWS = [9, 8, 7, 6, 5, 4, 1], N = 40, slots = [], bs = [], want = 0, lastSpawn = 0, shown = 0, money = 0;
+      function fit() {
+        if (!cv) return; var cw = cv.clientWidth || 560, ch = cv.clientHeight || 300; R = Math.min(2, devicePixelRatio || 1);
+        if (cw === W && ch === H && cv.width === Math.round(cw * R)) return; W = cw; H = ch; cv.width = Math.round(W * R); cv.height = Math.round(H * R);
+        var bw = Math.min(W * 0.098, H * 0.27), bh = bw * 0.34, gap = bw * 0.06, y = H * 0.84, k = 0; slots = [];
+        ROWS.forEach(function (n, r) { var tw = n * bw + (n - 1) * gap, x0 = W / 2 - tw / 2 - bw * 0.08; for (var i = 0; i < n; i++) slots[k++] = { x: x0 + i * (bw + gap), y: y - r * bh, w: bw, h: bh }; });
+        // bundles land from the middle of each row outward, so the stack always looks centred while it grows
+        order = []; k = 0; ROWS.forEach(function (n) { var ix = []; for (var i = 0; i < n; i++) ix.push(i); ix.sort(function (a, b) { return Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b; }); ix.forEach(function (i) { order.push(k + i); }); k += n; });
+      }
+      var order = [];
+      function bundle(s, yOff, sq) {
+        var x = s.x, w = s.w, h = s.h * sq, y = s.y + yOff, dx = w * 0.16, dy = w * 0.12, bx = x + w * 0.42, bw2 = w * 0.16, i;
+        // top: the bill itself, green with a light oval and a gold paper band across it
+        g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + dx, y - h - dy); g.lineTo(x + w + dx, y - h - dy); g.lineTo(x + w, y - h); g.closePath();
+        var tg = g.createLinearGradient(x, y - h - dy, x + w, y - h); tg.addColorStop(0, "#8fd3a6"); tg.addColorStop(1, "#4f9f76"); g.fillStyle = tg; g.fill();
+        g.fillStyle = "rgba(255,255,255,.28)"; g.beginPath(); g.ellipse(x + w * 0.24 + dx * 0.5, y - h - dy * 0.5, w * 0.1, dy * 0.32, 0, 0, 6.3); g.fill();
+        g.beginPath(); g.moveTo(bx, y - h); g.lineTo(bx + dx, y - h - dy); g.lineTo(bx + bw2 + dx, y - h - dy); g.lineTo(bx + bw2, y - h); g.closePath(); g.fillStyle = "#f6cf5c"; g.fill();
+        // front: the paper edges of a hundred bills, with the band wrapping around
+        var fg = g.createLinearGradient(0, y - h, 0, y); fg.addColorStop(0, "#f3ecd2"); fg.addColorStop(1, "#cdbf95"); g.fillStyle = fg; g.fillRect(x, y - h, w, h);
+        g.strokeStyle = "rgba(120,104,60,.35)"; g.lineWidth = Math.max(0.5, h / 14); g.beginPath(); for (i = 1; i < 5; i++) { var ly = y - h + h * i / 5; g.moveTo(x + 1, ly); g.lineTo(x + w - 1, ly); } g.stroke();
+        var bg = g.createLinearGradient(bx, 0, bx + bw2, 0); bg.addColorStop(0, "#c98f1f"); bg.addColorStop(0.5, "#ffe08a"); bg.addColorStop(1, "#c98f1f"); g.fillStyle = bg; g.fillRect(bx, y - h, bw2, h);
+        // right side: darker paper edges
+        g.beginPath(); g.moveTo(x + w, y - h); g.lineTo(x + w + dx, y - h - dy); g.lineTo(x + w + dx, y - dy); g.lineTo(x + w, y); g.closePath(); g.fillStyle = "#a99a6c"; g.fill();
+        g.fillStyle = "rgba(40,24,0,.35)"; g.fillRect(x, y - Math.max(1, h * 0.08), w, Math.max(1, h * 0.08));
+      }
+      function draw(now, prog, full) {
+        if (!g) return; fit(); g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H);
+        var cx = W / 2, py = H * 0.86;
+        // spotlight from above and the podium (a lit trapdoor ring)
+        var sp = g.createRadialGradient(cx, py - H * 0.25, 4, cx, py - H * 0.2, W * 0.5); sp.addColorStop(0, "rgba(255,226,160,.22)"); sp.addColorStop(1, "rgba(255,226,160,0)"); g.fillStyle = sp; g.fillRect(0, 0, W, H);
+        g.save(); g.translate(cx, py + H * 0.02); g.scale(1, 0.16);
+        var pg = g.createRadialGradient(0, 0, 10, 0, 0, W * 0.48); pg.addColorStop(0, "rgba(255,210,120,.35)"); pg.addColorStop(0.7, "rgba(60,30,110,.55)"); pg.addColorStop(1, "rgba(20,10,40,0)"); g.fillStyle = pg; g.beginPath(); g.arc(0, 0, W * 0.48, 0, 6.3); g.fill();
+        g.lineWidth = 6; g.strokeStyle = "rgba(255,214,120,.85)"; g.shadowColor = "#ffcf6a"; g.shadowBlur = 18; g.beginPath(); g.arc(0, 0, W * 0.44, 0, 6.3); g.stroke();
+        g.lineWidth = 3; g.strokeStyle = "rgba(255,214,120,.35)"; g.shadowBlur = 0; g.beginPath(); g.arc(0, 0, W * 0.36, 0, 6.3); g.stroke(); g.restore();
+        // bundles: one more falls whenever the loading moves on; at the end the rest rain down quickly
+        want = full ? N : Math.min(N - 1, Math.floor(prog * N));
+        while (bs.length < want && now - lastSpawn > (full ? 28 : 90)) { lastSpawn = now; bs.push({ t0: now }); }
+        var landed = 0, at = [];
+        for (var j = 0; j < bs.length; j++) at[order[j]] = bs[j];   // drawn by position (left to right, bottom row first) so the bundles overlap correctly
+        for (var i = 0; i < slots.length; i++) {
+          var s = slots[i], b = at[i]; if (!s || !b) continue; var t = (now - b.t0) / 380, yOff = 0, sq = 1;
+          if (t < 1) yOff = -(s.y + s.h * 2) * (1 - t * t); else { landed++; var u = (now - b.t0 - 380) / 160; if (u < 1) sq = 1 - 0.18 * Math.sin(u * Math.PI); }
+          bundle(s, yOff, sq);
+        }
+        var target = landed * 25000; money += (target - money) * 0.25; if (Math.abs(target - money) < 300) money = target; shown = landed;
+        return Math.round(money / 1000) * 1000;
+      }
+      function reset() { bs = []; lastSpawn = 0; money = 0; shown = 0; W = 0; }
+      return { draw: draw, reset: reset, count: function () { return shown; } };
+    })();
+    function setMoney(v, full) { if (!pct) return; pct.textContent = "₪" + v.toLocaleString("en-US"); pct.classList.toggle("full", !!full); }
     function setTip(i) { if (i === tipI) return; tipI = i; tip.classList.add("fade"); setTimeout(function () { tip.textContent = TIPS[i]; tip.classList.remove("fade"); }, 180); }
+    // v226: done() first lets the last bundles rain down until the stack holds the whole million, then fades out (closeNow)
+    var closing = false, closeT = 0, fullT = 0;
     function done() {
-      window.__ldOn = false; if (!raf) return; cancelAnimationFrame(raf); raf = 0; fill.style.width = "100%"; if (pct) pct.textContent = "100%"; tip.textContent = "יאללה!";
+      window.__ldOn = false; if (!raf) return; if (closing) return; closing = true; fullT = 0; closeT = performance.now(); tip.textContent = "יאללה!";
+    }
+    function closeNow() {
+      cancelAnimationFrame(raf); raf = 0; closing = false;
       el.classList.add("out"); setTimeout(function () { el.hidden = true; el.classList.remove("out"); }, 460);
       var wasBoot = mode === "boot"; el.classList.remove("boot"); mode = "game"; TIPS = GAME_TIPS;
       if (wasBoot) { if (window.__splashWait && window.MM && MM.splash) MM.splash(false); return; }
@@ -14453,10 +14518,11 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     }
     function frame(now) {
       raf = requestAnimationFrame(frame);
+      if (closing) { var mv = STK.draw(now, 1, true), full = STK.count() >= 40 && mv >= 1000000; setMoney(mv, full); dustDraw(now); if (full && !fullT) fullT = now; if ((fullT && now - fullT > 700) || now - closeT > 2600) closeNow(); return; }
       var dt = last ? now - last : 16, el2 = now - t0; last = now;
       hist.push(dt); if (hist.length > 14) hist.shift(); var srt = hist.slice().sort(function (a, b) { return a - b; }), med = srt[srt.length >> 1] || 16;
       good = hist.length >= 14 && srt[srt.length - 1] < Math.max(45, med * 1.7) ? good + 1 : 0;   // steady frames (no stutter spikes), even on a slower device
-      var target = mode === "boot" ? Math.min(0.95, 0.08 + el2 / 6000 * 0.8 + (window.__audReady ? 0.1 : 0)) : Math.min(0.95, 0.15 + el2 / 3500 * 0.6 + good / 8 * 0.4); prog += (target - prog) * 0.12; fill.style.width = Math.round(prog * 100) + "%"; if (pct) pct.textContent = Math.round(prog * 100) + "%";
+      var target = mode === "boot" ? Math.min(0.95, 0.08 + el2 / 6000 * 0.8 + (window.__audReady ? 0.1 : 0)) : Math.min(0.95, 0.15 + el2 / 3500 * 0.6 + good / 8 * 0.4); prog += (target - prog) * 0.12; setMoney(STK.draw(now, prog, false), false);
       setTip(Math.min(TIPS.length - 1, Math.floor(el2 / 1400))); dustDraw(now);
       // v179: finish baking the casino crowd behind the loading screen (each bake is a short stall), so it never stutters during play
       var nb = window.NPCBAKE, bakeLeft = nb && el2 < 15000 ? nb.left() : 0;
@@ -14467,7 +14533,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     function start(m) {
       if (raf && mode === "boot" && m !== "boot") { mode = "game"; TIPS = GAME_TIPS; el.classList.remove("boot"); t0 = performance.now(); }   // a saved room reopened while still booting: carry on as the game screen
       mode = m === "boot" ? "boot" : "game"; TIPS = mode === "boot" ? BOOT_TIPS : GAME_TIPS;
-      window.__ldOn = true; if (raf) return; el.hidden = false; el.classList.remove("out"); fill.style.width = "8%"; tip.textContent = TIPS[0]; tipI = 0; if (pct) pct.textContent = "8%";
+      window.__ldOn = true; if (raf && closing) { closing = false; t0 = performance.now(); } if (raf) return; el.hidden = false; el.classList.remove("out"); tip.textContent = TIPS[0]; tipI = 0; STK.reset(); setMoney(0, false);
       if (hintEl) hintEl.textContent = HINTS[Math.floor(Math.random() * HINTS.length)]; dustInit();
       t0 = performance.now(); last = 0; good = 0; hist = []; prog = 0.08; raf = requestAnimationFrame(frame);
     }
