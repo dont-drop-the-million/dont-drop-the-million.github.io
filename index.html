@@ -9253,10 +9253,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var eyes = [], pupils = [], xeyes = new T.Group(); head.add(xeyes); xeyes.visible = false;
       var xm = new T.MeshBasicMaterial({ color: 0x14102a });
       [-1, 1].forEach(function (s) {
-        var eyeM = new T.MeshPhongMaterial({ color: 0x24160f, specular: 0x555555, shininess: 80 });
-        var eye = new T.Mesh(new T.SphereGeometry(0.05, 32, 24), eyeM); eye.scale.set(0.82, 1.12, 0.34); eye.position.set(s * 0.108, 0.03, onFace(s * 0.108, 0.03) + 0.019);   /* v150: set into the face (the skull is r 0.28) so it no longer sticks out from the side */ eye.rotation.y = s * 0.38; head.add(eye); eyes.push(eye);
+        // v247: real eyes: a white of the eye, a coloured iris and a black pupil (they move together when the eyes look around), a shine, and a dark upper lid line
+        var eyeM = new T.MeshPhongMaterial({ color: 0xf6f2ea, specular: 0x666666, shininess: 70 });
+        var eye = new T.Mesh(new T.SphereGeometry(0.05, 32, 24), eyeM); eye.scale.set(1.05, 0.88, 0.34); eye.position.set(s * 0.108, 0.03, onFace(s * 0.108, 0.03) + 0.019);   /* v150: set into the face (the skull is r 0.28) so it no longer sticks out from the side */ eye.rotation.y = s * 0.38; head.add(eye); eyes.push(eye);
         var pu = new T.Group(); pu.position.set(s * 0.115, 0.03, onFace(s * 0.108, 0.03) + 0.003); pu.rotation.y = s * 0.38; head.add(pu); pupils.push(pu);
-        var hl = new T.Mesh(new T.SphereGeometry(0.014, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff })); hl.scale.z = 0.4; hl.position.set(0.012 - 0.006, 0.022, 0); pu.add(hl);
+        var irisC = [0x5a3a22, 0x6a4a2a, 0x3a5a6a, 0x4a6a3a][((st.skin || 0) + (st.hair || 0)) % 4];
+        var iris = new T.Mesh(new T.CircleGeometry(0.027, 24), new T.MeshBasicMaterial({ color: irisC })); iris.rotation.y = Math.PI; iris.position.set(-s * 0.007, 0, -0.0045); pu.add(iris);
+        var ring = new T.Mesh(new T.RingGeometry(0.024, 0.0275, 24), new T.MeshBasicMaterial({ color: 0x1a120c })); ring.rotation.y = Math.PI; ring.position.set(-s * 0.007, 0, -0.0047); pu.add(ring);
+        var pup = new T.Mesh(new T.CircleGeometry(0.012, 18), new T.MeshBasicMaterial({ color: 0x07050a })); pup.rotation.y = Math.PI; pup.position.set(-s * 0.007, 0, -0.005); pu.add(pup);
+        var lid = faceTube(function (u) { var x = s * 0.108 + (u - 0.5) * 0.1; return [x, 0.03 + Math.sin(u * Math.PI) * 0.044 - 0.004]; }, 10, 0.0055, new T.MeshBasicMaterial({ color: 0x2a1a16 })); head.add(lid);
+        var hl = new T.Mesh(new T.SphereGeometry(0.009, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff })); hl.scale.z = 0.4; hl.position.set(-s * 0.007 + 0.008, 0.012, -0.0062); pu.add(hl);
         var hl2 = new T.Mesh(new T.SphereGeometry(0.0065, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff })); hl2.scale.z = 0.4; hl2.position.set(-0.012 - 0.006, -0.018, 0); pu.add(hl2);
         var chk = new T.Mesh(new T.SphereGeometry(0.055, 20, 14), new T.MeshBasicMaterial({ color: 0xff6f86, transparent: true, opacity: 0.42, depthWrite: false })); chk.scale.set(0.8, 0.5, 0.25); chk.position.set(s * 0.15, -0.065, onFace(s * 0.15, -0.065) + 0.02); chk.rotation.y = s * 0.55; chk.userData.blush = 1; head.add(chk);
         var bx = s * 0.115;
@@ -9787,7 +9793,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // blink and gaze
         if (c.blinkAt < 0 && t / 1000 > c.nextBlink) { c.blinkAt = t; c.nextBlink = t / 1000 + 2 + Math.random() * 3; }
         var bl = 1; if (c.blinkAt >= 0) { var bp = (t - c.blinkAt) / 130; if (bp >= 1) c.blinkAt = -1; else bl = Math.max(0.1, Math.abs(bp * 2 - 1)); }
-        av.eyes[0].scale.y = bl; av.eyes[1].scale.y = bl;
+        av.eyes[0].scale.y = bl * 0.88; av.eyes[1].scale.y = bl * 0.88; av.pupils[0].scale.y = bl; av.pupils[1].scale.y = bl;
         var tgt = c === me ? (others[0] || me) : me;
         var ang = Math.atan2(-(tgt.x - c.x), -(tgt.z - c.z)) - c.yaw; ang = Math.atan2(Math.sin(ang), Math.cos(ang));
         var gz = clamp(ang, -0.7, 0.7) * 0.05;
