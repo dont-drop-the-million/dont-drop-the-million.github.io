@@ -7113,7 +7113,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
             setBase(x, z, a, SLS); ty = ty || 0;
             var C = [[0x5c0f1c, 0x2a0a12], [0x152a5c, 0x0b1430], [0x10432a, 0x081c12], [0x341552, 0x170a26]][ty], hi = C[0], lo = C[1]; FG = [0xffcf7a, 0x86dcff, 0x86ffc8, 0xe6a8ff][ty];
             // the same honest body for every family: a lower cabinet, a deck shelf with a trim edge, an upper housing and a dark recess for the screen
-            box(lo, 0, 0.5, -0.05, ty === 1 ? 1.0 : 0.94, 1.0, 0.84); box(hi, 0, 1.55, -0.2, ty === 1 ? 1.0 : 0.94, ty === 1 ? 1.4 : 1.2, 0.58);
+            box(lo, 0, 0.5, -0.05, ty === 1 ? 1.0 : 0.94, 1.0, 0.84); box(hi, 0, 1.55, -0.2, ty === 1 ? 0.97 : 0.9, ty === 1 ? 1.4 : 1.2, 0.56);   /* v239: the upper housing is a little narrower and shallower than the base, so no two faces sit in the same plane (they flickered) */
             box(0x1e1e26, 0, 1.08, 0.2, ty === 1 ? 1.02 : 0.96, 0.1, 0.52); box(TRIM, 0, 1.0, 0.46, ty === 1 ? 1.02 : 0.96, 0.025, 0.025);
             box(0x16161d, 0, 0.56, 0.4, 0.5, 0.26, 0.04); box(TRIM, 0, 0.56, 0.425, 0.46, 0.02, 0.01);   // coin slot plate
             box(lo, 0, 0.04, -0.05, ty === 1 ? 1.02 : 0.96, 0.08, 0.86); box(FG, 0, 0.085, 0.37, ty === 1 ? 1.0 : 0.94, 0.012, 0.012, 0, true);   // plinth with one thin light line
