@@ -6588,10 +6588,10 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           // slot screens (3 variants)
           var SYMC = ["#ff3b4a", "#ffe14a", "#58e07a", "#4ac8ff", "#d96bff"];
           // the idle machine screens are painted in the same style as the live screen, so a machine looks the same from any distance
-          TEX.scr0 = ctex(cv(480, 310, function (g, w, h) { slotStatic(g, w, h, 3, 11); }));
-          TEX.scr1 = ctex(cv(640, 512, function (g, w, h) { slotStatic(g, w, h, 5, 23); }));
-          TEX.scr2 = ctex(cv(480, 480, function (g, w, h) { slotStatic(g, w, h, 3, 37); }));
-          TEX.scr3 = ctex(cv(640, 450, function (g, w, h) { slotStatic(g, w, h, 5, 51); }));
+          TEX.scr0 = ctex(cv(480, 310, function (g, w, h) { slotStatic(g, w, h, 3, 11, 0); }));
+          TEX.scr1 = ctex(cv(640, 512, function (g, w, h) { slotStatic(g, w, h, 5, 23, 1); }));
+          TEX.scr2 = ctex(cv(480, 480, function (g, w, h) { slotStatic(g, w, h, 3, 37, 2); }));
+          TEX.scr3 = ctex(cv(640, 450, function (g, w, h) { slotStatic(g, w, h, 5, 51, 3); }));
           // slot marquees: four lit light-box signs and the idle BET screen share one atlas (pixel cells x, y, w, h); the neon accents are tinted per machine through the vertex colour
           var SLQC = [[0, 0, 512, 208], [512, 0, 512, 208], [0, 208, 512, 208], [512, 208, 512, 208], [0, 416, 512, 174]];
           function slIcon(g, k, cx, cy, r) {
@@ -12564,12 +12564,12 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         var fl = Math.floor(r.p), fr2 = r.p - fl; g.textAlign = "center"; g.textBaseline = "middle";
         for (var k = -1; k <= 3; k++) {
           var sym = r.strip[(((fl + k) % S.L) + S.L) % S.L], y = top + (k - fr2 + 0.5) * ch, hi = S.winLine && !r.spin && k === 1;
-          if (r.spin && (r.vv || 0) > 3) { var bl = Math.min(1, (r.vv - 3) / 20); for (var q = -2; q <= 2; q++) { g.globalAlpha = q === 0 ? 1 - 0.72 * bl : 0.28 * bl - Math.abs(q) * 0.07 * bl; drawSym(g, sym, x + cw / 2, y + q * ch * 0.11 * bl, ch * 0.6); } g.globalAlpha = 1; }   // v215: the blur grows with the reel's speed
+          if (r.spin && (r.vv || 0) > 3) { var bl = Math.min(1, (r.vv - 3) / 20); for (var q = -2; q <= 2; q++) { g.globalAlpha = q === 0 ? 1 - 0.72 * bl : 0.28 * bl - Math.abs(q) * 0.07 * bl; drawSym(g, sym, x + cw / 2, y + q * ch * 0.11 * bl, ch * 0.6, S.ty); } g.globalAlpha = 1; }   // v215: the blur grows with the reel's speed
           else if (hi) {
             var pulse = 0.5 + 0.5 * Math.sin(now / 110);
             g.save(); g.shadowColor = "#ffd23f"; g.shadowBlur = 18 + pulse * 14; g.fillStyle = "rgba(255,210,63," + (0.25 + pulse * 0.25) + ")"; rrect(g, x + 8, y - ch * 0.46, cw - 16, ch * 0.92, 12); g.fill(); g.restore();
-            g.save(); g.translate(x + cw / 2, y); var sc = 1 + 0.1 * Math.sin(now / 90); g.scale(sc, sc); drawSym(g, sym, 0, 0, ch * 0.64); g.restore();
-          } else drawSym(g, sym, x + cw / 2, y, ch * 0.6);
+            g.save(); g.translate(x + cw / 2, y); var sc = 1 + 0.1 * Math.sin(now / 90); g.scale(sc, sc); drawSym(g, sym, 0, 0, ch * 0.64, S.ty); g.restore();
+          } else drawSym(g, sym, x + cw / 2, y, ch * 0.6, S.ty);
         }
         var sh = g.createLinearGradient(0, top, 0, H2 - top); sh.addColorStop(0, "rgba(20,8,50,.6)"); sh.addColorStop(0.24, "rgba(0,0,0,0)"); sh.addColorStop(0.76, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(20,8,50,.6)"); g.fillStyle = sh; g.fillRect(x, 0, cw, H2);
         var gl = g.createLinearGradient(x, 0, x + cw, 0); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.15, "rgba(255,255,255,.35)"); gl.addColorStop(0.3, "rgba(255,255,255,0)"); g.fillStyle = gl; g.fillRect(x, top, cw, (H2 - top * 2) * 0.45);   // glass sheen
@@ -13906,7 +13906,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       while (S.alive) { await sleep(400); chk(); }
     });
   };
-  function slotStatic(g, W2, H2, n, seed) {   // a still frame of the live slot screen (same layout, symbols picked from a fixed seed)
+  function slotStatic(g, W2, H2, n, seed, ty) {   // a still frame of the live slot screen (same layout, symbols picked from a fixed seed)
     var SY = ["\uD83C\uDF52", "\uD83C\uDF4B", "\uD83D\uDD14", "\u2B50", "\uD83D\uDC8E", "7"], r = seed;
     function rn() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
     var pad = Math.round(W2 * 0.025), top = Math.round(H2 * 0.04), cw = (W2 - pad * 2) / n, ch = (H2 - top * 2) / 3;
@@ -13915,14 +13915,19 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var x = pad + i * cw; g.save(); rrect(g, x + 3, top, cw - 6, H2 - top * 2, 12); g.clip();
       var gr = g.createLinearGradient(0, top, 0, H2 - top); gr.addColorStop(0, "#b9b0d6"); gr.addColorStop(0.18, "#f4f0ff"); gr.addColorStop(0.5, "#ffffff"); gr.addColorStop(0.82, "#f4f0ff"); gr.addColorStop(1, "#b9b0d6"); g.fillStyle = gr; g.fillRect(x, 0, cw, H2);
       var mid = g.createLinearGradient(0, top + ch, 0, top + ch * 2); mid.addColorStop(0, "rgba(255,226,140,0)"); mid.addColorStop(0.5, "rgba(255,226,140,.22)"); mid.addColorStop(1, "rgba(255,226,140,0)"); g.fillStyle = mid; g.fillRect(x, top + ch, cw, ch);
-      for (var k = 0; k < 3; k++) drawSym(g, SY[Math.floor(rn() * SY.length)], x + cw / 2, top + (k + 0.5) * ch, ch * 0.6);
+      for (var k = 0; k < 3; k++) drawSym(g, SY[Math.floor(rn() * SY.length)], x + cw / 2, top + (k + 0.5) * ch, ch * 0.6, ty);
       var sh = g.createLinearGradient(0, top, 0, H2 - top); sh.addColorStop(0, "rgba(20,8,50,.6)"); sh.addColorStop(0.24, "rgba(0,0,0,0)"); sh.addColorStop(0.76, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(20,8,50,.6)"); g.fillStyle = sh; g.fillRect(x, 0, cw, H2);
       var gl = g.createLinearGradient(x, 0, x + cw, 0); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.15, "rgba(255,255,255,.35)"); gl.addColorStop(0.3, "rgba(255,255,255,0)"); g.fillStyle = gl; g.fillRect(x, top, cw, (H2 - top * 2) * 0.45);
       g.restore(); g.strokeStyle = "rgba(255,210,63,.9)"; g.lineWidth = 3; rrect(g, x + 3, top, cw - 6, H2 - top * 2, 12); g.stroke();
     }
     [pad * 0.5, W2 - pad * 0.5].forEach(function (x) { var py = H2 / 2; g.fillStyle = "#ffcf3f"; g.beginPath(); g.moveTo(x, py - 9); g.lineTo(x + 6, py); g.lineTo(x, py + 9); g.lineTo(x - 6, py); g.closePath(); g.fill(); });
   }
-  function drawSym(g, sym, cx, cy, z) {
+  // v234: every machine family shows its own pictures on the reels (same six symbols underneath, same odds and pays):
+  // 0 LUCKY 7 = the drawn fruits, 1 DIAMOND = jewels, 2 JACKPOT = money, 3 ROYAL = cards
+  var SLOT_THEME = [null, ["🔷", "🔶", "💍", "👑", "💎", "🏆"], ["🪙", "💵", "💸", "💰", "🏆", "🤑"], ["♣️", "♦️", "♥️", "♠️", "👑", "🃏"]], SLOT_KEYS = ["🍒", "🍋", "🔔", "⭐", "💎"];
+  function symIx(sym) { var i = SLOT_KEYS.indexOf(sym); return i >= 0 ? i : 5; }
+  function drawSym(g, sym, cx, cy, z, ty) {
+    var th = SLOT_THEME[ty || 0]; if (th) { var ix = symIx(sym); g.save(); g.translate(cx, cy); g.textAlign = "center"; g.textBaseline = "middle"; g.font = Math.round(z * (ix === 5 ? 0.98 : 0.86)) + "px \"Segoe UI Emoji\", \"Apple Color Emoji\", \"Noto Color Emoji\", sans-serif"; g.shadowColor = "rgba(40,20,80,.35)"; g.shadowBlur = z * 0.08; g.shadowOffsetY = z * 0.04; g.fillText(th[ix], 0, z * 0.04); g.restore(); return; }
     var r = z * 0.5; g.save(); g.translate(cx, cy); g.lineJoin = "round"; g.lineCap = "round";
     function circ(x, y, rr, f, st) { g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.fillStyle = f; g.fill(); if (st) { g.lineWidth = r * 0.07; g.strokeStyle = st; g.stroke(); } }
     if (sym === "\uD83C\uDF52") { g.strokeStyle = "#2f8f3a"; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(-r * 0.45, r * 0.3); g.quadraticCurveTo(-r * 0.2, -r * 0.7, r * 0.2, -r * 0.95); g.moveTo(r * 0.5, r * 0.4); g.quadraticCurveTo(r * 0.45, -r * 0.5, r * 0.2, -r * 0.95); g.stroke(); g.fillStyle = "#3fae4a"; g.beginPath(); g.ellipse(r * 0.38, -r * 0.88, r * 0.3, r * 0.14, -0.3, 0, 6.3); g.fill(); circ(-r * 0.48, r * 0.38, r * 0.4, "#d9142c", "#7a0a18"); circ(r * 0.5, r * 0.5, r * 0.4, "#e8283e", "#7a0a18"); circ(-r * 0.6, r * 0.25, r * 0.1, "rgba(255,255,255,.7)"); circ(r * 0.38, r * 0.38, r * 0.1, "rgba(255,255,255,.7)"); }
