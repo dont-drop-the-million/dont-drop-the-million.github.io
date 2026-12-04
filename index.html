@@ -1409,6 +1409,9 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 .secretov li button { min-width: 92px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(201, 161, 74, .6); background: rgba(201, 161, 74, .15); color: #ffe6a8; font-family: inherit; font-weight: 700; }
 .secretov li button.on { background: rgba(80, 200, 120, .2); border-color: rgba(80, 200, 120, .6); color: #b8f0c8; }
 .secretov .sc-foot { margin: 10px 0 0; font-size: .8rem; color: #9a8a6a; }
+.sibar { position: absolute; left: 12px; bottom: 96px; z-index: 6; display: flex; gap: 6px; pointer-events: none; }
+.sibar span { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: rgba(12, 9, 18, .78); border: 1px solid rgba(243, 210, 127, .35); color: #f1e6cc; font: 700 .85rem Fredoka, Arial, sans-serif; }
+.sibar b { font-size: 1.1rem; } .sibar kbd { font: 700 .7rem Fredoka, Arial; padding: 0 6px; border-radius: 999px; background: rgba(243, 210, 127, .25); color: #ffe6a8; }
 .wcfade { position: fixed; inset: 0; z-index: 85; display: grid; place-content: center; gap: 10px; text-align: center; background: #06050a; color: #f3ead8; font-family: Fredoka, Arial, sans-serif; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
 .wcfade.on { opacity: 1; pointer-events: auto; }
 .wcfade b { font-size: 4rem; line-height: 1; } .wcfade span { font-size: 1.5rem; font-weight: 600; }
@@ -4963,7 +4966,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (!doc || doc.status !== "play" || !me || me.fall !== 0 || !exitOpen[-1] || !world) return null;
     var d = -me.x; if (d < XEND + 0.8 || Math.abs(me.z - EXIT_Z) > CAS_W / 2) return null;
     var st = world.casNear(EXIT_Z - me.z, d - XEND);
-    return st ? { k: "casino", g: st.g, label: st.g === "shop" ? shopLabel() : st.label, v: st.v, tbl: st.tbl, m: st.m, ty: st.ty } : null;
+    return st ? { k: "casino", g: st.g, label: st.g === "shop" ? shopLabel() : st.label, v: st.v, tbl: st.tbl, m: st.m, ty: st.ty, kind: st.kind, ux: st.ux, uu: st.uu } : null;
   }
   // v119: there is no dress code any more. The guard simply steps aside by himself as soon as you walk up to the rope.
   var guardGreetT = 0;
@@ -7768,54 +7771,69 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           TEX.cashLb = ctex(cv(1024, 384, function (g, w, h) { cashLbPaint(g, w, h); }));
           TEX.cashScr = ctex(cv(480, 200, function (g, w, h) { cashScrPaint(g, w, h, null, 0); }));
           TEX.cashLoan = ctex(cv(256, 206, function (g, w, h) { cashBtnDraw(g, w, h, "ready", true); }));
-          // v247: restrooms where the cashier cage stood (east wall by the entrance): outside, dark wood walls with gold trim like the rest of the hall;
-          // inside, bright cream walls with tiles, a tiled floor, a vanity with two basins under a gold-framed mirror and two stalls (one door ajar).
-          // The inside surfaces are self-lit (the hall's baked shading made a small room far too dark). E at a stall door or at a basin uses it.
+          // v247: restrooms (east wall by the entrance), rebuilt: white tiles with grout lines and a black-and-white marble floor, warm cream walls above
+          // a wood rail, a vanity with two basins under a lit mirror, a hand dryer and a plant, three urinals with dividers on the north wall and
+          // two stalls on the east wall (one door ajar). The inside surfaces are self-lit (a small room in the hall's baked shading was far too dark).
           (function () {
-            var X0 = 49.6, X1 = 55.95, U0 = 1.6, U1 = 10.4, WH2 = 3.2, WD = 0x2a160c, TRIM2 = 0xc9a96a, IN = 0xcfc6b4, TILE2 = 0xb9b2a4, DOOR = 0x5a4232, XI = 54.95, i;
+            var X0 = 49.6, X1 = 55.95, XI = 54.95, U0 = 1.6, U1 = 10.4, WH2 = 3.2, WD = 0x2a160c, TRIM2 = 0xc9a96a, DOOR = 0x4a3426, i;
+            TEX.wcTile = ctex(cv(512, 256, function (g, w, h) { g.fillStyle = "#f2f0ea"; g.fillRect(0, 0, w, h); for (var r = 0; r < 8; r++) for (var c = 0; c < 16; c++) { var x = c * 32 + (r % 2) * 16, y = r * 32; g.fillStyle = "rgba(0,0,0," + (0.01 + ((r * 7 + c * 3) % 4) * 0.008) + ")"; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x + 3, y + 3, 10, 3); } g.strokeStyle = "rgba(120,115,105,.55)"; g.lineWidth = 2; for (r = 0; r <= 8; r++) { g.beginPath(); g.moveTo(0, r * 32); g.lineTo(w, r * 32); g.stroke(); for (c = 0; c <= 16; c++) { var xx = c * 32 + (r % 2) * 16; g.beginPath(); g.moveTo(xx, r * 32); g.lineTo(xx, r * 32 + 32); g.stroke(); } } }));
+            TEX.wcFloor = ctex(cv(256, 416, function (g, w, h) { for (var r = 0; r < 13; r++) for (var c = 0; c < 8; c++) { g.fillStyle = (r + c) % 2 ? "#1c1a1e" : "#ece8e0"; g.fillRect(c * 32, r * 32, 32, 32); } g.strokeStyle = "rgba(150,140,130,.25)"; g.lineWidth = 1; for (var k = 0; k < 30; k++) { g.beginPath(); var sx = Math.random() * w, sy = Math.random() * h; g.moveTo(sx, sy); g.quadraticCurveTo(sx + 20, sy + 10, sx + 40, sy + 30); g.stroke(); } }));
             function wu(x, u0, u1) { box(WD, x, WH2 / 2, Zu((u0 + u1) / 2), 0.14, WH2, u1 - u0); }
             function wx(x0, x1, u) { box(WD, (x0 + x1) / 2, WH2 / 2, Zu(u), x1 - x0, WH2, 0.14); }
-            wu(X0, U0, 4.6); wu(X0, 6.6, U1); box(WD, X0, 2.85, Zu(5.6), 0.14, 0.7, 2.0); wx(X0, X1, U0); wx(X0, X1, U1);
+            wu(X0, U0, 4.6); wu(X0, 6.6, U1); box(WD, X0, 2.85, Zu(5.6), 0.14, 0.7, 2.0); wx(X0, X1, U0); wx(X0, X1, U1); box(WD, (XI + X1) / 2, 1.6, Zu((U0 + U1) / 2), X1 - XI, 3.2, U1 - U0 - 0.3);
             box(0x1c1218, (X0 + X1) / 2, WH2 + 0.05, Zu((U0 + U1) / 2), X1 - X0 + 0.16, 0.1, U1 - U0 + 0.16); box(TRIM2, (X0 + X1) / 2, WH2 + 0.1, Zu((U0 + U1) / 2), X1 - X0 + 0.2, 0.03, U1 - U0 + 0.2);
             box(TRIM2, X0 - 0.09, 1.12, Zu(3.1), 0.03, 0.03, 3.0); box(TRIM2, X0 - 0.09, 1.12, Zu(8.5), 0.03, 0.03, 3.8); box(TRIM2, X0 - 0.09, 1.6, Zu(4.57), 0.07, 3.2, 0.07); box(TRIM2, X0 - 0.09, 1.6, Zu(6.63), 0.07, 3.2, 0.07);
-            box(IN, X0 + 0.085, 1.6, Zu(3.1), 0.02, 3.1, 2.98, 0, true); box(IN, X0 + 0.085, 1.6, Zu(8.5), 0.02, 3.1, 3.78, 0, true); box(IN, X0 + 0.085, 2.85, Zu(5.6), 0.02, 0.6, 2.0, 0, true);
-            box(IN, (X0 + XI) / 2, 1.6, Zu(U0 + 0.085), XI - X0 - 0.2, 3.1, 0.02, 0, true); box(IN, (X0 + XI) / 2, 1.6, Zu(U1 - 0.085), XI - X0 - 0.2, 3.1, 0.02, 0, true); box(IN, XI, 1.6, Zu((U0 + U1) / 2), 0.04, 3.1, U1 - U0 - 0.2, 0, true); box(WD, (XI + X1) / 2, 1.6, Zu((U0 + U1) / 2), X1 - XI, 3.2, U1 - U0 - 0.3);
-            box(0xe8e2d6, (X0 + XI) / 2, 0.62, Zu(U0 + 0.1), XI - X0 - 0.22, 1.2, 0.02, 0, true); box(0xe8e2d6, (X0 + XI) / 2, 0.62, Zu(U1 - 0.1), XI - X0 - 0.22, 1.2, 0.02, 0, true); box(0xe8e2d6, XI - 0.03, 0.62, Zu((U0 + U1) / 2), 0.02, 1.2, U1 - U0 - 0.22, 0, true);
-            box(0xa8a092, (X0 + XI) / 2, 1.24, Zu(U0 + 0.11), XI - X0 - 0.22, 0.04, 0.02, 0, true); box(0xa8a092, (X0 + XI) / 2, 1.24, Zu(U1 - 0.11), XI - X0 - 0.22, 0.04, 0.02, 0, true);
-            box(0xd2cbbd, (X0 + XI) / 2, 0.035, Zu((U0 + U1) / 2), XI - X0, 0.014, U1 - U0, 0, true);
-            for (i = 1; i < 9; i++) box(TILE2, X0 + i * 0.6, 0.045, Zu((U0 + U1) / 2), 0.012, 0.004, U1 - U0, 0, true);
-            for (i = 1; i < 15; i++) box(TILE2, (X0 + XI) / 2, 0.045, Zu(U0 + i * 0.6), XI - X0, 0.004, 0.012, 0, true);
-            box(0x3a3a42, 52.2, 0.86, Zu(2.05), 3.2, 0.08, 0.72, 0, true); box(0x2a2a30, 52.2, 0.42, Zu(2.02), 3.0, 0.8, 0.6, 0, true);
-            [51.4, 53.0].forEach(function (bx2) { cyl(0xf6f6f8, bx2, 0.875, Zu(2.08), 0.22, 0.05, true); cyl(0x9a9aa4, bx2, 0.902, Zu(2.08), 0.17, 0.01, true); cyl(0xd9d9e0, bx2, 1.0, Zu(1.82), 0.018, 0.24, true); box(0xd9d9e0, bx2, 1.11, Zu(1.94), 0.025, 0.025, 0.24, 0, true); });
-            box(TRIM2, 52.2, 1.78, Zu(1.69), 3.1, 1.12, 0.02, 0, true); box(0x8fa9bc, 52.2, 1.78, Zu(1.71), 2.96, 0.98, 0.02, 0, true); box(0xc6dbe8, 51.6, 1.95, Zu(1.715), 0.9, 0.06, 0.01, 0, true);
-            [51.0, 52.95, 54.9].forEach(function (px2) { box(DOOR, px2, 1.2, Zu(9.4), 0.06, 2.0, 2.0, 0, true); });
-            box(DOOR, 51.98, 1.2, Zu(8.42), 1.88, 2.0, 0.05, 0, true); ball(TRIM2, 52.65, 1.15, Zu(8.38), 0.035, 1, true); box(0x3fbf6a, 52.7, 1.35, Zu(8.39), 0.06, 0.04, 0.01, 0, true);
-            box(DOOR, 53.45, 1.2, Zu(7.95), 1.2, 2.0, 0.05, -0.9, true);
-            cyl(0xf6f6f8, 53.93, 0.24, Zu(9.6), 0.2, 0.44, true); box(0xf6f6f8, 53.93, 0.64, Zu(10.12), 0.42, 0.45, 0.18, 0, true); box(0xe6e6ea, 53.93, 0.48, Zu(9.6), 0.42, 0.04, 0.5, 0, true);
-            box(0xe4ddcf, (X0 + XI) / 2, WH2 - 0.035, Zu((U0 + U1) / 2), XI - X0, 0.02, U1 - U0, 0, true);   // a light ceiling
-            box(0xfff3dc, 52.3, WH2 - 0.02, Zu(5.4), 2.4, 0.02, 0.7, 0, true); box(0xfff3dc, 52.3, WH2 - 0.02, Zu(8.6), 2.4, 0.02, 0.5, 0, true);
+            prim(G.box, "wcFloor", 0xffffff, (X0 + XI) / 2, 0.035, Zu((U0 + U1) / 2), 0, XI - X0, 0.014, U1 - U0, true);
+            var CRM = 0xe8dcc4, WALLS = [[X0 + 0.085, (U0 + 4.6) / 2, 0.02, 4.6 - U0], [X0 + 0.085, (6.6 + U1) / 2, 0.02, U1 - 6.6], [XI - 0.01, (U0 + U1) / 2, 0.02, U1 - U0]];
+            WALLS.forEach(function (w) { prim(G.box, "wcTile", 0xffffff, w[0], 0.66, Zu(w[1]), 0, w[2], 1.3, w[3], true); box(CRM, w[0], 2.26, Zu(w[1]), w[2], 1.9, w[3], 0, true); box(0x6a4428, w[0] + (w[0] < 52 ? 0.012 : -0.012), 1.33, Zu(w[1]), 0.02, 0.06, w[3], 0, true); });
+            [[U0 + 0.085, 1], [U1 - 0.085, -1]].forEach(function (w) { prim(G.box, "wcTile", 0xffffff, (X0 + XI) / 2, 0.66, Zu(w[0]), 0, XI - X0 - 0.2, 1.3, 0.02, true); box(CRM, (X0 + XI) / 2, 2.26, Zu(w[0]), XI - X0 - 0.2, 1.9, 0.02, 0, true); box(0x6a4428, (X0 + XI) / 2, 1.33, Zu(w[0] + w[1] * 0.012), XI - X0 - 0.2, 0.06, 0.02, 0, true); });
+            box(0xf4ecdc, (X0 + XI) / 2, WH2 - 0.035, Zu((U0 + U1) / 2), XI - X0, 0.02, U1 - U0, 0, true);
+            [[51.4, 3.2], [53.4, 3.2], [51.4, 7.6], [53.4, 7.6]].forEach(function (p) { cyl(0xfff2d8, p[0], WH2 - 0.05, Zu(p[1]), 0.22, 0.03, true, 20); cyl(TRIM2, p[0], WH2 - 0.04, Zu(p[1]), 0.25, 0.02, true, 20); });
+            // vanity, lit mirror, hand dryer, plant
+            box(0x2e2a30, 52.2, 0.86, Zu(2.05), 3.2, 0.08, 0.72, 0, true); box(0x5a3a28, 52.2, 0.42, Zu(2.02), 3.0, 0.8, 0.6, 0, true); box(TRIM2, 52.2, 0.81, Zu(2.36), 3.0, 0.02, 0.02, 0, true);
+            [51.4, 53.0].forEach(function (bx2) { cyl(0xf8f8fa, bx2, 0.875, Zu(2.08), 0.22, 0.05, true, 24); cyl(0xc8ccd4, bx2, 0.902, Zu(2.08), 0.17, 0.01, true, 24); cyl(0xd9d9e0, bx2, 1.0, Zu(1.82), 0.018, 0.24, true); box(0xd9d9e0, bx2, 1.11, Zu(1.94), 0.025, 0.025, 0.24, 0, true); });
+            box(TRIM2, 52.2, 1.85, Zu(1.69), 3.1, 1.12, 0.02, 0, true); box(0x9ab4c6, 52.2, 1.85, Zu(1.71), 2.96, 0.98, 0.02, 0, true); box(0xd4e6f0, 51.5, 2.05, Zu(1.715), 0.9, 0.05, 0.01, 0, true); box(0xd4e6f0, 52.8, 1.7, Zu(1.715), 0.6, 0.04, 0.01, 0, true);
+            for (i = 0; i < 6; i++) ball(0xfff4d8, 50.9 + i * 0.52, 2.46, Zu(1.75), 0.04, 1, true);   // bulbs over the mirror
+            box(0xd8d8de, 54.3, 1.25, Zu(1.75), 0.32, 0.4, 0.18, 0, true); box(0x2a2a30, 54.3, 1.05, Zu(1.82), 0.18, 0.03, 0.06, 0, true);   // hand dryer
+            cyl(0x2a1a0e, 50.2, 0.25, Zu(2.6), 0.2, 0.5, true, 14); for (i = 0; i < 7; i++) { var pa = i / 7 * Math.PI * 2; ball([0x2f8a42, 0x3aa050, 0x237038][i % 3], 50.2 + Math.cos(pa) * 0.16, 0.65 + (i % 2) * 0.12, Zu(2.6) + Math.sin(pa) * 0.16, 0.14, 1.2, true); }
+            // three urinals with dividers on the north wall
+            [50.55, 51.55, 52.55].forEach(function (ux) {
+              var wz = Zu(U1 - 0.1);
+              box(0xd8dade, ux, 0.95, Zu(U1 - 0.28), 0.42, 0.62, 0.32, 0, true); box(0xb8bcc4, ux, 0.78, Zu(U1 - 0.36), 0.32, 0.36, 0.2, 0, true); box(0x9aa0a8, ux, 0.66, Zu(U1 - 0.4), 0.2, 0.03, 0.14, 0, true);
+              box(0xd8dade, ux, 1.3, Zu(U1 - 0.2), 0.36, 0.12, 0.18, 0, true); cyl(0xd9d9e0, ux, 1.55, wz, 0.022, 0.5, true, 10); cyl(0xd9d9e0, ux, 1.8, Zu(U1 - 0.16), 0.03, 0.06, true, 10);
+              if (ux < 52.5) { box(0x3a3a42, ux + 0.5, 1.15, Zu(U1 - 0.35), 0.04, 1.2, 0.6, 0, true); box(TRIM2, ux + 0.5, 1.76, Zu(U1 - 0.35), 0.05, 0.03, 0.62, 0, true); }
+              STS.push({ g: "wc", kind: "u", label: "🚹 משתנה", x: ux, u: U1 - 0.9, r: 0.55, ux: ux, uu: U1 - 0.3 });
+            });
+            // two stalls on the east wall
+            [[4.1, 5.95], [6.05, 7.9]].forEach(function (st2, k) {
+              var mu = (st2[0] + st2[1]) / 2, fx = 53.35;
+              box(DOOR, (fx + XI) / 2, 1.2, Zu(st2[0]), XI - fx, 2.0, 0.06, 0, true); box(DOOR, (fx + XI) / 2, 1.2, Zu(st2[1]), XI - fx, 2.0, 0.06, 0, true);
+              if (k === 0) { box(DOOR, fx, 1.2, Zu(mu), 0.05, 2.0, st2[1] - st2[0] - 0.04, 0, true); ball(TRIM2, fx - 0.04, 1.15, Zu(mu - 0.6), 0.035, 1, true); box(0x3fbf6a, fx - 0.03, 1.38, Zu(mu - 0.6), 0.01, 0.04, 0.07, 0, true); }
+              else { box(DOOR, fx - 0.55, 1.2, Zu(st2[0] + 0.35), 0.05, 2.0, 1.2, 1.1, true); cyl(0xf6f6f8, 54.35, 0.24, Zu(mu), 0.2, 0.44, true); box(0xf6f6f8, 54.75, 0.64, Zu(mu), 0.18, 0.45, 0.42, 0, true); box(0xe6e6ea, 54.35, 0.48, Zu(mu), 0.5, 0.04, 0.42, 0, true); }
+              STS.push({ g: "wc", kind: "s", label: "🚻 תא שירותים", x: fx - 0.8, u: mu, r: 0.9 });
+            });
             wallSign("RESTROOMS", "#eef6ff", "#9fd0ff", 2.0, 0.5, X0 - 0.12, 2.88, Zu(5.6), -Math.PI / 2, 76);
             solidR(X0 - 0.12, X0 + 0.12, U0, 4.62); solidR(X0 - 0.12, X0 + 0.12, 6.58, U1); solidR(X0, X1, U0 - 0.12, U0 + 0.12); solidR(X0, X1, U1 - 0.12, U1 + 0.12);
-            solidR(50.5, 53.85, U0, 2.45); solidR(50.9, X1, 8.35, U1); solidR(XI - 0.05, X1, U0, U1);
-            STS.push({ g: "wc", label: "🚻 שירותים", x: 51.98, u: 7.7, r: 1.1 }); STS.push({ g: "wc", label: "🚻 שירותים", x: 53.9, u: 7.5, r: 1.1 }); STS.push({ g: "sink", label: "🧼 לשטוף ידיים", x: 52.2, u: 3.0, r: 1.3 });
+            solidR(50.5, 53.85, U0, 2.45); solidR(53.3, X1, 4.0, 8.0); solidR(XI - 0.05, X1, U0, U1); solidR(50.2, 53.0, U1 - 0.6, U1);
+            STS.push({ g: "sink", label: "🧼 לשטוף ידיים", x: 52.2, u: 3.0, r: 1.3 });
           })();
-          // v247: the secret shop: a dim little booth against the entrance wall, near Tony, half hidden behind a heavy velvet curtain.
-          // Inside a shady seller in black behind a tiny counter with boxes on a shelf and one weak lamp. E at the gap in the curtain opens it.
+          // v247: the secret shop, hidden at the far end of the casino (back wall, east corner, far from the entrance): a dim little booth half hidden
+          // behind a heavy velvet curtain, a shady seller in black, a tiny counter, boxes on a shelf and one weak lamp. E at the gap opens it.
           (function () {
-            var A = -45.6, B = -42.4, V0 = 0.2, V1 = 2.3, HH = 2.7, WD2 = 0x1c120c, VEL = 0x5a0c18, i;
+            var A = 47.6, B = 50.8, V0 = 135.8, V1 = 133.6, HH = 2.7, WD2 = 0x1c120c, VEL = 0x5a0c18, i, mid = (V0 + V1) / 2;
             tableId++;
-            box(WD2, A, HH / 2, Zu((V0 + V1) / 2), 0.12, HH, V1 - V0); box(WD2, B, HH / 2, Zu((V0 + V1) / 2), 0.12, HH, V1 - V0); box(0x120a08, (A + B) / 2, HH + 0.05, Zu((V0 + V1) / 2), B - A + 0.24, 0.1, V1 - V0 + 0.1);
-            box(0x2a1a10, (A + B) / 2, HH - 0.12, Zu(V1), B - A + 0.24, 0.24, 0.12); box(0x8a6a2a, (A + B) / 2, HH - 0.25, Zu(V1 + 0.02), B - A + 0.2, 0.02, 0.06);
-            for (i = 0; i < 10; i++) prim(G.cyl16, "v", i % 2 ? 0x4a0a14 : VEL, A + 0.2 + i * 0.2, (HH - 0.25) / 2, Zu(V1 - 0.05) + (i % 2 ? 0.04 : -0.04), 0, 0.12, HH - 0.25, 0.12, false);   // the curtain, drawn two-thirds closed
-            box(0x2a1a10, (A + B) / 2, 0.5, Zu(1.0), B - A - 0.2, 1.0, 0.5); box(0x3a2416, (A + B) / 2, 1.02, Zu(1.0), B - A - 0.15, 0.05, 0.6);
-            box(0x2a1a10, (A + B) / 2, 1.5, Zu(V0 + 0.1), B - A - 0.2, 0.05, 0.4); box(0x2a1a10, (A + B) / 2, 2.0, Zu(V0 + 0.1), B - A - 0.2, 0.05, 0.4);
-            [[0x6a2a1a, -0.9], [0xd8c8a0, -0.5], [0x2a2a40, 0.6], [0x8a7a3a, 1.0]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 1.62, Zu(V0 + 0.12), 0.24, 0.2, 0.18); });
-            [[0xb8913a, -0.7], [0x4a2a6a, 0.2], [0x1a1a1a, 0.9]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 2.12, Zu(V0 + 0.12), 0.18, 0.18, 0.16); });
-            cyl(0x2a2a2a, B - 0.5, 1.06, Zu(1.0), 0.06, 0.04); cyl(0x2a2a2a, B - 0.5, 1.2, Zu(1.0), 0.012, 0.28); cyl(0x3a2a1a, B - 0.5, 1.36, Zu(1.0), 0.09, 0.1); ball(0xffc070, B - 0.5, 1.33, Zu(1.0), 0.04, 1, true);   // one weak lamp
-            box(0x111111, B - 0.28, HH - 0.45, Zu(V1 + 0.07), 0.24, 0.24, 0.02); ball(0xffe9b0, B - 0.28, HH - 0.45, Zu(V1 + 0.085), 0.035, 1, true);   // a tiny unlit plaque with a dot
-            DEALERS.push({ x: (A + B) / 2 - 0.3, z: Zu(0.62), ry: Math.PI, tbl: tableId, role: "guard" });
-            solidR(A - 0.1, B + 0.1, 0, V1 - 0.1); pool((A + B) / 2, 1.2, 2.2, 0x3a1a10);
-            STS.push({ g: "secret", tbl: tableId, label: "🤫 ...", x: B - 0.6, u: V1 + 0.6, r: 1.2 });
+            box(WD2, A, HH / 2, Zu(mid), 0.12, HH, V0 - V1); box(WD2, B, HH / 2, Zu(mid), 0.12, HH, V0 - V1); box(0x120a08, (A + B) / 2, HH + 0.05, Zu(mid), B - A + 0.24, 0.1, V0 - V1 + 0.1);
+            box(0x2a1a10, (A + B) / 2, HH - 0.12, Zu(V1), B - A + 0.24, 0.24, 0.12); box(0x8a6a2a, (A + B) / 2, HH - 0.25, Zu(V1 - 0.02), B - A + 0.2, 0.02, 0.06);
+            for (i = 0; i < 10; i++) prim(G.cyl16, "v", i % 2 ? 0x4a0a14 : VEL, A + 0.2 + i * 0.2, (HH - 0.25) / 2, Zu(V1 + 0.05) + (i % 2 ? 0.04 : -0.04), 0, 0.12, HH - 0.25, 0.12, false);
+            box(0x2a1a10, (A + B) / 2, 0.5, Zu(V1 + 0.9), B - A - 0.2, 1.0, 0.5); box(0x3a2416, (A + B) / 2, 1.02, Zu(V1 + 0.9), B - A - 0.15, 0.05, 0.6);
+            box(0x2a1a10, (A + B) / 2, 1.5, Zu(V0 - 0.1), B - A - 0.2, 0.05, 0.4); box(0x2a1a10, (A + B) / 2, 2.0, Zu(V0 - 0.1), B - A - 0.2, 0.05, 0.4);
+            [[0x6a2a1a, -0.9], [0xd8c8a0, -0.5], [0x2a2a40, 0.6], [0x8a7a3a, 1.0]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 1.62, Zu(V0 - 0.12), 0.24, 0.2, 0.18); });
+            [[0xb8913a, -0.7], [0x4a2a6a, 0.2], [0x1a1a1a, 0.9]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 2.12, Zu(V0 - 0.12), 0.18, 0.18, 0.16); });
+            cyl(0x2a2a2a, B - 0.5, 1.06, Zu(V1 + 0.9), 0.06, 0.04); cyl(0x2a2a2a, B - 0.5, 1.2, Zu(V1 + 0.9), 0.012, 0.28); cyl(0x3a2a1a, B - 0.5, 1.36, Zu(V1 + 0.9), 0.09, 0.1); ball(0xffc070, B - 0.5, 1.33, Zu(V1 + 0.9), 0.04, 1, true);
+            box(0x111111, B - 0.28, HH - 0.45, Zu(V1 - 0.07), 0.24, 0.24, 0.02); ball(0xffe9b0, B - 0.28, HH - 0.45, Zu(V1 - 0.085), 0.035, 1, true);
+            DEALERS.push({ x: (A + B) / 2 - 0.3, z: Zu(V0 - 0.55), ry: 0, tbl: tableId, role: "guard" });
+            solidR(A - 0.1, B + 0.1, V1 + 0.1, V0 + 0.2); pool((A + B) / 2, V1 + 0.4, 2.2, 0x3a1a10);
+            STS.push({ g: "secret", tbl: tableId, label: "🤫 ...", x: B - 0.6, u: V1 - 0.6, r: 1.2 });
           })();
           // v247: the cashier cage with its LOAN buttons is gone (there are no loans at all); the east wall by the entrance is free
           if (false) (function () {
@@ -9679,7 +9697,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       setAvatar: function (c, d, t, rt) {
         var av = avatars[c.r], root = av.root;
         // first person: your own body is there too (without the head), so looking down shows your hands at your sides and a little of you
-        var isMe = c === me, fp = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView), show = isMe ? (!camFn || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
+        var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
         av.head.visible = !fp; av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
@@ -9780,6 +9798,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
           }
         }
+        // v247: at a urinal: a little yellow arc from the front into the bowl (cartoon style)
+        var peOn = c === me ? !!(me.peUntil && performance.now() < me.peUntil) : !!c.pe;
+        if (peOn && !av.peeG) { var pg = new T.Group(), pm2 = new T.MeshBasicMaterial({ color: 0xf2cf3a, transparent: true, opacity: 0.85 }); for (var pi2 = 0; pi2 < 18; pi2++) { var dr2 = new T.Mesh(new T.SphereGeometry(0.028, 8, 6), pm2); dr2.userData.k = pi2 / 14; pg.add(dr2); } av.root.add(pg); av.peeG = pg; }
+        if (av.peeG) { av.peeG.visible = peOn && !fp; if (peOn) av.peeG.children.forEach(function (d3) { var k3 = (d3.userData.k + t / 600) % 1; d3.position.set(Math.sin(t / 90 + k3 * 9) * 0.008, 0.8 + 0.1 * k3 - 0.55 * k3 * k3, -0.3 - 0.4 * k3); }); }
         // v247: knocked down by a push or a banana: a real fall - flat on the back, arms flung out, legs in the air, stars round the head (friends see it too)
         var kdP = c.kd || 0;
         if (kdP > 0.02 && !fp) {
@@ -10154,7 +10176,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (!B.length || st0 > B[B.length - 1].t) { B.push({ t: st0, x: px, z: pz, yaw: pyaw }); if (B.length > 40) B.shift(); }
       }
       c.trun = Number(peer.r) || 0;
-      c.tkd = Number(peer.kd) || 0; c.dn = Number(peer.dn) || 0;   // v247: dancing
+      c.tkd = Number(peer.kd) || 0; c.dn = Number(peer.dn) || 0; c.pe = peer.pe ? 1 : 0;   // v247: dancing / at a urinal
       c.hd = Number(peer.hd) || 0; if (peer.sp && !c.spOn) c.spT = performance.now(); c.spOn = !!peer.sp;   // v247: holding a drink / taking a sip   // v197: knocked down by a prank (0 = standing, 1 = flat on the back)
       var ox2 = c.x, oz2 = c.z, rt = t - 150, segV = 0;
       while (B.length > 2 && B[1].t <= rt) B.shift();
@@ -10215,6 +10237,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var len = Math.max(1, Math.hypot(fw, st)), wantRun = (keys.Shift || joyHold > 0.45) && fw > 0.2 && me.cr < 0.35;   // run: Shift, or hold the stick fully pushed for a moment
       mag = Math.min(1, Math.hypot(fw, st)); if (mag > 0.2 && me.dn) danceStop();   // v247: walking ends the dance
       if (me.kioSat) { if (mag > 0.2) kioRise(); else { fw = 0; st = 0; mag = 0; } }   // v247: sitting at a machine: moving stands you up
+      if (me.peUntil && performance.now() < me.peUntil) { fw = 0; st = 0; mag = 0; }   // at a urinal you stay put until you're done
       if (me.tipsy > 0.05 && mag > 0.1) { var wob = Math.sin(t / 520) * 0.45 * me.tipsy; st += wob; fw *= 1 - 0.15 * me.tipsy; }   // v247: tipsy: the walk wobbles a little
       // stamina: running drains it (about 10 s of running), it refills when you stop running; empty = no running until it is back to 30%
       if (me.stam == null) { me.stam = 1; me.tired = false; me.stT = 0; }
@@ -10372,7 +10395,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + me.jy.toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
@@ -12682,6 +12705,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!Array.isArray(e) || PR_SEEN[e[0]]) return; PR_SEEN[e[0]] = 1;
       var k = e[1], to = e[2];
       if (k === "ban") banAdd(e[0], +e[3], +e[4], from);
+      else if (k === "fw") fireworks(+e[3], +e[4]);
+      else if (k === "sb") smokeBomb(+e[3], +e[4]);
       else if (k === "gl") { var fc = others.filter(function (c) { return c.r === from; })[0]; if (fc) glassFly(fc.x, fc.z, +e[3], +e[4], 0xff6a3a, to); if (to === role) prHit("gl", from, 0, 0); else if (to && window.CHAT) CHAT.say("🍹 " + prName(from) + L(" זרק/ה כוס על ", " threw a glass at ") + prName(to) + " 😂", "info"); }
       else if (k === "bgone") { banRemove(e[3]); if (e[4] && window.CHAT) CHAT.say("🍌 " + prName(from) + L(" החליק/ה על הבננה של ", " slipped on the banana of ") + prName(e[4]) + " 😂", "info"); }
       else if (k === "buy") { if (window.CHAT) CHAT.say("😈 " + prName(from) + L(" קנה/תה ", " bought ") + (PRK_BY[e[3]] ? PRK_BY[e[3]].e + " " + L(PRK_BY[e[3]].n, prEn(e[3])) : "") + L(" בכסף של כולם: ", " with everyone's money: ") + money(+e[4] || 0), "bad"); }
@@ -13141,13 +13166,61 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }, 33);
   // v247: the secret shop: funny things to wear (no effect on money or luck). Owned on this device; what you wear is part of your look, so friends see it.
   var SECRET = [
-    { b: 1, e: "🚬", n: "סיגריה", en: "Cigarette", d: "תלויה לכם מהפה ומעלה עשן. נראה קשוח (רק בשביל הסטייל).", p: 5000 },
+    { use: "cig", q: 5, e: "🚬", n: "חפיסת סיגריות (5)", en: "Pack of cigarettes (5)", d: "נכנס לתיק. Z מדליק סיגריה: היא בפה שלכם ומעלה עשן עד שנגמרת. אחרי 5 החפיסה ריקה.", p: 5000 },
+    { use: "fw", q: 3, e: "🎆", n: "זיקוקים (3)", en: "Fireworks (3)", d: "X משגר זיקוק שמתפוצץ בצבעים מעליכם. כל החברים רואים.", p: 20000 },
+    { use: "sb", q: 2, e: "💨", n: "פצצת עשן (2)", en: "Smoke bomb (2)", d: "Y – ענן עשן סמיך מסביבכם לכמה שניות. מושלם להיעלמות דרמטית.", p: 12000 },
     { b: 8, e: "🟤", n: "סיגר עבה", en: "Fat cigar", d: "סיגר של בוסים, כמו של טוני.", p: 25000 },
     { b: 16, e: "🕶️", n: "משקפי שמש", en: "Sunglasses", d: "שחורים כמו של טוני. אף אחד לא יודע לאן אתם מסתכלים.", p: 15000 },
     { b: 2, e: "📿", n: "שרשרת זהב", en: "Gold chain", d: "שרשרת עבה עם מדליון. כל הקזינו יראה.", p: 50000 },
     { b: 4, e: "🥸", n: "שפם", en: "Moustache", d: "שפם מכובד שמתאים לכל פנים.", p: 8000 },
     { b: 32, e: "🦷", n: "שן זהב", en: "Gold tooth", d: "שן זהב שמבריקה כשאתם מחייכים.", p: 30000 }
   ];
+  // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), with a small bar on screen and keys Z / X / Y
+  var SINV = {}; try { SINV = JSON.parse(store("local", "dd-sinv") || "{}") || {}; } catch (e) { SINV = {}; }
+  if (settings.look && (settings.look.x | 0) & 1) settings.look.x &= ~1;   // a cigarette never stays lit across visits
+  function sinvSave() { store("local", "dd-sinv", JSON.stringify(SINV)); sinvBar(); }
+  function sinvBar() {
+    var bar = $("siBar"); if (!bar) { bar = cge("div", "sibar", ""); bar.id = "siBar"; $("game").appendChild(bar); }
+    var it = [["cig", "🚬", "Z"], ["fw", "🎆", "X"], ["sb", "💨", "Y"]].filter(function (q) { return SINV[q[0]] > 0; });
+    bar.innerHTML = it.map(function (q) { return '<span><b>' + q[1] + '</b><i>' + SINV[q[0]] + '</i><kbd>' + q[2] + '</kbd></span>'; }).join(""); bar.hidden = !it.length || els.game.hidden;
+  }
+  setInterval(sinvBar, 1000);
+  var SMOKING = 0;
+  function smokeCig() {
+    if (!(SINV.cig > 0) || SMOKING || !me) return; SINV.cig--; sinvSave(); SMOKING = 1;
+    if (!settings.lookSet) { settings.look = Object.assign({}, DEFAULT_LOOK[role || "host"]); settings.lookSet = true; }
+    settings.look.x = (settings.look.x | 0) | 1; if (world) world.setLook(role || "host", curLook());
+    try { if (ensureAudio() && !muted) { var t = audioCtx.currentTime; softBurst(t, 2400, 1.5, 0.03, 0.06); softTone(t + 0.05, 300, 180, 0.04, 0.4, "sine"); } } catch (e) { }
+    btoast("🚬 " + L("הדלקתם סיגריה", "You light a cigarette") + (SINV.cig ? " · " + SINV.cig + L(" נשארו", " left") : L(" · החפיסה ריקה", " · the pack is empty")), true);
+    setTimeout(function () { SMOKING = 0; settings.look.x &= ~1; if (world) world.setLook(role || "host", curLook()); }, 8000);
+  }
+  function fireworks(x, z) {
+    if (!world || !world.scene3) return; var sc = world.scene3(), COL = [0xff4a6a, 0xffd23f, 0x4ad8ff, 0x8aff6a, 0xd06aff, 0xffffff];
+    [0, 350, 700].forEach(function (dl, n) {
+      setTimeout(function () {
+        var rk = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), new T.MeshBasicMaterial({ color: 0xfff2c0 })), sx = x + (n - 1) * 0.8, sz = z + (n % 2 ? 0.6 : -0.4), top = 7.5 + n, t0 = performance.now(); sc.add(rk);
+        try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 400, 1400, 0.03, 0.8, "sine"); } catch (e) { }
+        (function up() { var k = (performance.now() - t0) / 850; rk.position.set(sx, 1 + (top - 1) * (1 - Math.pow(1 - Math.min(1, k), 2)), sz); if (k < 1) return requestAnimationFrame(up); sc.remove(rk);
+          var col = COL[(n * 2 + Math.floor(Math.random() * 6)) % COL.length], m = new T.MeshBasicMaterial({ color: col, transparent: true }), ps = [];
+          for (var i = 0; i < 46; i++) { var p = new T.Mesh(new T.SphereGeometry(0.05, 6, 5), m), a = Math.random() * 6.28, b = Math.acos(2 * Math.random() - 1), v = 3 + Math.random() * 1.5; p.position.set(sx, top, sz); sc.add(p); ps.push({ p: p, vx: Math.sin(b) * Math.cos(a) * v, vy: Math.cos(b) * v, vz: Math.sin(b) * Math.sin(a) * v }); }
+          try { if (ensureAudio() && !muted) { var tt = audioCtx.currentTime; softBurst(tt, 900, 0.7, 0.08, 0.3); softTone(tt, 180, 60, 0.08, 0.5, "sine"); } } catch (e) { }
+          var t1 = performance.now(), lt = t1; (function fly() { var now = performance.now(), d = Math.min(0.05, (now - lt) / 1000), k2 = (now - t1) / 1500; lt = now; ps.forEach(function (o) { o.vy -= 3 * d; o.vx *= 0.985; o.vz *= 0.985; o.p.position.x += o.vx * d; o.p.position.y += o.vy * d; o.p.position.z += o.vz * d; }); m.opacity = Math.max(0, 1 - k2); if (k2 < 1) requestAnimationFrame(fly); else ps.forEach(function (o) { sc.remove(o.p); }); })();
+        })();
+      }, dl);
+    });
+  }
+  function smokeBomb(x, z) {
+    if (!world || !world.scene3) return; var sc = world.scene3(), ps = [], m = new T.MeshLambertMaterial({ color: 0xb8b8c0, transparent: true, opacity: 0.85, depthWrite: false }), t0 = performance.now();
+    for (var i = 0; i < 22; i++) { var p = new T.Mesh(new T.SphereGeometry(0.45, 10, 8), m), a = Math.random() * 6.28, r = Math.random() * 1.6; p.position.set(x + Math.cos(a) * r * 0.3, 0.5 + Math.random() * 1.2, z + Math.sin(a) * r * 0.3); p.userData.d = [Math.cos(a) * r, 0.2 + Math.random() * 0.5, Math.sin(a) * r]; sc.add(p); ps.push(p); }
+    try { if (ensureAudio() && !muted) { var t = audioCtx.currentTime; softBurst(t, 600, 0.6, 0.1, 0.5); softTone(t, 120, 60, 0.07, 0.6, "sine"); } } catch (e) { }
+    (function grow() { var k = (performance.now() - t0) / 5000; ps.forEach(function (p) { var d = p.userData.d, e = Math.min(1, k * 3); p.scale.setScalar(1 + e * 2.2); p.position.x += d[0] * 0.004; p.position.y += d[1] * 0.002; p.position.z += d[2] * 0.004; }); m.opacity = 0.85 * (k < 0.7 ? 1 : (1 - k) / 0.3); if (k < 1) requestAnimationFrame(grow); else ps.forEach(function (p) { sc.remove(p); }); })();
+  }
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat || els.game.hidden || casOpen || !me) return; var tg = e.target, tn = tg && tg.tagName; if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT") return;
+    if (e.code === "KeyZ") smokeCig();
+    else if (e.code === "KeyX" && SINV.fw > 0) { SINV.fw--; sinvSave(); fireworks(me.x, me.z); if (TEAM) prSend("fw", "", Math.round(me.x * 100) / 100, Math.round(me.z * 100) / 100); }
+    else if (e.code === "KeyY" && SINV.sb > 0) { SINV.sb--; sinvSave(); smokeBomb(me.x, me.z); if (TEAM) prSend("sb", "", Math.round(me.x * 100) / 100, Math.round(me.z * 100) / 100); }
+  });
   function secretOwned() { return parseInt(store("local", "dd-secret") || "0", 10) || 0; }
   function secretWear(bit, on) {
     if (!settings.lookSet) { settings.look = Object.assign({}, DEFAULT_LOOK[role || "host"]); settings.lookSet = true; }
@@ -13165,6 +13238,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       ov.querySelector(".sc-x").onclick = close;
       var ul = ov.querySelector(".sc-list");
       SECRET.forEach(function (it) {
+        if (it.use) {   // v247: things you use up (they go into your bag, keys Z / X / Y)
+          var lu = cge("li", "", ""); lu.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>'; lu.querySelector("b").textContent = L(it.n, it.en) + " · " + L("בתיק: ", "in your bag: ") + (SINV[it.use] || 0); lu.querySelector("small").textContent = it.d;
+          var bu = cge("button", "buy", money(it.p)); bu.type = "button"; bu.onclick = function () { if (localTotal() - it.p < STORY_MIN) { btoast(L("אין לכם מספיק כסף.", "Not enough money."), false); return; } casApply(-it.p); SINV[it.use] = (SINV[it.use] || 0) + it.q; sinvSave(); sfx("chip"); btoast(it.e + " " + L("נכנס לתיק!", "In your bag!"), true); draw(); };
+          lu.appendChild(bu); ul.appendChild(lu); return;
+        }
         var li = cge("li", "", ""), has = !!(own & it.b), on = !!(x & it.b);
         li.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>';
         li.querySelector("b").textContent = L(it.n, it.en); li.querySelector("small").textContent = it.d;
@@ -13181,7 +13259,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   // v247: the restrooms. A stall: the door closes, a moment of privacy, a flush. A basin: wash your hands.
   var WCU = { busy: false };
+  // v247: a urinal: you step up to it, the camera steps back behind you and you see the stream (friends see it too, presence "pe"); a trickle, then a flush
+  function urinalUse(a) {
+    if (WCU.busy || !me || !world) return; WCU.busy = true; var st = hallPt(a.ux, a.uu - 0.5); me.x = st.x; me.z = st.z; me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.yaw = Math.PI / 2; me.pitch = 0; keys = {};
+    me.peUntil = performance.now() + 4200;
+    world.setCamFn(function (cam) { var sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); cam.position.set(me.x + sy * 0.9 + cy * 1.25, 1.75, me.z + cy * 0.9 - sy * 1.25); cam.lookAt(me.x - sy * 0.35, 0.8, me.z - cy * 0.35); return true; });   // a camera behind you, a little to the side
+    try { if (ensureAudio() && !muted) { var t0 = audioCtx.currentTime; for (var i = 0; i < 26; i++) softTone(t0 + 0.3 + i * 0.13 + Math.random() * 0.05, 1500 + Math.random() * 900, 1100 + Math.random() * 400, 0.018, 0.09, "sine"); } } catch (e) { }
+    setTimeout(function () { try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; for (var j = 0; j < 10; j++) softTone(t1 + j * 0.09, 700 - j * 55, 400 - j * 30, 0.035, 0.16, "sine"); } } catch (e) { } }, 4300);
+    setTimeout(function () { WCU.busy = false; try { world.setCamFn(null); } catch (e) { } btoast(L("😌 אהה, הרבה יותר טוב!", "😌 Ahh, much better!"), true); }, 5000);
+  }
   function wcUse(a) {
+    if (a.kind === "u") { urinalUse(a); return; }
     if (WCU.busy || !me) return; WCU.busy = true; var sink = a.g === "sink";
     var ov = $("wcFade"); if (!ov) { ov = cge("div", "wcfade", ""); ov.id = "wcFade"; document.body.appendChild(ov); }
     ov.innerHTML = sink ? '<b>🧼</b><span>' + L("שוטפים ידיים...", "Washing hands...") + '</span>' : '<b>🚽</b><span>' + L("תפוס! רגע אחד...", "Occupied! Just a moment...") + '</span>';
