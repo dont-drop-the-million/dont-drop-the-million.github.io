@@ -10564,7 +10564,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       S.onClear = function () { if (phase !== "bet" || !myBet) return; casApply(myBet); myBet = 0; undo.length = 0; myHand.bet = 0; setSpot(myHand.spot, 0); S.setBet(0); S.setGo("DEAL", true); };
       S.onGo = function () { if (phase !== "bet") return; if (myBet < 100) place(); if (myBet >= 100) S.dealNow = true; };   /* v223: DEAL with nothing on the table puts the chosen amount down and deals (no need to click the circle) */
       S.onX = function () { if (phase !== "bet" || !lastBet || myBet) return; var v = Math.min(lastBet, casBal); if (v < 100) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } casApply(-v); myBet = v; undo = [v]; myHand.bet = v; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true); S.setX("", false); };
-      wcInput(S, function (ev) { if (phase !== "bet") return; var p = tablePick(S, ev, 0.962); if (!p || p.z < 0.15 || Math.hypot(p.x, p.z) > 1.9) return; place(); });
+      /* v225: no more betting by clicking the circle on the felt (it placed bets by accident); the amount goes down with DEAL */
       function askAct(av, ms) {
         return new Promise(function (res) {
           var done = false, to = null;
@@ -10716,7 +10716,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       S.onClear = function () { if (phase !== "bet" || !myBet) return; casApply(myBet); myBet = 0; undo.length = 0; me.bet = 0; showBet(me); S.setBet(0); S.setGo("DEAL", true); };
       S.onGo = function () { if (phase !== "bet") return; if (myBet < 100) place(); if (myBet >= 100) S.dealNow = true; };   /* v223: DEAL with nothing on the table puts the chosen amount down and deals (no need to click the circle) */
       S.onX = function () { if (phase !== "bet" || !lastBet || myBet) return; var v = Math.min(lastBet, casBal); if (v < 100) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } casApply(-v); myBet = v; undo = [v]; me.bet = v; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true); S.setX("", false); };
-      wcInput(S, function (ev) { if (phase !== "bet") return; var p = tablePick(S, ev, 0.962); if (!p || p.z < 0.15 || Math.hypot(p.x, p.z) > 1.9) return; place(); });
+      /* v225: no more betting by clicking the circle on the felt (it placed bets by accident); the amount goes down with DEAL */
       function askPick(od) {
         return new Promise(function (res) {
           var done = false, to = null;
