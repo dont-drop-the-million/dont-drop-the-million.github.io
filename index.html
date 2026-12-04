@@ -5918,6 +5918,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(oP, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(oN, 3)); g.setAttribute("color", new T.Float32BufferAttribute(oC, 3));
         g.setIndex(oP.length / 3 > 65000 ? new T.Uint32BufferAttribute(oI, 1) : new T.Uint16BufferAttribute(oI, 1)); g.computeBoundingSphere(); return g;
       }
+var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made faces and hair look blocky / pixelated from the stands)
       function bakeAud(k, pose) {   // one random look in one pose (0 seated, hands on the knees · 1 half up, both arms in the air · 2 hands on the head), merged into a single vertex-coloured mesh (outlines included)
         var lk = LOOKS[k] || (LOOKS[k] = { sk: Math.floor(aR() * 6), hr: Math.floor(aR() * 9), jk: Math.floor(aR() * 8), hs: Math.floor(aR() * 7), gl: aR() < 0.75 ? 0 : 1 + Math.floor(aR() * 2), sh: Math.floor(aR() * 7), pn: Math.floor(aR() * 6), sz: Math.floor(aR() * 2), bw: [0.6, 0.8, 1, 1, 1.2, 1.4][Math.floor(aR() * 6)] });
         var st = lookStyle(k % 2 ? "host" : "guest", lk); st.plain = true;
@@ -5947,7 +5948,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           for (var j = 0; j < o.children.length; j++) walk(o.children[j]);
         })(rt);
         rt.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.userData && o.material.map.userData.mine) o.material.map.dispose(); });
-        return { geo: audCluster(P, N, C, I, 0.03), minY: minY };
+        return { geo: audCluster(P, N, C, I, AUD_CELL), minY: minY };
       }
       var audMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, emissive: 0x2a2018 });   // v206: a soft warm glow so the stand is not lost in the dark
       function buildAud(k) {   // one look in one pose per tick (the world is built in the menu, so this never lands in the middle of play)
@@ -5969,7 +5970,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       var MOOD = { v: 0, g: 0, b: 0 }, lookX = 0;
       // v206: each person picks a pose: seated, on their feet with both arms up (a good answer, or a big fan in the tense end), or hands on the head (money fell)
       function crowdPose(t) {
-        if (!audReady) return;
+        if (!audReady) return; audI.forEach(function (m) { m.__n = 0; });   /* v242: only the pose each person shows is drawn (instances packed at the front, count = how many), the hidden poses cost nothing */
         var md = MOOD.v, cheer = Math.max(0, md - 2), tense = Math.max(0, Math.min(1, md - 1)) * (1 - cheer), ts = t / 1000;
         for (var n = 0; n < NC; n++) {
           var c = crowd[n], f = c.sp * (1 + 0.6 * tense + 1.3 * cheer);
@@ -5978,13 +5979,13 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           var b = pose === 1 ? Math.max(0, Math.sin(ts * (6.5 + c.sp) + c.ph)) * 0.22 : pose === 2 ? Math.sin(ts * 3 + c.ph) * 0.015 : Math.abs(Math.sin(ts * f + c.ph)) * (0.03 + 0.04 * tense);
           var lean = pose === 2 ? -0.14 : pose === 1 ? -0.04 : 0.1 * tense, turn = Math.atan2(lookX - c.x, c.z + 2) * 0.6 + Math.sin(ts * 0.3 + c.ph) * 0.12 * (1 - tense);
           for (var p = 0; p < 3; p++) { var im = c.ims && c.ims[p]; if (!im) continue;
-            if (p === pose) { o3.position.set(c.x, c.ys[p] + b, c.z); o3.rotation.set(lean + (pose === 0 ? Math.sin(ts * 0.7 + c.ph * 2) * 0.035 : 0), turn, pose === 1 ? Math.sin(ts * 2.2 + c.ph) * 0.08 : Math.sin(ts * (0.9 + 0.5 * c.fan) + c.ph) * (0.04 + 0.05 * tense)); /* v219: a gentle sway side to side and a slow lean, so a calm crowd still looks alive */ o3.scale.setScalar(AS * c.sc); o3.updateMatrix(); im.setMatrixAt(c.i, o3.matrix); }
-            else im.setMatrixAt(c.i, HIDE);
+            if (p === pose) { o3.position.set(c.x, c.ys[p] + b, c.z); o3.rotation.set(lean + (pose === 0 ? Math.sin(ts * 0.7 + c.ph * 2) * 0.035 : 0), turn, pose === 1 ? Math.sin(ts * 2.2 + c.ph) * 0.08 : Math.sin(ts * (0.9 + 0.5 * c.fan) + c.ph) * (0.04 + 0.05 * tense)); /* v219: a gentle sway side to side and a slow lean, so a calm crowd still looks alive */ o3.scale.setScalar(AS * c.sc); o3.updateMatrix(); im.setMatrixAt(im.__n++, o3.matrix); }
+            /* hidden poses are simply not drawn */
           }
           if (pose !== 2 && (c.st || cheer > 0.3)) { var w = Math.sin(ts * c.sp * (1.4 + 2.5 * cheer) + c.ph) * (0.5 + 0.4 * cheer), up = (pose === 1 ? 2.35 : 1.85) + 0.3 * cheer; o3.position.set(c.x + 0.42 + Math.sin(w) * 0.2, RISE * c.row + up + b, c.z - 0.25); o3.rotation.set(0, 0, -w); o3.scale.setScalar(1); o3.updateMatrix(); sI.setMatrixAt(n, o3.matrix); }
           else sI.setMatrixAt(n, HIDE);
         }
-        audI.forEach(function (m) { m.instanceMatrix.needsUpdate = true; }); sI.instanceMatrix.needsUpdate = true;
+        audI.forEach(function (m) { m.count = m.__n || 0; m.instanceMatrix.needsUpdate = true; }); sI.instanceMatrix.needsUpdate = true;
       }
       // TV cameras on tripods at both ends of the bleachers, red tally light on top
       [-15.8, 15.8].forEach(function (x) {
@@ -8181,7 +8182,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           function flatMat() { return FLATM || (FLATM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, emissive: new T.Color(0x23233a) })); }
           function texMat(m) { var c = TEXM[m.uuid]; if (!c) { c = m.clone(); if (c.emissive) c.emissive = new T.Color(0x23233a); TEXM[m.uuid] = c; } return c; }
           var _m4 = new T.Matrix4(), _inv = new T.Matrix4(), _va = new T.Vector3(), _na = new T.Vector3(), _nm3 = new T.Matrix3(), _cc = new T.Color();
-          var CELL = 0, LODC = [0, 0.05, 0.13];
+          var CELL = 0, LODC = [0, 0.035, 0.1];   // v242: finer merge grids for the far versions (0.05 / 0.13 looked blocky, like pixels, from across the hall)
           function cluster(P, N, C, U, I) {
             if (CELL <= 0) return { P: P, N: N, C: C || [], U: U || [], I: I };
             var map = {}, nv = P.length / 3, remap = new Int32Array(nv), cnt = [], oP = [], oN = [], oC = [], oU = [], inv = 1 / CELL, i;
@@ -8424,7 +8425,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
             LDM.forEach(function (m, i) { m.material.color.setScalar(0.74 + 0.26 * (0.5 + 0.5 * Math.sin(t / 650 + i * 1.9))); }); if (LDCONE) LDCONE.material.color.setScalar(0.78 + 0.22 * Math.sin(t / 1300)); if (t - lastBoard > 800) { lastBoard = t; boardStep(t); } if (t - lastVP > 650 && Math.abs(u - 125) < 42 && lx > -4 && lx < 62) { lastVP = t; vpPaint(VPAg, (vpCell % 2) * 512, Math.floor((vpCell % 4) / 2) * 384, 512, 384, vpIdle()); vpCell++; TEX.vp.needsUpdate = true; }
             if (FN.update) FN.update(t, dt);   // v192: the fountain water
             for (var i = 0; i < BOTS.length; i++) {
-              var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 && !b.hide; if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var nlv = Math.min(ob.userData.lods.length - 1, d2 > 256 ? 2 : d2 > 42 ? 1 : 0); if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
+              var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 && !b.hide; if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 ? 2 : d2 > 81 ? 1 : 0); if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
               var tt = t / 1000 + b.ph;
               if (b.kind === "walker") {
                 if (b.path) {
