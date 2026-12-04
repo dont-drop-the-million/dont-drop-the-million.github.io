@@ -7099,7 +7099,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           // and one shape idea per family: a low rounded top (LUCKY 7), a wide flat screen (DIAMOND), a tall topper (JACKPOT), an arch (ROYAL).
           // The screen, the button deck, the coin tray and the lever stay exactly where the live machine puts its screen and buttons.
           var TRIM = 0xc9a96a;
-          function slFrame(cx, cy, cw, ch, zf) { box(TRIM, cx, cy + ch / 2, zf, cw + 0.04, 0.02, 0.03); box(TRIM, cx, cy - ch / 2, zf, cw + 0.04, 0.02, 0.03); box(TRIM, cx - cw / 2, cy, zf, 0.02, ch, 0.03); box(TRIM, cx + cw / 2, cy, zf, 0.02, ch, 0.03); }
+          // v238: the thin frames round the screen and the sign glow softly in the family colour (FG), so the machines are lit but stay clean
+          var FG = TRIM;
+          function slFrame(cx, cy, cw, ch, zf) { box(FG, cx, cy + ch / 2, zf, cw + 0.04, 0.02, 0.03, 0, true); box(FG, cx, cy - ch / 2, zf, cw + 0.04, 0.02, 0.03, 0, true); box(FG, cx - cw / 2, cy, zf, 0.02, ch, 0.03, 0, true); box(FG, cx + cw / 2, cy, zf, 0.02, ch, 0.03, 0, true); }
           function slDeck() {
             box(0x0b0b12, 0, 1.13, 0.2, 0.5, 0.07, 0.1); box(0x0b0b12, 0, 1.2581, 0.1752, 0.56, 0.2, 0.03, 0, false, -0.6); prim(G.slotQ[4], "slotTop", 0xffffff, 0, 1.2716, 0.195, 0, 0.5, 0.17, 1, true, -0.6);
             [[-0.3, 0.17, 0x1f8a2a, 0x3df27a], [-0.08, 0.2, 0xc4501a, 0xffb020], [0.16, 0.17, 0xb01020, 0xff4a4a], [0.37, 0.17, 0x1f5fb0, 0x3dd0ff]].forEach(function (b, bi) { box(b[2], b[0], 1.155, 0.34, b[1] * 0.92, 0.05, 0.12, 0, true); box(b[3], b[0], 1.135, 0.34, b[1] + 0.025, 0.02, 0.155, 0, true); prim(G.btnQ[bi], "slotBtn", 0xffffff, b[0], 1.1808, 0.34, 0, b[1] * 0.92 - 0.014, 0.106, 1, true, -Math.PI / 2); prim(G.btnF[bi], "slotBtn", 0xffffff, b[0], 1.155, 0.4025, 0, b[1] * 0.92 - 0.014, 0.038, 1, true); });
@@ -7109,12 +7111,12 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           var HALOC = [0x5a3e1a, 0x163a6e, 0x154f30, 0x452276];
           var slotM = vivid(function (x, z, a, v, ty) {
             setBase(x, z, a, SLS); ty = ty || 0;
-            var C = [[0x5c0f1c, 0x2a0a12], [0x152a5c, 0x0b1430], [0x10432a, 0x081c12], [0x341552, 0x170a26]][ty], hi = C[0], lo = C[1];
+            var C = [[0x5c0f1c, 0x2a0a12], [0x152a5c, 0x0b1430], [0x10432a, 0x081c12], [0x341552, 0x170a26]][ty], hi = C[0], lo = C[1]; FG = [0xffcf7a, 0x86dcff, 0x86ffc8, 0xe6a8ff][ty];
             // the same honest body for every family: a lower cabinet, a deck shelf with a trim edge, an upper housing and a dark recess for the screen
             box(lo, 0, 0.5, -0.05, ty === 1 ? 1.0 : 0.94, 1.0, 0.84); box(hi, 0, 1.55, -0.2, ty === 1 ? 1.0 : 0.94, ty === 1 ? 1.4 : 1.2, 0.58);
             box(0x1e1e26, 0, 1.08, 0.2, ty === 1 ? 1.02 : 0.96, 0.1, 0.52); box(TRIM, 0, 1.0, 0.46, ty === 1 ? 1.02 : 0.96, 0.025, 0.025);
             box(0x16161d, 0, 0.56, 0.4, 0.5, 0.26, 0.04); box(TRIM, 0, 0.56, 0.425, 0.46, 0.02, 0.01);   // coin slot plate
-            box(lo, 0, 0.04, -0.05, ty === 1 ? 1.02 : 0.96, 0.08, 0.86);   // plinth
+            box(lo, 0, 0.04, -0.05, ty === 1 ? 1.02 : 0.96, 0.08, 0.86); box(FG, 0, 0.085, 0.37, ty === 1 ? 1.0 : 0.94, 0.012, 0.012, 0, true);   // plinth with one thin light line
             if (ty === 0) {   // LUCKY 7: a low rounded top over the sign, a lever on the side
               box(0x050508, 0, 1.62, 0.12, 0.76, 0.54, 0.06); quad("scr0", 0, 1.62, 0.16, 0.62, 0.4, 0); slFrame(0, 1.62, 0.66, 0.44, 0.152);
               box(lo, 0, 2.38, -0.12, 1.0, 0.44, 0.52); prim(G.slotQ[0], "slotTop", 0xffffff, 0, 2.38, 0.15, 0, 0.94, 0.38, 1, true); slFrame(0, 2.38, 0.94, 0.38, 0.145);
@@ -7129,7 +7131,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
               box(hi, 0, 3.02, -0.12, 0.5, 0.5, 0.4); box(TRIM, 0, 3.28, -0.12, 0.54, 0.025, 0.44); ball(TRIM, 0, 3.3, -0.12, 0.12, 0.7);
             } else {   // ROYAL: an arched crown with a thin trim along the arch
               box(0x050508, 0, 1.64, 0.12, 0.8, 0.58, 0.06); quad("scr3", 0, 1.64, 0.16, 0.74, 0.52, 0); slFrame(0, 1.64, 0.78, 0.56, 0.152);
-              prim(G.half, "v", hi, 0, 2.15, -0.2, 0, 0.47, 0.6, 0.3, false, -Math.PI / 2, 0); prim(G.torH, "v", TRIM, 0, 2.15, 0.105, 0, 0.47, 0.3, 2, false); prim(G.slotQ[3], "slotTop", 0xffffff, 0, 2.27, 0.108, 0, 0.5, 0.2, 1, true);
+              prim(G.half, "v", hi, 0, 2.15, -0.2, 0, 0.47, 0.6, 0.3, false, -Math.PI / 2, 0); prim(G.torH, "v", FG, 0, 2.15, 0.105, 0, 0.47, 0.3, 2, true); prim(G.slotQ[3], "slotTop", 0xffffff, 0, 2.27, 0.108, 0, 0.5, 0.2, 1, true);
             }
             slDeck();
             // a soft ring of coloured light around the screen (the screen is the light source of a dark casino)
@@ -7148,7 +7150,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           [[-46, 0, 2], [-37, 1, 3], [-28, 2, 0], [-19, 3, 1]].forEach(function (isl, i) {
             var cx = isl[0], off = 0.56 * SLS;   // v202: back-to-back rows a little apart (at 0.38 their backs went through each other and flickered)
             slotRow(cx - off, -Math.PI / 2, LS, i + 1, isl[1]); slotRow(cx + off, Math.PI / 2, LS, i + 2, isl[2]);
-            LS.forEach(function (sg) { solidR(cx - 1.25, cx + 1.25, sg[0] - 0.8, sg[1] + 1.3); for (var pu = sg[0] + 3; pu < sg[1]; pu += 6) pool(cx, pu, 4.6, [0x6a1a28, 0x1c3c8a, 0x1a6a3c, 0x5a2a9c][isl[1] % 4]); GRADE = false; box([0xff3a50, 0x3d8aff, 0x3dff8a, 0xb86cff][isl[1] % 4], cx, 3.5, Zu((sg[0] + sg[1]) / 2 + 0.3), 0.12, 0.12, sg[1] - sg[0] + 2, 0, true); GRADE = true; });
+            LS.forEach(function (sg) { solidR(cx - 1.25, cx + 1.25, sg[0] - 0.8, sg[1] + 1.3); for (var pu = sg[0] + 3; pu < sg[1]; pu += 6) pool(cx, pu, 4.6, [0x6a1a28, 0x1c3c8a, 0x1a6a3c, 0x5a2a9c][isl[1] % 4]); });   /* v238: the long lit bar that hung over each row of machines is gone (the user found it ugly) */
           });
           // ---------- Who's-Cheating-style table LEDs: a breathing LED ring on three cables with a soft light cone, lit MIN/MAX plaques, a roulette "last numbers" board ----------
           G.tor2 = new T.TorusGeometry(1, 0.026, 5, 36);
