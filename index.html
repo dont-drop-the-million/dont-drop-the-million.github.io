@@ -8186,7 +8186,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function flatMat() { return FLATM || (FLATM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, emissive: new T.Color(0x23233a) })); }
           function texMat(m) { var c = TEXM[m.uuid]; if (!c) { c = m.clone(); if (c.emissive) c.emissive = new T.Color(0x23233a); TEXM[m.uuid] = c; } return c; }
           var _m4 = new T.Matrix4(), _inv = new T.Matrix4(), _va = new T.Vector3(), _na = new T.Vector3(), _nm3 = new T.Matrix3(), _cc = new T.Color();
-          var CELL = 0, LODC = [0, 0.035, 0.1];   // v242: finer merge grids for the far versions (0.05 / 0.13 looked blocky, like pixels, from across the hall)
+          var CELL = 0, LODC = [0, 0.02, 0.07];   // v242: finer merge grids for the far versions (0.05 / 0.13 looked blocky, like pixels, from across the hall)
           function cluster(P, N, C, U, I) {
             if (CELL <= 0) return { P: P, N: N, C: C || [], U: U || [], I: I };
             var map = {}, nv = P.length / 3, remap = new Int32Array(nv), cnt = [], oP = [], oN = [], oC = [], oU = [], inv = 1 / CELL, i;
@@ -8211,6 +8211,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 var gg = g.clone(); gg.applyMatrix4(_m4); if (!gg.attributes.normal) gg.computeVertexNormals(); var t = tex[mat.uuid] || (tex[mat.uuid] = { mat: texMat(mat), list: [] }); t.list.push(gg); return;
               }
               var hull = mat === inkMat, col = hull ? 0x07051a : (mat.color ? mat.color.getHex() : 0xffffff); _cc.setHex(col);
+              if (hull && CELL > 0) return;   // v245: the far versions have no ink outline (merged on a grid it poked through faces as a black line; from afar it is not needed)
               var nor = g.attributes.normal; if (!nor) { g.computeVertexNormals(); nor = g.attributes.normal; }
               _nm3.getNormalMatrix(_m4);
               for (var i = 0; i < pos.count; i++) { _va.fromBufferAttribute(pos, i).applyMatrix4(_m4); P.push(_va.x, _va.y, _va.z); _na.fromBufferAttribute(nor, i).applyMatrix3(_nm3).normalize(); N.push(_na.x, _na.y, _na.z); C.push(_cc.r, _cc.g, _cc.b); }
@@ -8429,7 +8430,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             LDM.forEach(function (m, i) { m.material.color.setScalar(0.74 + 0.26 * (0.5 + 0.5 * Math.sin(t / 650 + i * 1.9))); }); if (LDCONE) LDCONE.material.color.setScalar(0.78 + 0.22 * Math.sin(t / 1300)); if (t - lastBoard > 800) { lastBoard = t; boardStep(t); } if (t - lastVP > 650 && Math.abs(u - 125) < 42 && lx > -4 && lx < 62) { lastVP = t; vpPaint(VPAg, (vpCell % 2) * 512, Math.floor((vpCell % 4) / 2) * 384, 512, 384, vpIdle()); vpCell++; TEX.vp.needsUpdate = true; }
             if (FN.update) FN.update(t, dt);   // v192: the fountain water
             for (var i = 0; i < BOTS.length; i++) {
-              var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 && !b.hide; if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 ? 2 : d2 > 81 ? 1 : 0); if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
+              var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 && !b.hide; if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var lk2 = (typeof VDM === "number" && VDM > 1) ? Math.pow(VDM, 0.7) : 1, nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 * lk2 ? 2 : d2 > 81 * lk2 ? 1 : 0);   /* v245: a farther view-distance setting keeps the detailed characters farther out too (far: about 12 m / 27 m) */ if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
               var tt = t / 1000 + b.ph;
               if (b.kind === "walker") {
                 if (b.path) {
