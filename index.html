@@ -7554,8 +7554,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var len = Math.hypot(x1 - x0, u1 - u0), n = Math.max(1, Math.round(len / 3)), alongX = Math.abs(x1 - x0) > 0.01, i;
             for (i = 0; i < n; i++) {
               var xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, ua = u0 + (u1 - u0) * i / n, ub = u0 + (u1 - u0) * (i + 1) / n, gx = (xa + xb) / 2, gu = (ua + ub) / 2, seg = len / n - 0.07;
-              prim(G.box, "glass", 0xcfe8ff, gx, 1.77, Zu(gu), 0, alongX ? seg : 0.03, 3.26, alongX ? 0.03 : seg, true);
-              prim(G.box, "glass", 0xffffff, gx, 1.12, Zu(gu), 0, alongX ? seg : 0.05, 0.34, alongX ? 0.05 : seg, true);
+              prim(G.box, "glass", 0x1c2a36, gx, 1.77, Zu(gu), 0, alongX ? seg : 0.03, 3.26, alongX ? 0.03 : seg, true);   // v247: dark, clear smoked glass (the pale glass and the frosted band looked like milky fog)
+              [-0.22, 0.12].forEach(function (f) { var sx = gx + (alongX ? f * seg : 0), su = gu + (alongX ? 0 : f * seg); prim(G.box, "glass", 0xffffff, sx, 1.9, Zu(su), alongX ? 0 : Math.PI / 2, f < 0 ? 0.07 : 0.035, 1.7, 0.034, true, 0, 0.45); });   // two faint diagonal reflections per pane
             }
             for (i = 0; i <= n; i++) { var mx = x0 + (x1 - x0) * i / n, mu = u0 + (u1 - u0) * i / n; box(0xc9a96a, mx, 1.74, Zu(mu), 0.06, 3.4, 0.06); }
             var cx = (x0 + x1) / 2, cu = (u0 + u1) / 2, w = Math.abs(x1 - x0), d = Math.abs(u1 - u0);
@@ -11073,15 +11073,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function dealerArms(S) {
     if (!S || S.dh || !S.dealer || !S.dealer.o || !S.tg) return; var f = dealerFrame(S); if (!f) return;
     var ud = S.dealer.o.userData, L = S.dealer.a && S.dealer.a.L, s = S.tb.s || 1, skinC = L ? LOOK_OPTS.sk[L.sk] : 0xefc29b, slC = (L && L.jacket) || 0xf4f0e6;
-    var sk = new T.MeshLambertMaterial({ color: skinC }), sl = new T.MeshLambertMaterial({ color: slC }), cf = new T.MeshLambertMaterial({ color: 0x15151c });
-    function seg(r0, r1, m) { var g = new T.CylinderGeometry(r1, r0, 1, 14); g.translate(0, 0.5, 0); return new T.Mesh(g, m); }
+    // the same look as the characters: flat soft colours with a dark ink outline, arms as thick as theirs
+    var sk = new T.MeshLambertMaterial({ color: skinC, emissive: new T.Color(skinC).multiplyScalar(0.35) }), sl = new T.MeshLambertMaterial({ color: slC, emissive: new T.Color(slC).multiplyScalar(0.3) }), cf = new T.MeshLambertMaterial({ color: 0x15151c }), inkM = new T.MeshBasicMaterial({ color: 0x07051a, side: T.BackSide });
+    function seg(r0, r1, m) { var g = new T.CylinderGeometry(r1, r0, 1, 16); g.translate(0, 0.5, 0); var ms = new T.Mesh(g, m), og = new T.CylinderGeometry(r1 + 0.012, r0 + 0.012, 1.02, 16); og.translate(0, 0.5, 0); ms.add(new T.Mesh(og, inkM)); var jt = new T.Mesh(new T.SphereGeometry(r0, 14, 10), m); ms.add(jt); return ms; }
     function hand() {
-      var h = new T.Group(), palm = new T.Mesh(new T.SphereGeometry(0.05, 16, 12), sk); palm.scale.set(0.95, 0.42, 1.15); h.add(palm);
+      var h = new T.Group(), palm = new T.Mesh(new T.SphereGeometry(0.066, 18, 14), sk); palm.scale.set(0.95, 0.45, 1.15); h.add(palm); var po = new T.Mesh(new T.SphereGeometry(0.075, 18, 14), inkM); po.scale.set(0.95, 0.45, 1.15); h.add(po);
       for (var i = 0; i < 4; i++) { var fl = [0.075, 0.085, 0.08, 0.065][i], fg = new T.Mesh(new T.CylinderGeometry(0.0105, 0.0115, fl, 8), sk); fg.rotation.x = Math.PI / 2 - 0.25; fg.position.set(-0.033 + i * 0.022, -0.012 - fl * 0.12, -0.055 - fl / 2); h.add(fg); var tp = new T.Mesh(new T.SphereGeometry(0.0108, 8, 6), sk); tp.position.set(-0.033 + i * 0.022, -0.012 - fl * 0.25, -0.055 - fl); h.add(tp); }
       var th = new T.Mesh(new T.CylinderGeometry(0.012, 0.013, 0.06, 8), sk); th.rotation.z = 1.0; th.rotation.x = 0.6; th.position.set(0.052, -0.008, -0.025); h.add(th);
       return h;
     }
-    function arm() { var a = { up: seg(0.05, 0.045, sl), lo: seg(0.045, 0.04, sl), cuff: new T.Mesh(new T.CylinderGeometry(0.043, 0.043, 0.03, 14), cf), hand: hand(), tgt: new V3(), cur: new V3() }; [a.up, a.lo, a.cuff, a.hand].forEach(function (m) { m.scale.multiplyScalar(1 / s); S.tg.add(m); }); return a; }
+    function arm() { var a = { up: seg(0.078, 0.07, sl), lo: seg(0.07, 0.06, sl), cuff: new T.Mesh(new T.CylinderGeometry(0.064, 0.064, 0.035, 16), cf), hand: hand(), tgt: new V3(), cur: new V3() }; [a.up, a.lo, a.cuff, a.hand].forEach(function (m) { m.scale.multiplyScalar(1 / s); S.tg.add(m); }); return a; }
     var fw = new V3(Math.sin(f.hd), 0, Math.cos(f.hd)), rt = new V3(-Math.cos(f.hd), 0, Math.sin(f.hd)), base = new V3(f.x, 0, f.z);
     S.dh = { R: arm(), L: arm(), fw: fw, rt: rt, base: base, s: s, card: null, hidden: [] };
     ["arm", "armL", "arm1", "armL1", "arm2", "armL2"].forEach(function (k) { if (ud[k]) { ud[k].visible = false; S.dh.hidden.push(ud[k]); } });
@@ -11089,9 +11090,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     S.dh.rest = function (side) { return base.clone().addScaledVector(fw, 0.6 / s).addScaledVector(rt, side * 0.3 / s).setY(felt + 0.05 / s); };
     S.dh.R.cur.copy(S.dh.rest(1)); S.dh.L.cur.copy(S.dh.rest(-1));
     var q = new T.Quaternion(), Y = new V3(0, 1, 0), tmp = new V3(), tmp2 = new V3();
-    function place(m, a, b) { tmp.subVectors(b, a); var l = tmp.length() || 1e-4; m.position.copy(a); q.setFromUnitVectors(Y, tmp.divideScalar(l)); m.quaternion.copy(q); m.scale.set(1 / s, l, 1 / s); }
+    function place(m, a, b) { tmp.subVectors(b, a); var l = tmp.length() || 1e-4; m.position.copy(a); q.setFromUnitVectors(Y, tmp.divideScalar(l)); m.quaternion.copy(q); m.scale.set(1 / s, l, 1 / s); if (m.children[1]) m.children[1].scale.set(1, (1 / s) / l, 1); }
     function solve(A, side, dt) {
-      var sh = base.clone().addScaledVector(rt, side * 0.27 / s).addScaledVector(fw, 0.06 / s).setY(1.2 / s), L1 = 0.31 / s, L2 = 0.3 / s;
+      var sh = base.clone().addScaledVector(rt, side * 0.34 / s).addScaledVector(fw, 0.02 / s).setY(1.13 / s), L1 = 0.3 / s, L2 = 0.29 / s;
       A.cur.lerp(A.tgt, Math.min(1, dt * (A.fast ? 22 : 9)));
       var d = tmp2.subVectors(A.cur, sh), dl = Math.min(d.length(), L1 + L2 - 0.002 / s); d.normalize(); var hnd = sh.clone().addScaledVector(d, dl);
       var a = (L1 * L1 - L2 * L2 + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)), bend = new V3(0, -1, 0).addScaledVector(rt, side * 0.7); bend.addScaledVector(d, -bend.dot(d)).normalize();
