@@ -75,6 +75,7 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - Goods change every 5 min (`SHOP_MS`): `shopStock(window, key)` from a seed (window + room code, or `s:<uid>` alone), so every page shows the same goods with no traffic. Rooms: 1-2 spots are pranks (money), the rest lucky items (tickets).
 - First come first served: each seat lists its bought spots in `sb_<seat>` = {w, s: [spots]}; solo: localStorage `dd-shopb`. `shopSold()` merges them.
 - Buying: aim the screen center at a good (`shopAimIx`, within ~4 m, ~9°) and press E (`takeHere` -> `shopBuyAim`); the E prompt label is `shopLabel()`. The station no longer opens a window (`#shopOv` stays for the between-levels pop-up).
+- v228 info card: while `SHOP.aim >= 0`, `shopInfo()` (called from the shop interval) shows `#shopInfo` (`.shopinfo`, under the crosshair, z 35 above the chat): emoji, name, description (`shopGood(k).d` from ITEMS/PRANKS), price, owned x/max, and a green/red status (press E / sold / max / not enough tickets or pot money). Hidden when not aiming.
 - Drawing: sprites (icon card + price tag, Hebrew drawn rtl) and a "NEW GOODS IN m:ss" sign, refreshed every 60 ms in a setInterval.
 
 ## v202-v203 (Dec 2026)
