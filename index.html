@@ -1395,6 +1395,17 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 .ans, #game .ans { border-radius: 20px !important; }
 #wc .wcmain, #hbMap, #hbToast, .story-now, .story-reward, .story-steps li, .vpay, .note { border-radius: 18px !important; }
 .chkrow .cbox { border-radius: 999px !important; }
+.secretov { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(4, 2, 6, .55); font-family: Fredoka, Arial, sans-serif; }
+.secretov .sc-box { width: min(460px, 92vw); max-height: 86vh; overflow: auto; padding: 16px 18px; border-radius: 22px; background: linear-gradient(180deg, #1c1310, #0e0907); border: 1px solid rgba(201, 161, 74, .45); box-shadow: 0 24px 60px rgba(0, 0, 0, .7); color: #f1e6cc; }
+.secretov .sc-top { display: flex; justify-content: space-between; align-items: center; font-size: 1.25rem; }
+.secretov .sc-x { border: 0; background: rgba(255, 255, 255, .08); color: #f1e6cc; width: 34px; height: 34px; border-radius: 999px; }
+.secretov .sc-say { margin: 6px 0 10px; color: #c9b48a; font-style: italic; }
+.secretov .sc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.secretov li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: rgba(255, 255, 255, .04); }
+.secretov .sc-e { font-size: 1.8rem; } .secretov .sc-t { flex: 1; display: grid; } .secretov .sc-t small { color: #b8a888; font-size: .82rem; }
+.secretov li button { min-width: 92px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(201, 161, 74, .6); background: rgba(201, 161, 74, .15); color: #ffe6a8; font-family: inherit; font-weight: 700; }
+.secretov li button.on { background: rgba(80, 200, 120, .2); border-color: rgba(80, 200, 120, .6); color: #b8f0c8; }
+.secretov .sc-foot { margin: 10px 0 0; font-size: .8rem; color: #9a8a6a; }
 .wcfade { position: fixed; inset: 0; z-index: 85; display: grid; place-content: center; gap: 10px; text-align: center; background: #06050a; color: #f3ead8; font-family: Fredoka, Arial, sans-serif; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
 .wcfade.on { opacity: 1; pointer-events: auto; }
 .wcfade b { font-size: 4rem; line-height: 1; } .wcfade span { font-size: 1.5rem; font-weight: 600; }
@@ -1402,6 +1413,8 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 .barpick button { display: grid; justify-items: center; gap: 2px; min-width: 96px; padding: 10px 14px; border-radius: 22px; border: 1px solid rgba(243, 210, 127, .55); background: linear-gradient(180deg, rgba(44, 30, 20, .94), rgba(20, 14, 10, .94)); color: #f3e6c8; font-family: inherit; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
 .barpick button b { font-size: 1.7rem; line-height: 1; } .barpick button span { font-weight: 700; font-size: .95rem; } .barpick button small { color: #e9c46a; font-weight: 700; }
 .barpick button:disabled { opacity: .45; }
+#game.pr-wet::after { content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(120, 190, 255, 0) 40%, rgba(80, 150, 230, .38)), repeating-linear-gradient(180deg, rgba(170, 220, 255, .16) 0 3px, transparent 3px 22px); animation: wetDrip 3.2s ease-out forwards; }
+@keyframes wetDrip { 0% { opacity: 1; background-position: 0 0, 0 -40px; } 100% { opacity: 0; background-position: 0 0, 0 60px; } }
 .shopinfo .si-b { margin: 4px 0 0; font-size: .82rem; font-weight: 700; color: #ffd28a; }
 /* v247: Tony's clock in the story chip, and the moment he collects */
 .storychip .debtline { display: block; margin-top: 3px; font-size: .78rem; font-weight: 700; color: #ffd9a0; font-variant-numeric: tabular-nums; }
@@ -3710,9 +3723,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function idxOf(list, i) { return ((i | 0) % list.length + list.length) % list.length; }
   function pick(list, i) { return list[((i | 0) % list.length + list.length) % list.length]; }
   function lookStyle(r, lk) {
-    return { skin: pick(LOOK_OPTS.sk, lk.sk), hair: pick(LOOK_OPTS.hr, lk.hr), jacket: pick(LOOK_OPTS.jk, lk.jk), hs: pick(LOOK_OPTS.hs, lk.hs), gl: pick(LOOK_OPTS.ac, lk.gl), sh: idxOf(LOOK_OPTS.shLabel, lk.sh), pn: idxOf(LOOK_OPTS.pnLabel, lk.pn), sz: idxOf(LOOK_OPTS.szLabel, lk.sz), bw: lk.bw == null ? 1 : Math.max(0, Math.min(4, +lk.bw || 0)), pants: STYLES[r].pants, band: STYLES[r].band };
+    return { skin: pick(LOOK_OPTS.sk, lk.sk), hair: pick(LOOK_OPTS.hr, lk.hr), jacket: pick(LOOK_OPTS.jk, lk.jk), hs: pick(LOOK_OPTS.hs, lk.hs), gl: pick(LOOK_OPTS.ac, lk.gl), sh: idxOf(LOOK_OPTS.shLabel, lk.sh), pn: idxOf(LOOK_OPTS.pnLabel, lk.pn), sz: idxOf(LOOK_OPTS.szLabel, lk.sz), bw: lk.bw == null ? 1 : Math.max(0, Math.min(4, +lk.bw || 0)), x: lk.x | 0, pants: STYLES[r].pants, band: STYLES[r].band };
   }
-  function lookKey(lk) { return [lk.sk, lk.hr, lk.jk, lk.hs, (lk.gl | 0), (lk.sh | 0), (lk.pn | 0), (lk.sz | 0), (lk.bw == null ? 1 : Math.round(+lk.bw * 100) / 100)].join(","); }
+  function lookKey(lk) { return [lk.sk, lk.hr, lk.jk, lk.hs, (lk.gl | 0), (lk.sh | 0), (lk.pn | 0), (lk.sz | 0), (lk.bw == null ? 1 : Math.round(+lk.bw * 100) / 100), (lk.x | 0)].join(","); }   // v247: x = the secret-shop extras you wear
   loadSettings();
 
   // ---------- sound ----------
@@ -4972,6 +4985,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function currentAction() { return takeAction() || dropAction(); }
   function takeHere() {
     var a = takeAction();
+    if ((!a || a.k !== "casino") && waiterNear()) { waiterBuy(); return; }   // v247: buy a drink from a passing waitress
     if (a && a.k !== "door" && world && world.poke) world.poke(1, (a.k === "lock" || a.k === "start") && world.lockTop ? world.lockTop() : null);   // the hands only reach out when there is really something to take or press (v210: the finger really goes to the lock button)
     if (!a) { if (canAct()) setHint(me.carry > 0 ? "יש לכם כסף בידיים. הניחו אותו עם " + keyLabel(settings.keys.drop) + " או כפתור ההנחה." : "התקרבו לקופה כדי לקחת כסף, או עמדו על פודיום שהנחתם עליו כדי לקחת בחזרה."); return; }
     if (a.k === "casino") { if (a.g === "shop") { shopBuyAim(); return; } if (a.g === "plinko" && a.tbl != null && !a.m) { plkHallDrop(a.tbl); } else if (a.g === "juke") jukePress(); else if (a.g === "wc" || a.g === "sink") wcUse(a); else if (a.g === "secret") secretOpen(a); else if (a.g === "slots" && a.m) { if (SLV) SLV.press("spin"); } else if (KIOS[a.g] && a.m) { if (KIO && KIO.mk === a.m) KIO.press(KIOS[a.g].act); } else if (a.tbl != null && PHYS[a.g]) sitDown(a); else btoast("המשחק הזה עוד לא פתוח.", false); } else if (a.k === "door") openKeypad(a.s); else if (a.k === "start") startGo(); else if (a.k === "lock") onLockClick(); else if (a.k === "bank") pickUp(); else takeBack(a.i);
@@ -5783,7 +5797,8 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       return geo;
     }
     function bodyGeo() {
-      var pts = [[0.0001, -0.5], [0.16, -0.49], [0.3, -0.43], [0.4, -0.3], [0.45, -0.1], [0.45, 0.1], [0.41, 0.28], [0.32, 0.42], [0.2, 0.5], [0.08, 0.53], [0.0001, 0.54]].map(function (q) { return new T.Vector2(q[0], q[1]); });
+      // v247: a more human torso: a little narrower at the waist, fuller in the chest (the neck and shoulders stay where they were)
+      var pts = [[0.0001, -0.5], [0.17, -0.49], [0.32, -0.43], [0.39, -0.3], [0.395, -0.12], [0.43, 0.08], [0.43, 0.26], [0.33, 0.42], [0.2, 0.5], [0.08, 0.53], [0.0001, 0.54]].map(function (q) { return new T.Vector2(q[0], q[1]); });
       var curve = new T.SplineCurve(pts), sm = curve.getPoints(40).map(function (q) { return new T.Vector2(Math.max(0.0001, q.x), q.y); });
       return new T.LatheGeometry(sm, 48);
     }
@@ -7704,6 +7719,24 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             solidR(50.5, 53.85, U0, 2.45); solidR(50.9, X1, 8.35, U1); solidR(XI - 0.05, X1, U0, U1);
             STS.push({ g: "wc", label: "🚻 שירותים", x: 51.98, u: 7.7, r: 1.1 }); STS.push({ g: "wc", label: "🚻 שירותים", x: 53.9, u: 7.5, r: 1.1 }); STS.push({ g: "sink", label: "🧼 לשטוף ידיים", x: 52.2, u: 3.0, r: 1.3 });
           })();
+          // v247: the secret shop: a dim little booth against the entrance wall, near Tony, half hidden behind a heavy velvet curtain.
+          // Inside a shady seller in black behind a tiny counter with boxes on a shelf and one weak lamp. E at the gap in the curtain opens it.
+          (function () {
+            var A = -45.6, B = -42.4, V0 = 0.2, V1 = 2.3, HH = 2.7, WD2 = 0x1c120c, VEL = 0x5a0c18, i;
+            tableId++;
+            box(WD2, A, HH / 2, Zu((V0 + V1) / 2), 0.12, HH, V1 - V0); box(WD2, B, HH / 2, Zu((V0 + V1) / 2), 0.12, HH, V1 - V0); box(0x120a08, (A + B) / 2, HH + 0.05, Zu((V0 + V1) / 2), B - A + 0.24, 0.1, V1 - V0 + 0.1);
+            box(0x2a1a10, (A + B) / 2, HH - 0.12, Zu(V1), B - A + 0.24, 0.24, 0.12); box(0x8a6a2a, (A + B) / 2, HH - 0.25, Zu(V1 + 0.02), B - A + 0.2, 0.02, 0.06);
+            for (i = 0; i < 10; i++) prim(G.cyl16, "v", i % 2 ? 0x4a0a14 : VEL, A + 0.2 + i * 0.2, (HH - 0.25) / 2, Zu(V1 - 0.05) + (i % 2 ? 0.04 : -0.04), 0, 0.12, HH - 0.25, 0.12, false);   // the curtain, drawn two-thirds closed
+            box(0x2a1a10, (A + B) / 2, 0.5, Zu(1.0), B - A - 0.2, 1.0, 0.5); box(0x3a2416, (A + B) / 2, 1.02, Zu(1.0), B - A - 0.15, 0.05, 0.6);
+            box(0x2a1a10, (A + B) / 2, 1.5, Zu(V0 + 0.1), B - A - 0.2, 0.05, 0.4); box(0x2a1a10, (A + B) / 2, 2.0, Zu(V0 + 0.1), B - A - 0.2, 0.05, 0.4);
+            [[0x6a2a1a, -0.9], [0xd8c8a0, -0.5], [0x2a2a40, 0.6], [0x8a7a3a, 1.0]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 1.62, Zu(V0 + 0.12), 0.24, 0.2, 0.18); });
+            [[0xb8913a, -0.7], [0x4a2a6a, 0.2], [0x1a1a1a, 0.9]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 2.12, Zu(V0 + 0.12), 0.18, 0.18, 0.16); });
+            cyl(0x2a2a2a, B - 0.5, 1.06, Zu(1.0), 0.06, 0.04); cyl(0x2a2a2a, B - 0.5, 1.2, Zu(1.0), 0.012, 0.28); cyl(0x3a2a1a, B - 0.5, 1.36, Zu(1.0), 0.09, 0.1); ball(0xffc070, B - 0.5, 1.33, Zu(1.0), 0.04, 1, true);   // one weak lamp
+            box(0x111111, B - 0.28, HH - 0.45, Zu(V1 + 0.07), 0.24, 0.24, 0.02); ball(0xffe9b0, B - 0.28, HH - 0.45, Zu(V1 + 0.085), 0.035, 1, true);   // a tiny unlit plaque with a dot
+            DEALERS.push({ x: (A + B) / 2 - 0.3, z: Zu(0.62), ry: Math.PI, tbl: tableId, role: "guard" });
+            solidR(A - 0.1, B + 0.1, 0, V1 - 0.1); pool((A + B) / 2, 1.2, 2.2, 0x3a1a10);
+            STS.push({ g: "secret", tbl: tableId, label: "🤫 ...", x: B - 0.6, u: V1 + 0.6, r: 1.2 });
+          })();
           // v247: the cashier cage with its LOAN buttons is gone (there are no loans at all); the east wall by the entrance is free
           if (false) (function () {
             tableId++; var cxo = 50.4, cu0 = 6, wins = [cu0 - 3, cu0, cu0 + 3], bx = cxo + 2.55;
@@ -8876,6 +8909,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         root.add(piv); legs.push(piv);
       });
       var torso = ink(new T.Mesh(bodyGeo(), torsoM), 0.028); torso.scale.set(BW_W, 1, 0.78 * BW_D); torso.position.y = 1.0; root.add(torso);
+      // v247: the trousers come up over the hips (the shirt is tucked in) with a belt and a buckle, instead of a long shirt down to the legs
+      var hipsM = null, beltM = null;
+      (function () {
+        var bp = bodyGeo().attributes.position, prof = [], j; for (j = 0; j < 41; j++) { var py = bp.getY(j); if (py <= -0.29) prof.push(new T.Vector2(Math.hypot(bp.getX(j), bp.getZ(j)) * 1.03 + 0.002, py)); }
+        if (prof.length < 3) return; var top = prof[prof.length - 1]; prof.push(new T.Vector2(Math.max(0.0001, top.x - 0.01), top.y + 0.005));
+        hipsM = ink(new T.Mesh(new T.LatheGeometry(prof, 48), pnDef.shorts ? clam(pnDef.color != null ? pnDef.color : pantsHex) : legM), 0.02); hipsM.scale.set(BW_W, 1, 0.78 * BW_D); hipsM.position.y = 1.0; root.add(hipsM);
+        var rw = top.x + 0.012; beltM = new T.Group(); beltM.position.y = 1.0 + top.y - 0.012; root.add(beltM);
+        var bl = new T.Mesh(new T.TorusGeometry(rw, 0.026, 8, 48), clam(0x2a1a12)); bl.rotation.x = Math.PI / 2; bl.scale.set(BW_W, 0.78 * BW_D, 1); beltM.add(bl);
+        var bk = new T.Mesh(new T.BoxGeometry(0.085, 0.06, 0.02), clam(0xd9b45a)); bk.position.set(0, 0, -rw * 0.78 * BW_D - 0.018); beltM.add(bk);
+      })();
       var collar = new T.Mesh(new T.TorusGeometry(shDef.collarR || 0.17, shDef.collarT || 0.045, 16, 40), clam(shDef.collar != null ? shDef.collar : 0xf4f0e2)); collar.rotation.x = Math.PI / 2; collar.position.y = 1.5; collar.scale.set(0.75 + 0.25 * BW_W, 0.8, 0.75 + 0.25 * BW_D); root.add(collar);
       var slv = shDef.sleeve || "long";
       [-1, 1].forEach(function (s) {
@@ -9115,11 +9158,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         hp(new T.CylinderGeometry(0.24, 0.272, 0.15, 36), pc2, 0, 0.285, 0, 0.009);
         dome(0.24, 0.075, pc2, 0, 0.36, 0, 0.009);
       }
-      if (st.gl === "glasses" || st.gl === "shades") {
+      var XW = st.x | 0, SHADES = st.gl === "shades" || ((XW & 16) && st.gl !== "glasses");
+      if (st.gl === "glasses" || SHADES) {
         // v247: thin real frames; baked crowds skip the see-through lenses and the far versions skip the glasses (merged, they made a black stripe over the eyes)
-        // "shades" = dark sunglasses (Tony): opaque dark lenses with a soft sheen
-        var glM = new T.MeshBasicMaterial({ color: st.gl === "shades" ? 0x2a2a30 : 0x1a1416 });
-        var lensM = st.gl === "shades" ? new T.MeshPhongMaterial({ color: 0x0b0b10, specular: 0x8a8a9a, shininess: 90 }) : new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.16, depthWrite: false });
+        // "shades" = dark sunglasses (Tony, or bought in the secret shop): opaque dark lenses with a soft sheen
+        var glM = new T.MeshBasicMaterial({ color: SHADES ? 0x2a2a30 : 0x1a1416 });
+        var lensM = SHADES ? new T.MeshPhongMaterial({ color: 0x0b0b10, specular: 0x8a8a9a, shininess: 90 }) : new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.16, depthWrite: false });
         [-1, 1].forEach(function (sg) {
           var ring = new T.Mesh(new T.TorusGeometry(0.088, 0.0085, 8, 40), glM); ring.position.set(sg * 0.122, 0.045, -0.305); ring.userData.gls = 1; head.add(ring);
           var lens = new T.Mesh(new T.CircleGeometry(0.086, 32), lensM); lens.position.set(sg * 0.122, 0.045, -0.306); lens.rotation.y = Math.PI; lens.userData.gls = 1; head.add(lens);
@@ -9156,11 +9200,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var mouthM = new T.MeshBasicMaterial({ color: 0x5a2323 });
       var smile = faceTube(function (u) { var x = (u * 2 - 1) * 0.07; return [x, -0.11 - 0.032 * (1 - (u * 2 - 1) * (u * 2 - 1))]; }, 10, 0.011, mouthM); head.add(smile);
       var frown = faceTube(function (u) { var x = (u * 2 - 1) * 0.075; return [x, -0.175 + 0.035 * (1 - (u * 2 - 1) * (u * 2 - 1))]; }, 10, 0.014, mouthM); frown.visible = false; head.add(frown);
+      // v247: secret-shop extras (XW bits): 1 cigarette, 2 gold chain, 4 moustache, 8 cigar, 16 sunglasses (above), 32 gold tooth
+      if (XW & 4) [-1, 1].forEach(function (q) { var ms = new T.Mesh(new T.SphereGeometry(0.05, 16, 10), lam(0x2a1a12)); ms.scale.set(1.2, 0.42, 0.5); ms.position.set(q * 0.045, -0.078, onFace(q * 0.045, -0.078) + 0.012); ms.rotation.z = -q * 0.25; head.add(ms); });
+      if (XW & 32) { var gt = new T.Mesh(new T.BoxGeometry(0.022, 0.02, 0.01), new T.MeshPhongMaterial({ color: 0xffd23f, specular: 0xffffff, shininess: 120, emissive: 0x3a2a00 })); gt.position.set(0.03, -0.128, onFace(0.03, -0.128) + 0.006); head.add(gt); }
+      if (XW & 9) {
+        var cig = new T.Group(), big = (XW & 8) && !(XW & 1); cig.position.set(0.055, -0.125, onFace(0.055, -0.125) + 0.004); cig.rotation.set(-0.25, 0.35, 0); head.add(cig);
+        var cb = new T.Mesh(new T.CylinderGeometry(big ? 0.016 : 0.007, big ? 0.016 : 0.007, big ? 0.13 : 0.085, 10), lam(big ? 0x6a3a1a : 0xf6f2ea)); cb.rotation.x = -Math.PI / 2; cb.position.z = -(big ? 0.065 : 0.042); cig.add(cb);
+        if (!big) { var flt = new T.Mesh(new T.CylinderGeometry(0.0072, 0.0072, 0.025, 10), lam(0xd88a3a)); flt.rotation.x = -Math.PI / 2; flt.position.z = -0.012; cig.add(flt); }
+        var tip = new T.Mesh(new T.SphereGeometry(big ? 0.017 : 0.008, 10, 8), new T.MeshBasicMaterial({ color: 0xff6a1a })); tip.position.z = -(big ? 0.13 : 0.085); cig.add(tip);
+        var smk = []; for (var si2 = 0; si2 < 4; si2++) { var sp2 = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), new T.MeshBasicMaterial({ color: 0xd8d8de, transparent: true, opacity: 0.35, depthWrite: false })); sp2.userData.ph = si2 / 4; head.add(sp2); smk.push(sp2); }
+        SMOKE.push({ head: head, tip: tip, puffs: smk });
+      }
       var oh = new T.Mesh(new T.SphereGeometry(0.07, 20, 14), new T.MeshBasicMaterial({ color: 0x4b1414 })); oh.position.set(0, -0.14, -0.232); oh.scale.set(1, 1.3, 0.35); oh.visible = false; head.add(oh);
       var bundle = new T.Group(); bundle.position.set(0, 1.06, -0.68); bundle.visible = false; root.add(bundle);
       var nameS = makeSprite(512, 128, 1.5, 0.375); nameS.sp.position.set(0, 2.62, 0); root.add(nameS.sp);
       var carryS = makeSprite(512, 128, 1.15, 0.29); carryS.sp.position.set(0, 3.0, 0); root.add(carryS.sp);
-      return { root: root, legs: legs, arms: arms, head: head, eyes: eyes, pupils: pupils, xeyes: xeyes, smile: smile, frown: frown, oh: oh, bundle: bundle, nameS: nameS, carryS: carryS, bundleCount: 0, band: st.band, collar: collar, torso: torso, bwW: BW_W, bwD: BW_D };
+      if (XW & 2) { var ch = new T.Mesh(new T.TorusGeometry(0.2 * BW_W, 0.012, 8, 40), new T.MeshPhongMaterial({ color: 0xffcf3a, specular: 0xffffff, shininess: 110, emissive: 0x2a1c00 })); ch.rotation.x = Math.PI / 2 - 0.55; ch.position.set(0, 1.4, -0.1 * BW_D); root.add(ch); var md = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.012, 20), ch.material); md.rotation.x = Math.PI / 2; md.position.set(0, 1.26, -0.31 * BW_D); root.add(md); }
+      return { root: root, hips: hipsM, belt: beltM, legs: legs, arms: arms, head: head, eyes: eyes, pupils: pupils, xeyes: xeyes, smile: smile, frown: frown, oh: oh, bundle: bundle, nameS: nameS, carryS: carryS, bundleCount: 0, band: st.band, collar: collar, torso: torso, bwW: BW_W, bwD: BW_D };
     }
     var avatars = {}; ROLES.forEach(function (r) { avatars[r] = makeAvatar(lookStyle(r, DEFAULT_LOOK[r])); });
     // v167: a soft contact shadow under every player, on every graphics level and everywhere (studio, casino)
@@ -9440,7 +9496,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var isMe = c === me, fp = isMe && settings.view !== "third", show = isMe ? !camFn : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
-        av.head.visible = !fp; av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1));   // seen from your own eyes the body is slimmer, so the hands at your sides show
+        av.head.visible = !fp; av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
         var fall = c.fall || 0, wa = Math.min(1, c.spd / 3.2);
         // motion state per avatar: which way it moves relative to where it faces (forward / sideways), how fast, whether it rises or falls
         var ms = av._m || (av._m = { x: c.x, z: c.z, t: t, f: 1, s: 0, run: 0, jy: 0, vy: 0, air: 0, land: -1e9, cr: 0, lean: 0, side: 0 });
@@ -9538,6 +9594,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
           }
         }
+        // v247: knocked down by a push or a banana: a real fall - flat on the back, arms flung out, legs in the air, stars round the head (friends see it too)
+        var kdP = c.kd || 0;
+        if (kdP > 0.02 && !fp) {
+          av.arms[0].rotation.set(-0.4 * kdP, 0, -1.25 * kdP); av.arms[1].rotation.set(-0.4 * kdP, 0, 1.25 * kdP); if (el0) el0.rotation.x = 0.3 * kdP; if (el1) el1.rotation.x = 0.3 * kdP;
+          av.legs[0].rotation.set(-0.45 * kdP, 0, -0.25 * kdP); av.legs[1].rotation.set(-0.2 * kdP, 0, 0.25 * kdP); if (kn0 && kn1) { kn0.rotation.x = -0.7 * kdP; kn1.rotation.x = -0.35 * kdP; }
+          if (!av.starsG) { var sg2 = new T.Group(); for (var si = 0; si < 3; si++) { var stm = new T.Mesh(new T.OctahedronGeometry(0.06, 0), new T.MeshBasicMaterial({ color: 0xffe066 })); stm.position.set(Math.cos(si * 2.09) * 0.3, 0, Math.sin(si * 2.09) * 0.3); sg2.add(stm); } av.head.add(sg2); sg2.position.y = 0.45; av.starsG = sg2; }
+          av.starsG.visible = kdP > 0.7; av.starsG.rotation.y = t / 280;
+        } else if (av.starsG) av.starsG.visible = false;
         // v247: dances (B cycles through three; friends see them too): only standing, not knocked down
         var dnc = c.dn || 0;
         if (dnc && !c.sit && !((c.kd || 0) > 0.05) && !fp) {
@@ -9926,7 +9990,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       c.carry = Number(peer.c) || 0;
       if (peer.lk && String(peer.lk) !== c.lkk && world) {
         var pa = String(peer.lk).split(",").map(Number);
-        if ((pa.length === 5 || pa.length === 8 || pa.length === 9) && pa.every(isFinite)) { c.lkk = String(peer.lk); world.setLook(c.r, { sk: pa[0], hr: pa[1], jk: pa[2], hs: pa[3], gl: pa[4], sh: pa[5] || 0, pn: pa[6] || 0, sz: pa[7] || 0 , bw: pa.length > 8 ? pa[8] : 1 }); }
+        if ((pa.length === 5 || pa.length === 8 || pa.length === 9 || pa.length === 10) && pa.every(isFinite)) { c.lkk = String(peer.lk); world.setLook(c.r, { x: pa[9] || 0, sk: pa[0], hr: pa[1], jk: pa[2], hs: pa[3], gl: pa[4], sh: pa[5] || 0, pn: pa[6] || 0, sz: pa[7] || 0 , bw: pa.length > 8 ? pa[8] : 1 }); }
       }
       var gy2 = padIndexAt(c.x, c.z) >= 0 ? POD : 0;
       c.y += (gy2 - c.y) * Math.min(1, dt * 12);
@@ -12210,7 +12274,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   // ---------- the pranks ----------
   var PRANKS = [
     { id: "push", e: "🫸", n: "דחיפה", d: "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.", p: 0.01, key: "F" },
-    { id: "banana", e: "🍌", n: "קליפת בננה", d: "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.", p: 0.01, key: "B" },
+    { id: "banana", e: "🍌", n: "קליפת בננה", d: "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.", p: 0.01, key: "K" },   /* v247: B is for dancing now */
     { id: "flip", e: "🙃", n: "מסך הפוך", d: "המסך של החבר מתהפך לכמה שניות.", p: 0.02, key: "G" },
     { id: "blur", e: "🥴", n: "מסך שיכור", d: "המסך של החבר מתנדנד ומיטשטש לכמה שניות.", p: 0.02, key: "H" },
     { id: "rev", e: "🔄", n: "שליטה הפוכה", d: "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.", p: 0.03, key: "J" }
@@ -12246,8 +12310,54 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function sndLaugh() { [0, 0.13, 0.26, 0.39].forEach(function (w, i) { tone(520 - i * 40, 0.09, w, "square", 0.05); }); }
   function prName(r) { return nameOf(doc, r); }
   // a prank reached me
+  // v247: waitresses: walk up to one with a tray and press E to buy a cocktail from her (she stops and turns to you)
+  setInterval(function () { try { if (me && !els.game.hidden && !casOpen && waiterNear() && !takeAction()) setHint(L("🍹 E – לקנות קוקטייל מהמלצרית (₪500) · T זורק את הכוס", "🍹 E – buy a cocktail from the waitress (₪500) · T throws the glass")); } catch (e) { } }, 700);
+  function waiterNear() {
+    if (!me || !world || !world.casApi || -me.x < XEND || casOpen || (typeof HB !== "undefined" && HB.drink)) return null;
+    var H = world.casApi(); if (!H || !H.toW) return null; var best = null, bd = 1.7;
+    H.bots.forEach(function (b) { if (b.kind !== "walker" || !b.a || !b.a.L || !b.a.L.tray || b.gone || !b.o.visible) return; var w = H.toW(b), d = Math.hypot(w.x - me.x, w.z - me.z); if (d < bd) { bd = d; best = b; } });
+    return best;
+  }
+  function waiterBuy() {
+    var b = waiterNear(); if (!b) return; var d = BARD[1];
+    if (casBal < d.price) { btoast(L("אין לכם כסף למשקה 💸", "No money for a drink 💸"), false); return; }
+    casApply(-d.price); sfx("chip"); b.path = null; b.wait = 3; var plx = EXIT_Z - me.z, pu = -me.x - XEND; if (b.u != null) { b.ry = Math.atan2(plx - b.x, -(pu - b.u)); b.o.rotation.y = b.ry; }   // she stops and turns to you
+    hbGiveDrink(d.he); [880, 1175].forEach(function (f, i) { tone(f, 0.08, i * 0.07, "triangle", 0.05); });
+    btoast("🍹 " + L("המלצרית: \"בבקשה, קוקטייל!\" (", "Waitress: \"Here you go, a cocktail!\" (") + money(d.price) + ")", true);
+  }
+  // v247: throw your drink (T while you hold it, slot 3): the glass flies in an arc; a friend you hit gets soaked. Everyone sees it fly.
+  var GLF = [];
+  function glassFly(x0, z0, x1, z1, col, hit) {
+    if (!world || !world.scene3) return; var sc = world.scene3(), g = new T.Group();
+    var gm = new T.Mesh(new T.CylinderGeometry(0.06, 0.05, 0.16, 12, 1, true), new T.MeshLambertMaterial({ color: 0xdff0ff, transparent: true, opacity: 0.5, side: T.DoubleSide })), lq = new T.Mesh(new T.CylinderGeometry(0.055, 0.045, 0.1, 12), new T.MeshLambertMaterial({ color: col || 0xff6a3a }));
+    g.add(gm); g.add(lq); g.position.set(x0, 1.4, z0); sc.add(g); GLF.push({ g: g, x0: x0, z0: z0, x1: x1, z1: z1, t0: performance.now(), col: col || 0xff6a3a, hit: hit });
+  }
+  setInterval(function () {
+    if (!GLF.length) return; var now = performance.now();
+    GLF = GLF.filter(function (f) {
+      var k = Math.min(1, (now - f.t0) / 650); f.g.position.set(f.x0 + (f.x1 - f.x0) * k, 1.4 + Math.sin(k * Math.PI) * 0.9 - k * 0.3, f.z0 + (f.z1 - f.z0) * k); f.g.rotation.x = k * 9; f.g.rotation.z = k * 5;
+      if (k >= 1) {
+        f.g.parent && f.g.parent.remove(f.g);
+        try { var sc = world.scene3(); for (var i = 0; i < 14; i++) { var dr = new T.Mesh(new T.SphereGeometry(0.025, 6, 5), new T.MeshBasicMaterial({ color: i % 3 ? f.col : 0xdff0ff })); dr.position.set(f.x1, 1.1, f.z1); sc.add(dr); (function (dr, a, v) { var t0 = performance.now(); (function st() { var tt = (performance.now() - t0) / 1000; dr.position.set(f.x1 + Math.cos(a) * v * tt, 1.1 + 2.2 * tt - 6 * tt * tt, f.z1 + Math.sin(a) * v * tt); if (tt < 0.55) requestAnimationFrame(st); else sc.remove(dr); })(); })(dr, Math.random() * 6.28, 0.6 + Math.random()); } } catch (e) { }
+        try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; softTone(t1, 2600, 1200, 0.05, 0.08, "triangle"); for (var j = 0; j < 5; j++) softTone(t1 + 0.04 + j * 0.03, 900 - j * 90, 500, 0.03, 0.08, "sine"); } } catch (e) { }
+        return false;
+      }
+      return true;
+    });
+  }, 16);
+  function glassThrow() {
+    if (!me || typeof HB === "undefined" || !HB.drink || HB.sel !== 2 || casOpen) return;
+    var col = HB.drink.col, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), tx = me.x + fx * 5, tz = me.z + fz * 5, hitR = "";
+    if (TEAM) prFriends().forEach(function (c) { var dx = c.x - me.x, dz = c.z - me.z, along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (along > 0.3 && along < 6 && side < 0.8 && (!hitR || along < Math.hypot(tx - me.x, tz - me.z))) { hitR = c.r; tx = c.x; tz = c.z; } });
+    glassFly(me.x + fx * 0.4, me.z + fz * 0.4, tx, tz, col, hitR);
+    if (TEAM) prSend("gl", hitR, Math.round(tx * 100) / 100, Math.round(tz * 100) / 100);
+    HB.drink = null; if (typeof hbSelect === "function") hbSelect(0, true); hbRender(); sndBoing && sndBoing();
+    if (hitR) btoast("🍹 " + L("בול! הרטבתם את ", "Bullseye! You soaked ") + prName(hitR) + " 😂", true);
+  }
+  window.addEventListener("keydown", function (e) { if (e.code === "KeyT" && !e.repeat && !els.game.hidden && !casOpen) { var tg = e.target, tn = tg && tg.tagName; if (tn === "INPUT" || tn === "TEXTAREA") return; glassThrow(); } });
   function prHit(k, from, a, b) {
     var now = performance.now(), who = prName(from);
+    if (k === "gl") { var g0 = $("game"); g0.classList.add("pr-wet"); setTimeout(function () { g0.classList.remove("pr-wet"); }, 3200); sndLaugh && sndLaugh(); prToast("🍹 " + who + L(" זרק/ה עליכם כוס! אתם רטובים 😂", " threw a glass at you! You're soaked 😂")); return; }
     if (now < PRK.safe) return;   // just hit: a few seconds of protection, no chain pranks
     PRK.safe = now + 6000;
     if (k === "push") {
@@ -12269,6 +12379,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!Array.isArray(e) || PR_SEEN[e[0]]) return; PR_SEEN[e[0]] = 1;
       var k = e[1], to = e[2];
       if (k === "ban") banAdd(e[0], +e[3], +e[4], from);
+      else if (k === "gl") { var fc = others.filter(function (c) { return c.r === from; })[0]; if (fc) glassFly(fc.x, fc.z, +e[3], +e[4], 0xff6a3a, to); if (to === role) prHit("gl", from, 0, 0); else if (to && window.CHAT) CHAT.say("🍹 " + prName(from) + L(" זרק/ה כוס על ", " threw a glass at ") + prName(to) + " 😂", "info"); }
       else if (k === "bgone") { banRemove(e[3]); if (e[4] && window.CHAT) CHAT.say("🍌 " + prName(from) + L(" החליק/ה על הבננה של ", " slipped on the banana of ") + prName(e[4]) + " 😂", "info"); }
       else if (k === "buy") { if (window.CHAT) CHAT.say("😈 " + prName(from) + L(" קנה/תה ", " bought ") + (PRK_BY[e[3]] ? PRK_BY[e[3]].e + " " + L(PRK_BY[e[3]].n, prEn(e[3])) : "") + L(" בכסף של כולם: ", " with everyone's money: ") + money(+e[4] || 0), "bad"); }
       else if (to === role) prHit(k, from, +e[3] || 0, +e[4] || 0);
@@ -12565,6 +12676,53 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       TASK_GN = { slots: "במכונות המזל", roulette: "ברולטה", blackjack: "בבלאק ג׳ק", hilo: "בגבוה-נמוך", craps: "בשולחן הקוביות", baccarat: "בבקרה", horse: "במרוץ הסוסים", vpoker: "בווידאו פוקר", plinko: "בפלינקו", mines: "במוקשים", wheel: "בגלגל הכסף" };
   var taskText = null, taskArrow = null;
   function hallPt(lx, u) { return { x: -(XEND + u), z: EXIT_Z - lx }; }   // casino map spot -> world position
+  // v247: smoke from a cigarette / cigar (secret shop): little puffs that rise, grow and fade; the tip glows
+  var SMOKE = [];
+  setInterval(function () {
+    if (!SMOKE.length) return; var t = performance.now() / 1000;
+    SMOKE = SMOKE.filter(function (s) { return s.head.parent && s.head.parent.parent; });
+    SMOKE.forEach(function (s) { var c = s.tip.parent.position; s.puffs.forEach(function (p) { var k = (t * 0.45 + p.userData.ph) % 1; p.position.set(c.x + 0.03 + Math.sin(k * 6 + p.userData.ph * 9) * 0.03 * k, c.y + 0.03 + k * 0.4, c.z - 0.07 - k * 0.05); p.scale.setScalar(0.5 + k * 1.8); p.material.opacity = 0.3 * (1 - k); }); s.tip.material.color.setHex(Math.sin(t * 3) > 0.3 ? 0xff8a2a : 0xff4a0a); });
+  }, 33);
+  // v247: the secret shop: funny things to wear (no effect on money or luck). Owned on this device; what you wear is part of your look, so friends see it.
+  var SECRET = [
+    { b: 1, e: "🚬", n: "סיגריה", en: "Cigarette", d: "תלויה לכם מהפה ומעלה עשן. נראה קשוח (רק בשביל הסטייל).", p: 5000 },
+    { b: 8, e: "🟤", n: "סיגר עבה", en: "Fat cigar", d: "סיגר של בוסים, כמו של טוני.", p: 25000 },
+    { b: 16, e: "🕶️", n: "משקפי שמש", en: "Sunglasses", d: "שחורים כמו של טוני. אף אחד לא יודע לאן אתם מסתכלים.", p: 15000 },
+    { b: 2, e: "📿", n: "שרשרת זהב", en: "Gold chain", d: "שרשרת עבה עם מדליון. כל הקזינו יראה.", p: 50000 },
+    { b: 4, e: "🥸", n: "שפם", en: "Moustache", d: "שפם מכובד שמתאים לכל פנים.", p: 8000 },
+    { b: 32, e: "🦷", n: "שן זהב", en: "Gold tooth", d: "שן זהב שמבריקה כשאתם מחייכים.", p: 30000 }
+  ];
+  function secretOwned() { return parseInt(store("local", "dd-secret") || "0", 10) || 0; }
+  function secretWear(bit, on) {
+    if (!settings.lookSet) { settings.look = Object.assign({}, DEFAULT_LOOK[role || "host"]); settings.lookSet = true; }
+    var x = settings.look.x | 0; if (on) { x |= bit; if (bit === 1) x &= ~8; if (bit === 8) x &= ~1; } else x &= ~bit; settings.look.x = x; saveSettings();
+    if (world) world.setLook(role || "host", curLook());
+  }
+  function secretOpen() {
+    var ov = $("secretOv"); if (!ov) { ov = cge("div", "secretov", ""); ov.id = "secretOv"; document.body.appendChild(ov); ov.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); }
+    window.__freeAt = performance.now(); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } keys = {};
+    function close() { ov.hidden = true; document.removeEventListener("keydown", onKey, true); if (window.tryLock) setTimeout(tryLock, 0); }
+    function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
+    function draw() {
+      var own = secretOwned(), x = curLook().x | 0;
+      ov.innerHTML = '<div class="sc-box"><div class="sc-top"><b>🤫 ' + L("החנות הסודית", "The secret shop") + '</b><button type="button" class="sc-x">✕</button></div><p class="sc-say">' + L("\"ששש... לא ראית אותי. מה בא לך?\"", "\"Shh... you never saw me. What'll it be?\"") + '</p><ul class="sc-list"></ul><p class="sc-foot">' + L("רק בשביל הכיף: הדברים האלה לא משנים כסף או מזל. החברים שלכם רואים אותם.", "Just for fun: these change no money or luck. Your friends see them.") + '</p></div>';
+      ov.querySelector(".sc-x").onclick = close;
+      var ul = ov.querySelector(".sc-list");
+      SECRET.forEach(function (it) {
+        var li = cge("li", "", ""), has = !!(own & it.b), on = !!(x & it.b);
+        li.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>';
+        li.querySelector("b").textContent = L(it.n, it.en); li.querySelector("small").textContent = it.d;
+        var bt = cge("button", has ? (on ? "on" : "") : "buy", has ? (on ? L("להוריד", "Take off") : L("ללבוש", "Wear")) : money(it.p)); bt.type = "button";
+        bt.onclick = function () {
+          if (!has) { if (localTotal() - it.p < STORY_MIN) { btoast(L("אין לכם מספיק כסף.", "Not enough money."), false); return; } casApply(-it.p); store("local", "dd-secret", String(secretOwned() | it.b)); sfx("chip"); secretWear(it.b, true); btoast(it.e + " " + L("קניתם " + it.n + "!", "You bought: " + it.en + "!"), true); }
+          else secretWear(it.b, !on);
+          draw();
+        };
+        li.appendChild(bt); ul.appendChild(li);
+      });
+    }
+    draw(); ov.hidden = false; document.addEventListener("keydown", onKey, true);
+  }
   // v247: the restrooms. A stall: the door closes, a moment of privacy, a flush. A basin: wash your hands.
   var WCU = { busy: false };
   function wcUse(a) {
@@ -14453,9 +14611,9 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   $("viewBtn").addEventListener("click", function (e) { if (e.detail === 0) toggleView(); });
   // v247: tipsy: after a few alcoholic sips the view sways softly and the walk wobbles; it wears off in about a minute and a half
   setInterval(function () {
-    var cv = els.cv; if (!cv || !me) return; var tp = me.tipsy || 0;
+    var cv = els.cv; if (!cv || !me) return; var tp = me.tipsy || 0, kdv = me.kd || 0;
     if (tp > 0) { me.tipsy = Math.max(0, tp - 0.05 / 90); }
-    if (tp > 0.02 && !els.game.hidden) { var tt = performance.now(); cv.style.transform = "rotate(" + (Math.sin(tt / 900) * 1.6 * tp).toFixed(2) + "deg) translateX(" + (Math.sin(tt / 1300) * 7 * tp).toFixed(1) + "px) scale(" + (1 + 0.045 * tp).toFixed(3) + ")"; cv.dataset.tipsy = 1; }
+    if ((tp > 0.02 || kdv > 0.02) && !els.game.hidden) { var tt = performance.now(); cv.style.transform = "rotate(" + (Math.sin(tt / 900) * 1.6 * tp - 9 * kdv).toFixed(2) + "deg) translate(" + (Math.sin(tt / 1300) * 7 * tp).toFixed(1) + "px, " + (-60 * kdv).toFixed(1) + "px) scale(" + (1 + 0.045 * tp + 0.12 * kdv).toFixed(3) + ")"; cv.dataset.tipsy = 1; }   // v247: knocked down, your own view tips over too
     else if (cv.dataset.tipsy) { cv.style.transform = ""; delete cv.dataset.tipsy; }
   }, 50);
   function inputReset() { keys = {}; joyId = null; joyVec.x = 0; joyVec.y = 0; try { els.joyKnob.style.transform = ""; } catch (e) { } }   // v247: nothing stays held when the page loses the keyboard / touch
