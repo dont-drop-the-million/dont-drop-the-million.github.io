@@ -4027,23 +4027,14 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function sndCard() { if (muted || settings.sfx <= 0 || !ensureAudio()) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
   // is the player inside the casino hall? (decides which songs the automatic playlist plays)
   function hallTick() { try { HALLMUSIC = !!(world && me && doc && doc.status === "play" && exitOpen[-1] && -me.x > XEND + 0.5); } catch (e) { HALLMUSIC = false; } hallAmb(); }
-  // v215: the casino sounds alive: a soft murmur of people far away and now and then a slot machine chiming somewhere in the hall.
+  // v215: the casino sounds alive: now and then a slot machine chiming somewhere in the hall.
   // It plays only inside the hall, through the effects volume (so mute / the effects slider silence it too), and the room gets a bigger reverb there.
   var HAMB = { on: false, g: null, src: null, next: 0 };
   function hallAmb() {
     if (!audioCtx || audioCtx.state !== "running") return;
     var want = HALLMUSIC && !muted && settings.sfx > 0, t = audioCtx.currentTime;
     try {
-      if (want && !HAMB.on) {
-        if (!HAMB.g) {
-          HAMB.g = audioCtx.createGain(); HAMB.g.gain.value = 0.0001; HAMB.g.connect(sfxBus);
-          var s = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), lp = audioCtx.createBiquadFilter(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
-          s.buffer = ambBuf(); s.loop = true; bp.type = "bandpass"; bp.frequency.value = 520; bp.Q.value = 0.9; lp.type = "lowpass"; lp.frequency.value = 900;
-          lfo.type = "sine"; lfo.frequency.value = 0.13; lg.gain.value = 260; lfo.connect(lg); lg.connect(bp.frequency);   // the murmur rises and falls slowly, like a crowd
-          s.connect(bp); bp.connect(lp); lp.connect(HAMB.g); s.start(); lfo.start(); HAMB.src = s;
-        }
-        HAMB.g.gain.setTargetAtTime(0.05, t, 1.2); HAMB.on = true;
-      } else if (!want && HAMB.on) { HAMB.g.gain.setTargetAtTime(0.0001, t, 0.4); HAMB.on = false; }
+      HAMB.on = want;   // v227: the noise "crowd murmur" is gone (it sounded like strong wind); only the far slot chimes remain
       if (HAMB.on && performance.now() > HAMB.next) {   // a far slot machine: a short soft chime, low and dull because it is far
         HAMB.next = performance.now() + 2200 + Math.random() * 4200;
         var base = [523, 587, 659, 784, 880][Math.floor(Math.random() * 5)], n = 2 + Math.floor(Math.random() * 3), pan = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null, fg = audioCtx.createGain(), flp = audioCtx.createBiquadFilter();
