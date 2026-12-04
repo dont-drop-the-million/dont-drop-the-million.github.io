@@ -14468,7 +14468,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     var STK = (function () {
       // v229: the canvas only paints the still background (spotlight + podium) when the size changes; every bundle is a small element
       // with a CSS fall animation, which the browser runs apart from the page's scripts, so the bundles fall smoothly even while the game loads
-      var wrap = $("ldStackW"), cv = $("ldStack"), g = cv && cv.getContext("2d"), W = 0, H = 0, R = 1, ROWS = [9, 8, 7, 6, 5, 4, 1], N = 40, slots = [], bs = [], want = 0, lastSpawn = 0, shown = 0, money = 0, order = [], sprite = "", DX = 0, DY = 0;
+      var wrap = $("ldStackW"), cv = $("ldStack"), g = cv && cv.getContext("2d"), W = 0, H = 0, R = 1, ROWS = [8, 7, 6, 5, 4, 3, 2, 1], N = 36, slots = [], bs = [], want = 0, lastSpawn = 0, shown = 0, money = 0, order = [], sprite = "", DX = 0, DY = 0;
       function bundle(g, s, yOff, sq) {
         var x = s.x, w = s.w, h = s.h * sq, y = s.y + yOff, dx = w * 0.16, dy = w * 0.12, bx = x + w * 0.42, bw2 = w * 0.16, i;
         // top: the bill itself, green with a light oval and a gold paper band across it
@@ -14488,7 +14488,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function fit() {
         if (!cv || !wrap) return; var cw = wrap.clientWidth || 560, ch = wrap.clientHeight || 300; R = Math.min(2, devicePixelRatio || 1);
         if (cw === W && ch === H) return; W = cw; H = ch; cv.width = Math.round(W * R); cv.height = Math.round(H * R);
-        var bw = Math.min(W * 0.098, H * 0.27), bh = bw * 0.34, gap = bw * 0.06, y = H * 0.84, k = 0; slots = []; DX = bw * 0.16; DY = bw * 0.12;
+        var bw = Math.min(W * 0.11, H * 0.175), bh = bw * 0.46, gap = bw * 0.05, y = H * 0.84, k = 0; slots = []; DX = bw * 0.16; DY = bw * 0.12;
         ROWS.forEach(function (n, r) { var tw = n * bw + (n - 1) * gap, x0 = W / 2 - tw / 2 - bw * 0.08; for (var i = 0; i < n; i++) slots[k++] = { x: x0 + i * (bw + gap), y: y - r * bh, w: bw, h: bh }; });
         // bundles land from the middle of each row outward, so the stack always looks centred while it grows
         order = []; k = 0; ROWS.forEach(function (n) { var ix = []; for (var i = 0; i < n; i++) ix.push(i); ix.sort(function (a, b) { return Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b; }); ix.forEach(function (i) { order.push(k + i); }); k += n; });
@@ -14511,12 +14511,12 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
         while (bs.length < want && now - lastSpawn > (full ? 28 : 90)) {
           lastSpawn = now; var si = order[bs.length], el = document.createElement("div"); el.className = "ld-b"; el.style.zIndex = String(si + 1); el.style.backgroundImage = sprite; place(el, slots[si]); wrap.appendChild(el); bs.push({ t0: now, slot: si, el: el });
         }
-        var landed = 0; for (var i = 0; i < bs.length; i++) if (now - bs[i].t0 >= 380) landed++;
-        var target = landed * 25000; money += (target - money) * 0.25; if (Math.abs(target - money) < 300) money = target; shown = landed;
+        var landed = 0; for (var i = 0; i < bs.length; i++) if (now - bs[i].t0 >= 380) landed++;   /* v230: a true pyramid of 36 bundles; the counter shows its share of the million */
+        var target = Math.round(landed / N * 1000000); money += (target - money) * 0.25; if (Math.abs(target - money) < 300) money = target; shown = landed;
         return Math.round(money / 1000) * 1000;
       }
       function reset() { bs.forEach(function (b) { if (b.el.parentNode) b.el.parentNode.removeChild(b.el); }); bs = []; lastSpawn = 0; money = 0; shown = 0; }
-      return { draw: draw, reset: reset, count: function () { return shown; } };
+      return { draw: draw, reset: reset, count: function () { return shown; }, n: N };
     })();
     function setMoney(v, full) { if (!pct) return; pct.textContent = "₪" + v.toLocaleString("en-US"); pct.classList.toggle("full", !!full); }
     function setTip(i) { if (i === tipI) return; tipI = i; tip.classList.add("fade"); setTimeout(function () { tip.textContent = TIPS[i]; tip.classList.remove("fade"); }, 180); }
@@ -14534,7 +14534,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
     }
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      if (closing) { var mv = STK.draw(now, 1, true), full = STK.count() >= 40 && mv >= 1000000; setMoney(mv, full); dustDraw(now); if (full && !fullT) fullT = now; if ((fullT && now - fullT > 700) || now - closeT > 2600) closeNow(); return; }
+      if (closing) { var mv = STK.draw(now, 1, true), full = STK.count() >= STK.n && mv >= 1000000; setMoney(mv, full); dustDraw(now); if (full && !fullT) fullT = now; if ((fullT && now - fullT > 700) || now - closeT > 2600) closeNow(); return; }
       var dt = last ? now - last : 16, el2 = now - t0; last = now;
       hist.push(dt); if (hist.length > 14) hist.shift(); var srt = hist.slice().sort(function (a, b) { return a - b; }), med = srt[srt.length >> 1] || 16;
       good = hist.length >= 14 && srt[srt.length - 1] < Math.max(45, med * 1.7) ? good + 1 : 0;   // steady frames (no stutter spikes), even on a slower device
