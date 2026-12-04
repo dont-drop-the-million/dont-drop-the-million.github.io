@@ -897,6 +897,23 @@ body::after {
 #wc #wcMax { border-radius: 9px; border: 1px solid rgba(243, 210, 127, .25); background: rgba(243, 210, 127, .09); color: var(--gold-2); }
 #wc .wcbal, #wc .wcbal b { color: var(--gold-2); }
 #wc #wcGo { background-color: #1a9d62; }
+/* v221: a bigger, simpler bet bar: chip value between big minus / plus buttons, larger text and buttons everywhere */
+#wc .wcinfo { width: min(97vw, 900px); font-size: 15px; padding-bottom: 7px; }
+#wc .wcmain { width: min(97vw, 900px); padding: 12px; gap: 10px; border-radius: 20px; }
+#wc .wcbal { font-size: 15px; min-width: 130px; }
+#wcBetRow { font-size: 28px !important; }
+#wc .wcsel { gap: 8px; padding: 0 4px; }
+#wc .wcchip { display: flex; align-items: center; gap: 8px; min-width: 150px; justify-content: center; padding: 6px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(243, 210, 127, .22); }
+#wcIc { width: 28px !important; height: 28px !important; border-radius: 50% !important; border: 3px dashed rgba(255, 255, 255, .85) !important; box-sizing: border-box; flex: none; }
+#wcVal { font-size: 30px !important; min-width: 0 !important; color: #fff; }
+#wc .wcpm { all: unset; cursor: pointer; box-sizing: border-box; width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font: 900 30px/1 Fredoka, system-ui, Arial; color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); transition: filter .15s, transform .1s; }
+#wc .wcpm:hover { filter: brightness(1.3); } #wc .wcpm:active { transform: scale(.94); }
+#wc .wcpm:focus-visible, #wc .wcb:focus-visible, #wc #wcMax:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+#wc #wcMax { font-size: 17px !important; padding: 12px 14px !important; }
+#wc .wcb { min-width: 100px; padding: 16px 16px; font-size: 21px; border-radius: 14px; }
+#wc .wca { padding: 18px 8px; font-size: 19px; }
+#wc .wcq { font-size: 13px; }
+@media (max-width: 640px) { #wcVal { font-size: 24px !important; } #wc .wcpm { width: 42px; height: 42px; } #wc .wcb { min-width: 80px; padding: 13px 10px; font-size: 17px; } #wcBetRow { font-size: 22px !important; } }
 #tg .tgb { border: 1px solid rgba(243, 210, 127, .5); border-radius: 12px; background: linear-gradient(180deg, rgba(44, 34, 58, .94), rgba(22, 16, 30, .94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 14px rgba(0, 0, 0, .45); }
 #tg .tgb.go { background: linear-gradient(180deg, #ffeaa8, #d6a53a); color: #2b1b00; border-color: rgba(255, 238, 176, .9); }
 #tg .tgb.bhit, #tg .tgb.bstand, #tg .tgb.bdbl, #tg .tgb.bsplit { border-width: 1px; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 10px 22px rgba(0, 0, 0, .5); }
@@ -7072,7 +7089,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
           G.tor2 = new T.TorusGeometry(1, 0.026, 5, 36);
           var LDA = {}, LDK = new Acc("v"), LDC = [], LDB = [], LDM = [], LDCONE = null, lastBoard = 0;
           var RED37 = { 1: 1, 3: 1, 5: 1, 7: 1, 9: 1, 12: 1, 14: 1, 16: 1, 18: 1, 19: 1, 21: 1, 23: 1, 25: 1, 27: 1, 30: 1, 32: 1, 34: 1, 36: 1 };
-          var PLQ = [["BLACKJACK", "MIN 100  ·  MAX 1,000,000", "#3dff9a"], ["HIGHER OR LOWER", "MIN 100  ·  MAX 1,000,000", "#58b8ff"], ["BACCARAT", "MIN 100  ·  MAX 1,000,000", "#b98aff"], ["CRAPS", "MIN 100  ·  MAX 100,000 PER BOX", "#ffa63a"], ["TEXAS HOLD'EM", "BLINDS 50/100  -  1K/2K", "#ffe9a0"], ["VIDEO POKER", "JACKS OR BETTER  ·  UP TO x500", "#a98aff"], ["LUCKY WHEEL", "PAYS UP TO x20  ·  JOKER x22", "#ffe27a"], ["CASHIER", "CASH OUT  ·  SMALL LOANS", "#7dffb0"]];
+          var PLQ = [["BLACKJACK", "MIN 100  ·  MAX 100,000,000", "#3dff9a"], ["HIGHER OR LOWER", "MIN 100  ·  MAX 100,000,000", "#58b8ff"], ["BACCARAT", "MIN 100  ·  MAX 100,000,000", "#b98aff"], ["CRAPS", "MIN 100  ·  MAX 10,000,000 PER BOX", "#ffa63a"], ["TEXAS HOLD'EM", "BLINDS 50/100  -  1K/2K", "#ffe9a0"], ["VIDEO POKER", "JACKS OR BETTER  ·  UP TO x500", "#a98aff"], ["LUCKY WHEEL", "PAYS UP TO x20  ·  JOKER x22", "#ffe27a"], ["CASHIER", "CASH OUT  ·  SMALL LOANS", "#7dffb0"]];
           function fitFont(g, txt, maxW, px) { var f = px; do { g.font = "900 " + f + "px Fredoka, Arial, sans-serif"; if (g.measureText(txt).width <= maxW) break; f -= 2; } while (f > 14); }
           TEX.plq = ctex(cv(1024, 512, function (g) {
             PLQ.forEach(function (p, i) {
@@ -10330,13 +10347,14 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function getCard(r, s, parent) { var m = cardFree.pop() || newCard(); cardId(m, r, s); m.userData.fresh = true; m.visible = true; m.rotation.set(0, 0, 0); m.scale.setScalar(1.2); parent.add(m); cardPool.push(m); return m; }
   function freeCard(m) { if (m.parent) m.parent.remove(m); m.visible = false; var i = cardPool.indexOf(m); if (i >= 0) cardPool.splice(i, 1); cardFree.push(m); }
   // ---------- chips ----------
-  var DEN = [100, 500, 1000, 5000, 10000, 50000, 100000], DENC = ["#e8e8f0", "#c4122e", "#1f5fd0", "#12945a", "#1a1a22", "#7a1fa8", "#f08a10"], CHIP_TEX = null, chipFree = [], chipGeo = null;
+  var TBL_MAX = 100000000;   // v221: the most you can put on one bet at a table (was 1,000,000)
+  var DEN = [100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000, 5000000, 10000000], DENC = ["#e8e8f0", "#c4122e", "#1f5fd0", "#12945a", "#1a1a22", "#7a1fa8", "#f08a10", "#c99a12", "#14a9bd", "#d8336f", "#3a2a92"], /* v221: chips up to 10M */ CHIP_TEX = null, chipFree = [], chipGeo = null;
   function chipMats() {
     if (CHIP_TEX) return CHIP_TEX; CHIP_TEX = [];
     DEN.forEach(function (d, i) {
       var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d"); g.fillStyle = DENC[i]; g.fillRect(0, 0, 128, 128);
       g.fillStyle = "#fff"; for (var k = 0; k < 8; k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 4); g.fillRect(-9, -62, 18, 16); g.restore(); }
-      g.beginPath(); g.arc(64, 64, 44, 0, 6.3); g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,.85)"; g.stroke(); g.fillStyle = i === 0 ? "#222" : "#fff"; g.font = "bold " + (d >= 10000 ? 26 : 32) + "px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(d >= 1000 ? (d / 1000) + "K" : d, 64, 66);
+      g.beginPath(); g.arc(64, 64, 44, 0, 6.3); g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,.85)"; g.stroke(); g.fillStyle = i === 0 ? "#222" : "#fff"; g.font = "bold " + (d >= 10000 ? 26 : 32) + "px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(d >= 1000000 ? (d / 1000000) + "M" : d >= 1000 ? (d / 1000) + "K" : d, 64, 66);
       var tex = new T.CanvasTexture(c), side = new T.MeshBasicMaterial({ color: new T.Color(DENC[i]).multiplyScalar(0.9) }), top = new T.MeshBasicMaterial({ map: tex });
       CHIP_TEX.push([side, top, top]);
     }); chipGeo = new T.CylinderGeometry(0.034, 0.034, 0.011, 22); return CHIP_TEX;
@@ -10536,7 +10554,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       S.refit();
       // ---------- betting controls ----------
       function place() {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > 1000000) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > TBL_MAX) return;
         casApply(-v); myBet += v; undo.push(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true);
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); myHand.bet = myBet; showBet(me, myHand, 0); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", myBet > 0); };
@@ -10688,7 +10706,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       S.refit();
       // ---------- betting controls ----------
       function place() {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > 1000000) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (myBet + v > TBL_MAX) return;
         casApply(-v); myBet += v; undo.push(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", true);
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var v = undo.pop(); myBet -= v; casApply(v); me.bet = myBet; showBet(me); sfx("chip"); S.setBet(myBet); S.setGo("DEAL", myBet > 0); };
@@ -10830,7 +10848,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function myTotal() { return mine.P + mine.B + mine.T; }
       function refresh() { ["P", "B", "T"].forEach(function (z) { setSpot(spotFor(me, z), mine[z]); }); S.setBet(myTotal()); S.setGo("DEAL", myTotal() >= 100); S.setX(lastBets && !myTotal() ? "REBET" : "", true); }
       function place(z) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (mine[z] + v > 1000000) { S.pop("TABLE LIMIT", "MAX 1,000,000 PER BET", "lose"); return; }
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (mine[z] + v > TBL_MAX) { S.pop("TABLE LIMIT", "MAX 100,000,000 PER BET", "lose"); return; }
         casApply(-v); mine[z] += v; undo.push([z, v]); refresh(); sfx("chip");
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); mine[u[0]] -= u[1]; casApply(u[1]); refresh(); sfx("chip"); };
@@ -11017,7 +11035,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       wcHud(S, "bj"); S.setBet(0); camX = 0; S.refit();
       // ---------- betting ----------
       function place(h) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (bets[h] + v > 1000000) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if (bets[h] + v > TBL_MAX) return;
         casApply(-v); bets[h] += v; undo.push([h, v]); setSpot(spots[h], bets[h]); sfx("chip"); S.setBet(total()); S.setGo("START", total() >= 100); drawBoard("bet"); info();
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); bets[u[0]] -= u[1]; casApply(u[1]); setSpot(spots[u[0]], bets[u[0]]); sfx("chip"); S.setBet(total()); S.setGo("START", total() >= 100); drawBoard("bet"); info(); };
@@ -13121,7 +13139,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
   function wcHud(S, mode) {
     var old = $("wc"); if (old) old.remove();
     var d = cge("div", "", ""); d.id = "wc";
-    d.innerHTML = '<div id="wcBig"></div><div id="wcPop"></div><div class="wcinfo"><span id="wcL"></span><span id="wcM"></span><span id="wcR"></span></div><div class="wcmain"><div class="wcbal"><div>CHIPS: <b id="wcChips"></b></div><div id="wcBetRow"></div></div><div class="wcsel"><span id="wcIc"></span><b id="wcVal"></b><span class="wcar"><button id="wcUp" type="button">&#9650;</button><button id="wcDn" type="button">&#9660;</button></span><button id="wcMax" type="button">MAX</button></div><button id="wcUndo" class="wcb" type="button">UNDO</button><button id="wcClear" class="wcb" type="button">CLEAR</button><button id="wcGo" class="wcb wcgo" type="button" style="display:none"></button><button id="wcX" class="wcb" type="button" style="display:none"></button><div id="wcAct" style="display:none"><button id="wcHit" class="wcb wca" type="button">HIT</button><button id="wcStand" class="wcb wca" type="button">STAND</button><button id="wcDbl" class="wcb wca" type="button">DOUBLE</button><button id="wcSplit" class="wcb wca" type="button">SPLIT</button></div></div><div class="wcq">[Q] TO LEAVE</div>';
+    d.innerHTML = '<div id="wcBig"></div><div id="wcPop"></div><div class="wcinfo"><span id="wcL"></span><span id="wcM"></span><span id="wcR"></span></div><div class="wcmain"><div class="wcbal"><div>CHIPS: <b id="wcChips"></b></div><div id="wcBetRow"></div></div><div class="wcsel"><button id="wcDn" class="wcpm" type="button" aria-label="smaller chip">&minus;</button><span class="wcchip"><span id="wcIc"></span><b id="wcVal"></b></span><button id="wcUp" class="wcpm" type="button" aria-label="bigger chip">+</button><button id="wcMax" type="button">MAX</button></div><button id="wcUndo" class="wcb" type="button">UNDO</button><button id="wcClear" class="wcb" type="button">CLEAR</button><button id="wcGo" class="wcb wcgo" type="button" style="display:none"></button><button id="wcX" class="wcb" type="button" style="display:none"></button><div id="wcAct" style="display:none"><button id="wcHit" class="wcb wca" type="button">HIT</button><button id="wcStand" class="wcb wca" type="button">STAND</button><button id="wcDbl" class="wcb wca" type="button">DOUBLE</button><button id="wcSplit" class="wcb wca" type="button">SPLIT</button></div></div><div class="wcq">[Q] TO LEAVE</div>';
     $("game").appendChild(d); if ($("tgBar")) $("tgBar").style.display = "none"; if ($("tgMsg")) $("tgMsg").style.display = "none";
     S.ci = 2; for (var i = DEN.length - 1; i >= 0; i--) { if (DEN[i] <= casBal) { S.ci = Math.min(S.ci, i); break; } }
     function showVal() { $("wcVal").textContent = DEN[S.ci].toLocaleString(); $("wcIc").style.background = DENC[S.ci]; }
@@ -13267,7 +13285,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function info() { var t = tot(); S.setInfo(last.length ? "LAST " + last[0] : "", S.msg || "", "ON TABLE " + t.toLocaleString()); S.setGo(phase === "bet" ? "SPIN NOW" : S.goT || "", phase === "bet" && t > 0, phase === "bet" ? "" : "res"); }
       function upd(k) { var c = cellOf(k), p = cpos(c); if (!spots[k]) spots[k] = newSpot(tg, p.x, p.z, PL.y + 0.003); setSpot(spots[k], bets[k] || 0); }
       function place(k) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > 1000000) return;
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > TBL_MAX) return;
         casApply(-v); bets[k] = (bets[k] || 0) + v; undo.push([k, v]); upd(k); sfx("chip"); S.pop("-" + v.toLocaleString(), "BET PLACED"); info();
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); bets[u[0]] -= u[1]; if (bets[u[0]] <= 0) delete bets[u[0]]; casApply(u[1]); upd(u[0]); sfx("chip"); info(); };
@@ -13355,7 +13373,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
       function info() { S.setInfo(lastDice ? "DICE " + lastDice[0] + " + " + lastDice[1] : "", S.msg || "", "ON TABLE " + tot().toLocaleString()); S.setBet(DEN[S.ci]); }
       function upd(k) { var b = boxOf(k), p = cpos(b); if (!spots[k]) spots[k] = newSpot(tg, p.x, p.z, PL.y + 0.003); setSpot(spots[k], bets[k] || 0); }
       function place(k) {
-        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > 100000) { S.pop("MAX BET", "100,000 PER BOX", "lose"); return; }
+        if (phase !== "bet") return; var v = DEN[S.ci]; if (casBal < v) { S.pop("NO CHIPS", "NOT ENOUGH CHIPS", "lose"); return; } if ((bets[k] || 0) + v > 10000000) { S.pop("MAX BET", "10,000,000 PER BOX", "lose"); return; }
         casApply(-v); bets[k] = (bets[k] || 0) + v; undo.push([k, v]); upd(k); sfx("chip"); S.pop("-" + v.toLocaleString(), "BET PLACED"); info();
       }
       S.onUndo = function () { if (phase !== "bet" || !undo.length) return; var u = undo.pop(); bets[u[0]] -= u[1]; if (bets[u[0]] <= 0) delete bets[u[0]]; casApply(u[1]); upd(u[0]); sfx("chip"); info(); };
