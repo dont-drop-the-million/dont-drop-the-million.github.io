@@ -3686,6 +3686,29 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
 
   // ---------- sound ----------
   var sfxBus = null, musicBus = null, musicTension = false;
+  // v232: sounds made by something in the hall (a slot machine, a plinko ball) come from where it stands: quieter and duller the farther
+  // you are, and from the left or right. While SPAT is set (spatWith), every effect connects to that spot's chain instead of straight to sfxBus.
+  // Each spot keeps one chain (gain -> low-pass -> pan -> sfxBus), updated as you walk, so a spin you leave behind fades as you go.
+  var SPAT = null, SPATS = {}, spatN = 0;
+  function sfxOut() { return SPAT || sfxBus; }
+  function spatSet(o, ramp) {
+    if (!me) return; var dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz), t = audioCtx.currentTime;
+    var gv = d <= 2.5 ? 1 : d >= 42 ? 0 : Math.pow(2.5 / d, 1.15) * Math.min(1, (42 - d) / 8), fq = Math.max(900, 16000 * Math.pow(0.915, Math.max(0, d - 3)));
+    var yw = me.yaw || 0, rx = Math.cos(yw), rz = -Math.sin(yw), pn = d > 0.01 ? Math.max(-1, Math.min(1, (dx * rx + dz * rz) / d)) * 0.85 * Math.min(1, d / 1.5) : 0;
+    if (ramp) { o.g.gain.setTargetAtTime(gv, t, 0.08); o.lp.frequency.setTargetAtTime(fq, t, 0.08); if (o.p) o.p.pan.setTargetAtTime(pn, t, 0.08); }
+    else { o.g.gain.value = gv; o.lp.frequency.value = fq; if (o.p) o.p.pan.value = pn; }
+  }
+  function spatAt(key, x, z) {
+    if (!audioCtx || !sfxBus || !me) return null;
+    var o = SPATS[key];
+    if (!o) { o = SPATS[key] = { g: audioCtx.createGain(), lp: audioCtx.createBiquadFilter(), p: audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null }; o.lp.type = "lowpass"; o.g.connect(o.lp); if (o.p) { o.lp.connect(o.p); o.p.connect(sfxBus); } else o.lp.connect(sfxBus); }
+    o.x = x; o.z = z; o.used = performance.now(); spatSet(o, false); return o.g;
+  }
+  function spatWith(key, x, z, fn) { var prev = SPAT; try { if (ensureAudio()) SPAT = spatAt(key, x, z) || prev; return fn(); } finally { SPAT = prev; } }
+  setInterval(function () {   // keep every recently used spot in step with where you are; drop spots unused for a while
+    if (!audioCtx || !me) return; var now = performance.now();
+    for (var k in SPATS) { var o = SPATS[k]; if (now - o.used < 12000) { try { spatSet(o, true); } catch (e) { } } else if (now - o.used > 30000) { try { o.g.disconnect(); o.lp.disconnect(); if (o.p) o.p.disconnect(); } catch (e) { } delete SPATS[k]; } }
+  }, 120);
   function ensureAudio() {
     if (audioCtx) return true;
     try {
@@ -3718,13 +3741,13 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(vol || 0.14, t0 + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(sfxBus);
+      o.connect(g); g.connect(sfxOut());
       o.start(t0); o.stop(t0 + dur + 0.05);
       // v215: every beep gets body: a quiet bell-like partner an octave up and a warm one a little detuned, so it no longer sounds like a lone buzzer
       var o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain(), d2 = Math.max(0.03, dur * 0.6), v2 = (vol || 0.14) * 0.16;
       o2.type = "sine"; o2.frequency.value = freq * 2; g2.gain.setValueAtTime(0.0001, t0); g2.gain.exponentialRampToValueAtTime(v2, t0 + 0.006); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d2);
-      o2.connect(g2); g2.connect(sfxBus); o2.start(t0); o2.stop(t0 + d2 + 0.05);
-      if (dur >= 0.1) { var o3 = audioCtx.createOscillator(), g3 = audioCtx.createGain(); o3.type = "sine"; o3.frequency.value = freq * 1.004; g3.gain.setValueAtTime(0.0001, t0); g3.gain.exponentialRampToValueAtTime((vol || 0.14) * 0.3, t0 + 0.03); g3.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 1.15); o3.connect(g3); g3.connect(sfxBus); o3.start(t0); o3.stop(t0 + dur * 1.15 + 0.05); }
+      o2.connect(g2); g2.connect(sfxOut()); o2.start(t0); o2.stop(t0 + d2 + 0.05);
+      if (dur >= 0.1) { var o3 = audioCtx.createOscillator(), g3 = audioCtx.createGain(); o3.type = "sine"; o3.frequency.value = freq * 1.004; g3.gain.setValueAtTime(0.0001, t0); g3.gain.exponentialRampToValueAtTime((vol || 0.14) * 0.3, t0 + 0.03); g3.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 1.15); o3.connect(g3); g3.connect(sfxOut()); o3.start(t0); o3.stop(t0 + dur * 1.15 + 0.05); }
     } catch (e) { /* sound is optional */ }
   }
   // ---------- music engine: original procedural songs (chords, a bass line, drums and a real melody) scheduled sample-accurately, with a track switcher; there is no noise bed any more ----------
@@ -3990,7 +4013,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
     s.connect(fl); fl.connect(g);
     if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(dest || sfxBus); s.start(when, Math.random() * 1.5, dur + 0.03);
+    out.connect(dest || sfxOut()); s.start(when, Math.random() * 1.5, dur + 0.03);
   }
   function sndChip() { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime; nburst(t, 3400, 3, 0.05, 0.22); nburst(t + 0.045, 2700, 3, 0.05, 0.16); tone(1900, 0.05, 0.002, "sine", 0.05); }
   // movement sounds: soft footsteps (carpet in the hall, harder floor elsewhere), a cloth swish on take-off and a thud on landing
@@ -4003,7 +4026,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(bp); bp.connect(lo); lo.connect(g);
     if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(sfxBus); s.start(t, Math.random() * 1.5, dur + 0.03);
+    out.connect(sfxOut()); s.start(t, Math.random() * 1.5, dur + 0.03);
   }
   function thump(t, f0, f1, dur, vol, pan) {
     var o = audioCtx.createOscillator(), g = audioCtx.createGain(), out = g, p;
@@ -4011,7 +4034,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g);
     if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(sfxBus); o.start(t); o.stop(t + dur + 0.03);
+    out.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.03);
   }
   // v168: footsteps that match the floor. "stone" = the polished studio floor (a soft heel tap with a short room echo), "metal" = the trapdoors
   // (a gentle hollow knock with a faint ring), "carpet" = the casino (a muffled pat). All low-passed and quiet, every step a little different
@@ -4027,7 +4050,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.97, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(dest || sfxBus); o.start(t); o.stop(t + dur + 0.03);
+    out.connect(dest || sfxOut()); o.start(t); o.stop(t + dur + 0.03);
   }
   function sndStep(surf, run) {
     if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return;
@@ -4061,7 +4084,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       if (HAMB.on && performance.now() > HAMB.next) {   // a far slot machine: a short soft chime, low and dull because it is far
         HAMB.next = performance.now() + 2200 + Math.random() * 4200;
         var base = [523, 587, 659, 784, 880][Math.floor(Math.random() * 5)], n = 2 + Math.floor(Math.random() * 3), pan = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null, fg = audioCtx.createGain(), flp = audioCtx.createBiquadFilter();
-        flp.type = "lowpass"; flp.frequency.value = 1500; fg.gain.value = 0.35; flp.connect(fg); if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; fg.connect(pan); pan.connect(sfxBus); } else fg.connect(sfxBus);
+        flp.type = "lowpass"; flp.frequency.value = 1500; fg.gain.value = 0.35; flp.connect(fg); if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; fg.connect(pan); pan.connect(sfxOut()); } else fg.connect(sfxOut());
         for (var i = 0; i < n; i++) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(), tt = t + i * 0.09; o.type = "sine"; o.frequency.value = base * [1, 1.25, 1.5, 2][i]; g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.03, tt + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.5); o.connect(g); g.connect(flp); o.start(tt); o.stop(tt + 0.55); }
       }
     } catch (e) { /* sound is optional */ }
@@ -10066,7 +10089,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (!ensureAudio()) return; var t = audioCtx.currentTime + (delay || 0), s = audioCtx.createBufferSource(), fl = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
     s.buffer = ambBuf(); s.loop = true; fl.type = "bandpass"; fl.Q.value = 0.8; fl.frequency.setValueAtTime(f1, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(fl); fl.connect(g); g.connect(sfxBus); s.start(t, Math.random() * 1.2); s.stop(t + dur + 0.05);
+    s.connect(fl); fl.connect(g); g.connect(sfxOut()); s.start(t, Math.random() * 1.2); s.stop(t + dur + 0.05);
   }
   function winSound(tier) {
     if (muted || settings.sfx <= 0 || !ensureAudio()) return;
@@ -10296,10 +10319,12 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     grp.add(m); PLK_GHOSTS.push({ g: grp, m: m, L: L, b: plkBall(L, seed), acc: 0, own: own, tbl: tbl });
     plkGhostRun();
   }
+// v232: each plinko ball's sounds (peg pings, landing, win) come from its machine in the hall
+  function plkSpatW(fn) { return function (gh) { var sp0 = SPAT; try { if (ensureAudio() && gh.g) { if (!gh.wp) { gh.wp = gh.g.getWorldPosition(new T.Vector3()); gh.spk = "pk" + gh.tbl; } SPAT = spatAt(gh.spk, gh.wp.x, gh.wp.z) || sp0; } } catch (e) { } try { return fn(gh); } finally { SPAT = sp0; } }; }
   function plkGhostRun() {
     if (PLK_GHOSTS.length && !plkGhostRaf) { var last = performance.now(); plkGhostRaf = requestAnimationFrame(function step(now) {
       var dt = Math.min(0.1, (now - last) / 1000); last = now;
-      PLK_GHOSTS.slice().forEach(function (gh) { var hits = []; gh.acc += dt; while (gh.acc >= PLK_DT && !gh.b.done) { gh.acc -= PLK_DT; plkStep(gh.L, gh.b, hits); } if (hits.length && gh.own && (!gh.lh || performance.now() - gh.lh > 90)) { gh.lh = performance.now(); pling(600 + Math.random() * 400, 0.03); } gh.m.position.set(gh.b.x, gh.b.y, 0.03); if (gh.b.done && !gh.paid) { gh.paid = 1; var mult = plkMult(gh.L.R, gh.own ? gh.own.risk : 1)[gh.b.k], bxp = (gh.b.k - gh.L.R / 2) * gh.L.SX; if (gh.own) { PLKH.hist.unshift(mult); PLKH.hist.length = Math.min(PLKH.hist.length, 8); setTimeout(plkHallSync, 0); } if (!gh.own && mult > 1) { sparks(gh.g, bxp, gh.L.BY + 0.1, 0.15, 16, "pw", "p", 0.8, 700, 2.2, 0.08); coinPuff(gh.g, bxp, gh.L.BY + 0.2, 0.25, 8); } if (gh.own) { floatText(gh.g, plkFmt(mult), bxp, gh.L.BY + 0.3, 0.2, mult >= 1 ? "#ffd23f" : "#ff9aa8", 0.18); var pay = Math.round(gh.own.bet * plkPayMult(mult)), net = pay - gh.own.bet; if (pay > 0) casApply(pay); plkHallMsg((net >= 0 ? "+" : "") + net.toLocaleString() + " · " + plkFmt(mult), net > 0 ? "win" : "lose"); if (net > 0 && mult >= 3) winFx(net, gh.own.bet, "plinko"); else if (net > 0) pling(1320, 0.08); } } if (gh.b.done) { gh.done = (gh.done || 0) + dt; if (gh.done > 0.6) { gh.g.parent && gh.g.parent.remove(gh.g); PLK_GHOSTS.splice(PLK_GHOSTS.indexOf(gh), 1); } } });
+      PLK_GHOSTS.slice().forEach(plkSpatW(function (gh) { var hits = []; gh.acc += dt; while (gh.acc >= PLK_DT && !gh.b.done) { gh.acc -= PLK_DT; plkStep(gh.L, gh.b, hits); } if (hits.length && gh.own && (!gh.lh || performance.now() - gh.lh > 90)) { gh.lh = performance.now(); pling(600 + Math.random() * 400, 0.03); } gh.m.position.set(gh.b.x, gh.b.y, 0.03); if (gh.b.done && !gh.paid) { gh.paid = 1; var mult = plkMult(gh.L.R, gh.own ? gh.own.risk : 1)[gh.b.k], bxp = (gh.b.k - gh.L.R / 2) * gh.L.SX; if (gh.own) { PLKH.hist.unshift(mult); PLKH.hist.length = Math.min(PLKH.hist.length, 8); setTimeout(plkHallSync, 0); } if (!gh.own && mult > 1) { sparks(gh.g, bxp, gh.L.BY + 0.1, 0.15, 16, "pw", "p", 0.8, 700, 2.2, 0.08); coinPuff(gh.g, bxp, gh.L.BY + 0.2, 0.25, 8); } if (gh.own) { floatText(gh.g, plkFmt(mult), bxp, gh.L.BY + 0.3, 0.2, mult >= 1 ? "#ffd23f" : "#ff9aa8", 0.18); var pay = Math.round(gh.own.bet * plkPayMult(mult)), net = pay - gh.own.bet; if (pay > 0) casApply(pay); plkHallMsg((net >= 0 ? "+" : "") + net.toLocaleString() + " · " + plkFmt(mult), net > 0 ? "win" : "lose"); if (net > 0 && mult >= 3) winFx(net, gh.own.bet, "plinko"); else if (net > 0) pling(1320, 0.08); } } if (gh.b.done) { gh.done = (gh.done || 0) + dt; if (gh.done > 0.6) { gh.g.parent && gh.g.parent.remove(gh.g); PLK_GHOSTS.splice(PLK_GHOSTS.indexOf(gh), 1); } } }));
       plkGhostRaf = PLK_GHOSTS.length ? requestAnimationFrame(step) : 0;
     }); }
   }
@@ -11885,7 +11910,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function prSig() { return PR_OUT.length ? PR_OUT[PR_OUT.length - 1].id : ""; }
   var prToastT = 0;
   function prToast(t) { var e = $("prToast"); e.textContent = t; e.hidden = false; e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; clearTimeout(prToastT); prToastT = setTimeout(function () { e.hidden = true; }, 2600); }
-  function sndBoing() { try { if (!ensureAudio()) return; var t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(620, t0 + 0.12); o.frequency.exponentialRampToValueAtTime(140, t0 + 0.5); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55); o.connect(g); g.connect(sfxBus); o.start(t0); o.stop(t0 + 0.6); } catch (e) { } }
+  function sndBoing() { try { if (!ensureAudio()) return; var t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(620, t0 + 0.12); o.frequency.exponentialRampToValueAtTime(140, t0 + 0.5); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55); o.connect(g); g.connect(sfxOut()); o.start(t0); o.stop(t0 + 0.6); } catch (e) { } }
   function sndLaugh() { [0, 0.13, 0.26, 0.39].forEach(function (w, i) { tone(520 - i * 40, 0.09, w, "square", 0.05); }); }
   function prName(r) { return nameOf(doc, r); }
   // a prank reached me
@@ -12470,6 +12495,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (!Array.isArray(list) || !world || !world.casApi) return; var H = world.casApi(); if (!H || !H.stations) return; var sts = H.stations.filter(function (x) { return x.g === "slots"; });
     list.forEach(function (e) { if (!Array.isArray(e) || SL_SEEN[e[0]]) return; SL_SEEN[e[0]] = 1; var st = sts[e[1]]; if (!st || !Array.isArray(e[3])) return; var S = slotUse({ m: st.m, ty: st.ty }); if (S && S.remoteSpin) S.remoteSpin(e[3].map(function (c) { return c.map(function (q) { return (SLOT_SYM[q] || SLOT_SYM[0])[0]; }); }), +e[2] || 0); });
   }
+function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) { S.wp = S.tg.getWorldPosition(new T.Vector3()); S.spk = "sl" + (++spatN); } return spatAt(S.spk, S.wp.x, S.wp.z) || SPAT; } catch (e) { return SPAT; } }   // v232: a slot machine's sounds come from where it stands
   var SLV = null, SLVS = [], slxEl = null, slmEl = null;   // SLVS: every live machine near you (each with its own reels and money); SLV: the one you are using
   // lite: every machine in the hall shows its own real reels on its screen (a half-size canvas, drawn only when it changes, no buttons);
   // when you come close it becomes a full machine with the same reels, bet and last win (from = the session it replaces)
@@ -12571,7 +12597,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       if (S.free > 0) { S.free--; S.wasFree = true; } else { casApply(-S.bet); S.wasFree = false; } S.busy = true; S.win = 0; S.winLine = false; S.flash = 0; drawInfo(); hudMsg("");
       var fin = []; for (var i = 0; i < n; i++) fin.push([slotPick(), slotPick(), slotPick()]);
       var t0 = performance.now(), stopT = []; for (i = 0; i < n; i++) { var r = S.reels[i]; r.spin = true; r.easing = null; r.v = 26 + i * 2; r.t0 = t0 + i * 45; r.p0 = r.p; stopT.push(t0 + 900 + i * (n === 5 ? 380 : 520)); }
-      S.spinTimer = setInterval(function () { tone(300 + Math.random() * 120, 0.025, 0, "square", 0.03); }, 85);
+      S.spinTimer = setInterval(function () { var sp0 = SPAT; SPAT = slSpat(S); tone(300 + Math.random() * 120, 0.025, 0, "square", 0.03); SPAT = sp0; }, 85);
       S.fin = fin; S.stopT = stopT; S.stopped = 0;
       try { var H0 = world.casApi(), idx = H0.stations.filter(function (x) { return x.g === "slots"; }).map(function (x) { return x.m; }).indexOf(S.mk); if (idx >= 0) SL_OUT.push({ id: clientId + ":" + (++slSeq), i: idx, b: S.bet, f: fin.map(function (c) { return c.map(function (sy) { for (var q = 0; q < SLOT_SYM.length; q++) if (SLOT_SYM[q][0] === sy) return q; return 0; }); }), at: Date.now() }); } catch (e) { /* only for friends */ }
     }
@@ -12594,7 +12620,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     // animation loop
     var tPrev = performance.now();
     (function loop(now) {
-      if (!S.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
+      if (!S.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; var sp0 = SPAT; SPAT = slSpat(S);   /* v232: this machine's sounds come from where it stands */
       for (var i = 0; i < S.n; i++) {
         var r = S.reels[i];
         // v215: a reel first winds back a little (a quick tug), then picks up speed smoothly instead of jumping to full speed; it lands with a soft overshoot
@@ -12613,7 +12639,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         if (cp.y <= gy) { cp.y = gy; if (Math.abs(c.vy) > 0.35) { c.vy = -c.vy * 0.3; c.vx *= 0.6; c.vz *= 0.5; tone(2200 + Math.random() * 1500, 0.04, 0, "triangle", 0.05); } else { c.rest = true; c.m.rotation.x = 0; c.m.rotation.z = 0; var pk = Math.round(cp.x / 0.045) + "_" + Math.round(cp.z / 0.045); S.pile[pk] = Math.min(6, (S.pile[pk] || 0) + 1); } }
       }
       if (S.busy || S.winLine || S.flash > 0 || !S.lastDraw || now - S.lastDraw > (SLV === S ? 60 : 2500)) { S.lastDraw = now; drawScreen(); }   // idle machines around you refresh slowly
-      requestAnimationFrame(loop);
+      SPAT = sp0; requestAnimationFrame(loop);
     })(performance.now());
     function spawnCoin() { var m2 = new T.Mesh(COIN_GEO, COIN_MAT); m2.position.set(rnd(-0.1, 0.1), 0.6, 0.43); lg.add(m2); S.coins.push({ m: m2, vx: rnd(-0.14, 0.14), vy: rnd(0.05, 0.3), vz: rnd(0.08, 0.3), rx: rnd(-8, 8), rz: rnd(-8, 8), rest: false }); tone(1800 + Math.random() * 1800, 0.05, 0, "triangle", 0.05); if (S.coins.length > 150) { var o = S.coins.shift(); lg.remove(o.m); } }
     return S;
@@ -12800,14 +12826,14 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     var s = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
     s.buffer = softNoise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t); s.stop(t + dur + 0.02);
+    s.connect(f); f.connect(g); g.connect(sfxOut()); s.start(t); s.stop(t + dur + 0.02);
   }
   function softTone(t, f0, f1, vol, dur, type) {
     var o = audioCtx.createOscillator(), g = audioCtx.createGain(), lp = audioCtx.createBiquadFilter();
     o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
     lp.type = "lowpass"; lp.frequency.value = 1600;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(lp); lp.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(lp); lp.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.02);
   }
   function whTick() {
     if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return;
@@ -14312,7 +14338,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         f.type = "lowpass"; f.frequency.value = 1500;
         o.type = "sine"; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.06);
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.165, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-        o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.1);
+        o.connect(f); f.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + 0.1);
       } catch (e) { /* sound is optional */ }
     }
     function uiSelect(big) { if (big) { tone(784, 0.09, 0, "triangle", 0.12); tone(1175, 0.12, 0.06, "triangle", 0.11); tone(1568, 0.18, 0.12, "sine", 0.08); } else { tone(880, 0.06, 0, "triangle", 0.09); tone(1320, 0.09, 0.045, "sine", 0.07); } }
