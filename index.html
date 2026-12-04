@@ -6613,10 +6613,19 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }), 1);
           TEX.ceil = ctex(cv(256, 256, function (g) { g.fillStyle = "#170a08"; g.fillRect(0, 0, 256, 256); g.strokeStyle = "#3a2312"; g.lineWidth = 4; g.strokeRect(2, 2, 252, 252); g.strokeStyle = "#5a3a1c"; g.lineWidth = 2; g.strokeRect(14, 14, 228, 228); g.fillStyle = "#e6b550"; [[14, 14], [242, 14], [14, 242], [242, 242]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 5, 0, 6.3); g.fill(); }); }), 1);
           TEX.pool = ctex(cv(128, 128, function (g) { var gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,0.85)"); gr.addColorStop(0.45, "rgba(255,255,255,0.28)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }));
+          // v247: crisper, classier signs: twice the resolution, a deep backing, a gold frame with a thin neon line inside, and lettering like a real
+          // neon tube (a coloured glow with a bright pale core). Long words shrink to fit instead of running off the edge.
           function neonCanvas(text, col, col2, w, h, fs) {
-            return cv(w, h, function (g) {
-              g.fillStyle = "#110906"; g.fillRect(0, 0, w, h); g.lineWidth = 6; g.strokeStyle = col2; g.shadowColor = col2; g.shadowBlur = 16; g.strokeRect(8, 8, w - 16, h - 16); g.shadowBlur = 0;
-              g.font = "900 " + (fs || Math.floor(h * 0.5)) + "px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = col; g.shadowBlur = 22; g.fillStyle = col; g.fillText(text, w / 2, h / 2 + 3); g.fillText(text, w / 2, h / 2 + 3);
+            var k = 2, W2 = w * k, H2 = h * k, f0 = Math.round((fs || Math.floor(h * 0.5)) * k);
+            return cv(W2, H2, function (g) {
+              var bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, "#18131f"); bg.addColorStop(1, "#0a070d"); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+              var gold = g.createLinearGradient(0, 0, 0, H2); gold.addColorStop(0, "#f6e2a8"); gold.addColorStop(0.5, "#c99a45"); gold.addColorStop(1, "#ecd08c");
+              g.strokeStyle = gold; g.lineWidth = 9; g.strokeRect(9, 9, W2 - 18, H2 - 18);
+              g.strokeStyle = col2; g.globalAlpha = 0.8; g.lineWidth = 3; g.shadowColor = col2; g.shadowBlur = 10; g.strokeRect(26, 26, W2 - 52, H2 - 52); g.globalAlpha = 1; g.shadowBlur = 0;
+              g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 " + f0 + "px Fredoka, Arial, sans-serif";
+              var mw = g.measureText(text).width, maxW = W2 - 100; if (mw > maxW) g.font = "700 " + Math.floor(f0 * maxW / mw) + "px Fredoka, Arial, sans-serif";
+              g.shadowColor = col; g.shadowBlur = 28; g.fillStyle = col; g.fillText(text, W2 / 2, H2 / 2 + 5); g.shadowBlur = 10; g.fillText(text, W2 / 2, H2 / 2 + 5);
+              g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = "#fff8ec"; g.fillText(text, W2 / 2, H2 / 2 + 5); g.globalAlpha = 1;
             });
           }
           // slot screens (3 variants)
@@ -6869,8 +6878,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
           function signMesh(text, col, col2, w, h, x, y, z, ry, fs) {
             var t = new T.CanvasTexture(neonCanvas(text, col, col2, 512, Math.round(512 * h / w), fs)), m = new T.MeshBasicMaterial({ map: t, fog: false });
-            [0, Math.PI].forEach(function (a) { var p = new T.Mesh(new T.PlaneGeometry(w, h), m); p.position.set(x + Math.sin(ry + a) * 0.03, y, z + Math.cos(ry + a) * 0.03); p.rotation.y = ry + a; hall.add(p); });
-            box(0x222222, x - w / 2 + 0.3, (y + H) / 2 + h / 4, z, 0.05, H - y - h / 2, 0.05); box(0x222222, x + w / 2 - 0.3, (y + H) / 2 + h / 4, z, 0.05, H - y - h / 2, 0.05);
+            // v247: a real sign: a deep backing box in a gold rim, the picture on both faces, and two cables from its top corners (along the sign itself, also when it is turned) up to small ceiling plates
+            [0, Math.PI].forEach(function (a) { var p = new T.Mesh(new T.PlaneGeometry(w, h), m); p.position.set(x + Math.sin(ry + a) * 0.058, y, z + Math.cos(ry + a) * 0.058); p.rotation.y = ry + a; hall.add(p); });
+            box(0x14101a, x, y, z, w + 0.1, h + 0.1, 0.1, ry); box(0xc9a96a, x, y, z, w + 0.18, h + 0.18, 0.06, ry);
+            var ca = Math.cos(ry), sa = Math.sin(ry);
+            [-1, 1].forEach(function (q) { var lx = q * (w / 2 - 0.3), wx = x + ca * lx, wz = z - sa * lx, top = y + h / 2 + 0.09; box(0x2a2a2e, wx, (top + H) / 2, wz, 0.025, H - top, 0.025); box(0xc9a96a, wx, top, wz, 0.06, 0.03, 0.06); box(0x2a2a2e, wx, H - 0.02, wz, 0.16, 0.04, 0.16); });
           }
           // ---------- shell (grand hall, art-deco, coffered ceilings, barrel-vaulted nave) ----------
           var NV = 8;
@@ -6998,12 +7010,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var lm = new T.Mesh(new T.PlaneGeometry(22, 5.5), new T.MeshBasicMaterial({ map: TEX.led, fog: false })); lm.position.set(0, 8.0, z0 - cd + 0.2); hall.add(lm);
           box(0xd8b25a, 0, 8.0, z0 - cd + 0.15, 22.5, 6.0, 0.1); GRADE = false; quad("halo", 0, 8.0, z0 - cd + 0.3, 40, 17, 0, 0, 0x6a4a12); GRADE = true;
           var WIN = ["Danny won ₪12,000 · ROULETTE", "Michal won ₪48,500 · SLOTS", "Yossi won ₪7,300 · BLACKJACK", "Noa won ₪230,000 · POKER", "Avi won ₪1,150 · BACCARAT", "Lior won ₪66,000 · BIG WHEEL"];
+          // v247: the big board over the stage no longer blinks: a calm night-blue panel, a thin gold frame, the jackpot in warm gold that only counts up
           function ledDraw(t) {
-            var g = led.g, w = 1024, h = 256; g.fillStyle = "#07020f"; g.fillRect(0, 0, w, h);
-            var hue = 36 + 14 * Math.sin(t / 900); g.fillStyle = "hsl(" + hue + ",92%,62%)"; for (var i = 0; i < 64; i++) { if ((i + Math.floor(t / 150)) % 3 === 0) { g.fillRect(i * 16 + 4, 4, 8, 8); g.fillRect(i * 16 + 4, h - 12, 8, 8); } }
-            g.textAlign = "center"; g.textBaseline = "middle"; g.shadowBlur = 24; g.shadowColor = "#ffb300"; g.fillStyle = "#ffe27a"; g.font = "900 56px Fredoka, Arial, sans-serif"; g.fillText("MEGA JACKPOT", w / 2, 60);
-            g.font = "900 96px Fredoka, Arial, sans-serif"; g.fillStyle = (Math.floor(t / 300) % 2) ? "#fff" : "#ffd23f"; g.fillText("₪" + led.v.toLocaleString("en-US"), w / 2, 140);
-            g.shadowBlur = 10; g.shadowColor = "#3df2ff"; g.font = "900 34px Fredoka, Arial, sans-serif"; g.fillStyle = "#8ff3ff"; var s = WIN[Math.floor(t / 3500) % WIN.length]; g.fillText(s, w / 2, 214); g.shadowBlur = 0;
+            var g = led.g, w = 1024, h = 256, bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#121027"); bg.addColorStop(1, "#06050e"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+            var gold = g.createLinearGradient(0, 20, 0, 236); gold.addColorStop(0, "#fff0c2"); gold.addColorStop(0.5, "#e2b357"); gold.addColorStop(1, "#f3d48a");
+            g.strokeStyle = gold; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 1.5; g.strokeRect(22, 22, w - 44, h - 44);
+            g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#d9c08a"; g.font = "600 30px Fredoka, Arial, sans-serif"; g.fillText("R O Y A L   F O R T U N E   ·   J A C K P O T", w / 2, 62);
+            g.shadowBlur = 14; g.shadowColor = "rgba(255,190,80,.45)"; g.font = "700 100px Fredoka, Arial, sans-serif"; g.fillStyle = gold; g.fillText("₪" + led.v.toLocaleString("en-US"), w / 2, 146); g.shadowBlur = 0;
+            g.fillStyle = "#bfb3d6"; g.font = "500 26px Fredoka, Arial, sans-serif"; g.fillText("LIVE MUSIC EVERY NIGHT", w / 2, 212);
             TEX.led.needsUpdate = true;
           }
           ledDraw(0);
@@ -7414,10 +7428,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
           [[-40, 112], [-24, 112], [-40, 126], [-24, 126]].forEach(function (p) { pokerTable(p[0], p[1], 0); });
           // poker-room glass walls
+          // v247: real glass: panes about 3 m wide between slim champagne mullions, a frosted privacy band at waist height, a dark marble kick plate and a slim top rail
           function glassWall(x0, x1, u0, u1) {
+            var len = Math.hypot(x1 - x0, u1 - u0), n = Math.max(1, Math.round(len / 3)), alongX = Math.abs(x1 - x0) > 0.01, i;
+            for (i = 0; i < n; i++) {
+              var xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, ua = u0 + (u1 - u0) * i / n, ub = u0 + (u1 - u0) * (i + 1) / n, gx = (xa + xb) / 2, gu = (ua + ub) / 2, seg = len / n - 0.07;
+              prim(G.box, "glass", 0xcfe8ff, gx, 1.77, Zu(gu), 0, alongX ? seg : 0.03, 3.26, alongX ? 0.03 : seg, true);
+              prim(G.box, "glass", 0xffffff, gx, 1.12, Zu(gu), 0, alongX ? seg : 0.05, 0.34, alongX ? 0.05 : seg, true);
+            }
+            for (i = 0; i <= n; i++) { var mx = x0 + (x1 - x0) * i / n, mu = u0 + (u1 - u0) * i / n; box(0xc9a96a, mx, 1.74, Zu(mu), 0.06, 3.4, 0.06); }
+            var cx = (x0 + x1) / 2, cu = (u0 + u1) / 2, w = Math.abs(x1 - x0), d = Math.abs(u1 - u0);
+            box(0xc9a96a, cx, 3.43, Zu(cu), w || 0.07, 0.06, d || 0.07); box(0x17121a, cx, 0.07, Zu(cu), w || 0.1, 0.14, d || 0.1); box(0xc9a96a, cx, 0.145, Zu(cu), w || 0.105, 0.012, d || 0.105); solidR(x0 - 0.1, x1 + 0.1, u0 - 0.1, u1 + 0.1);
+          }
+          if (false) (function (x0, x1, u0, u1) {
             var cx = (x0 + x1) / 2, cu = (u0 + u1) / 2, w = Math.abs(x1 - x0), d = Math.abs(u1 - u0); prim(G.box, "glass", 0x9fd8ff, cx, 1.7, Zu(cu), 0, w || 0.08, 3.4, d || 0.08, true);
             box(0xd8b25a, cx, 3.45, Zu(cu), w || 0.12, 0.1, d || 0.12); box(0xd8b25a, cx, 0.08, Zu(cu), w || 0.12, 0.16, d || 0.12); box(0xd8b25a, x0, 1.7, Zu(u0), 0.12, 3.4, 0.12); box(0xd8b25a, x1, 1.7, Zu(u1), 0.12, 3.4, 0.12); solidR(x0 - 0.1, x1 + 0.1, u0 - 0.1, u1 + 0.1);
-          }
+          })();
+          glassWall(-50, -14, 134, 134);   // v247: the poker room's back wall of glass was missing
           glassWall(14, 14, 82, 114); glassWall(50, 50, 82, 114); glassWall(14, 28, 82, 82); glassWall(36, 50, 82, 82); glassWall(14, 50, 114, 114); glassWall(-50, -50, 104, 134); glassWall(-50, -14, 104, 104); glassWall(-14, -14, 104, 111); glassWall(-14, -14, 120, 134);
           // big wheel: a real disc that the game spins, a live pointer, and a slanted betting console on the counter (six lit sector pads + controls); the dealer stands behind it
           var WHEELS = [];
@@ -8130,16 +8157,37 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           })();
           // stage (far wall, centre of the nave)
           (function () {
+            // v247: a real concert stage: wood deck with plank seams, a black velvet skirt with a gold lip, two wide steps; pleated velvet curtains with
+            // gold tie-backs and a scalloped valance; a black velvet back wall in a thin gold frame; a silver lighting truss with eight warm stage cans;
+            // speaker stacks and floor wedges; a real drum kit on a riser, amps with grilles and knobs, a keyboard on an X stand. No blinking bulbs.
             var DU = 60, sz = Zu(72.4 + DU);
-            box(0x2a160c, 0, 0.35, sz, 16, 0.7, 7.2); box(0xd8b25a, 0, 0.72, sz + 3.5, 16, 0.06, 0.1); box(0x3a2a18, 0, 0.18, Zu(68.1 + DU), 4, 0.36, 0.8); box(0x3a2a18, 0, 0.09, Zu(67.6 + DU), 4, 0.18, 0.5);
-            [-1, 1].forEach(function (q) { box(0x8a0f26, q * 7.6, 2.9, Zu(75.4 + DU), 1.6, 5.6, 0.6); box(0xd8b25a, q * 7.6, 0.8, Zu(75.4 + DU), 1.7, 0.1, 0.7); box(0xd8b25a, q * 7.6, 5.7, Zu(75.4 + DU), 1.7, 0.1, 0.7); });
-            box(0x8a0f26, 0, 6.2, Zu(75.2 + DU), 16, 1.0, 0.6); box(0xd8b25a, 0, 5.65, Zu(75.2 + DU), 16, 0.12, 0.7);
-            box(0x14080f, 0, 2.9, Zu(75.8 + DU), 14, 5.8, 0.1);
-            for (var i = 0; i < 12; i++) ball(i % 2 ? 0xffe27a : 0xff3fb4, -6.6 + i * 1.2, 5.4, Zu(68.9 + DU), 0.12, 1, true);
-            var dx = 4.4, dz = Zu(74.3 + DU); cyl(0xc4122e, dx, 1.0, dz, 0.4, 0.5); cyl(0xc4122e, dx - 0.5, 1.35, dz + 0.3, 0.2, 0.2); cyl(0xc4122e, dx + 0.5, 1.35, dz + 0.3, 0.2, 0.2); cyl(0xd8b25a, dx - 0.8, 1.75, dz + 0.1, 0.3, 0.02); cyl(0xd8b25a, dx + 0.85, 1.75, dz + 0.1, 0.3, 0.02); cyl(0xd8b25a, dx, 1.3, dz - 0.6, 0.25, 0.02); cyl(0x2a2a34, dx, 0.74, dz, 0.01, 0.1);
-            box(0x1a1a24, -5.2, 1.25, Zu(74.9 + DU), 0.9, 1.1, 0.5); box(0x1a1a24, -3.3, 1.25, Zu(74.9 + DU), 0.9, 1.1, 0.5); box(0x1a1a24, 7.0, 1.25, Zu(74.9 + DU), 0.9, 1.1, 0.5);
-            box(0x2a2a34, -1.2, 1.35, Zu(74.2 + DU), 1.5, 0.12, 0.5); box(0xf5f5f5, -1.2, 1.42, Zu(74.2 + DU), 1.4, 0.04, 0.4, 0, true);
-            cyl(0x888899, 0.0, 1.35, Zu(70.8 + DU), 0.015, 1.3, false, 8); ball(0x222222, 0.0, 2.05, Zu(70.8 + DU), 0.06);
+            box(0x2a1a10, 0, 0.36, sz, 16, 0.72, 7.2); box(0x0e0a10, 0, 0.35, Zu(68.82 + DU), 16, 0.62, 0.04); box(0xc9a96a, 0, 0.71, Zu(68.8 + DU), 16.04, 0.04, 0.08);
+            for (var pl = 0; pl < 15; pl++) box(0x1f140c, -7 + pl, 0.722, sz, 0.02, 0.006, 7.1);
+            box(0x2a1a10, 0, 0.24, Zu(68.3 + DU), 4.4, 0.48, 0.5); box(0x2a1a10, 0, 0.12, Zu(67.8 + DU), 4.4, 0.24, 0.5); box(0xc9a96a, 0, 0.485, Zu(68.06 + DU), 4.4, 0.02, 0.03); box(0xc9a96a, 0, 0.245, Zu(67.56 + DU), 4.4, 0.02, 0.03);
+            [-1, 1].forEach(function (q) {
+              for (var f = 0; f < 9; f++) prim(G.cyl16, "v", f % 2 ? 0x700b1e : 0x8a1026, q * (6.85 + f * 0.16), 3.17, Zu(75.3 + DU) + (f % 2 ? 0.06 : -0.06), 0, 0.2, 4.9, 0.2, false);
+              prim(G.tor, "v", 0xc9a96a, q * 7.45, 2.1, Zu(75.0 + DU), 0, 0.26, 0.26, 1.0, false);
+              box(0xc9a96a, q * 7.55, 0.74, Zu(75.3 + DU), 1.7, 0.04, 0.5);
+            });
+            box(0x700b1e, 0, 6.05, Zu(75.3 + DU), 16.4, 0.9, 0.3); for (var sc2 = 0; sc2 < 20; sc2++) ball(0x8a1026, -7.6 + sc2 * 0.8, 5.62, Zu(75.18 + DU), 0.4, 0.45); box(0xc9a96a, 0, 6.52, Zu(75.12 + DU), 16.4, 0.05, 0.1);
+            box(0x0b070b, 0, 2.9, Zu(75.8 + DU), 14, 5.8, 0.1); box(0xc9a96a, 0, 5.62, Zu(75.74 + DU), 13.4, 0.04, 0.03); [-6.7, 6.7].forEach(function (gx2) { box(0xc9a96a, gx2, 3.15, Zu(75.74 + DU), 0.04, 4.95, 0.03); });
+            var tz = Zu(70.2 + DU);
+            box(0xa0a0ac, 0, 5.15, tz, 14.6, 0.07, 0.07); box(0xa0a0ac, 0, 5.47, tz, 14.6, 0.07, 0.07);
+            for (var tr = 0; tr < 29; tr++) box(0x80808c, -7.0 + tr * 0.5, 5.31, tz, 0.03, 0.36, 0.03, 0, false, 0, tr % 2 ? 0.62 : -0.62);
+            [-1, 1].forEach(function (q) { box(0xa0a0ac, q * 7.3, 2.95, tz, 0.1, 4.6, 0.1); box(0x2a2a30, q * 7.3, 0.73, tz, 0.5, 0.04, 0.5); });
+            for (var lc = 0; lc < 8; lc++) { var lx2 = -6.3 + lc * 1.8; cyl(0x16161a, lx2, 4.9, tz, 0.13, 0.36); cyl(0x16161a, lx2, 5.1, tz, 0.02, 0.08); ball(0xffe2a8, lx2, 4.71, tz, 0.105, 0.2, true); }
+            [-1, 1].forEach(function (q) { for (var sp2 = 0; sp2 < 4; sp2++) { box(0x111115, q * 8.9, 0.32 + sp2 * 0.62, Zu(69.6 + DU), 1.0, 0.58, 0.8); box(0x25252b, q * 8.9, 0.32 + sp2 * 0.62, Zu(69.19 + DU), 0.86, 0.46, 0.02); } solidR(q > 0 ? 8.35 : -9.45, q > 0 ? 9.45 : -8.35, 68.9 + DU, 70.1 + DU); });
+            [-2.6, 0.7, 3.4].forEach(function (mx2) { box(0x111115, mx2, 0.86, Zu(69.3 + DU), 0.7, 0.26, 0.42, 0, false, 0.45); box(0x25252b, mx2, 0.88, Zu(69.18 + DU), 0.6, 0.14, 0.02, 0, false, 0.45); });
+            var dx = 4.4, dz = Zu(73.2 + DU);
+            box(0x1a1012, dx, 0.8, Zu(73.9 + DU), 2.8, 0.16, 2.2); box(0xc9a96a, dx, 0.885, Zu(72.82 + DU), 2.8, 0.012, 0.02);
+            prim(G.cyl28, "v", 0xb0101e, dx, 1.24, dz, 0, 0.36, 0.42, 0.36, false, Math.PI / 2, 0); prim(G.cyl28, "v", 0xf0ece4, dx, 1.24, dz + 0.215, 0, 0.33, 0.012, 0.33, false, Math.PI / 2, 0);
+            cyl(0xb0101e, dx - 0.4, 1.68, dz - 0.05, 0.15, 0.15); cyl(0xb0101e, dx + 0.4, 1.68, dz - 0.05, 0.15, 0.15); cyl(0xdedee6, dx - 0.62, 1.4, dz + 0.3, 0.17, 0.12); cyl(0xb0101e, dx + 0.72, 1.18, dz + 0.1, 0.22, 0.42);
+            [[-0.95, 0.0, 0.28], [0.98, -0.1, 0.3], [-1.0, 0.38, 0.17]].forEach(function (c2) { cyl(0x77777f, dx + c2[0], 1.4, dz + c2[1], 0.012, 1.0, false, 6); cyl(0xd9b45a, dx + c2[0], 1.92, dz + c2[1], c2[2], 0.01); });
+            cyl(0xd9b45a, dx - 1.0, 1.6, dz + 0.38, 0.17, 0.01);
+            [-5.2, -3.3, 7.0].forEach(function (ax2) { box(0x151114, ax2, 1.25, Zu(74.9 + DU), 0.9, 1.1, 0.5); box(0x2a2428, ax2, 1.15, Zu(74.64 + DU), 0.78, 0.7, 0.02); box(0xc9a96a, ax2, 1.66, Zu(74.64 + DU), 0.8, 0.12, 0.02); for (var kn = 0; kn < 5; kn++) ball(0xe9dfc4, ax2 - 0.3 + kn * 0.15, 1.66, Zu(74.62 + DU), 0.02, 1); });
+            box(0x16161c, -1.2, 1.38, Zu(74.2 + DU), 1.5, 0.1, 0.45); box(0xf5f5f5, -1.2, 1.44, Zu(74.06 + DU), 1.4, 0.03, 0.16); box(0x0c0c0e, -1.2, 1.462, Zu(74.0 + DU), 1.4, 0.012, 0.06);
+            [-1, 1].forEach(function (q) { box(0x333338, -1.2 + q * 0.4, 1.04, Zu(74.2 + DU), 0.03, 0.75, 0.03, 0, false, 0, q * 0.5); box(0x333338, -1.2 + q * 0.4, 1.04, Zu(74.2 + DU), 0.03, 0.75, 0.03, 0, false, 0, -q * 0.5); });
+            cyl(0x222228, 0.0, 0.74, Zu(70.8 + DU), 0.16, 0.02); cyl(0x888899, 0.0, 1.35, Zu(70.8 + DU), 0.015, 1.3, false, 8); ball(0x222222, 0.0, 2.05, Zu(70.8 + DU), 0.06);
             [[0, 6, 0x6a3a6a], [-4, 7.5, 0x3a4a8a], [4, 7.5, 0x8a3a5a]].forEach(function (p) { pool(p[0], 72.3 + DU + (p[1] - 6) * 0.4, p[1], p[2]); });
             solidR(-8.1, 8.1, 68.6 + DU, 76 + DU);
           })();
@@ -8489,7 +8537,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var lx = EXIT_Z - mz, u = -mx - XEND, pz = z0 - u, show = u > -14; hall.visible = show; if (!show) return;
             npcStep(); if (t - lastLed > 450) { lastLed = t; led.v += Math.floor(3 + Math.random() * 60); ledDraw(t); }
             spinners.forEach(function (s) { s.m.rotation[s.ax === "y" ? "y" : "z"] += dt * s.s; });
-            LDM.forEach(function (m, i) { m.material.color.setScalar(0.74 + 0.26 * (0.5 + 0.5 * Math.sin(t / 650 + i * 1.9))); }); if (LDCONE) LDCONE.material.color.setScalar(0.78 + 0.22 * Math.sin(t / 1300)); if (t - lastBoard > 800) { lastBoard = t; boardStep(t); } if (t - lastVP > 650 && Math.abs(u - 125) < 42 && lx > -4 && lx < 62) { lastVP = t; vpPaint(VPAg, (vpCell % 2) * 512, Math.floor((vpCell % 4) / 2) * 384, 512, 384, vpIdle()); vpCell++; TEX.vp.needsUpdate = true; }
+            LDM.forEach(function (m, i) { m.material.color.setScalar(0.9 + 0.06 * Math.sin(t / 2600 + i * 1.9)); }); if (LDCONE) LDCONE.material.color.setScalar(0.92 + 0.05 * Math.sin(t / 3000));   /* v247: the light beams breathe slowly (they used to pulse fast) */ if (t - lastBoard > 800) { lastBoard = t; boardStep(t); } if (t - lastVP > 650 && Math.abs(u - 125) < 42 && lx > -4 && lx < 62) { lastVP = t; vpPaint(VPAg, (vpCell % 2) * 512, Math.floor((vpCell % 4) / 2) * 384, 512, 384, vpIdle()); vpCell++; TEX.vp.needsUpdate = true; }
             if (FN.update) FN.update(t, dt);   // v192: the fountain water
             for (var i = 0; i < BOTS.length; i++) {
               var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 2500 * (typeof VDM === "number" && VDM > 1 ? VDM * VDM : 1) && !b.hide && !b.gone; /* v247: people are drawn as far as the view-distance setting reaches (50 m x VDM: normal 80 m, far 120 m) */ if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var lk2 = (typeof VDM === "number" && VDM > 1) ? Math.pow(VDM, 0.7) : 1, nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 * lk2 ? 2 : d2 > 81 * lk2 ? 1 : 0);   /* v245: a farther view-distance setting keeps the detailed characters farther out too (far: about 12 m / 27 m) */ if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
@@ -11640,8 +11688,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var o = null; try { o = storyFix(JSON.parse(store("local", "dd-story") || "null")); } catch (e) { o = null; }
     if (!o) { o = { st: 1, tier: 0, items: {}, code: "", deaths: 0, best: 0, intro: 0, tk: 0, v: 2 }; if (store("local", "dd-last")) { o.st = 2; o.tk = 3; } }   // already won a game before story mode existed
     if (o.st >= 2 && !o.code) o.code = storyNewCode();
+    if (o.st === 3 && o.de > 0) { o.tl = Math.max(60000, o.de - Date.now()); o.de = 0; }   // v247: Tony's clock never runs while the game is closed (at least a minute is left when you come back)
     return o;
   }
+  window.addEventListener("pagehide", function () { try { if (!TEAM && STORY.st === 3 && STORY.de > 0) { STORY.tl = Math.max(1000, STORY.de - Date.now()); STORY.de = 0; storySave(); } } catch (e) { } });
   // v195: STORY_ME = your own progress (saved on this device and in your cloud score). STORY = the progress in use right now:
   // your own, or, in a room with friends, the team's progress that the whole room shares (room field "rs").
   var STORY_ME = storyLoad(), STORY = STORY_ME, TEAM = null, storyDeadN = 0, storyQT = 0, storyPopQ = [], storyPopOn = false;
