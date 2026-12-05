@@ -290,7 +290,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .setrow { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(190px, 340px) 92px; align-items: center; gap: 16px; padding: 13px 20px; margin: 0 0 8px; border-radius: 12px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.06); transition: background .15s, border-color .15s; }
 .setrow:hover { background: rgba(255,255,255,.085); }
 .setrow:focus-within { border-color: #e2b955; box-shadow: inset 0 0 0 1px #e2b955; }
-.setrow .sl { font-weight: 800; font-size: 1rem; color: #fff; cursor: default; }
+.setrow .sl { font-weight: 800; font-size: 1rem; color: #fff; cursor: inherit; }
 .setrow .sc { display: flex; align-items: center; justify-content: center; min-width: 0; }
 .setrow .sv { text-align: end; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; min-width: 0; }
 .setrow input[type=range] { -webkit-appearance: none; appearance: none; direction: ltr; width: 100%; height: 6px; margin: 10px 0; border-radius: 3px; background: linear-gradient(to right, #e2b955 var(--p, 50%), rgba(255,255,255,.16) var(--p, 50%)); cursor: pointer; }
@@ -681,8 +681,8 @@ body { font-weight: 600; }
 .charlayout { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-aspect-ratio: 1/1) and (min-width: 640px) { .charlayout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 .charstage { position: sticky; top: 0; z-index: 1; border-radius: 20px; overflow: hidden; border: 2.5px solid var(--neon); box-shadow: 0 0 22px rgba(243,210,127,.3), inset 0 0 30px rgba(243,210,127,.08); background: radial-gradient(ellipse at 50% 35%, #3a2a9c 0%, #1a1258 55%, #0a0626 100%); }
-#prev { display: block; width: 100%; height: clamp(280px, 56vh, 480px); border: 0; border-radius: 0; background: transparent; touch-action: none; cursor: grab; }
-#prev:active { cursor: grabbing; }
+#prev { display: block; width: 100%; height: clamp(280px, 56vh, 480px); border: 0; border-radius: 0; background: transparent; touch-action: none; cursor: inherit; }
+#prev:active { cursor: inherit; }
 .turnbar { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; color: var(--mute); font-weight: 700; font-size: .85rem; }
 .turnbar button { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--neon); background: rgba(10,6,36,.85); color: var(--cash); font-size: 20px; line-height: 1; padding: 0; }
 .charopts { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; align-items: start; }
@@ -4999,6 +4999,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     return { k: "door", s: sd, label: storyCode() ? "הקישו קוד" : "🔒 נעול" };
   }
   function takeAction() {
+    if (me && me.inLobby) return lobbyTA();   // v248: the lobby shows its own E prompt (pick up / throw the ball, dressing booth, invite board)
     var dra = doorAction(); if (dra) return dra;
     var cas = casinoAction(); if (cas) return cas;
     if (!canAct()) return null;
@@ -6960,7 +6961,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
           function wplane(texKey, cx, cy, cz, w, h, ry, tile, rx) {
             var g = new T.PlaneGeometry(w, h), uv = g.attributes.uv; for (var i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile);
-            var m = new T.Mesh(g, new T.MeshBasicMaterial({ map: TEX[texKey], color: texKey === "ceilC" ? 0xa09890 : 0x484242 })); m.rotation.set(rx || 0, ry || 0, 0); m.position.set(cx, cy, cz); hall.add(m); return m;
+            var m = new T.Mesh(g, new T.MeshBasicMaterial({ map: TEX[texKey], color: texKey === "ceilC" ? 0xb8b2aa : texKey === "wall2" ? 0x8e8a84 : 0x484242 })); m.rotation.set(rx || 0, ry || 0, 0); m.position.set(cx, cy, cz); hall.add(m); return m;
           }
           function signMesh(text, col, col2, w, h, x, y, z, ry, fs) {
             var t = new T.CanvasTexture(neonCanvas(text, col, col2, 512, Math.round(512 * h / w), fs)), m = new T.MeshBasicMaterial({ map: t, fog: false });
@@ -6973,84 +6974,77 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // ---------- shell (grand hall, art-deco, coffered ceilings, barrel-vaulted nave) ----------
           var NV = 8;
           TEX.carpet2 = ctex(cv(256, 256, function (g) {
-            // v120 noir carpet: near-black pile with a tone-on-tone diamond lattice and tiny brass studs. Low contrast on purpose: what you see on it is the coloured light of the machines and tables.
-            var i, j, k;
-            g.fillStyle = "#3a1824"; g.fillRect(0, 0, 256, 256);   /* v247: a warm burgundy casino carpet (it was nearly black; the user wanted a brighter, cosier casino) */
-            for (k = 0; k < 80; k++) { g.fillStyle = k % 2 ? "rgba(140,60,80,.08)" : "rgba(0,0,0,.08)"; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 14 + Math.random() * 30, 0, 6.3); g.fill(); }
-            g.strokeStyle = "rgba(226,184,110,.38)"; g.lineWidth = 1.9;
-            for (k = -4; k <= 8; k++) { g.beginPath(); g.moveTo(k * 64 - 256, 0); g.lineTo(k * 64, 256); g.stroke(); g.beginPath(); g.moveTo(k * 64 + 256, 0); g.lineTo(k * 64, 256); g.stroke(); }
-            for (j = 0; j < 8; j++) for (i = 0; i < 8; i++) {
-              var px = i * 32, py = j * 32;
-              [[0, 0], [256, 0], [0, 256], [256, 256]].forEach(function (o) {
-                if ((i + j) % 2 === 0) { g.fillStyle = "rgba(226,180,96,.5)"; g.beginPath(); g.arc(px + o[0], py + o[1], 2.5, 0, 6.3); g.fill(); }
-                else { g.fillStyle = "rgba(178,150,116,.09)"; g.beginPath(); g.moveTo(px + o[0], py + o[1] - 9); g.lineTo(px + o[0] + 9, py + o[1]); g.lineTo(px + o[0], py + o[1] + 9); g.lineTo(px + o[0] - 9, py + o[1]); g.closePath(); g.fill(); }
-              });
-            }
-            for (k = 0; k < 1200; k++) { g.fillStyle = "rgba(" + (k % 2 ? "0,0,0" : "200,170,255") + ",0.045)"; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+            // v248 modern casino carpet (the user wanted a brighter, more modern casino): a bright indigo with big soft circles, slim teal rings
+            // and small pink dots where the circles meet. Clean and playful instead of the old dark burgundy with gold lattice.
+            var k;
+            g.fillStyle = "#3b40a0"; g.fillRect(0, 0, 256, 256);
+            for (k = 0; k < 60; k++) { g.fillStyle = k % 2 ? "rgba(120,130,255,.06)" : "rgba(0,0,30,.07)"; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 12 + Math.random() * 26, 0, 6.3); g.fill(); }
+            [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]].forEach(function (c) {
+              g.fillStyle = "rgba(96,104,230,.55)"; g.beginPath(); g.arc(c[0], c[1], 74, 0, 6.3); g.fill();
+              g.strokeStyle = "rgba(70,220,230,.7)"; g.lineWidth = 3; g.beginPath(); g.arc(c[0], c[1], 84, 0, 6.3); g.stroke();
+              g.strokeStyle = "rgba(160,170,255,.55)"; g.lineWidth = 1.5; g.beginPath(); g.arc(c[0], c[1], 58, 0, 6.3); g.stroke();
+            });
+            [[128, 0], [0, 128], [256, 128], [128, 256]].forEach(function (c) { g.fillStyle = "rgba(255,110,190,.85)"; g.beginPath(); g.arc(c[0], c[1], 5, 0, 6.3); g.fill(); g.fillStyle = "rgba(255,215,240,.9)"; g.beginPath(); g.arc(c[0], c[1], 2, 0, 6.3); g.fill(); });
+            for (k = 0; k < 1000; k++) { g.fillStyle = "rgba(" + (k % 2 ? "0,0,30" : "200,210,255") + ",0.05)"; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
           }), 1);
           TEX.runner = ctex(cv(256, 256, function (g) {
-            // v120 nave runner: black wine with quiet champagne medallions
-            var i, j, k;
-            g.fillStyle = "#1d1015"; g.fillRect(0, 0, 256, 256);
-            for (k = 0; k < 60; k++) { g.fillStyle = k % 2 ? "rgba(120,50,70,.07)" : "rgba(0,0,0,.12)"; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 14 + Math.random() * 26, 0, 6.3); g.fill(); }
-            for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) {
-              var cx = 64 + i * 128, cy = 64 + j * 128;
-              g.strokeStyle = "rgba(222,176,92,.42)"; g.lineWidth = 2.2; g.beginPath(); g.arc(cx, cy, 53, 0, 6.3); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, 45, 0, 6.3); g.stroke();
-              g.fillStyle = "rgba(226,182,98,.30)";
-              for (k = 0; k < 8; k++) { g.save(); g.translate(cx, cy); g.rotate(k * Math.PI / 4); g.beginPath(); g.moveTo(0, -40); g.quadraticCurveTo(10, -24, 0, -8); g.quadraticCurveTo(-10, -24, 0, -40); g.fill(); g.restore(); }
-              g.fillStyle = "rgba(240,205,120,.62)"; g.beginPath(); g.arc(cx, cy, 4, 0, 6.3); g.fill();
-              g.strokeStyle = "rgba(214,168,86,.16)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, cy - 62); g.lineTo(cx + 62, cy); g.lineTo(cx, cy + 62); g.lineTo(cx - 62, cy); g.closePath(); g.stroke();
-            }
-            for (k = 0; k < 900; k++) { g.fillStyle = "rgba(" + (k % 2 ? "0,0,0" : "255,170,150") + ",0.045)"; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+            // v248 nave walkway: big polished light stone tiles with thin joints and soft veins (bright and modern; it was a dark wine runner)
+            var k, s;
+            g.fillStyle = "#ece7df"; g.fillRect(0, 0, 256, 256);
+            for (k = 0; k < 40; k++) { g.fillStyle = k % 2 ? "rgba(255,255,255,.18)" : "rgba(150,140,125,.07)"; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 16 + Math.random() * 30, 0, 6.3); g.fill(); }
+            g.strokeStyle = "rgba(150,140,128,.25)"; g.lineWidth = 1.2;
+            for (k = 0; k < 7; k++) { var x0 = Math.random() * 256, y0 = Math.random() * 256; g.beginPath(); g.moveTo(x0, y0); for (s = 0; s < 6; s++) { x0 += (Math.random() - 0.3) * 40; y0 += (Math.random() - 0.5) * 30; g.lineTo(x0, y0); } g.stroke(); }
+            g.strokeStyle = "rgba(120,112,100,.55)"; g.lineWidth = 2; g.strokeRect(1, 1, 254, 254); g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
           }), 1);
           TEX.wall2 = ctex(cv(256, 256, function (g) {
-            g.fillStyle = "#1e0e08"; g.fillRect(0, 0, 256, 256);
-            for (var i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#2e170c" : "#27120a"; g.fillRect(i * 64 + 3, 14, 58, 228); g.strokeStyle = "#c79a3c"; g.lineWidth = 2; g.strokeRect(i * 64 + 8, 20, 48, 216); g.strokeStyle = "rgba(199,154,60,.45)"; g.strokeRect(i * 64 + 14, 26, 36, 204); g.beginPath(); g.moveTo(i * 64 + 32, 36); g.lineTo(i * 64 + 44, 128); g.lineTo(i * 64 + 32, 220); g.lineTo(i * 64 + 20, 128); g.closePath(); g.stroke(); }
-            g.fillStyle = "#c79a3c"; g.fillRect(0, 0, 256, 7); g.fillRect(0, 249, 256, 7);
+            // v248 modern wall: soft light panels with thin seams and one slim light line (it was dark wood with gold diamonds)
+            g.fillStyle = "#d9d4cc"; g.fillRect(0, 0, 256, 256);
+            for (var i = 0; i < 4; i++) { var gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#e8e3db"); gr.addColorStop(1, "#d2ccc3"); g.fillStyle = gr; g.fillRect(i * 64 + 2, 10, 60, 236); g.fillStyle = "rgba(90,84,76,.35)"; g.fillRect(i * 64, 0, 2, 256); }
+            g.fillStyle = "#bfeaf4"; g.fillRect(0, 120, 256, 3); g.fillStyle = "rgba(90,84,76,.4)"; g.fillRect(0, 0, 256, 6); g.fillRect(0, 250, 256, 6);
           }), 1);
           TEX.ceilC = ctex(cv(256, 256, function (g) {
-            // v120 ceiling coffer: a black frame, a recessed dark panel and a fine gold inlay line (no more bright orange panels)
-            g.fillStyle = "#070608"; g.fillRect(0, 0, 256, 256);
-            var gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#1d1722"); gr.addColorStop(1, "#120e17"); g.fillStyle = gr; g.fillRect(14, 14, 228, 228);
-            g.strokeStyle = "rgba(214,168,86,.62)"; g.lineWidth = 2; g.strokeRect(24, 24, 208, 208);
-            g.strokeStyle = "rgba(214,168,86,.18)"; g.lineWidth = 1; g.strokeRect(36, 36, 184, 184);
-            g.fillStyle = "rgba(226,182,98,.55)"; [[24, 24], [232, 24], [24, 232], [232, 232]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 3.2, 0, 6.3); g.fill(); });
+            // v248 modern ceiling: a white coffer with a soft inner glow and a slim recessed light line (it was black with gold inlay)
+            g.fillStyle = "#dcd8d0"; g.fillRect(0, 0, 256, 256);
+            var gr = g.createRadialGradient(128, 128, 10, 128, 128, 150); gr.addColorStop(0, "#fbf9f4"); gr.addColorStop(1, "#e4e0d8"); g.fillStyle = gr; g.fillRect(14, 14, 228, 228);
+            g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 3; g.strokeRect(30, 30, 196, 196);
+            g.strokeStyle = "rgba(150,144,134,.5)"; g.lineWidth = 1; g.strokeRect(14, 14, 228, 228);
           }), 1);
           TEX.ceilP = ctex(cv(128, 128, function (g) {
-            // v120 lit ceiling panel: black glass with a soft glow in the middle and a thin gold frame
-            g.fillStyle = "#060507"; g.fillRect(0, 0, 128, 128);
-            var gr = g.createRadialGradient(64, 64, 3, 64, 64, 60); gr.addColorStop(0, "rgba(255,248,226,1)"); gr.addColorStop(0.3, "rgba(255,232,186,.6)"); gr.addColorStop(1, "rgba(255,214,150,0)"); g.fillStyle = gr; g.fillRect(8, 8, 112, 112);
-            g.strokeStyle = "rgba(226,182,98,.85)"; g.lineWidth = 3; g.strokeRect(5, 5, 118, 118);
+            // v248 lit ceiling panel: a white light panel in a slim silver frame
+            g.fillStyle = "#e8e6e0"; g.fillRect(0, 0, 128, 128);
+            var gr = g.createRadialGradient(64, 64, 3, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.6, "rgba(255,250,240,.85)"); gr.addColorStop(1, "rgba(240,236,226,.6)"); g.fillStyle = gr; g.fillRect(8, 8, 112, 112);
+            g.strokeStyle = "rgba(190,196,206,.9)"; g.lineWidth = 3; g.strokeRect(5, 5, 118, 118);
           }), 0);
           TEX.halo = ctex(cv(128, 128, function (g) {
             // soft ring of light: dark in the middle (so it never washes out a screen) and fading to nothing at the rim
             var gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.3, "rgba(255,255,255,.12)"); gr.addColorStop(0.5, "rgba(255,255,255,.55)"); gr.addColorStop(0.72, "rgba(255,255,255,.2)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
           }));
           TEX.vault = ctex(cv(256, 256, function (g) {
-            // barrel vault: dark mahogany coffers with brass ribs
-            g.fillStyle = "#120a08"; g.fillRect(0, 0, 256, 256);
-            for (var i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#22140d" : "#1b0f0a"; g.fillRect(i * 64 + 4, 8, 56, 240); g.strokeStyle = "#b5823a"; g.lineWidth = 2; g.strokeRect(i * 64 + 4, 8, 56, 240); g.fillStyle = "rgba(255,214,150,.5)"; g.beginPath(); g.arc(i * 64 + 32, 128, 9, 0, 6.3); g.fill(); }
+            // v248 barrel vault: smooth white panels with slim joints and small round downlights (it was dark mahogany with brass)
+            g.fillStyle = "#e4e0d8"; g.fillRect(0, 0, 256, 256);
+            for (var i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#ece8e1" : "#e6e2da"; g.fillRect(i * 64 + 3, 6, 58, 244); g.fillStyle = "rgba(255,252,240,.95)"; g.beginPath(); g.arc(i * 64 + 32, 128, 7, 0, 6.3); g.fill(); }
           }), 1);
           // floor
           fplane("carpet2", 0, z0 - cd / 2, cw, cd, 0.02, 6, 0, 0xb4aeb4);
           fplane("runner", 0, z0 - cd / 2, 16, cd, 0.03, 5, 0, 0xb4aeb4);
-          fplane("marble", 0, Zu(14), 15, 15, 0.034, 3.75, 0, 0x9a98a2); flat("medal", 0, 0.05, Zu(14), 10.5, 10.5, 0xb8a888);
+          fplane("runner", 0, Zu(14), 15, 15, 0.034, 5, 0, 0xb4aeb4);   // v248: light stone round the fountain too (the dark marble with a gold compass looked old-fashioned)
           [-1, 1].forEach(function (q) { box(0xfff2d0, q * 4.2, 0.06, z0 - cd / 2, 0.12, 0.05, cd, 0, true); box(0xc79a3c, q * 4.45, 0.05, z0 - cd / 2, 0.3, 0.04, cd); });
           // v120: the two rooms were mis-sized and shifted against their glass walls (HR: x 14..50, u 82..114; poker: x -50..-14, u 104..134), so each floor covered only part of its room. Now they fit exactly.
-          fplane("carpetB", 32, Zu(98), 36, 32, 0.04, 4, 0, 0xb4aeb4); fplane("wood", -32, Zu(119), 36, 30, 0.04, 5, 0, 0xb4aeb4);
+          // v248: no separate room floors any more (the glass walls are gone): the high-roller and poker areas share the hall carpet
           // ceilings: coffered flat wings + barrel vault over the nave
           [-1, 1].forEach(function (q) { var cx = q * (NV + (HW - NV) / 2); wplane("ceilC", cx, H, z0 - cd / 2, HW - NV, cd, 0, 8, Math.PI / 2); });
-          for (var bu = 0; bu <= cd; bu += 8) { [-1, 1].forEach(function (q) { box(0x120a0d, q * (NV + (HW - NV) / 2), H - 0.28, Zu(bu), HW - NV, 0.56, 0.7); }); }
-          for (var bx = NV; bx <= HW; bx += 8) { [-1, 1].forEach(function (q) { box(0x120a0d, q * bx, H - 0.28, z0 - cd / 2, 0.7, 0.56, cd); }); }
+          for (var bu = 0; bu <= cd; bu += 8) { [-1, 1].forEach(function (q) { box(0xd6d2ca, q * (NV + (HW - NV) / 2), H - 0.28, Zu(bu), HW - NV, 0.56, 0.7); }); }
+          for (var bx = NV; bx <= HW; bx += 8) { [-1, 1].forEach(function (q) { box(0xd6d2ca, q * bx, H - 0.28, z0 - cd / 2, 0.7, 0.56, cd); }); }
           (function () {
             var N = 28, ROWS = Math.round(cd / 8), P = [], UV = [], I = [], k, r, VHt = 4.4;
             for (r = 0; r <= ROWS; r++) for (k = 0; k <= N; k++) { var an = k / N * Math.PI; P.push(-Math.cos(an) * NV, H + Math.sin(an) * VHt, Zu(r * cd / ROWS)); UV.push(k / N * 3, r); }
             for (r = 0; r < ROWS; r++) for (k = 0; k < N; k++) { var a0 = r * (N + 1) + k, a1 = a0 + 1, b0 = a0 + N + 1, b1 = b0 + 1; I.push(a0, a1, b0, a1, b1, b0); }
             var g2 = new T.BufferGeometry(); g2.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g2.setAttribute("uv", new T.Float32BufferAttribute(UV, 2)); g2.setIndex(I);
-            var vm = new T.Mesh(g2, new T.MeshBasicMaterial({ map: TEX.vault, side: T.DoubleSide, color: 0x58546a })); hall.add(vm);
-            for (r = 0; r <= ROWS; r++) { var uu = r * cd / ROWS; for (k = 0; k < N; k++) { var an1 = (k + 0.5) / N * Math.PI, ex = -Math.cos(an1) * (NV - 0.1), ey = H + Math.sin(an1) * (VHt - 0.05); box(k % 2 ? 0xff49d8 : 0xb86cff, ex, ey, Zu(uu), 0.34, 0.14, 0.2, 0, true, 0, -(an1 - Math.PI / 2)); } }
-            for (var cr = -1; cr <= 1; cr += 2) { var sk = cr * 0.35; box(0xc79a3c, sk, H + VHt - 0.05, z0 - cd / 2, 0.14, 0.1, cd); }
-            box(0xff49d8, 0, H + VHt - 0.12, z0 - cd / 2, 0.5, 0.07, cd, 0, true);
+            var vm = new T.Mesh(g2, new T.MeshBasicMaterial({ map: TEX.vault, side: T.DoubleSide, color: 0xb6b2bc })); hall.add(vm);
+            for (r = 0; r <= ROWS; r++) { var uu = r * cd / ROWS; for (k = 0; k < N; k++) { var an1 = (k + 0.5) / N * Math.PI, ex = -Math.cos(an1) * (NV - 0.1), ey = H + Math.sin(an1) * (VHt - 0.05); box(0x8fe6ff, ex, ey, Zu(uu), 0.34, 0.14, 0.2, 0, true, 0, -(an1 - Math.PI / 2)); } }
+            for (var cr = -1; cr <= 1; cr += 2) { var sk = cr * 0.35; box(0xd0d4dc, sk, H + VHt - 0.05, z0 - cd / 2, 0.14, 0.1, cd); }
+            box(0x8fe6ff, 0, H + VHt - 0.12, z0 - cd / 2, 0.5, 0.07, cd, 0, true);
+            [0, cd].forEach(function (eu) { var cap = new T.Mesh(new T.CircleGeometry(1, 32, 0, Math.PI), new T.MeshBasicMaterial({ color: 0xa8a49c, side: T.DoubleSide })); cap.scale.set(NV, VHt, 1); cap.position.set(0, H - 0.01, Zu(eu) + (eu ? 0.05 : -0.05)); hall.add(cap); });   // v248: the ends of the white vault are closed (the black space behind them showed)
           })();
           // walls
           wplane("wall2", -HW, H / 2, z0 - cd / 2, cd, H, Math.PI / 2, 6);
@@ -7060,23 +7054,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           wplane("wall2", (0.95 + (HW - 0.95) / 2), H / 2, z0 - 0.02, HW - 0.95, H, Math.PI, 6);
           wplane("wall2", 0, 3.3 + (H - 3.3) / 2, z0 - 0.02, 1.9, H - 3.3, Math.PI, 6);
           [-1, 1].forEach(function (q) {
-            box(0x1a0c08, q * (HW - 0.12), 0.6, z0 - cd / 2, 0.24, 1.2, cd); box(0xd8b25a, q * (HW - 0.1), 1.24, z0 - cd / 2, 0.2, 0.06, cd, 0, true);
-            box(0xd8b25a, q * (HW - 0.18), H - 0.5, z0 - cd / 2, 0.36, 0.14, cd); box(0xff3fb4, q * (HW - 0.06), H - 1.0, z0 - cd / 2, 0.06, 0.1, cd, 0, true); box(0x3df2ff, q * (HW - 0.06), 3.4, z0 - cd / 2, 0.06, 0.07, cd, 0, true);
-            for (var pz = 6; pz < cd; pz += 12) { box(0x1a0c08, q * (HW - 0.3), H / 2, Zu(pz), 0.6, H, 0.9); box(0xd8b25a, q * (HW - 0.34), 1.3, Zu(pz), 0.7, 0.1, 1.0); box(0xd8b25a, q * (HW - 0.34), H - 0.7, Zu(pz), 0.7, 0.14, 1.0); box(0xffe9a0, q * (HW - 0.66), 4.8, Zu(pz), 0.14, 0.9, 0.14, 0, true); }
+            box(0x3a3d48, q * (HW - 0.12), 0.6, z0 - cd / 2, 0.24, 1.2, cd); box(0xe8f4ff, q * (HW - 0.1), 1.24, z0 - cd / 2, 0.2, 0.06, cd, 0, true);
+            box(0xe0dcd4, q * (HW - 0.18), H - 0.5, z0 - cd / 2, 0.36, 0.14, cd); box(0xff3fb4, q * (HW - 0.06), H - 1.0, z0 - cd / 2, 0.06, 0.1, cd, 0, true); box(0x3df2ff, q * (HW - 0.06), 3.4, z0 - cd / 2, 0.06, 0.07, cd, 0, true);
+            for (var pz = 6; pz < cd; pz += 12) { box(0xeae6de, q * (HW - 0.3), H / 2, Zu(pz), 0.6, H, 0.9); box(0xc8ccd4, q * (HW - 0.34), 1.3, Zu(pz), 0.7, 0.1, 1.0); box(0xc8ccd4, q * (HW - 0.34), H - 0.7, Zu(pz), 0.7, 0.14, 1.0); box(0xffe9a0, q * (HW - 0.66), 4.8, Zu(pz), 0.14, 0.9, 0.14, 0, true); }
           });
-          box(0x1a0c08, 0, 0.6, z0 - cd + 0.12, cw, 1.2, 0.24); box(0xd8b25a, 0, H - 0.5, z0 - cd + 0.18, cw, 0.14, 0.36); box(0xff3fb4, 0, H - 1.0, z0 - cd + 0.06, cw, 0.1, 0.06, 0, true);
-          box(0xd8b25a, 0, H - 0.5, z0 - 0.18, cw, 0.14, 0.36); box(0xff3fb4, 0, H - 1.0, z0 - 0.06, cw, 0.1, 0.06, 0, true);
+          box(0x3a3d48, 0, 0.6, z0 - cd + 0.12, cw, 1.2, 0.24); box(0xe0dcd4, 0, H - 0.5, z0 - cd + 0.18, cw, 0.14, 0.36); box(0xff3fb4, 0, H - 1.0, z0 - cd + 0.06, cw, 0.1, 0.06, 0, true);
+          box(0xe0dcd4, 0, H - 0.5, z0 - 0.18, cw, 0.14, 0.36); box(0xff3fb4, 0, H - 1.0, z0 - 0.06, cw, 0.1, 0.06, 0, true);
           // nave colonnade (art-deco columns with LED dot strips)
           [-NV, NV].forEach(function (cx3) { for (var cu2 = 16; cu2 < cd; cu2 += 16) {
-            cyl(0x15101a, cx3, 0.2, Zu(cu2), 0.95, 0.4); cyl(0xece0c4, cx3, H / 2, Zu(cu2), 0.62, H); cyl(0xd8b25a, cx3, 1.3, Zu(cu2), 0.7, 0.2); cyl(0xd8b25a, cx3, H - 1.4, Zu(cu2), 0.7, 0.2); cyl(0xd8b25a, cx3, H - 0.3, Zu(cu2), 0.98, 0.6);
-            [-1, 1].forEach(function (s) { for (var py = 1.9; py < H - 1.8; py += 0.55) ball(0xffc65a, cx3 + s * 0.02, py, Zu(cu2) + s * 0.63, 0.06, 1, true), ball(0xffc65a, cx3 + s * 0.63, py, Zu(cu2) - s * 0.02, 0.06, 1, true); });
+            cyl(0x2a2d36, cx3, 0.2, Zu(cu2), 0.95, 0.4); cyl(0xf2f0ec, cx3, H / 2, Zu(cu2), 0.62, H); cyl(0xc8ccd4, cx3, 1.3, Zu(cu2), 0.66, 0.06); cyl(0xc8ccd4, cx3, H - 1.4, Zu(cu2), 0.66, 0.06); cyl(0xe8e6e2, cx3, H - 0.3, Zu(cu2), 0.9, 0.6);
+            [0, 1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2; box(0x9fe8ff, cx3 + Math.sin(a) * 0.625, H / 2, Zu(cu2) + Math.cos(a) * 0.625, 0.05, H - 3.4, 0.05, a, true); });   // v248: white columns with four slim light lines (the gold bulb rows looked old-fashioned)
             solidC(cx3, cu2, 0.7); } });
           // chandeliers
           [[0, 20], [0, 52], [0, 84], [0, 116], [-33, 46], [33, 46], [-33, 92], [33, 92]].forEach(function (ch) {
             var x = ch[0], z = Zu(ch[1]), top = Math.abs(x) < 12 ? H + 3.6 : H;
-            box(0xd8b25a, x, top - 1.2, z, 0.05, 2.4, 0.05); cyl(0xd8b25a, x, top - 2.6, z, 1.5, 0.1); cyl(0xd8b25a, x, top - 3.0, z, 0.95, 0.1); cyl(0xffe9a0, x, top - 2.55, z, 1.35, 0.05, true);
-            for (var b = 0; b < 12; b++) { var an = b / 12 * Math.PI * 2; ball(0xfff0b8, x + Math.cos(an) * 1.5, top - 2.45, z + Math.sin(an) * 1.5, 0.1, 1, true); box(0x8fd8ff, x + Math.cos(an) * 1.05, top - 3.3, z + Math.sin(an) * 1.05, 0.07, 0.4, 0.07, an, true); }
-            ball(0xffffff, x, top - 3.5, z, 0.24, 1.4, true); pool(x, ch[1], 9, 0x5a4a28);
+            // v248: modern halo lights instead of crystal chandeliers: three glowing rings, each on three thin silver cables
+            [[1.65, 2.6], [1.1, 2.95], [0.6, 3.25]].forEach(function (rg, n) { prim(G.tor, "v", 0xfff6e6, x, top - rg[1], z, 0, rg[0], rg[0], 1.0, true, Math.PI / 2, 0); [0, 2.1, 4.2].forEach(function (a) { var aa = a + n * 0.7; box(0xc8ccd4, x + Math.cos(aa) * rg[0], top - rg[1] / 2, z + Math.sin(aa) * rg[0], 0.02, rg[1], 0.02); }); });
+            pool(x, ch[1], 9, 0x4a4a40);
           });
           // coloured spot shafts
           var SPOTC = [0xffd9a0, 0xffc27a, 0xffe6bf, 0xffb866, 0xfff0d8];
@@ -7086,6 +7080,46 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             sg.setAttribute("color", new T.Float32BufferAttribute(sc, 3));
             var m = new T.Mesh(sg, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.BackSide, fog: false }));
             m.position.set(x, (H - 0.3) / 2, Zu(u)); m.userData.shaft = true; hall.add(m); cyl(0x111111, x, H - 0.2, Zu(u), 0.28, 0.3); ball(col, x, H - 0.4, Zu(u), 0.16, 1, true); pool(x, u, r * 1.05, 0x5a4424);
+          }
+          // ---------- v248: real-looking plants: every leaf is a curved, textured strip cut from one shared leaf picture (palm frond, broad
+          // leaf, sword leaf), and all the plants of the hall are merged into one mesh (one draw call). Pots are modern: smooth, white or slate. ----------
+          var PLT = { P: [], U: [], C: [], I: [], n: 0 }, LTINT = [0xffffff, 0xe6f6dc, 0xf2ffe8, 0xd8ecc8];
+          TEX.leaves = (function () {
+            var c = document.createElement("canvas"); c.width = 512; c.height = 256; var g = c.getContext("2d"), x, v, b; g.clearRect(0, 0, 512, 256); g.lineCap = "round";
+            // left half, top (u 0..0.5, v 0.5..1): a palm frond: a bare stalk, then pairs of slim leaflets along the midrib
+            for (x = 60; x < 250; x += 6) { var f = (x - 60) / 190, len = 54 * Math.sin(Math.PI * Math.min(1, f * 1.08)) + 6; g.strokeStyle = ["#3f8f3a", "#4ea044", "#2f7a30", "#5aad4c"][((x / 6) | 0) % 4]; g.lineWidth = 4; [-1, 1].forEach(function (sd) { g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + 8, 64 + sd * len * 0.55, x + 16, 64 + sd * len); g.stroke(); }); }
+            g.strokeStyle = "#6a8a3a"; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 64); g.lineTo(252, 64); g.stroke();
+            // right half, top (u 0.5..1, v 0.5..1): a broad glossy leaf on a short stalk, with pale veins
+            var lg = g.createLinearGradient(256, 0, 512, 0); lg.addColorStop(0, "#2c7a34"); lg.addColorStop(1, "#4cae4e"); g.fillStyle = lg;
+            g.beginPath(); g.moveTo(300, 64); g.bezierCurveTo(360, -4, 470, 6, 508, 64); g.bezierCurveTo(470, 122, 360, 132, 300, 64); g.fill();
+            g.strokeStyle = "#6a8a3a"; g.lineWidth = 4; g.beginPath(); g.moveTo(256, 64); g.lineTo(500, 64); g.stroke();
+            g.strokeStyle = "rgba(170,225,150,.5)"; g.lineWidth = 2; for (v = 0; v < 6; v++) { var vx = 320 + v * 30; g.beginPath(); g.moveTo(vx, 64); g.quadraticCurveTo(vx + 16, 42, vx + 30, 24 + v * 3); g.stroke(); g.beginPath(); g.moveTo(vx, 64); g.quadraticCurveTo(vx + 16, 86, vx + 30, 104 - v * 3); g.stroke(); }
+            // right half, bottom (u 0.5..1, v 0..0.5): a sword leaf (snake plant) with pale edges and soft bands
+            var sg = g.createLinearGradient(0, 140, 0, 244); sg.addColorStop(0, "#c8d870"); sg.addColorStop(0.12, "#2f6a34"); sg.addColorStop(0.88, "#2f6a34"); sg.addColorStop(1, "#c8d870"); g.fillStyle = sg;
+            g.beginPath(); g.moveTo(256, 142); g.lineTo(470, 160); g.quadraticCurveTo(510, 192, 470, 224); g.lineTo(256, 242); g.closePath(); g.fill();
+            g.fillStyle = "rgba(150,200,120,.3)"; for (b = 0; b < 9; b++) g.fillRect(270 + b * 24, 152, 8, 88);
+            var t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+          })();
+          function leafStrip(ox, oy, oz, yaw, pitch, len, wid, droop, rect, tint, fold) {   // a leaf from (ox, oy, oz) toward (sin yaw, cos yaw), rising at pitch, arching down by droop
+            var seg = 6, base = PLT.n, sy = Math.sin(yaw), cy = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), k, j, tc = new T.Color(tint), hw = wid / 2;
+            for (k = 0; k <= seg; k++) {
+              var t = k / seg, al = len * t, px = ox + sy * al * cp, pz = oz + cy * al * cp, py = oy + al * sp - droop * len * t * t, sh = 0.6 + 0.4 * t;
+              for (j = -1; j <= 1; j++) { PLT.P.push(px + cy * hw * j, py - (fold || 0) * hw * Math.abs(j), pz - sy * hw * j); PLT.U.push(rect[0] + (rect[1] - rect[0]) * t, rect[2] + (rect[3] - rect[2]) * (j + 1) / 2); PLT.C.push(tc.r * sh, tc.g * sh, tc.b * sh); }
+            }
+            for (k = 0; k < seg; k++) { var a = base + k * 3; PLT.I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
+            PLT.n += (seg + 1) * 3;
+          }
+          function plantPalm(x, y, z, s, seed) {   // an areca palm: slim stems that each end in an arching frond
+            for (var k = 0; k < 10; k++) { var yaw = k * 2.39996 + seed, pitch = 1.0 - (k % 3) * 0.17; leafStrip(x + Math.sin(yaw) * 0.05, y, z + Math.cos(yaw) * 0.05, yaw, pitch, (1.45 + (k % 4) * 0.18) * s, 0.72 * s, 0.78, [0, 0.5, 0.5, 1], LTINT[(k + seed) % 4], 0.14); }
+          }
+          function plantBroad(x, y, z, s, seed, face) {   // a big-leaf bush (like a monstera): broad glossy leaves on short stalks, some up, some spreading
+            for (var k = 0; k < 11; k++) { var up = k < 4, yaw = face != null ? face + (((k * 0.618) % 1) - 0.5) * 2.4 : k * 2.39996 + seed, pitch = up ? 1.05 : 0.55 - (k % 2) * 0.15; leafStrip(x, y, z, yaw, pitch, (up ? 0.8 : 0.95) * s, 0.55 * s, up ? 0.6 : 0.85, [0.5, 1, 0.5, 1], LTINT[(k + seed) % 4], 0.16); }
+          }
+          function plantSword(x, y, z, s, seed) {   // a snake plant: upright blades
+            for (var k = 0; k < 10; k++) { var yaw = k * 2.39996 + seed, r = 0.04 + (k % 4) * 0.03; leafStrip(x + Math.sin(yaw) * r, y, z + Math.cos(yaw) * r, yaw, 1.38 - (k % 3) * 0.08, (0.8 + (k % 5) * 0.12) * s, 0.13 * s, 0.12, [0.5, 1, 0, 0.5], LTINT[(k + seed) % 4], 0.05); }
+          }
+          function potM(x, z, r, h, col) {   // a modern round pot: smooth body, a slim silver band near the top, dark soil
+            cyl(col || 0xeeebe6, x, h / 2, z, r, h, false, 16); cyl(0x9aa0aa, x, h - 0.04, z, r + 0.01, 0.05, false, 16); cyl(0x2a1e14, x, h + 0.008, z, r - 0.04, 0.016, false, 16);
           }
           // giant wall emblems
           function emblem(sym, col, x, y, z, ry) { var t = new T.CanvasTexture(cv(256, 256, function (g) { g.fillStyle = "rgba(0,0,0,0)"; g.clearRect(0, 0, 256, 256); g.font = "900 220px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(sym, 128, 140); })), m = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: t, transparent: true, fog: false })); m.position.set(x, y, z); m.rotation.y = ry; hall.add(m); }
@@ -7107,7 +7141,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             TEX.led.needsUpdate = true;
           }
           ledDraw(0);
-          lounge(13.2, 16, Math.PI / 2, 0x2a3a6a); lounge(-13.2, 16, Math.PI / 2, 0x5a1a2a);   // v247: lounge corners on both sides of the fountain
+          lounge(13.2, 16, Math.PI / 2, 0x4a7fc8); lounge(-13.2, 16, Math.PI / 2, 0xd0587e);   // v247: lounge corners on both sides of the fountain
           // ---------- fountain ----------
           // v192: a real two-tier fountain: a smooth marble basin with a gold lip, a turned pedestal and a shallow upper bowl; living water with
           // moving ripples and glints (shader), a clear sheet of water spilling over the upper bowl into the pool, eight arcing jets from the
@@ -7116,31 +7150,24 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           solidC(fx, fu, 3.45); pool(fx, fu, 7, 0x1a4a6a);
           (function () {
             var G = new T.Group(); G.position.set(fx, 0, fzz); hall.add(G); FN.g = G;
-            var marble = lam(0xc9c1b2), gold = lam(0xd9b45c), dark = lam(0x0d2a3a);
+            // v248: a modern fountain (the old tiered marble one looked old-fashioned): a low round pool in dark granite with a slim glowing
+            // edge, a ring of twelve jets that rise and fall like a wave round a small island with one tall plume, eight arcs from the rim and
+            // coloured lights under the water
+            var granite = lam(0x2e323c), chrome = lam(0xc8ccd4), dark = lam(0x0b2236);
             function lathe(pts, mat, seg, ol) { var m = new T.Mesh(new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 64), mat); if (ol) ink(m, ol); G.add(m); return m; }
-            // lower basin: outer wall with a rounded lip, an inner wall and a dark tiled floor under the water
-            lathe([[2.55, 0.0], [2.78, 0.0], [2.8, 0.08], [2.74, 0.42], [2.86, 0.5], [2.9, 0.58], [2.84, 0.66], [2.72, 0.68], [2.6, 0.64], [2.55, 0.56], [2.55, 0.1]], marble, 72, 0.014);
-            lathe([[2.74, 0.40], [2.8, 0.40], [2.8, 0.45], [2.74, 0.45]], gold, 72);   // gold band round the outside
+            lathe([[2.55, 0.0], [2.85, 0.0], [2.88, 0.04], [2.88, 0.55], [2.84, 0.6], [2.6, 0.6], [2.55, 0.56], [2.55, 0.1]], granite, 72, 0.012);
+            lathe([[2.885, 0.47], [2.9, 0.47], [2.9, 0.5], [2.885, 0.5]], new T.MeshBasicMaterial({ color: 0x8fe6ff }), 72);   // a slim light line round the outside
             var fl = new T.Mesh(new T.CircleGeometry(2.56, 64), dark); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.12; G.add(fl);
-            // v247: a richer fountain: an octagonal marble step round the basin with a gold edge, wishing coins glinting on the floor of the pool
-            // and eight warm lights under the water along the inner wall
-            lathe([[2.86, 0.0], [3.45, 0.0], [3.45, 0.1], [3.4, 0.145], [2.86, 0.145]], marble, 8);
-            lathe([[3.445, 0.095], [3.465, 0.095], [3.465, 0.118], [3.445, 0.118]], gold, 8);
+            lathe([[2.88, 0.0], [3.4, 0.0], [3.4, 0.08], [3.36, 0.11], [2.88, 0.11]], granite, 64);   // a low round step
             var coinM = new T.MeshPhongMaterial({ color: 0xe0b450, specular: 0xfff0c0, shininess: 120, emissive: 0x2a1c00 }), coins = new T.InstancedMesh(new T.CylinderGeometry(0.034, 0.034, 0.006, 14), coinM, 46), cm4 = new T.Matrix4(), cq = new T.Quaternion(), cs = new T.Vector3(1, 1, 1), cpv = new T.Vector3(), ce = new T.Euler();
             for (var ci = 0; ci < 46; ci++) { var ca2 = ci * 2.39996, cr = 0.85 + ((ci * 0.618) % 1) * 1.55; cpv.set(Math.cos(ca2) * cr, 0.126 + (ci % 3) * 0.002, Math.sin(ca2) * cr); ce.set((ci % 5) * 0.03, ca2, (ci % 4) * 0.03); cq.setFromEuler(ce); cm4.compose(cpv, cq, cs); coins.setMatrixAt(ci, cm4); }
             G.add(coins);
-            var glowT = (function () { var c = document.createElement("canvas"); c.width = c.height = 128; var g2 = c.getContext("2d"), gr = g2.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, "rgba(255,210,120,0)"); gr.addColorStop(0.62, "rgba(255,200,110,.0)"); gr.addColorStop(0.86, "rgba(255,200,110,.55)"); gr.addColorStop(1, "rgba(255,200,110,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
-            var gw = new T.Mesh(new T.CircleGeometry(2.55, 48), new T.MeshBasicMaterial({ map: glowT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); gw.rotation.x = -Math.PI / 2; gw.position.y = 0.14; G.add(gw);   // v247: a warm ring of light under the water
-            var up = new T.Mesh(new T.CylinderGeometry(0.5, 1.4, 3.0, 24, 1, true), new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); up.position.y = 2.2; G.add(up);   // and a soft glow rising with the plume
-            for (var li2 = 0; li2 < 8; li2++) { var la2 = li2 / 8 * Math.PI * 2 + 0.2, lamp = new T.Mesh(new T.SphereGeometry(0.06, 14, 10), new T.MeshBasicMaterial({ color: 0xffd9a0 })); lamp.scale.set(1, 0.6, 1); lamp.position.set(Math.cos(la2) * 2.5, 0.2, Math.sin(la2) * 2.5); G.add(lamp); }
-            // pedestal (turned, like a baluster) and the upper bowl
-            lathe([[0.62, 0.1], [0.62, 0.22], [0.42, 0.34], [0.34, 0.6], [0.3, 0.95], [0.36, 1.25], [0.5, 1.45], [0.4, 1.6], [0.28, 1.72], [0.001, 1.72]], marble, 48, 0.012);
-            var marble2 = marble.clone(); marble2.side = T.DoubleSide;   // the bowls are seen from inside too (no outline shell there, it showed as a black ring)
-            lathe([[0.001, 1.66], [0.3, 1.68], [0.8, 1.76], [1.15, 1.88], [1.28, 1.98], [1.3, 2.04], [1.24, 2.06], [1.18, 2.0], [0.001, 1.9]], marble2, 64);
-            lathe([[1.27, 1.97], [1.31, 1.97], [1.31, 2.0], [1.27, 2.0]], gold, 64);
-            // the small top bowl and the finial the plume rises from
-            lathe([[0.18, 1.9], [0.16, 2.3], [0.12, 2.55], [0.2, 2.62], [0.46, 2.7], [0.5, 2.76], [0.44, 2.78], [0.001, 2.72]], marble2, 40);
-            lathe([[0.001, 2.72], [0.09, 2.74], [0.07, 2.86], [0.04, 2.92], [0.001, 2.95]], gold, 24);
+            var glowT = (function () { var c = document.createElement("canvas"); c.width = c.height = 128; var g2 = c.getContext("2d"), gr = g2.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, "rgba(120,220,255,0)"); gr.addColorStop(0.6, "rgba(120,220,255,0)"); gr.addColorStop(0.86, "rgba(120,220,255,.5)"); gr.addColorStop(1, "rgba(120,220,255,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+            var gw = new T.Mesh(new T.CircleGeometry(2.55, 48), new T.MeshBasicMaterial({ map: glowT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); gw.rotation.x = -Math.PI / 2; gw.position.y = 0.14; G.add(gw);   // a cool ring of light under the water
+            for (var li2 = 0; li2 < 12; li2++) { var la2 = li2 / 12 * Math.PI * 2 + 0.2, lamp = new T.Mesh(new T.SphereGeometry(0.06, 14, 10), new T.MeshBasicMaterial({ color: li2 % 2 ? 0x8fe6ff : 0xc89aff })); lamp.scale.set(1, 0.6, 1); lamp.position.set(Math.cos(la2) * 2.5, 0.2, Math.sin(la2) * 2.5); G.add(lamp); }
+            // the island in the middle (the plume rises from it) and twelve chrome nozzles round it
+            lathe([[0.55, 0.1], [0.55, 0.58], [0.5, 0.62], [0.001, 0.62]], granite, 40); lathe([[0.56, 0.6], [0.56, 0.66], [0.5, 0.66], [0.5, 0.63]], chrome, 40);
+            for (var ni = 0; ni < 12; ni++) { var na = ni / 12 * Math.PI * 2, nz = new T.Mesh(new T.CylinderGeometry(0.035, 0.045, 0.08, 10), chrome); nz.position.set(Math.cos(na) * 1.25, 0.56, Math.sin(na) * 1.25); G.add(nz); }
             // ---- water shaders ----
             var WV = "varying vec2 vP; varying vec3 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
             var WF = [
@@ -7161,8 +7188,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               "  gl_FragColor = vec4(col, 0.82 + fr * 0.15); }"].join("\n");
             function waterMat(R, hits, deep, shallow) { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, R: { value: R }, hits: { value: hits }, deep: { value: new T.Color(deep) }, shallow: { value: new T.Color(shallow) } }, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false }); }
             FN.w1 = waterMat(2.55, 1.0, 0x06304a, 0x2aa6d8); var w1 = new T.Mesh(new T.CircleGeometry(2.56, 72), FN.w1); w1.rotation.x = -Math.PI / 2; w1.position.y = 0.55; w1.renderOrder = 2; G.add(w1);
-            FN.w2 = waterMat(1.2, 0.0, 0x1c6e94, 0x5ccdf2); var w2 = new T.Mesh(new T.CircleGeometry(1.2, 56), FN.w2); w2.rotation.x = -Math.PI / 2; w2.position.y = 1.99; w2.renderOrder = 2; G.add(w2);
-            FN.w3 = waterMat(0.45, 0.0, 0x1c6e94, 0x5ccdf2); var w3 = new T.Mesh(new T.CircleGeometry(0.45, 32), FN.w3); w3.rotation.x = -Math.PI / 2; w3.position.y = 2.75; w3.renderOrder = 2; G.add(w3);
             // ---- falling water: sheets over the bowl rims and the jets, with streaks that run down/along them ----
             var SV = "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
             var SF = [
@@ -7181,10 +7206,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var pts = []; for (var i = 0; i <= 12; i++) { var k = i / 12; pts.push(new T.Vector2(r0 + (r1 - r0) * Math.pow(k, 0.55), y0 - (y0 - y1) * k)); }
               var m = sheetMat(5.0, op, 90); var mesh = new T.Mesh(new T.LatheGeometry(pts, 96), m); mesh.renderOrder = 3; G.add(mesh); FN.sheets.push(m); return mesh;
             }
-            curtain(1.3, 2.02, 1.5, 0.56, 0.42);
-            curtain(0.5, 2.76, 0.62, 2.0, 0.38);
+            // twelve jets round the island that rise and fall one after another, like a wave
+            FN.ring = []; var ringMat = sheetMat(-8.0, 0.55, 4); FN.sheets.push(ringMat);
+            for (var rj = 0; rj < 12; rj++) { var ra = rj / 12 * Math.PI * 2, rgeo = new T.CylinderGeometry(0.022, 0.04, 1.0, 10, 1, true); rgeo.translate(0, 0.5, 0); var rm = new T.Mesh(rgeo, ringMat); rm.position.set(Math.cos(ra) * 1.25, 0.6, Math.sin(ra) * 1.25); rm.renderOrder = 3; G.add(rm); FN.ring.push({ m: rm, k: rj }); }
             // eight jets from the basin rim, arcing in and landing in the pool near the pedestal
-            FN.jets = []; var jetMat = sheetMat(-7.0, 0.85, 3);
+            FN.jets = []; var jetMat = sheetMat(-7.0, 0.6, 3);
             for (var jj = 0; jj < 8; jj++) {
               var ja = jj / 8 * Math.PI * 2 + Math.PI / 8, ca = Math.cos(ja), sa = Math.sin(ja), p0 = new T.Vector3(ca * 2.5, 0.62, sa * 2.5), p2 = new T.Vector3(ca * 1.0, 0.56, sa * 1.0), p1 = new T.Vector3(ca * 1.85, 1.75, sa * 1.85);
               var curve = new T.QuadraticBezierCurve3(p0, p1, p2), tube = new T.Mesh(new T.TubeGeometry(curve, 28, 0.035, 8, false), jetMat); tube.renderOrder = 3; G.add(tube);
@@ -7192,7 +7218,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             FN.sheets.push(jetMat);
             // the plume: a tall clear column out of the finial
-            var plumeMat = sheetMat(-9.0, 0.7, 6); var plume = new T.Mesh(new T.CylinderGeometry(0.045, 0.08, 1.0, 12, 1, true), plumeMat); plume.position.y = 3.45; plume.renderOrder = 3; G.add(plume); FN.sheets.push(plumeMat); FN.plume = plume;
+            var plumeMat = sheetMat(-9.0, 0.6, 6); var plume = new T.Mesh(new T.CylinderGeometry(0.05, 0.09, 1.0, 12, 1, true), plumeMat); plume.position.y = 1.7; plume.renderOrder = 3; G.add(plume); FN.sheets.push(plumeMat); FN.plume = plume;
             // ---- drops: one particle system for the crown of the plume, the jets' spray and splashes ----
             var dc = document.createElement("canvas"); dc.width = dc.height = 32; var dg = dc.getContext("2d"), grd = dg.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.35, "rgba(200,235,255,0.75)"); grd.addColorStop(1, "rgba(160,220,255,0)"); dg.fillStyle = grd; dg.fillRect(0, 0, 32, 32);
             var ND = 700, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
@@ -7203,21 +7229,22 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             function spawn(kind, x, y, z, vx, vy, vz, life) { for (var a = 0; a < ND; a++) { var i = FN.nx = ((FN.nx || 0) + 1) % ND; if (dl[i] < 0) { dp[i * 3] = x; dp[i * 3 + 1] = y; dp[i * 3 + 2] = z; dv[i * 3] = vx; dv[i * 3 + 1] = vy; dv[i * 3 + 2] = vz; dl[i] = life; dk[i] = kind; return; } } }
             FN.update = function (t, dt) {
               dt = Math.min(dt, 0.05); var ts = t / 1000;
-              FN.w1.uniforms.t.value = FN.w2.uniforms.t.value = FN.w3.uniforms.t.value = ts;
+              FN.w1.uniforms.t.value = ts;
               FN.sheets.forEach(function (m) { m.uniforms.t.value = ts; });
-              var ph = 0.75 + 0.1 * Math.sin(ts * 0.9) + 0.04 * Math.sin(ts * 2.3); FN.plume.scale.y = ph; FN.plume.position.y = 2.95 + ph / 2;
-              var top = 2.95 + ph;
+              var ph = 2.1 + 0.35 * Math.sin(ts * 0.9) + 0.12 * Math.sin(ts * 2.3); FN.plume.scale.y = ph; FN.plume.position.y = 0.62 + ph / 2;
+              var top = 0.62 + ph;
+              FN.ring.forEach(function (r) { var h = 0.35 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(ts * 2.2 - r.k * 0.52), 2); r.m.scale.y = h; if (Math.random() < dt * 10) spawn(0, r.m.position.x, 0.6 + h, r.m.position.z, (Math.random() - 0.5) * 0.4, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4, 1.5); });   // v248: the ring of jets rises and falls like a wave
               // crown of the plume: drops leave the top in every direction and fall to the top bowl or the upper bowl
-              var n1 = Math.floor(dt * 260 + Math.random()); for (var a = 0; a < n1; a++) { var an = Math.random() * 6.283, s = 0.35 + Math.random() * 0.45; spawn(0, Math.cos(an) * 0.03, top, Math.sin(an) * 0.03, Math.cos(an) * s, 0.6 + Math.random() * 0.9, Math.sin(an) * s, 2); }
+              var n1 = Math.floor(dt * 260 + Math.random()); for (var a = 0; a < n1; a++) { var an = Math.random() * 6.283, s = 0.6 + Math.random() * 0.8; spawn(0, Math.cos(an) * 0.03, top, Math.sin(an) * 0.03, Math.cos(an) * s, 0.6 + Math.random() * 0.9, Math.sin(an) * s, 2); }
               // spray off the arcing jets, and splashes where they land
               FN.jets.forEach(function (j) { if (Math.random() < dt * 22) { var k = Math.random(), p = j.c.getPoint(k); spawn(1, p.x, p.y, p.z, (Math.random() - 0.5) * 0.4, (Math.random() - 0.3) * 0.5, (Math.random() - 0.5) * 0.4, 1); }
                 var n2 = Math.floor(dt * 40 + Math.random()); for (var b = 0; b < n2; b++) { var p2 = j.c.v2; spawn(2, p2.x + (Math.random() - 0.5) * 0.1, 0.58, p2.z + (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.9, 0.6 + Math.random() * 1.1, (Math.random() - 0.5) * 0.9, 1); } });
               // splashes at the foot of the curtain
-              var n3 = Math.floor(dt * 60 + Math.random()); for (var c3 = 0; c3 < n3; c3++) { var an3 = Math.random() * 6.283; spawn(2, Math.cos(an3) * 1.5, 0.58, Math.sin(an3) * 1.5, Math.cos(an3) * (0.2 + Math.random() * 0.5), 0.4 + Math.random() * 0.8, Math.sin(an3) * (0.2 + Math.random() * 0.5), 1); }
+              var n3 = Math.floor(dt * 60 + Math.random()); for (var c3 = 0; c3 < n3; c3++) { var an3 = Math.random() * 6.283; spawn(2, Math.cos(an3) * 1.25, 0.58, Math.sin(an3) * 1.25, Math.cos(an3) * (0.2 + Math.random() * 0.5), 0.4 + Math.random() * 0.8, Math.sin(an3) * (0.2 + Math.random() * 0.5), 1); }
               for (var i = 0; i < ND; i++) {
                 if (dl[i] < 0) continue;
                 var o = i * 3; dv[o + 1] -= 9.8 * dt; dp[o] += dv[o] * dt; dp[o + 1] += dv[o + 1] * dt; dp[o + 2] += dv[o + 2] * dt; dl[i] -= dt;
-                var r = Math.hypot(dp[o], dp[o + 2]), floor = r < 0.45 ? 2.75 : r < 1.25 ? 1.99 : r < 2.56 ? 0.55 : 0.0;
+                var r = Math.hypot(dp[o], dp[o + 2]), floor = r < 0.56 ? 0.62 : r < 2.56 ? 0.55 : 0.0;
                 if (dp[o + 1] < floor || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
               }
               dgeo.attributes.position.needsUpdate = true;
@@ -7228,28 +7255,28 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var TT = {}; function regT(g) { TT[tableId] = { g: g, x: bx0, z: bz0, a: ba0, s: bsc, seats: [] }; }
           // v247: a real casino stool: weighted base with a gold ring, a chrome pole and footrest, a padded round seat with a gold trim and, at the tables, a low backrest
           function stool(lx, lz, col) {
-            var _t = TT[tableId]; if (_t && baseOn) _t.seats.push([lx, lz]); col = col || 0x8a0f26;
-            cyl(0x1c1c22, lx, 0.025, lz, 0.22, 0.05, false, 16); cyl(0xc9a96a, lx, 0.052, lz, 0.226, 0.008, false, 16);
+            var _t = TT[tableId]; if (_t && baseOn) _t.seats.push([lx, lz]); col = col || 0x3b6fb6;
+            cyl(0xc8ccd4, lx, 0.025, lz, 0.22, 0.05, false, 16); cyl(0xe8eaee, lx, 0.052, lz, 0.226, 0.008, false, 16);   // v248: a modern stool: chrome base, white piping (no gold)
             cyl(0xc8c8d0, lx, 0.29, lz, 0.034, 0.5, false, 12); prim(G.tor, "v", 0xc8c8d0, lx, 0.26, lz, 0, 0.16, 0.16, 0.5, false, Math.PI / 2, 0);
-            cyl(0xc9a96a, lx, 0.515, lz, 0.215, 0.014, false, 16); cyl(col, lx, 0.56, lz, 0.21, 0.08, false, 16); cyl(col, lx, 0.605, lz, 0.19, 0.03, false, 16);
-            var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); box(0xc8c8d0, lx + dx * 0.21, 0.7, lz + dz * 0.21, 0.035, 0.22, 0.035, ry2); box(col, lx + dx * 0.24, 0.88, lz + dz * 0.24, 0.36, 0.2, 0.05, ry2); box(0xc9a96a, lx + dx * 0.24, 0.985, lz + dz * 0.24, 0.37, 0.012, 0.055, ry2); }
+            cyl(0xe8eaee, lx, 0.515, lz, 0.215, 0.014, false, 16); cyl(col, lx, 0.56, lz, 0.21, 0.08, false, 16); cyl(col, lx, 0.605, lz, 0.19, 0.03, false, 16);
+            var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); box(0xc8c8d0, lx + dx * 0.21, 0.7, lz + dz * 0.21, 0.035, 0.22, 0.035, ry2); box(col, lx + dx * 0.24, 0.88, lz + dz * 0.24, 0.36, 0.2, 0.05, ry2); box(0xe8eaee, lx + dx * 0.24, 0.985, lz + dz * 0.24, 0.37, 0.012, 0.055, ry2); }
           }
           // v247: a lounge corner: two deep velvet sofas facing each other over a low table, an armchair, a rug, a floor lamp and a plant
           function lounge(cx, cu, ry, col) {
-            setBase(cx, Zu(cu), ry, 1); var GOLD2 = 0xc9a96a, WOOD = 0x2a1a10, i;
-            box(0x5a1220, 0, 0.008, 0, 4.2, 0.012, 3.6); box(GOLD2, 0, 0.012, 0, 4.0, 0.012, 3.4); box(0x5a1220, 0, 0.016, 0, 3.8, 0.012, 3.2);
+            setBase(cx, Zu(cu), ry, 1); var GOLD2 = 0xd0d4dc, WOOD = 0xf0eeea, i;   // v248: modern: chrome instead of gold, a white table, a soft grey rug
+            box(0x3a3f58, 0, 0.008, 0, 4.2, 0.012, 3.6); box(GOLD2, 0, 0.012, 0, 4.0, 0.012, 3.4); box(0x4a5070, 0, 0.016, 0, 3.8, 0.012, 3.2);
             [-1, 1].forEach(function (q) {
               var z1 = q * 1.15;
               box(col, 0, 0.22, z1 + q * 0.05, 2.3, 0.36, 0.9); for (i = 0; i < 3; i++) box(col, -0.74 + i * 0.74, 0.47, z1, 0.72, 0.14, 0.8);
               box(col, 0, 0.72, z1 + q * 0.42, 2.3, 0.62, 0.2, 0, false, q * 0.12); box(col, -1.2, 0.5, z1 + q * 0.05, 0.2, 0.6, 0.92); box(col, 1.2, 0.5, z1 + q * 0.05, 0.2, 0.6, 0.92);
               box(GOLD2, 0, 0.05, z1 + q * 0.05, 2.32, 0.03, 0.92); [-1.05, 1.05].forEach(function (lx2) { box(GOLD2, lx2, 0.02, z1 - q * 0.35, 0.06, 0.04, 0.06); box(GOLD2, lx2, 0.02, z1 + q * 0.45, 0.06, 0.04, 0.06); });
-              [-0.6, 0.6].forEach(function (px2) { box(0xe8d8b0, px2, 0.66, z1 + q * 0.26, 0.42, 0.34, 0.12, 0, false, q * 0.25); });   // cushions
+              [-0.6, 0.6].forEach(function (px2) { box(0xf4f2ee, px2, 0.66, z1 + q * 0.26, 0.42, 0.34, 0.12, 0, false, q * 0.25); });   // cushions
             });
             box(WOOD, 0, 0.4, 0, 1.4, 0.05, 0.7); box(GOLD2, 0, 0.375, 0, 1.42, 0.02, 0.72); [-0.6, 0.6].forEach(function (lx3) { [-0.28, 0.28].forEach(function (lz3) { cyl(GOLD2, lx3, 0.19, lz3, 0.02, 0.38, false, 8); }); });
             cyl(0x1c3a4a, 0.3, 0.5, 0.05, 0.06, 0.16, false, 12); ball(0xd8384a, 0.3, 0.62, 0.05, 0.06, 1); ball(0xf0e0c0, 0.25, 0.6, 0.0, 0.05, 1);   // a little vase of flowers
             box(col, 2.0, 0.26, 0, 0.9, 0.42, 0.9); box(col, 2.0, 0.48, 0, 0.8, 0.12, 0.8); box(col, 2.38, 0.72, 0, 0.18, 0.6, 0.9); box(col, 2.0, 0.55, -0.47, 0.9, 0.3, 0.16); box(col, 2.0, 0.55, 0.47, 0.9, 0.3, 0.16);   // armchair
             cyl(0x1c1c22, -2.0, 0.02, 1.4, 0.18, 0.04, false, 12); cyl(GOLD2, -2.0, 0.85, 1.4, 0.02, 1.7, false, 8); cyl(0xf2dcb0, -2.0, 1.78, 1.4, 0.22, 0.3, true, 16);   // floor lamp
-            cyl(0x2a1a0e, -2.0, 0.28, -1.4, 0.26, 0.56, false, 12); cyl(GOLD2, -2.0, 0.57, -1.4, 0.27, 0.03, false, 12); for (i = 0; i < 7; i++) { var a = i / 7 * Math.PI * 2; ball([0x1f7a3a, 0x2a9a48, 0x17602e][i % 3], -2.0 + Math.cos(a) * 0.2, 0.8 + (i % 2) * 0.12, -1.4 + Math.sin(a) * 0.2, 0.16, 1.2); } ball(0x2a9a48, -2.0, 1.02, -1.4, 0.18, 1.2);
+            cyl(0xeeebe6, -2.0, 0.28, -1.4, 0.26, 0.56, false, 12); cyl(GOLD2, -2.0, 0.57, -1.4, 0.27, 0.03, false, 12); var lpw = BW(-2.0, -1.4); plantBroad(lpw[0], 0.6, lpw[1], 0.75, 7);
             solidLocal(-1.3, 1.3, -1.7, -0.6); solidLocal(-1.3, 1.3, 0.6, 1.7); solidLocal(-0.75, 0.75, -0.4, 0.4); solidLocal(1.5, 2.5, -0.5, 0.5);
             clearBase();
           }
@@ -7568,8 +7595,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var cx = (x0 + x1) / 2, cu = (u0 + u1) / 2, w = Math.abs(x1 - x0), d = Math.abs(u1 - u0); prim(G.box, "glass", 0x9fd8ff, cx, 1.7, Zu(cu), 0, w || 0.08, 3.4, d || 0.08, true);
             box(0xd8b25a, cx, 3.45, Zu(cu), w || 0.12, 0.1, d || 0.12); box(0xd8b25a, cx, 0.08, Zu(cu), w || 0.12, 0.16, d || 0.12); box(0xd8b25a, x0, 1.7, Zu(u0), 0.12, 3.4, 0.12); box(0xd8b25a, x1, 1.7, Zu(u1), 0.12, 3.4, 0.12); solidR(x0 - 0.1, x1 + 0.1, u0 - 0.1, u1 + 0.1);
           })();
-          glassWall(-50, -14, 134, 134);   // v247: the poker room's back wall of glass was missing
-          glassWall(14, 14, 82, 114); glassWall(50, 50, 82, 114); glassWall(14, 28, 82, 82); glassWall(36, 50, 82, 82); glassWall(14, 50, 114, 114); glassWall(-50, -50, 104, 134); glassWall(-50, -14, 104, 104); glassWall(-14, -14, 104, 111); glassWall(-14, -14, 120, 134);
+          // v248: the glass walls are gone (the user found them ugly): the high-roller and poker areas are open floor now
+          if (false) { glassWall(-50, -14, 134, 134); glassWall(14, 14, 82, 114); glassWall(50, 50, 82, 114); glassWall(14, 28, 82, 82); glassWall(36, 50, 82, 82); glassWall(14, 50, 114, 114); glassWall(-50, -50, 104, 134); glassWall(-50, -14, 104, 104); glassWall(-14, -14, 104, 111); glassWall(-14, -14, 120, 134); }
           // big wheel: a real disc that the game spins, a live pointer, and a slanted betting console on the counter (six lit sector pads + controls); the dealer stands behind it
           var WHEELS = [];
           function bigWheel(wx, wu) {
@@ -7745,26 +7772,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               for (var j = 0; j < COLS.length; j++) { var c = COLS[j]; if (c.t === 0) { if (x > c.x0 - r && x < c.x1 + r && u > c.u0 - r && u < c.u1 + r) return false; } else if (c.r !== 0.7 && Math.hypot(c.x - x, c.u - u) < c.r + r + 0.3) return false; }
               return true;
             }
-            function bush(x, y, z, n, rr, s0, i) {
-              for (var k = 0; k < n; k++) { var a = k / n * Math.PI * 2 + i * 0.7; ball(LEAF[(k + i) % 5], x + Math.cos(a) * rr, y + (k % 2) * 0.16, z + Math.sin(a) * rr, s0 + (k % 3) * 0.05, 1.1); } ball(LEAF[i % 5], x, y + 0.3, z, s0 * 1.1, 1.2);
-              // v247: flowers among the leaves (pink, white, gold, red), so the planters look alive and cared for
-              var FL = [0xff7aa8, 0xfff4e6, 0xffd23f, 0xe0304a, 0xc88aff];
-              for (k = 0; k < n + 4; k++) { var b2 = k / (n + 4) * Math.PI * 2 + i * 1.3, r2 = rr * (0.75 + (k % 3) * 0.12); ball(FL[(k + i) % FL.length], x + Math.cos(b2) * r2, y + 0.22 + (k % 2) * 0.14, z + Math.sin(b2) * r2, 0.055 + (k % 2) * 0.015, 1); }
-            }
-            function palm(x, z, i) {
-              cyl(0x3a1e10, x, 0.32, z, 0.42, 0.64); cyl(0xd8b25a, x, 0.66, z, 0.45, 0.05, true); cyl(0x6a4a2a, x, 1.3, z, 0.07, 1.3, false, 8);
-              for (var k = 0; k < 7; k++) { var a = k / 7 * Math.PI * 2 + i; box(LEAF[k % 5], x + Math.cos(a) * 0.42, 1.98 - (k % 2) * 0.08, z + Math.sin(a) * 0.42, 0.9, 0.04, 0.22, -a, false, 0, 0.35); }
-              ball(LEAF[i % 5], x, 2.0, z, 0.2, 0.8);
-            }
+            function palm(x, z, i) { potM(x, z, 0.42, 0.62, 0xeeebe6); plantPalm(x, 0.62, z, 1.2, i); }   // v248: a tall white pot with a real-looking palm
             var i = 0;
             COLS.slice().forEach(function (c) {
               if (c.t !== 1 || c.r !== 0.7) return; var z = Zu(c.u); i++;
-              cyl(0x2a1a0e, c.x, 0.34, z, 1.2, 0.68); cyl(0xd8b25a, c.x, 0.7, z, 1.24, 0.05, true);   // a round planter around the column
-              bush(c.x, 0.9, z, 10, 0.95, 0.26, i);
-              [0, 1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2 + Math.PI / 4; ball(0xffd98a, c.x + Math.cos(a) * 1.24, 0.78, z + Math.sin(a) * 1.24, 0.07, 1, true); });   // little lamps on the rim
-              pool(c.x, c.u, 2.8, 0x5a3a10); c.r = 1.25;
+              cyl(0xe9e6e0, c.x, 0.3, z, 1.2, 0.6); cyl(0x9aa0aa, c.x, 0.56, z, 1.215, 0.06); cyl(0x2a1e14, c.x, 0.608, z, 1.16, 0.016);   // v248: a round white planter with a slim silver band round the column
+              for (var k = 0; k < 7; k++) { var a = k / 7 * Math.PI * 2 + i * 0.4, px = c.x + Math.cos(a) * 0.92, pz = z + Math.sin(a) * 0.92; if (k % 2) plantSword(px, 0.6, pz, 0.85, i + k); else plantBroad(px, 0.6, pz, 0.8, i + k, Math.atan2(Math.cos(a), Math.sin(a))); }
+              [0, 1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2 + Math.PI / 4; ball(0xeaf6ff, c.x + Math.cos(a) * 1.22, 0.64, z + Math.sin(a) * 1.22, 0.05, 1, true); });   // little lamps on the rim
+              pool(c.x, c.u, 2.8, 0x3a3a30); c.r = 1.25;
               var mu = c.u + 8, nearOld = [[-6.5, 4], [6.5, 4], [-6.5, 40], [6.5, 40], [-6.5, 76], [6.5, 76], [-6.5, 118], [6.5, 118], [-52, 76], [-52, 102], [52, 76], [52, 106], [-52, 50], [52, 40]].some(function (p) { return Math.hypot(p[0] - c.x, p[1] - mu) < 3.5; });   /* v247: no palm right next to one of the big marble planters (they stood in odd pairs) */
-              if (!nearOld && mu < cd - 6 && clear(c.x, mu, 0.6)) { palm(c.x, Zu(mu), i); pool(c.x, mu, 1.6, 0x3a2a10); solidC(c.x, mu, 0.55); }   // a potted palm halfway to the next column
+              if (!nearOld && mu < cd - 6 && clear(c.x, mu, 0.6)) { palm(c.x, Zu(mu), i); pool(c.x, mu, 1.6, 0x3a3a30); solidC(c.x, mu, 0.55); }   // a potted palm halfway to the next column
             });
           })();
           // cashier cage (east wall, next to the entrance): three open teller windows. Each has a slanted console on the counter (a screen with your cash + a real LOAN button), a neon number above it and a teller behind; over the whole cage hangs the live board of the richest players
@@ -7795,7 +7812,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             box(TRIM2, 52.2, 1.85, Zu(1.69), 3.1, 1.12, 0.02, 0, true); box(0x9ab4c6, 52.2, 1.85, Zu(1.71), 2.96, 0.98, 0.02, 0, true); box(0xd4e6f0, 51.5, 2.05, Zu(1.715), 0.9, 0.05, 0.01, 0, true); box(0xd4e6f0, 52.8, 1.7, Zu(1.715), 0.6, 0.04, 0.01, 0, true);
             for (i = 0; i < 6; i++) ball(0xfff4d8, 50.9 + i * 0.52, 2.46, Zu(1.75), 0.04, 1, true);   // bulbs over the mirror
             box(0xd8d8de, 54.3, 1.25, Zu(1.75), 0.32, 0.4, 0.18, 0, true); box(0x2a2a30, 54.3, 1.05, Zu(1.82), 0.18, 0.03, 0.06, 0, true);   // hand dryer
-            cyl(0x2a1a0e, 50.2, 0.25, Zu(2.6), 0.2, 0.5, true, 14); for (i = 0; i < 7; i++) { var pa = i / 7 * Math.PI * 2; ball([0x2f8a42, 0x3aa050, 0x237038][i % 3], 50.2 + Math.cos(pa) * 0.16, 0.65 + (i % 2) * 0.12, Zu(2.6) + Math.sin(pa) * 0.16, 0.14, 1.2, true); }
+            cyl(0xeeebe6, 50.2, 0.25, Zu(2.6), 0.2, 0.5, true, 14); plantBroad(50.2, 0.5, Zu(2.6), 0.55, 4);
             // three urinals with dividers on the north wall
             [50.55, 51.55, 52.55].forEach(function (ux) {
               var wz = Zu(U1 - 0.1);
@@ -8295,9 +8312,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // lounge
           (function () {
             [[-34, 84], [-26, 92], [-34, 98], [-20, 82], [-18, 96]].forEach(function (p, ti) {
-              tableId++; var z = Zu(p[1]); cyl(0x2a160c, p[0], 0.37, z, 0.55, 0.06); cyl(0x2a2a34, p[0], 0.2, z, 0.06, 0.4, false, 8); cyl(0x2a2a34, p[0], 0.02, z, 0.3, 0.04); ball(0xffa040, p[0], 0.82, z, 0.05, 1, true); solidC(p[0], p[1], 0.9);
+              tableId++; var z = Zu(p[1]); cyl(0xf0eeea, p[0], 0.37, z, 0.55, 0.06); cyl(0x2a2a34, p[0], 0.2, z, 0.06, 0.4, false, 8); cyl(0x2a2a34, p[0], 0.02, z, 0.3, 0.04); ball(0xffa040, p[0], 0.82, z, 0.05, 1, true); solidC(p[0], p[1], 0.9);
               for (var i = 0; i < 3; i++) { var an = i * 2.1 + ti, sx = p[0] + Math.cos(an) * 1.15, sz = z + Math.sin(an) * 1.15, ry = Math.atan2(p[0] - sx, z - sz);
-                prim(G.box, "v", 0x7a1030, sx, 0.28, sz, ry, 0.7, 0.4, 0.7); prim(G.box, "v", 0x7a1030, sx - Math.sin(ry) * 0.3, 0.6, sz - Math.cos(ry) * 0.3, ry, 0.7, 0.55, 0.12); prim(G.box, "v", 0xd8b25a, sx, 0.05, sz, ry, 0.72, 0.1, 0.72);
+                var AC = [0x4a7fc8, 0xd0587e, 0x3aa88a][ti % 3]; prim(G.box, "v", AC, sx, 0.28, sz, ry, 0.7, 0.4, 0.7); prim(G.box, "v", AC, sx - Math.sin(ry) * 0.3, 0.6, sz - Math.cos(ry) * 0.3, ry, 0.7, 0.55, 0.12); prim(G.box, "v", 0xd0d4dc, sx, 0.05, sz, ry, 0.72, 0.1, 0.72);   // v248: bright modern armchairs on chrome
                 if (R() < 0.85) SEATS.push({ x: sx, z: sz, ry: ry, kind: "armchair", tbl: tableId }); }
               pool(p[0], p[1], 3.2, 0x4a2a18);
             });
@@ -8307,21 +8324,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             function frond(c, bx, by, bz, d, drop, len, wid) { var sd = Math.sin(d), cd = Math.cos(d), cs = Math.cos(drop), sn = Math.sin(drop); box(c, bx + sd * cs * len / 2, by - sn * len / 2, bz + cd * cs * len / 2, wid, 0.022, len, d, false, drop); }
             [[-52, 76], [-52, 102], [52, 76], [52, 106], [-6.5, 4], [6.5, 4], [-6.5, 40], [6.5, 40], [-6.5, 76], [6.5, 76], [-6.5, 118], [6.5, 118], [-52, 50], [52, 40]].forEach(function (p, pi) {
               var x = p[0], z = Zu(p[1]), kind = pi % 3, i, e;
-              cyl(0x120f16, x, 0.04, z, 0.6, 0.08, false, 8); cyl(0x1d1923, x, 0.52, z, 0.5, 0.9, false, 8); cyl(0xd8b25a, x, 0.2, z, 0.515, 0.04, false, 8); cyl(0xd8b25a, x, 0.82, z, 0.515, 0.04, false, 8); cyl(0xe6c26a, x, 0.975, z, 0.55, 0.05, false, 8); cyl(0x1a120b, x, 0.96, z, 0.44, 0.02, false, 8);
-              if (kind === 0) {            // palm: three leaning trunks, a fan of drooping fronds on each
-                for (i = 0; i < 3; i++) {
-                  var d0 = i * 2.1 + pi, tipp = limb(0x6b4a2c, x, 0.97, z, 0.12 + i * 0.05, d0, 1.15 + i * 0.4, 0.045);
-                  for (e = 0; e < 8; e++) frond(LEAFG[(e + i) % 5], tipp[0], tipp[1], tipp[2], e * PI2 / 8 + i * 0.4, 0.3 + (e % 3) * 0.22, 0.95 + (e % 2) * 0.2, 0.17);
-                  ball(0x3a2a18, tipp[0], tipp[1] - 0.02, tipp[2], 0.06, 1);
-                }
-              } else if (kind === 1) {     // ficus: a slim trunk and a lumpy crown in three greens
-                var tp = limb(0x5a3e24, x, 0.97, z, 0.05, pi, 1.0, 0.05);
-                for (i = 0; i < 16; i++) { var an = i * 2.4 + pi, rad = 0.12 + 0.52 * Math.sqrt((i + 1) / 16), hh = tp[1] + 0.2 + ((i * 7) % 5) * 0.18 + (i / 16) * 0.2; ball(LEAFG[i % 5], x + Math.cos(an) * rad, hh, z + Math.sin(an) * rad, 0.27 + ((i * 3) % 4) * 0.045, 0.82); }
-                ball(LEAFG[1], x, tp[1] + 1.05, z, 0.34, 0.9);
-              } else {                     // sword-leaf cluster (snake plant), many upright blades
-                for (i = 0; i < 18; i++) { var ang = i * 2.4 + pi, rr = 0.06 + (i % 6) * 0.055, hlen = 0.9 + ((i * 5) % 7) * 0.17; box(LEAFG[i % 5], x + Math.cos(ang) * rr, 0.98 + hlen / 2, z + Math.sin(ang) * rr, 0.11, hlen, 0.028, ang + 1.2, false, Math.sin(ang) * 0.1, Math.cos(ang) * 0.1); }
-              }
-              pool(x, p[1], 1.7, 0x5a4626); solidC(x, p[1], 0.52);
+              // v248: modern pots (white, or dark slate for the big-leaf bush) with real-looking plants instead of blocky foliage
+              potM(x, z, 0.55, 0.95, kind === 1 ? 0x2e323c : 0xeeebe6);
+              if (kind === 0) plantPalm(x, 0.95, z, 1.55, pi * 3 + 1);
+              else if (kind === 1) { plantBroad(x, 0.95, z, 1.25, pi); plantBroad(x, 1.2, z, 0.9, pi + 5); }
+              else plantSword(x, 0.95, z, 1.4, pi);
+              pool(x, p[1], 1.7, 0x3a3a30); solidC(x, p[1], 0.52);
             });
             // v117 jukeboxes: brass-and-mahogany cabinets flanking the nave just inside the entrance. E = next song, the title panel shows what is playing.
             [-1, 1].forEach(function (sx) {
@@ -8410,20 +8418,22 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             for (q = -1; q <= 1; q += 2) {
               var px = q * 4.05;
               for (u = 18; u <= 98; u += 4) {
-                cyl(0xe8c35a, px, 0.04, Zu(u), 0.17, 0.08, false, 8); cyl(0xe8c35a, px, 0.5, Zu(u), 0.035, 0.92, false, 8); ball(0xffe08a, px, 1.0, Zu(u), 0.075, 1, true);
-                if (u < 98) { box(0xc4122e, px, 0.865, Zu(u + 1), 0.05, 0.05, 2.0, 0, false, -0.085); box(0xc4122e, px, 0.865, Zu(u + 3), 0.05, 0.05, 2.0, 0, false, 0.085); }
+                cyl(0xd0d4dc, px, 0.04, Zu(u), 0.17, 0.08, false, 8); cyl(0xd0d4dc, px, 0.5, Zu(u), 0.035, 0.92, false, 8); ball(0xe8f6ff, px, 1.0, Zu(u), 0.075, 1, true);
+                if (u < 98) { box(0x2f4fd0, px, 0.865, Zu(u + 1), 0.05, 0.05, 2.0, 0, false, -0.085); box(0x2f4fd0, px, 0.865, Zu(u + 3), 0.05, 0.05, 2.0, 0, false, 0.085); }
               }
             }
             [-NV, NV].forEach(function (cx) { for (var cu = 16; cu < cd; cu += 16) { var ci = (cu / 16) % 4, col = NEON[ci]; cyl(col, cx, 0.43, Zu(cu), 0.97, 0.03, true); cyl(col, cx, 0.53, Zu(cu), 0.65, 0.04, true); pool(cx, cu, 2.8, [0x4a1038, 0x0e3a44, 0x2a1a5a, 0x4a2008][ci]); } });
             for (var cx2 = NV + 4; cx2 < HW; cx2 += 8) for (q = -1; q <= 1; q += 2) for (var cu3 = 4; cu3 < cd; cu3 += 8) {
-              var k1 = Math.round(cx2 / 8) * 7 + Math.round(cu3 / 8) * 3, cc = k1 % 11 === 0 ? 0x2a8ab0 : k1 % 7 === 0 ? 0xb03a90 : 0xb09058;
+              var k1 = Math.round(cx2 / 8) * 7 + Math.round(cu3 / 8) * 3, cc = 0xd8d4cc;
               prim(G.plane, "ceilP", cc, q * cx2, H - 0.03, Zu(cu3), 0, 5.8, 5.8, 1, true, Math.PI / 2);
             }
-            for (var bu = 0; bu <= cd; bu += 8) [-1, 1].forEach(function (q2) { box(0x6e5a3a, q2 * (NV + (HW - NV) / 2), H - 0.575, Zu(bu), HW - NV - 0.5, 0.03, 0.05, 0, true); });
-            for (var bx = NV; bx <= HW; bx += 8) [-1, 1].forEach(function (q3) { box(0x6e5a3a, q3 * bx, H - 0.575, z0 - cd / 2, 0.05, 0.03, cd - 0.5, 0, true); });
-            [-1, 1].forEach(function (q4) { box(0x7a3cff, q4 * (HW - 0.34), 0.07, z0 - cd / 2, 0.08, 0.05, cd - 1, 0, true); box(0x7a3cff, q4 * 8.0, 0.075, z0 - cd / 2, 0.06, 0.04, cd - 1, 0, true); });
-            box(0x7a3cff, 0, 0.07, z0 - cd + 0.34, cw - 1, 0.05, 0.08, 0, true);
+            for (var bu = 0; bu <= cd; bu += 8) [-1, 1].forEach(function (q2) { box(0xf0ece2, q2 * (NV + (HW - NV) / 2), H - 0.575, Zu(bu), HW - NV - 0.5, 0.03, 0.05, 0, true); });
+            for (var bx = NV; bx <= HW; bx += 8) [-1, 1].forEach(function (q3) { box(0xf0ece2, q3 * bx, H - 0.575, z0 - cd / 2, 0.05, 0.03, cd - 0.5, 0, true); });
+            [-1, 1].forEach(function (q4) { box(0x6fd8ff, q4 * (HW - 0.34), 0.07, z0 - cd / 2, 0.08, 0.05, cd - 1, 0, true); box(0x6fd8ff, q4 * 8.0, 0.075, z0 - cd / 2, 0.06, 0.04, cd - 1, 0, true); });
+            box(0x6fd8ff, 0, 0.07, z0 - cd + 0.34, cw - 1, 0.05, 0.08, 0, true);
           })();
+          // v248: the plants, all in one mesh
+          if (PLT.n) { var pgeo = new T.BufferGeometry(); pgeo.setAttribute("position", new T.Float32BufferAttribute(PLT.P, 3)); pgeo.setAttribute("uv", new T.Float32BufferAttribute(PLT.U, 2)); pgeo.setAttribute("color", new T.Float32BufferAttribute(PLT.C, 3)); pgeo.setIndex(PLT.n > 65000 ? new T.Uint32BufferAttribute(PLT.I, 1) : new T.Uint16BufferAttribute(PLT.I, 1)); pgeo.computeBoundingSphere(); hall.add(new T.Mesh(pgeo, new T.MeshBasicMaterial({ map: TEX.leaves, vertexColors: true, alphaTest: 0.5, side: T.DoubleSide }))); PLT = { P: [], U: [], C: [], I: [], n: 0 }; }
           // flush merged chunks
           var meshesTotal = 0;
           Object.keys(chunks).forEach(function (k) { var ch2 = chunks[k]; if (!ch2.n) return; var m = ch2.mesh(mat(ch2.key)); if (ch2.key === "pool" || ch2.key === "halo") m.renderOrder = 3; if (ch2.key === "glass") m.renderOrder = 2; hall.add(m); meshesTotal++; });
@@ -8476,8 +8486,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function look(role, poolKey) { var pool = POOLS[poolKey && POOLS[poolKey] ? poolKey : role === "guest" ? "guest" : role] || POOLS.guest; var L = pick(pool); return { role: role, fem: L.fem, L: L, dealer: role === "dealer" || role === "tony", walk: role === "waitress" || role === "guard" ? true : false }; }
           function bandLook(ex) { return mkLook("guest", !!ex.fem, ex); }
           // ----- baking -----
-          function flatMat() { return FLATM || (FLATM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, emissive: new T.Color(0x23233a) })); }
-          function texMat(m) { var c = TEXM[m.uuid]; if (!c) { c = m.clone(); if (c.emissive) c.emissive = new T.Color(0x23233a); TEXM[m.uuid] = c; } return c; }
+          // v248: casino guests a little less bright (the hall is brightened as a whole, and the people glowed)
+          function flatMat() { return FLATM || (FLATM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, color: 0xc8c8c8, emissive: new T.Color(0x0e0e18) })); }
+          function texMat(m) { var c = TEXM[m.uuid]; if (!c) { c = m.clone(); if (c.emissive) c.emissive = new T.Color(0x0e0e18); if (c.color) c.color.multiplyScalar(0.8); TEXM[m.uuid] = c; } return c; }
           var _m4 = new T.Matrix4(), _inv = new T.Matrix4(), _va = new T.Vector3(), _na = new T.Vector3(), _nm3 = new T.Matrix3(), _cc = new T.Color();
           var CELL = 0, LODC = [0, 0.02, 0.07];   // v242: finer merge grids for the far versions (0.05 / 0.13 looked blocky, like pixels, from across the hall)
           function cluster(P, N, C, U, I) {
@@ -9025,12 +9036,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // v247: the trousers come up over the hips (the shirt is tucked in) with a belt and a buckle, instead of a long shirt down to the legs
       var hipsM = null, beltM = null;
       (function () {
-        var bp = bodyGeo().attributes.position, prof = [], j; for (j = 0; j < 41; j++) { var py = bp.getY(j); if (py <= -0.29) prof.push(new T.Vector2(Math.hypot(bp.getX(j), bp.getZ(j)) * 1.03 + 0.002, py)); }
+        var bp = bodyGeo().attributes.position, prof = [], j; for (j = 0; j < 41; j++) { var py = bp.getY(j); if (py <= -0.29) prof.push(new T.Vector2(Math.hypot(bp.getX(j), bp.getZ(j)) * 1.012 + 0.001, py)); }
         if (prof.length < 3) return; var top = prof[prof.length - 1]; prof.push(new T.Vector2(Math.max(0.0001, top.x - 0.01), top.y + 0.005));
-        hipsM = ink(new T.Mesh(new T.LatheGeometry(prof, 48), pnDef.shorts ? clam(pnDef.color != null ? pnDef.color : pantsHex) : legM), 0.02); hipsM.scale.set(BW_W, 1, 0.78 * BW_D); hipsM.position.y = 1.0; root.add(hipsM);
-        var rw = top.x + 0.012; beltM = new T.Group(); beltM.position.y = 1.0 + top.y - 0.012; root.add(beltM);
-        var bl = new T.Mesh(new T.TorusGeometry(rw, 0.026, 8, 48), clam(0x2a1a12)); bl.rotation.x = Math.PI / 2; bl.scale.set(BW_W, 0.78 * BW_D, 1); beltM.add(bl);
-        var bk = new T.Mesh(new T.BoxGeometry(0.085, 0.06, 0.02), clam(0xd9b45a)); bk.position.set(0, 0, -rw * 0.78 * BW_D - 0.018); beltM.add(bk);
+        hipsM = ink(new T.Mesh(new T.LatheGeometry(prof, 48), pnDef.shorts ? clam(pnDef.color != null ? pnDef.color : pantsHex) : legM), 0.012); hipsM.scale.set(BW_W, 1, 0.78 * BW_D); hipsM.position.y = 1.0; root.add(hipsM);
+        var rw = top.x + 0.005; beltM = new T.Group(); beltM.position.y = 1.0 + top.y - 0.01; root.add(beltM);   // v248: a slim belt flush with the waist (the thick ring looked like a tyre)
+        var bl = new T.Mesh(new T.TorusGeometry(rw, 0.014, 8, 48), clam(0x2a1a12)); bl.rotation.x = Math.PI / 2; bl.scale.set(BW_W, 0.78 * BW_D, 1); beltM.add(bl);
+        var bk = new T.Mesh(new T.BoxGeometry(0.055, 0.036, 0.012), clam(0xd9b45a)); bk.position.set(0, 0, -rw * 0.78 * BW_D - 0.01); beltM.add(bk);
       })();
       var collar = new T.Mesh(new T.TorusGeometry(shDef.collarR || 0.17, shDef.collarT || 0.045, 16, 40), clam(shDef.collar != null ? shDef.collar : 0xf4f0e2)); collar.rotation.x = Math.PI / 2; collar.position.y = 1.5; collar.scale.set(0.75 + 0.25 * BW_W, 0.8, 0.75 + 0.25 * BW_D); root.add(collar);
       var slv = shDef.sleeve || "long";
@@ -9630,7 +9641,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!lobbyOn || !BALL || !me) return; var B = BALL, H = LOB3.hoop;
       LOB3.pad.m.material.opacity = 0.75 + 0.25 * Math.sin(performance.now() / 300);
       if (LB_FIRE) { var ft = performance.now(); LB_FIRE.a.scale.set(1 + Math.sin(ft / 90) * 0.08, 1 + Math.sin(ft / 70) * 0.18, 1 + Math.cos(ft / 110) * 0.08); LB_FIRE.a.rotation.y = ft / 400; LB_FIRE.b.scale.set(1 + Math.cos(ft / 80) * 0.1, 1 + Math.sin(ft / 55 + 1) * 0.22, 1 + Math.sin(ft / 95) * 0.1); LB_FIRE.g.material.opacity = 0.45 + Math.sin(ft / 60) * 0.08 + Math.sin(ft / 23) * 0.04; }
-      if (B.held) { var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); B.x = me.x + fx * 0.55; B.z = me.z + fz * 0.55; B.y = 1.25 + Math.sin(performance.now() / 260) * 0.03; B.m.position.set(B.x, B.y, B.z); return; }
+      if (B.held) { var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); var rxb = Math.cos(me.yaw), rzb = -Math.sin(me.yaw); B.x = me.x + fx * 0.62 + rxb * 0.2; B.z = me.z + fz * 0.62 + rzb * 0.2; B.y = 1.4 + Math.sin(performance.now() / 260) * 0.03;   /* v248: held higher, a little to the right (it was low; in the middle it hid the hoop) */ B.m.position.set(B.x, B.y, B.z); return; }
       var steps = 4, h = Math.min(0.05, dt) / steps;
       for (var s = 0; s < steps; s++) {
         var py = B.y; B.vy -= 9.8 * h; B.x += B.vx * h; B.y += B.vy * h; B.z += B.vz * h;
@@ -9965,7 +9976,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             tpx = clamp(me.x + bsx * dist * cam.kk, -(guardPassed ? XEND + CAS_D - 0.5 : XROOM), XMAX + 0.5);
             var cz0 = me.z + bsz * dist * cam.kk;
             if (-tpx < XEND - 0.2) tpz = clamp(cz0, EXIT_Z - 1.4, EXIT_Z + 1.4); else { tpz = clamp(cz0, EXIT_Z - CAS_W / 2 + 0.4, EXIT_Z + CAS_W / 2 - 0.4); if (Math.abs(tpz - EXIT_Z) > 1.3 && -tpx < XEND + 0.4) tpx = -(XEND + 0.4); }
-          } else { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, XMIN - 0.5, XMAX + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, ZMIN - 1.2, ZMAX + 1.6); }
+          } else if (me.inLobby && LOB3) { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, LOB3.x0 - 0.3, LOB3.x1 + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, LOB3.z0 - 0.3, LOB3.z1 + 0.3); }   // v248: in the lobby the camera stays on the terrace (it used to be held inside the studio's walls, far away)
+          else { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, XMIN - 0.5, XMAX + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, ZMIN - 1.2, ZMAX + 1.6); }
           camera.position.set(tpx, cam.sm.y, tpz);
           camera.lookAt(me.x - bsx * 6 + rrx * 0.3, hy + 0.15 + Math.tan(py) * 6, me.z - bsz * 6 + rrz * 0.3);
           var su3 = shk.t0 >= 0 ? 1 - (t - shk.t0) / shk.dur : 0;
@@ -10459,11 +10471,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var carryTxt = me.carry > 0 ? "בידיים: " + money(me.carry) : "";
     if (carryTxt !== lastCarryTxt) { lastCarryTxt = carryTxt; els.carryPill.textContent = carryTxt; }
     var ta = takeAction(), da = dropAction();
-    var actKey = (ta ? ta.label : "") + "|" + (da ? da.label : "") + "|" + (canAct() ? 1 : 0) + "|" + settings.keys.act + settings.keys.drop;
+    var actKey = (ta ? ta.label : "") + "|" + (da ? da.label : "") + "|" + (canAct() ? 1 : 0) + "|" + settings.keys.act + settings.keys.drop + (me && me.inLobby ? "|L" : "");
     if (actKey !== lastActKey) {
       lastActKey = actKey;
       els.actBtn.disabled = !ta;
-      els.actBtn.innerHTML = (ta ? ta.label : (canAct() ? "התקרבו לקופה" : "המתינו")) + "<kbd>" + keyLabel(settings.keys.act) + "</kbd>";
+      els.actBtn.innerHTML = (ta ? ta.label : me && me.inLobby ? "🟢 עמדו על העיגול הירוק" : (canAct() ? "התקרבו לקופה" : "המתינו")) + "<kbd>" + keyLabel(settings.keys.act) + "</kbd>";
       els.dropBtn.disabled = !da;
       els.dropBtn.innerHTML = (da ? da.label : "הניחו") + "<kbd>" + keyLabel(settings.keys.drop) + "</kbd>";
       var pr = $("prompt"), fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches, ph = "";
@@ -10509,7 +10521,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   var lockFailed = false, pLocked = false, canLock = !!(els.cv.requestPointerLock);
   var autoLock = false;   // a lock we asked for by ourselves (not from a click on the stage): if the browser refuses it, that is no reason to give up on locking
   document.addEventListener("pointerlockchange", function () {
-    var was = pLocked; pLocked = document.pointerLockElement === els.cv;
+    var was = pLocked; pLocked = document.pointerLockElement === els.cv; if (was && !pLocked) window.__plOff = performance.now();
     els.game.classList.toggle("locked", pLocked);
     if (pLocked) autoLock = false;
     if (was && !pLocked && me && $("settings").hidden && !casOpen && !window.__kioFree && !(window.__freeAt && performance.now() - window.__freeAt < 1500)) openSettings();   // freeing the mouse for the wheel panel is not a pause
@@ -10524,6 +10536,19 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var p = els.cv.requestPointerLock(); if (p && p.catch) p.catch(function () { autoLock = false; });
     } catch (x) { autoLock = false; }
   };
+  // v248: the mouse goes back into the game by itself after any small thing (a window closed, a button clicked, a key pressed): whenever
+  // nothing on the screen needs the mouse, the next click or key press takes it again, with no extra click on the stage
+  function needsMouse() {
+    try {
+      if (els.game.hidden || !$("settings").hidden || casOpen || kpOpen) return true;
+      var ae = document.activeElement; if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return true;
+      var dl = document.querySelectorAll('[role="dialog"], #secretOv, #cg, #kpad'); for (var i = 0; i < dl.length; i++) if (dl[i].getClientRects().length) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+  window.relockSoon = function () { setTimeout(function () { try { if (!pLocked && !needsMouse() && window.tryLock) tryLock(); } catch (e) { } }, 60); };
+  document.addEventListener("click", function () { relockSoon(); }, true);
+  document.addEventListener("keyup", function (e) { if (e.key !== "Escape") relockSoon(); }, true);
   // v247: browsers sometimes report one huge fake mouse jump (often right after a short freeze or when the mouse gets locked), which threw the
   // view to the side. Moves right after the lock are skipped, and a single move far bigger than how the mouse was moving a moment before is ignored.
   var mvAvg = 8, mvLockT = 0;
@@ -13228,6 +13253,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     btoast("🏀 " + L("סל!", "Swish!") + (n > 1 ? " ×" + n : ""), true);
     try { if (ensureAudio() && !muted) { var t = audioCtx.currentTime; softBurst(t, 1800, 0.8, 0.05, 0.25); [523.25, 659.25, 783.99].forEach(function (f, i) { softTone(t + 0.1 + i * 0.08, f, f, 0.07, 0.3, "sine"); }); } } catch (e) { }
   }
+  function lobbyTA() {
+    var LB = world && world.lobbyInfo && world.lobbyInfo(); if (!LB || !me) return null;
+    if (world.lobbyBall("held")) return { k: "lobby", label: L("🏀 לזרוק", "🏀 Throw") };
+    if (world.lobbyBall("near")) return { k: "lobby", label: L("🏀 להרים את הכדור", "🏀 Pick up the ball") };
+    if (Math.hypot(me.x - LB.booth.x, me.z - LB.booth.z) < 2.4) return { k: "lobby", label: L("👕 תא הלבשה", "👕 Dressing booth") };
+    if (Math.hypot(me.x - LB.board.x, me.z - LB.board.z) < 2.6) return { k: "lobby", label: L("🔗 הזמנת חברים", "🔗 Invite friends") };
+    return null;
+  }
   function lobbyAct() {
     var LB = world && world.lobbyInfo && world.lobbyInfo(); if (!LB || !me) return;
     if (world.lobbyBall("held")) { world.lobbyBall("throw"); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 320, 200, 0.06, 0.15, "sine"); } catch (e) { } return; }
@@ -13357,7 +13390,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function urinalUse(a) {
     if (WCU.busy || !me || !world) return; WCU.busy = true; var st = hallPt(a.ux, a.uu - 0.5); me.x = st.x; me.z = st.z; me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.yaw = Math.PI / 2; me.pitch = 0; keys = {};
     me.peUntil = performance.now() + 4200;
-    world.setCamFn(function (cam) { var sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); cam.position.set(me.x + sy * 0.9 + cy * 1.25, 1.75, me.z + cy * 0.9 - sy * 1.25); cam.lookAt(me.x - sy * 0.35, 0.8, me.z - cy * 0.35); return true; });   // a camera behind you, a little to the side
+    world.setCamFn(function (cam) { var sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); cam.position.set(me.x + sy * 2.1 + cy * 0.8, 2.15, me.z + cy * 2.1 - sy * 0.8); cam.lookAt(me.x - sy * 0.3, 1.0, me.z - cy * 0.3); return true; });   // v248: a camera a few steps behind you, a little to the side (the close one looked straight down at your hips)
     try { if (ensureAudio() && !muted) { var t0 = audioCtx.currentTime; for (var i = 0; i < 26; i++) softTone(t0 + 0.3 + i * 0.13 + Math.random() * 0.05, 1500 + Math.random() * 900, 1100 + Math.random() * 400, 0.018, 0.09, "sine"); } } catch (e) { }
     setTimeout(function () { try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; for (var j = 0; j < 10; j++) softTone(t1 + j * 0.09, 700 - j * 55, 400 - j * 30, 0.035, 0.16, "sine"); } } catch (e) { } }, 4300);
     setTimeout(function () { WCU.busy = false; try { world.setCamFn(null); } catch (e) { } btoast(L("😌 אהה, הרבה יותר טוב!", "😌 Ahh, much better!"), true); }, 5000);
@@ -15277,7 +15310,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   // v247: full screen while playing (on by default, Settings > Game): in full screen the game takes the keyboard (Keyboard Lock), so Ctrl+W
   // (crouch + walk) no longer closes the tab. Outside full screen a one-time warning explains it.
   if (settings.fs == null) settings.fs = true;
-  function fsLock() { try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyN", "KeyT", "ControlLeft", "ControlRight"]).catch(function () { }); } catch (e) { } }
+  function fsLock() { try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(["Escape", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyN", "KeyT", "ControlLeft", "ControlRight"]).catch(function () { }); } catch (e) { } }
   setTimeout(function () {   // the switch in Settings > Game
     try {
       var pane = $("tab-game"); if (!pane || $("fsBox")) return; var bx = cge("div", "vcbox", ""); bx.id = "fsBox";
@@ -15499,6 +15532,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   var pzFrom = false;   // the settings sheet was opened from the pause menu, so closing it goes back there
   function inPlay() { return !els.game.hidden && !!role; }
   function openPause() {
+    try { if (document.pointerLockElement) { window.__freeAt = performance.now(); document.exitPointerLock(); } } catch (e) { }   // v248: in full screen Esc reaches the game (the browser keeps the mouse), so the menu frees it itself
     if (world && world.previewStop) world.previewStop();
     pzFrom = false; keys = {}; try { pzSaveAsk(false); } catch (e) { }
     $("sheet").hidden = true; $("pz").hidden = false; $("settings").hidden = false; $("settings").classList.remove("setfull");
@@ -15517,6 +15551,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (!$("storyPop").hidden || !$("storyOv").hidden || !$("shopOv").hidden) return;   // v192: a story / shop window is open (Esc closes it, not the game)
     if (!mode && inPlay()) { openPause(); return; }
     if (mode === "pause") { openPause(); return; }
+    try { if (document.pointerLockElement) { window.__freeAt = performance.now(); document.exitPointerLock(); } } catch (e) { }
     $("pz").hidden = true; $("sheet").hidden = false; $("settings").setAttribute("aria-label", "הגדרות"); $("settings").classList.toggle("setfull", mode !== "char");
     buildSettings(); refreshKeyUi(); refreshLookUi(); refreshViewUi(); refreshSongUi(); refreshGfxUi();
     var charMode = mode === "char";
@@ -15546,6 +15581,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   window.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || e.repeat) return;
     if (!$("lbov").hidden || !$("frov").hidden || !$("rulesov").hidden) return;   // the overlay closes itself first
+    if (!$("settings").hidden && performance.now() - (window.__plOff || 0) < 250) return;   // v248: the same Esc that just freed the mouse (and opened the menu) must not close it again
     if ($("settings").hidden) openSettings(); else closeSettings();
   });
   $("setLeave").addEventListener("click", function () { closeSettings(true); leaveRoom(""); });
