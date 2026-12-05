@@ -11395,7 +11395,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     ["arm", "armL", "arm1", "armL1", "arm2", "armL2"].forEach(function (k) { if (ud[k]) { ud[k].visible = false; S.dh.hidden.push(ud[k]); } });
     // the felt in the table's own units: blackjack / hi-lo tables are built 1.15x (felt at 0.955 there, not 0.985 / s); the rest of the hands sits
     // on the felt's edge just behind the chip rack there
-    var big = s > 1.01, felt = big ? 0.96 : 0.985 / s, restF = 0.6, restR = big ? 0.48 : 0.3;   // big tables: the hands rest on the ends of the chip rack
+    var big = s > 1.01, felt = big ? 0.96 : 0.985 / s, restF = big ? 0.78 : 0.6, restR = big ? 0.39 : 0.3;   // big tables: the hands rest on the felt just in front of the chip rack, arms almost straight (not folded)
     // those big tables reach the dealer's chest, so the arms had to fold down into a V: while you sit, the dealer stands 20 cm higher (the feet are hidden
     // behind the table), like at the other card tables
     var rise = big ? 0.2 : 0; S.dealer.y += rise; S.dh.rise = rise; S.dealer.dhOn = true; var shY = (1.13 + rise) / s;
@@ -11425,7 +11425,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     } catch (e) { bodyR = []; }
     S.dh.bodyR = bodyR; S.dh.shX = shX; S.dh.BF = BF; S.dh.bodyAt = bodyAt;
     function bodyAt(p) { var dx = p.x - BF.c.x, dz = p.z - BF.c.z, an = Math.atan2(dx * BF.rt.x + dz * BF.rt.z, dx * BF.fw.x + dz * BF.fw.z), k = (an / (Math.PI * 2) * 16 + 16) % 16, i0 = Math.floor(k) % 16, fr = k - Math.floor(k); return { d: Math.hypot(dx, dz), r: bodyR.length ? bodyR[i0] * (1 - fr) + bodyR[(i0 + 1) % 16] * fr : 0 }; }
-    S.dh.rest = function (side) { return base.clone().addScaledVector(fw, restF / s).addScaledVector(rt, side * restR / s).setY(felt + (big ? 0.06 : 0.05) / s); };
+    S.dh.rest = function (side) { return BF.c.clone().addScaledVector(BF.fw, restF / s).addScaledVector(BF.rt, side * restR / s).setY(felt + (big ? 0.045 : 0.05) / s); };
     S.dh.R.cur.copy(S.dh.rest(1)); S.dh.L.cur.copy(S.dh.rest(-1));
     var q = new T.Quaternion(), Y = new V3(0, 1, 0), tmp = new V3(), tmp2 = new V3();
     function place(m, a, b) { tmp.subVectors(b, a); var l = tmp.length() || 1e-4; m.position.copy(a); q.setFromUnitVectors(Y, tmp.divideScalar(l)); m.quaternion.copy(q); m.scale.set(1 / s, l, 1 / s); if (m.children[1]) m.children[1].scale.set(1, (1 / s) / l, 1); }
