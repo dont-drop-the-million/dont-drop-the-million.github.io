@@ -4690,7 +4690,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     return hit;
   }
   function limitMove(px, pz, nx, nz) {
-    if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); LB.cols.forEach(function (c) { var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } }); return [cx, cz]; } }   // v247: the lobby terrace
+    if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); LB.cols.forEach(function (c) { var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } });
+      var TRm = world.lobbyTramp && world.lobbyTramp(); if (TRm) { var RR = TRm.r + 0.45, dI = Math.hypot(cx - TRm.x, cz - TRm.z), dO = Math.hypot(px - TRm.x, pz - TRm.z); if (dI < RR && dO >= RR - 0.02 && (me.y || 0) + (me.jy || 0) < 0.65 && dI > 1e-4) { cx = TRm.x + (cx - TRm.x) / dI * RR; cz = TRm.z + (cz - TRm.z) / dI * RR; } }   /* v249d: you get onto the trampoline only by jumping (its padded frame blocks walking in) */
+      return [cx, cz]; } }   // v247: the lobby terrace
     var dz = pz - EXIT_Z, inside = exitOpen[-1] && px < -(XMAX - 0.35) && Math.abs(dz) < (px < -(XEND - 0.2) ? CAS_W / 2 : 1.3);
     if (!inside) return [clamp(nx, XMIN, XMAX), clamp(nz, ZMIN, ZMAX)];
     var xmax = guardPassed ? XEND + CAS_D - 0.9 : XROOM, lxn = clamp(-nx, -XMAX, xmax), nzz = nz - EXIT_Z, corr = lxn < XEND - 0.2;
@@ -9626,6 +9628,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function cloudPic(seed) { return cvT(512, 256, function (c, w, h) { c.clearRect(0, 0, w, h); for (var q = 0; q < 30; q++) { var x = 60 + rnd(seed + q) * 392, arc = Math.sin(Math.PI * (x - 40) / 432), y = 165 - arc * 70 + rnd(seed + q + 40) * 30, r = 22 + rnd(seed + q + 80) * 44 * arc, gr = c.createRadialGradient(x - r * 0.25, y - r * 0.4, r * 0.1, x, y, r); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.55, "rgba(252,240,240,.97)"); gr.addColorStop(0.8, "rgba(222,198,214,.6)"); gr.addColorStop(1, "rgba(205,175,198,0)"); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); } c.globalCompositeOperation = "source-atop"; var fb = c.createLinearGradient(0, 110, 0, 230); fb.addColorStop(0, "rgba(0,0,0,0)"); fb.addColorStop(1, "rgba(110,70,110,.3)"); c.fillStyle = fb; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "source-over"; }); }
       var CLP = [cloudPic(1), cloudPic(200), cloudPic(400)];
       for (k = 0; k < 34; k++) { var far = k >= 18, ca = (far ? (k - 18) / 16 : k / 18) * Math.PI * 2 + rnd(k) * 0.25 + (far ? 0.2 : 0), cr = far ? 230 + (k % 3) * 15 : 150 + (k % 3) * 25, sea = Math.cos(ca) > 0, cl = new T.Sprite(new T.SpriteMaterial({ map: CLP[k % 3], fog: false, transparent: true, depthWrite: false, color: sea ? 0xffd6c2 : 0xe8c6de, opacity: 0.96 })); cl.position.set(LX + Math.cos(ca) * cr, (far ? 42 : 24) + (k % 4) * 8, LZ + Math.sin(ca) * cr); var cs2 = far ? 1.4 : 1; cl.scale.set((62 + (k % 3) * 20) * cs2, (30 + (k % 2) * 8) * cs2, 1); g.add(cl); }
+      // v249d: thick clouds right over the lobby too (not only round the horizon)
+      for (k = 0; k < 12; k++) { var oa = rnd(k + 300) * 6.283, orr = 15 + rnd(k + 320) * 70, ocl = new T.Sprite(new T.SpriteMaterial({ map: CLP[k % 3], fog: false, transparent: true, depthWrite: false, color: 0xf6d2d8, opacity: 0.95 })); ocl.position.set(LX + Math.cos(oa) * orr, 48 + (k % 4) * 7, LZ + Math.sin(oa) * orr); ocl.scale.set(80 + (k % 3) * 25, 34 + (k % 2) * 10, 1); g.add(ocl); }
       // an iron fence with gold caps on three sides (the sea side keeps its stone balustrade), a thick hedge behind it
       var ironM = lm(0x26262e), pkIM = inst(new T.BoxGeometry(0.045, 1.2, 0.045), ironM, 560), tipIM = inst(new T.ConeGeometry(0.035, 0.11, 4), ironM, 560), poIM = inst(new T.BoxGeometry(0.13, 1.5, 0.13), ironM, 60), capIM = inst(new T.SphereGeometry(0.085, 10, 8), lm(0xd4b06a, { emissive: 0x2a1e08 }), 60);
       function fenceLine(x0, z0, x1, z1) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 0.2), q; for (q = 0; q <= n; q++) { var f = q / n, fx = x0 + (x1 - x0) * f, fz = z0 + (z1 - z0) * f; put(pkIM, fx, 0.62, fz, 1, 1, 1); put(tipIM, fx, 1.27, fz, 1, 1, 1); } [0.16, 1.12].forEach(function (y) { mesh(new T.BoxGeometry(Math.abs(x1 - x0) + 0.07, 0.05, Math.abs(z1 - z0) + 0.07), ironM, (x0 + x1) / 2, y, (z0 + z1) / 2); }); var np = Math.round(L / 2.4); for (q = 0; q <= np; q++) { var f2 = q / np, px = x0 + (x1 - x0) * f2, pz = z0 + (z1 - z0) * f2; put(poIM, px, 0.75, pz, 1, 1, 1); put(capIM, px, 1.56, pz, 1, 1, 1); } }
@@ -9639,59 +9643,27 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var stemIM = inst(new T.CylinderGeometry(0.012, 0.012, 0.3, 4), lm(0x3a7a32), 160), headIM = inst(new T.SphereGeometry(0.07, 8, 6), lm(0xffffff, { emissive: 0x1c1c1c }), 160), FLC = [0xffd23f, 0xff5a6a, 0xff9ad0, 0xfff6ea, 0xb06aff, 0xff9a3a];
       [[-16.15, -2], [-16.15, 6], [-3, 16.35], [9, 16.35], [-3, -16.35], [10, -16.35]].forEach(function (p, n) { var bx = LX + p[0], bz = LZ + p[1], al = Math.abs(p[0]) > 15, W = al ? 0.9 : 3.2, D = al ? 3.2 : 0.9, q; mesh(new T.BoxGeometry(W, 0.28, D), lm(0xb8a888), bx, 0.14, bz); mesh(new T.BoxGeometry(W - 0.12, 0.04, D - 0.12), lm(0x3a2a1a), bx, 0.29, bz); for (q = 0; q < 3; q++) { var t = (q + 0.5) / 3 - 0.5; put(bushIM, bx + (al ? 0 : t * (W - 0.6)), 0.38, bz + (al ? t * (D - 0.6) : 0), 0.26, 0.2, 0.26, GR[(q + n) % 4]); } for (q = 0; q < 22; q++) { var ox = (rnd(n * 40 + q) - 0.5) * (W - 0.25), oz = (rnd(n * 40 + q + 17) - 0.5) * (D - 0.25), hh = 0.85 + rnd(q + n) * 0.4; put(stemIM, bx + ox, 0.31 + 0.15 * hh, bz + oz, 1, hh, 1); put(headIM, bx + ox, 0.34 + 0.3 * hh, bz + oz, 1, 1, 1, FLC[(q + n * 2) % 6]); } });
       fin(bushIM); fin(stemIM); fin(headIM);
-      // v249c: a detailed sports car (the snack truck is gone): wheel arches, glossy paint that reflects the sunset, tinted glass you can see
-      // the cabin through (two bucket seats, a dashboard, a steering wheel), LED lights in dark housings, a front splitter and grille, hood
-      // vents, side air intakes, door handles, mirrors, a rear diffuser with fins, twin exhausts, a number plate, treaded tyres, ten-spoke rims
-      // over brake discs with red callipers, and a rear wing
+      // v249d: a clean, simple sports car (the detailed one looked messy, parts poked through each other): one smooth glossy body with wheel
+      // arches that narrows toward the nose, the tail and the roof, a dark glass canopy, slim white headlights, a red light bar, and four
+      // wheels with five-spoke rims. Nothing else.
       var car = new T.Group(); car.position.set(LX + 11, 0, LZ + 13); car.rotation.y = 0.15; g.add(car);
-      var cpM = new T.MeshPhongMaterial({ color: 0xd84a16, specular: 0x6a5a50, shininess: 90, envMap: ENVC, reflectivity: 0.26, combine: T.MixOperation }), glM = new T.MeshPhongMaterial({ color: 0x0e141c, specular: 0xffffff, shininess: 150, envMap: ENVC, reflectivity: 0.5, combine: T.MixOperation, transparent: true, opacity: 0.55, depthWrite: false }), chrM = new T.MeshPhongMaterial({ color: 0xd8dce4, specular: 0xffffff, shininess: 140, envMap: ENVC, reflectivity: 0.7, combine: T.MixOperation }), blkM = new T.MeshPhongMaterial({ color: 0x141418, shininess: 30 }), redM = new T.MeshPhongMaterial({ color: 0xd8202a, shininess: 60 }), leaM = new T.MeshPhongMaterial({ color: 0x2a1a14, shininess: 20 }), carbM = new T.MeshPhongMaterial({ color: 0x1c1e22, shininess: 90, specular: 0x666666 });
-      var treadT = cvT(256, 32, function (c, w, h) { c.fillStyle = "#18181a"; c.fillRect(0, 0, w, h); c.fillStyle = "#0a0a0c"; for (var q = 0; q < 32; q++) { c.fillRect(q * 8, 0, 3, h); } c.fillRect(0, 14, w, 4); });
-      var tyM = new T.MeshLambertMaterial({ map: treadT });
-      var plT = cvT(256, 64, function (c, w, h) { c.fillStyle = "#f4f2ea"; c.fillRect(0, 0, w, h); c.strokeStyle = "#222"; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, h - 6); c.fillStyle = "#1a1a1a"; c.font = "700 38px Fredoka, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("ROYAL 777", w / 2, h / 2 + 2); });
-      // the body narrows toward the nose and the tail and leans in toward the roof (an extruded side view alone looked like a slab from the front)
+      var cpM = new T.MeshPhongMaterial({ color: 0xd84a16, specular: 0x6a5a50, shininess: 90, envMap: ENVC, reflectivity: 0.24, combine: T.MixOperation }), glM = new T.MeshPhongMaterial({ color: 0x10161e, specular: 0xffffff, shininess: 150, envMap: ENVC, reflectivity: 0.5, combine: T.MixOperation }), chrM = new T.MeshPhongMaterial({ color: 0xd8dce4, specular: 0xffffff, shininess: 140, envMap: ENVC, reflectivity: 0.6, combine: T.MixOperation }), rimM = new T.MeshPhongMaterial({ color: 0x3a3c42, shininess: 60 }), tyM = lm(0x1a1a1c);
       function sm1(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
-      function CF(x, y) { return (1 - 0.17 * sm1((x - 1.0) / 1.4) - 0.08 * sm1((-x - 1.5) / 0.9)) * (1 - 0.15 * sm1((y - 0.6) / 0.5)); }
-      var TAPER = true;
-      function ext(s, dep, bev, mt) { var eg = new T.ExtrudeGeometry(s, { depth: dep, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev * 0.8, bevelSegments: 5, curveSegments: 16 }); eg.translate(0, 0, -dep / 2); var ep = eg.attributes.position; for (var vi = 0; vi < ep.count; vi++) ep.setZ(vi, ep.getZ(vi) * CF(ep.getX(vi), ep.getY(vi))); eg.computeVertexNormals(); var em = new T.Mesh(eg, mt); car.add(em); return em; }
-      function addB(w, h, d, mt, x, y, z, ry, rz) { var b = new T.Mesh(new T.BoxGeometry(w, h, d), mt); b.position.set(x, y, TAPER ? z * CF(x, y) : z); if (ry) b.rotation.y = ry; if (rz) b.rotation.z = rz; car.add(b); return b; }
-      function addC(r, len, mt, x, y, z, ax, seg) { var c = new T.Mesh(new T.CylinderGeometry(r, r, len, seg || 24), mt); c.position.set(x, y, z); if (ax === "z") c.rotation.x = Math.PI / 2; else if (ax === "x") c.rotation.z = Math.PI / 2; car.add(c); return c; }
-      var bs = new T.Shape(); bs.moveTo(-2.28, 0.3); bs.lineTo(-1.95, 0.3); bs.absarc(-1.42, 0.36, 0.48, Math.PI, 0, true); bs.lineTo(0.95, 0.3); bs.absarc(1.48, 0.36, 0.48, Math.PI, 0, true); bs.lineTo(2.18, 0.3); bs.quadraticCurveTo(2.38, 0.34, 2.36, 0.48); bs.quadraticCurveTo(2.3, 0.6, 1.95, 0.65); bs.lineTo(0.9, 0.74); bs.lineTo(-1.9, 0.8); bs.quadraticCurveTo(-2.34, 0.8, -2.36, 0.62); bs.quadraticCurveTo(-2.36, 0.36, -2.28, 0.3);
+      function CF(x, y) { return (1 - 0.16 * sm1((x - 1.0) / 1.4) - 0.08 * sm1((-x - 1.5) / 0.9)) * (1 - 0.15 * sm1((y - 0.6) / 0.5)); }
+      function ext(s, dep, bev, mt) { var sp = new T.Shape(s.getSpacedPoints(160)), eg = new T.ExtrudeGeometry(sp, { depth: dep, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * 0.8, bevelSegments: 6, curveSegments: 4 }); eg.translate(0, 0, -dep / 2); var ep = eg.attributes.position; for (var vi = 0; vi < ep.count; vi++) ep.setZ(vi, ep.getZ(vi) * CF(ep.getX(vi), ep.getY(vi))); eg.computeVertexNormals(); var em = new T.Mesh(eg, mt); car.add(em); return em; }
+      var bs = new T.Shape(); bs.moveTo(-2.28, 0.3); bs.lineTo(-1.95, 0.3); bs.absarc(-1.42, 0.36, 0.48, Math.PI, 0, true); bs.lineTo(0.95, 0.3); bs.absarc(1.48, 0.36, 0.48, Math.PI, 0, true); bs.lineTo(2.18, 0.3); bs.quadraticCurveTo(2.38, 0.34, 2.36, 0.48); bs.quadraticCurveTo(2.3, 0.6, 1.95, 0.65); bs.lineTo(0.9, 0.74); bs.quadraticCurveTo(-0.5, 0.8, -1.9, 0.8); bs.quadraticCurveTo(-2.34, 0.8, -2.36, 0.62); bs.quadraticCurveTo(-2.36, 0.36, -2.28, 0.3);
       ext(bs, 1.66, 0.1, cpM);
-      var gs = new T.Shape(); gs.moveTo(0.9, 0.72); gs.quadraticCurveTo(0.32, 0.93, -0.12, 1.08); gs.quadraticCurveTo(-0.62, 1.15, -1.12, 1.06); gs.lineTo(-1.98, 0.78); gs.lineTo(0.9, 0.72);
-      ext(gs, 1.34, 0.07, glM).renderOrder = 2;
-      var rs = new T.Shape(); rs.moveTo(-0.05, 1.07); rs.quadraticCurveTo(-0.6, 1.18, -1.15, 1.08); rs.lineTo(-1.3, 1.03); rs.quadraticCurveTo(-0.6, 1.12, -0.05, 1.02); rs.lineTo(-0.05, 1.07);
-      ext(rs, 1.38, 0.05, cpM);   // a body-coloured roof over the glass
-      // the cabin behind the tinted glass
-      [-0.32, 0.32].forEach(function (q) { addB(0.5, 0.1, 0.42, leaM, -0.45, 0.83, q); addB(0.1, 0.5, 0.42, leaM, -0.74, 1.0, q, 0, 0.25); addB(0.08, 0.14, 0.3, leaM, -0.82, 1.28, q, 0, 0.25); });
-      addB(0.32, 0.12, 1.2, carbM, 0.45, 0.93, 0); addB(0.7, 0.14, 0.18, carbM, 0.0, 0.84, 0);
-      var swh = new T.Mesh(new T.TorusGeometry(0.13, 0.018, 8, 24), blkM); swh.position.set(0.22, 1.0, 0.32); swh.rotation.y = Math.PI / 2; swh.rotation.x = 0.4; car.add(swh);
-      // front: splitter, grille with slats, LED headlights in dark housings with two projectors each, hood vents
-      addB(0.32, 0.03, 1.4, carbM, 2.22, 0.3, 0); addB(0.06, 0.16, 1.1, blkM, 2.37, 0.42, 0); for (var gsl = 0; gsl < 5; gsl++) addB(0.065, 0.012, 1.08, chrM, 2.375, 0.36 + gsl * 0.028, 0);
-      addB(0.3, 0.02, 0.12, blkM, 1.42, 0.705, -0.25, 0, -0.08); addB(0.3, 0.02, 0.12, blkM, 1.42, 0.705, 0.25, 0, -0.08);
-      [-1, 1].forEach(function (q) {
-        addB(0.34, 0.07, 0.2, blkM, 2.18, 0.6, q * 0.62, q * 0.3); addB(0.3, 0.025, 0.06, new T.MeshBasicMaterial({ color: 0xf4fbff }), 2.25, 0.58, q * 0.68, q * 0.3);
-        [0.54, 0.62].forEach(function (pz) { var pj = new T.Mesh(new T.SphereGeometry(0.028, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff })); pj.position.set(2.3, 0.61, q * pz); car.add(pj); });
-        addB(2.0, 0.08, 0.05, carbM, 0.03, 0.33, q * 0.95); addB(0.012, 0.36, 0.02, blkM, 0.55, 0.52, q * 0.94);   // side skirt, door line
-        addB(0.35, 0.16, 0.03, blkM, -0.95, 0.55, q * 0.945); for (var ai = 0; ai < 3; ai++) addB(0.34, 0.012, 0.035, carbM, -0.95, 0.5 + ai * 0.05, q * 0.95);   // side air intake with slats
-        addB(0.12, 0.025, 0.02, chrM, 0.15, 0.68, q * 0.955);   // door handle
-        addB(0.16, 0.08, 0.12, cpM, 0.6, 0.86, q * 0.98); addB(0.06, 0.04, 0.06, blkM, 0.6, 0.82, q * 0.92);   // mirror on a stalk
-        addC(0.045, 0.16, chrM, -2.42, 0.36, q * 0.35, "x"); addC(0.03, 0.17, blkM, -2.42, 0.36, q * 0.35, "x");   // exhaust tips
-        addB(0.06, 0.2, 0.05, chrM, -2.05, 0.88, q * 0.6);   // wing post
-        addB(0.04, 0.05, 0.4, new T.MeshBasicMaterial({ color: 0xff2a1a }), -2.41, 0.68, q * 0.52);   // tail lights
-      });
-      addB(0.04, 0.025, 1.4, new T.MeshBasicMaterial({ color: 0xff4a3a }), -2.42, 0.64, 0);   // the LED bar between them
-      addB(0.3, 0.04, 1.75, cpM, -2.05, 1.0, 0); addB(0.02, 0.06, 1.75, carbM, -2.2, 1.03, 0);   // rear wing with a gurney flap
-      addB(0.2, 0.08, 1.3, carbM, -2.3, 0.32, 0); for (var df = -2; df <= 2; df++) addB(0.22, 0.1, 0.015, carbM, -2.3, 0.34, df * 0.28);   // rear diffuser with fins
-      var plate = addB(0.015, 0.11, 0.44, new T.MeshBasicMaterial({ color: 0xffffff }), -2.43, 0.47, 0); plate.material = [blkM, new T.MeshBasicMaterial({ map: plT }), blkM, blkM, blkM, blkM]; plate.rotation.y = Math.PI;
-      addC(0.04, 0.015, chrM, -0.3, 0.76, -0.96, "z");   // fuel cap
-      TAPER = false;
+      var gs = new T.Shape(); gs.moveTo(1.0, 0.7); gs.quadraticCurveTo(0.35, 0.95, -0.15, 1.1); gs.quadraticCurveTo(-0.7, 1.17, -1.2, 1.06); gs.quadraticCurveTo(-1.7, 0.92, -2.0, 0.78); gs.lineTo(1.0, 0.7);
+      ext(gs, 1.3, 0.08, glM);
+      function lightBar(x, y, w, h, d, col) { var b = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: col })); b.position.set(x, y, 0); car.add(b); }
+      [-1, 1].forEach(function (q) { var hl = new T.Mesh(new T.BoxGeometry(0.06, 0.05, 0.34), new T.MeshBasicMaterial({ color: 0xf4fbff })); hl.position.set(2.27, 0.56, q * 0.52); hl.rotation.y = q * 0.35; car.add(hl); });
+      lightBar(-2.4, 0.66, 0.04, 0.05, 1.3, 0xff2a1a);
       [[-1.42, 1], [-1.42, -1], [1.48, 1], [1.48, -1]].forEach(function (w) {
-        addC(0.36, 0.26, tyM, w[0], 0.36, w[1] * 0.86, "z", 32); addC(0.3, 0.27, blkM, w[0], 0.36, w[1] * 0.86, "z", 28);
-        addC(0.2, 0.02, new T.MeshPhongMaterial({ color: 0x8a8c90, shininess: 60 }), w[0], 0.36, w[1] * 0.975, "z");   // brake disc
-        addB(0.12, 0.08, 0.05, redM, w[0] + 0.13, 0.46, w[1] * 0.965);   // brake calliper
-        addC(0.26, 0.015, chrM, w[0], 0.36, w[1] * 0.995, "z", 32);   // rim lip
-        for (var sk = 0; sk < 10; sk++) { var sa = sk / 10 * Math.PI * 2; addB(0.022, 0.2, 0.02, chrM, w[0] + Math.sin(sa) * 0.12, 0.36 + Math.cos(sa) * 0.12, w[1] * 1.005, 0, -sa); }
-        addC(0.05, 0.03, chrM, w[0], 0.36, w[1] * 1.01, "z");
+        var t1 = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.26, 32), tyM); t1.rotation.x = Math.PI / 2; t1.position.set(w[0], 0.36, w[1] * 0.84); car.add(t1);
+        var rim = new T.Mesh(new T.CylinderGeometry(0.25, 0.25, 0.02, 32), rimM); rim.rotation.x = Math.PI / 2; rim.position.set(w[0], 0.36, w[1] * 0.975); car.add(rim);
+        var lip = new T.Mesh(new T.TorusGeometry(0.25, 0.018, 8, 32), chrM); lip.position.set(w[0], 0.36, w[1] * 0.985); car.add(lip);
+        for (var sk = 0; sk < 5; sk++) { var sa = sk / 5 * Math.PI * 2, spk = new T.Mesh(new T.BoxGeometry(0.06, 0.22, 0.025), chrM); spk.position.set(w[0] + Math.sin(sa) * 0.12, 0.36 + Math.cos(sa) * 0.12, w[1] * 0.99); spk.rotation.z = -sa; car.add(spk); }
+        var hub = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.03, 16), chrM); hub.rotation.x = Math.PI / 2; hub.position.set(w[0], 0.36, w[1] * 0.995); car.add(hub);
       });
       cols.push({ x: LX + 12.29, z: LZ + 12.81, r: 1.25, h: 1.3 }, { x: LX + 9.71, z: LZ + 13.19, r: 1.25, h: 1.3 });
       // beach umbrellas with two loungers each by the sea
@@ -9865,7 +9837,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       frame: function (t, rt, d) {
         confetti.rotation.y = t / 60000; confetti.position.y = Math.sin(t / 1800) * 0.25;
         if (studioDeco) studioDeco.update(t, d, rt);
-        renderer.shadowMap.autoUpdate = !hallFlag;   // in the casino the studio's shadow map just rests (no recompiling at the door)
+        renderer.shadowMap.autoUpdate = !hallFlag || lobbyOn;   // in the casino the studio's shadow map just rests (no recompiling at the door); v249d: the lobby always updates its shadows (coming from the casino they stayed frozen, so there were none)
         if (keyL.castShadow && !hallFlag && t - (shadowFlags.at || 0) > 1000) { shadowFlags.at = t; shadowFlags(); }
         var fdt = lastFT ? Math.min(0.05, (t - lastFT) / 1000) : 0.016; lastFT = t;
         for (var pp = popping.length - 1; pp >= 0; pp--) {
@@ -9942,7 +9914,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
         root.rotation.y = c.yaw + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
         root.visible = fall < 0.98;
-        var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.bwW || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
+        var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible && !lobbyOn; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.bwW || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
         if (fp) { root.position.x += Math.sin(c.yaw) * 0.26; root.position.z += Math.cos(c.yaw) * 0.26; root.position.y -= 0.26 * cr + 0.14 + bob; root.rotation.x = fall * 0.8; root.rotation.z = 0; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
         var kdA = c.kd || 0; if (kdA > 0.01 && !fp) { root.rotation.x -= kdA * 1.45; root.position.y += kdA * 0.14; root.rotation.z += Math.sin(t / 90) * 0.06 * kdA; }   // v197: a prank knocked them down: flat on the back, legs kicking a little
         // legs: swing along the direction of travel (forward/back for walking, apart/together for side steps), longer strides when running
