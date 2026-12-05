@@ -7261,7 +7261,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cyl(0xc8ccd4, lx, 0.025, lz, 0.22, 0.05, false, 16); cyl(0xe8eaee, lx, 0.052, lz, 0.226, 0.008, false, 16);   // v248: a modern stool: chrome base, white piping (no gold)
             cyl(0xc8c8d0, lx, 0.29, lz, 0.034, 0.5, false, 12); prim(G.tor, "v", 0xc8c8d0, lx, 0.26, lz, 0, 0.16, 0.16, 0.5, false, Math.PI / 2, 0);
             cyl(0xe8eaee, lx, 0.515, lz, 0.215, 0.014, false, 16); cyl(col, lx, 0.56, lz, 0.21, 0.08, false, 16); cyl(col, lx, 0.605, lz, 0.19, 0.03, false, 16);
-            var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); box(0xc8c8d0, lx + dx * 0.21, 0.7, lz + dz * 0.21, 0.035, 0.22, 0.035, ry2); box(col, lx + dx * 0.24, 0.88, lz + dz * 0.24, 0.36, 0.2, 0.05, ry2); box(0xe8eaee, lx + dx * 0.24, 0.985, lz + dz * 0.24, 0.37, 0.012, 0.055, ry2); }
+            var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); box(0xc8c8d0, lx + dx * 0.3, 0.7, lz + dz * 0.3, 0.035, 0.22, 0.035, ry2); box(col, lx + dx * 0.34, 0.88, lz + dz * 0.34, 0.36, 0.2, 0.05, ry2); box(0xe8eaee, lx + dx * 0.34, 0.985, lz + dz * 0.34, 0.37, 0.012, 0.055, ry2); }   /* v249t: the backrest sits further back, so a person sitting on the stool is not inside it */
           }
           // v247: a lounge corner: two deep velvet sofas facing each other over a low table, an armchair, a rug, a floor lamp and a plant
           function lounge(cx, cu, ry, col) {
@@ -7493,7 +7493,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             chipStack(-1.3, 0.1, 0.96, 4, 0xc4122e); chipStack(-0.6, -0.3, 0.96, 5, 0x1a6a2a); chipStack(0.2, 0.25, 0.96, 3, 0x2a4ab0); chipStack(0.7, -0.2, 0.96, 6, 0x111111);
             rouBoard(-0.72, -0.76, 1.2); ledRing(0.55, 0, 2.35, 1.2, 0xff4a6a, 3.3);
             for (var i = 0; i < 4; i++) { var sx = -1.5 + i * 0.95, sz = 1.35; stool(sx, sz); if (R() < 0.8) seatAt(sx, sz, sx, 0); }
-            solidLocal(-1.95, 3.1, -0.85, 1.0); dealerAt(1.0, -0.95); var c = BW(0.3, 0.5); pool(c[0], z0 - c[1], 5.8, 0x4a1a24);
+            solidLocal(-1.95, 3.1, -0.85, 1.0); dealerAt(1.0, -1.28);   /* v249t: the croupier stands behind the table, not inside it */ var c = BW(0.3, 0.5); pool(c[0], z0 - c[1], 5.8, 0x4a1a24);
             STS.push({ g: "roulette", tbl: tableId, label: "🎡 רולטה", x: c[0], u: z0 - c[1], r: 4.8 }); clearBase();
           }
           [22, 33, 44, 55].forEach(function (u) { roulTable(50, u, Math.PI / 2); });
@@ -8688,10 +8688,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function walkBlocked(b, dx, du, dt) {
             if (!b.wi) b.wi = ++WI;
             for (var i = 0; i < BOTS.length; i++) {
-              var o = BOTS[i]; if (o === b || o.kind !== "walker" || o.gone || o.u == null) continue; var ox = o.x - b.x, ou = o.u - b.u, dd2 = ox * ox + ou * ou; if (dd2 > 0.7) continue;
+              var o = BOTS[i]; if (o === b || (o.kind !== "walker" && o.kind !== "stand") || o.gone) continue; var ox, ou; if (o.kind === "walker") { if (o.u == null) continue; ox = o.x - b.x; ou = o.u - b.u; } else { ox = o.x - b.x; ou = (z0 - o.z) - b.u; } var dd2 = ox * ox + ou * ou; if (dd2 > 0.7) continue;   /* v249t: walkers also stop for people standing still */
+              if (o.kind !== "walker") { if (ox * dx + ou * du <= 0) continue; b.blockT = (b.blockT || 0) + dt; if (b.blockT > 2) { b.blockT = 0; b.path = null; b.wait = 0.4 + Math.random(); } return true; }
               if (ox * dx + ou * du <= 0) continue; if (!o.wi) o.wi = ++WI; if (o.wi > b.wi && o.path) continue;
               b.blockT = (b.blockT || 0) + dt; if (b.blockT > 2) { b.blockT = 0; b.path = null; b.wait = 0.4 + Math.random(); } return true;
             }
+            if (me && !me.inLobby) { var mxh = EXIT_Z - me.z - b.x, muh = -me.x - XEND - b.u; if (mxh * mxh + muh * muh < 0.8 && mxh * dx + muh * du > 0) { b.blockT = (b.blockT || 0) + dt; if (b.blockT > 2) { b.blockT = 0; b.path = null; b.wait = 0.4 + Math.random(); } return true; } }   /* v249t: walking people stop for you instead of walking into you */
             b.blockT = 0; return false;
           }
           function addBot(o, x, z, ry, y, kind) { var ob = npc(o); ob.position.set(x, y || 0, z); if (kind === "dealer") ob.rotation.order = "YXZ"; ob.rotation.y = ry; hall.add(ob); var b = { o: ob, x: x, z: z, y: y || 0, ry: ry, ph: R() * 6.28, f: 0.4 + R() * 0.8, kind: kind || "seat", d: o.dealer, a: o }; BOTS.push(b); return b; }
@@ -8710,7 +8712,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // customers at the cashier, fountain crowd
           [4.5].forEach(function (u) { var o = look("guest"); o.fem = false; o = Object.assign(look("guest"), { fem: false }); addBot(o, 45.6, Zu(u), Math.PI / 2, 0, "stand"); });
           // v247: no more people staring at the fountain: three friends chat in a small circle beside it, facing each other
-          for (var fi = 0; fi < 3; fi++) { var fa = fi / 3 * Math.PI * 2 + 0.4, gcx = Math.cos(0.9) * 5.9, gcz = Zu(14) + Math.sin(0.9) * 5.9, fo = look("guest"); addBot(fo, gcx + Math.cos(fa) * 1.0, gcz + Math.sin(fa) * 1.0, Math.atan2(-Math.cos(fa), -Math.sin(fa)), 0, "stand"); }
+          for (var fi = 0; fi < 3; fi++) { var fa = fi / 3 * Math.PI * 2 + 0.4, gcx = Math.cos(0.9) * 5.9, gcz = Zu(14) + Math.sin(0.9) * 5.9, fo = look("guest"); addBot(fo, gcx + Math.cos(fa) * 1.35, gcz + Math.sin(fa) * 1.35, Math.atan2(-Math.cos(fa), -Math.sin(fa)), 0, "stand"); }
           // walking guests, waitresses, guards: grid path finding
           var GS = 0.5, NX = Math.round(cw / GS), NU = Math.round(cd / GS), blocked = new Uint8Array(NX * NU);
           function insideCol(x, u, pad) {
