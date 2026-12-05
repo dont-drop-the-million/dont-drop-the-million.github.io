@@ -8693,7 +8693,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               if (ox * dx + ou * du <= 0) continue; if (!o.wi) o.wi = ++WI; if (o.wi > b.wi && o.path) continue;
               b.blockT = (b.blockT || 0) + dt; if (b.blockT > 2) { b.blockT = 0; b.path = null; b.wait = 0.4 + Math.random(); } return true;
             }
-            if (me && !me.inLobby) { var mxh = EXIT_Z - me.z - b.x, muh = -me.x - XEND - b.u; if (mxh * mxh + muh * muh < 0.8 && mxh * dx + muh * du > 0) { b.blockT = (b.blockT || 0) + dt; if (b.blockT > 2) { b.blockT = 0; b.path = null; b.wait = 0.4 + Math.random(); } return true; } }   /* v249t: walking people stop for you instead of walking into you */
+            if (me && !me.inLobby) { var mxh = EXIT_Z - me.z - b.x, muh = -me.x - XEND - b.u, md2 = mxh * mxh + muh * muh; if (md2 < 1.0 && mxh * dx + muh * du > 0) {
+              // v249u: walking people step round you instead of waiting in front of you (one stood inside a player for half a minute)
+              var dl0 = Math.hypot(dx, du) || 1, px0 = -du / dl0, pu0 = dx / dl0, side = (px0 * mxh + pu0 * muh) > 0 ? -1 : 1, md = Math.sqrt(md2) || 0.01;
+              b.x += (px0 * side * 1.1 - (md < 0.7 ? mxh / md * 0.9 : 0)) * dt; b.u += (pu0 * side * 1.1 - (md < 0.7 ? muh / md * 0.9 : 0)) * dt;
+              return true; } }
             b.blockT = 0; return false;
           }
           function addBot(o, x, z, ry, y, kind) { var ob = npc(o); ob.position.set(x, y || 0, z); if (kind === "dealer") ob.rotation.order = "YXZ"; ob.rotation.y = ry; hall.add(ob); var b = { o: ob, x: x, z: z, y: y || 0, ry: ry, ph: R() * 6.28, f: 0.4 + R() * 0.8, kind: kind || "seat", d: o.dealer, a: o }; BOTS.push(b); return b; }
@@ -8808,7 +8812,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var tt = t / 1000 + b.ph;
               if (b.kind === "walker") {
                 if (b.path) {
-                  var wp = b.path[b.pi]; if (!wp) { b.path = null; b.wait = 1.5 + Math.random() * 7; } else { var vx = wp[0] - b.x, vu = wp[1] - b.u, dd = Math.hypot(vx, vu), st = (d2 < 0.55 || walkBlocked(b, vx / dd, vu / dd, dt) ? 0 : b.sp) * dt;   /* v247: a walking guest waits while you (or another walker) stand in the way */ if (dd <= st + 0.05) { b.pi++; } else { b.x += vx / dd * st; b.u += vu / dd * st; var tr = Math.atan2(vx, -vu); var da = tr - b.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); b.ry += da * Math.min(1, dt * 7); } }
+                  var wp = b.path[b.pi]; if (!wp) { b.path = null; b.wait = 1.5 + Math.random() * 7; } else { var vx = wp[0] - b.x, vu = wp[1] - b.u, dd = Math.hypot(vx, vu), st = (walkBlocked(b, vx / dd, vu / dd, dt) ? 0 : b.sp) * dt;   /* v249u: no full stop just because you are near (that froze a walker on you for half a minute); walkBlocked steps round you */   /* v247: a walking guest waits while you (or another walker) stand in the way */ if (dd <= st + 0.05) { b.pi++; } else { b.x += vx / dd * st; b.u += vu / dd * st; var tr = Math.atan2(vx, -vu); var da = tr - b.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); b.ry += da * Math.min(1, dt * 7); } }
                   b.z = Zu(b.u); ob.position.set(b.x, Math.abs(Math.sin(tt * 6)) * 0.03, b.z); ob.rotation.y = b.ry; var sw = Math.sin(tt * 6) * 0.55; if (ob.userData.legs) { ob.userData.legs[0].rotation.x = sw; ob.userData.legs[1].rotation.x = -sw; }
                 } else { b.wait -= dt; if (ob.userData.legs) { ob.userData.legs[0].rotation.x *= 0.85; ob.userData.legs[1].rotation.x *= 0.85; } if (b.wait <= 0) { var tg = randFree(); if (tg) { var p = findPath(b.x, b.u, tg[0], tg[1]); if (p && p.length) { b.path = p; b.pi = 0; } else b.wait = 0.5; } } }
               } else if (b.kind === "dealer" && ob.userData.arm) { dealerTick(b, ob, t, dt, tt); }
