@@ -8508,14 +8508,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             return { P: oP, N: oN, C: oC, U: oU, I: oI };
           }
           function bakeNodes(nodes, skip, relNode) {
-            var P = [], N = [], C = [], I = [], n = 0, tex = {}, any = false;
+            var P = [], N = [], C = [], I = [], n = 0, tex = {}, any = false, KP = [], KN = [], KC = [], KI = [], kn = 0;
             if (relNode) _inv.copy(relNode.matrixWorld).invert(); else _inv.identity();
             function addMesh(o) {
               var g = o.geometry, pos = g.attributes.position; if (!pos) return; _m4.multiplyMatrices(_inv, o.matrixWorld);
               var mat = o.material; if (Array.isArray(mat)) mat = mat[0]; if (!mat) return;
-              if (o.userData.gls && (CELL > 0.03 || mat.transparent)) return;   // v247: no lens in a baked person; the frames stay in the middle version (seen from farther), the farthest has none
-              if ((o.userData.fine || o.userData.blush) && CELL > 0) return;   // v247: brows, eye shines and blush are left out of the simplified versions: merged on a grid with the eyes they made a dark stripe across the face
-              if (o.userData.eyeO && CELL > 0.03) return;   // and the farthest version has no eyes at all (too small to read; merged they smeared)
+              if (o.userData.gls && mat.transparent) return;   // no lens in a baked person
+              if (o.userData.blush && CELL > 0) return;
+              // v249i: the face (eyes, eye shines, brows, mouth) and the glasses frames are copied exactly into every simplified version instead of
+              // being merged on the grid (merged they smeared into a black stripe or vanished, so people far away had no face and no glasses)
+              var keep = CELL > 0 && (o.userData.eyeO || o.userData.fine || o.userData.face || o.userData.gls);
               if (mat.map && mat !== inkMat) {
                 var gg = g.clone(); gg.applyMatrix4(_m4); if (!gg.attributes.normal) gg.computeVertexNormals(); var t = tex[mat.uuid] || (tex[mat.uuid] = { mat: texMat(mat), list: [] }); t.list.push(gg); return;
               }
@@ -8523,15 +8525,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               if (hull && CELL > 0) return;   // v245: the far versions have no ink outline (merged on a grid it poked through faces as a black line; from afar it is not needed)
               var nor = g.attributes.normal; if (!nor) { g.computeVertexNormals(); nor = g.attributes.normal; }
               _nm3.getNormalMatrix(_m4);
-              for (var i = 0; i < pos.count; i++) { _va.fromBufferAttribute(pos, i).applyMatrix4(_m4); P.push(_va.x, _va.y, _va.z); _na.fromBufferAttribute(nor, i).applyMatrix3(_nm3).normalize(); N.push(_na.x, _na.y, _na.z); C.push(_cc.r, _cc.g, _cc.b); }
+              var tP = keep ? KP : P, tN = keep ? KN : N, tC = keep ? KC : C, tI = keep ? KI : I, base = keep ? kn : n;
+              for (var i = 0; i < pos.count; i++) { _va.fromBufferAttribute(pos, i).applyMatrix4(_m4); tP.push(_va.x, _va.y, _va.z); _na.fromBufferAttribute(nor, i).applyMatrix3(_nm3).normalize(); tN.push(_na.x, _na.y, _na.z); tC.push(_cc.r, _cc.g, _cc.b); }
               var idx = g.index, cnt = idx ? idx.count : pos.count;
-              for (var k = 0; k < cnt; k += 3) { var a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c2 = idx ? idx.getX(k + 2) : k + 2; if (hull) I.push(a + n, c2 + n, b + n); else I.push(a + n, b + n, c2 + n); }
-              n += pos.count; any = true;
+              for (var k = 0; k < cnt; k += 3) { var a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c2 = idx ? idx.getX(k + 2) : k + 2; if (hull) tI.push(a + base, c2 + base, b + base); else tI.push(a + base, b + base, c2 + base); }
+              if (keep) kn += pos.count; else n += pos.count; any = true;
             }
             function walk(o) { if (!o.visible || skip.indexOf(o) >= 0) return; if (o.isMesh) addMesh(o); for (var i = 0; i < o.children.length; i++) walk(o.children[i]); }
             nodes.forEach(walk);
             var out = { flat: null, tex: [] };
-            if (any) { var cl = cluster(P, N, C, null, I), bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(cl.P, 3)); bg.setAttribute("normal", new T.Float32BufferAttribute(cl.N, 3)); bg.setAttribute("color", new T.Float32BufferAttribute(cl.C, 3)); bg.setIndex(cl.P.length / 3 > 65000 ? new T.Uint32BufferAttribute(cl.I, 1) : new T.Uint16BufferAttribute(cl.I, 1)); bg.computeBoundingSphere(); out.flat = bg; }
+            if (any) { var cl = n ? cluster(P, N, C, null, I) : { P: [], N: [], C: [], I: [] }; if (kn) { var koff = cl.P.length / 3; cl = { P: cl.P.concat(KP), N: cl.N.concat(KN), C: cl.C.concat(KC), I: cl.I.concat(KI.map(function (q) { return q + koff; })) }; } var bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(cl.P, 3)); bg.setAttribute("normal", new T.Float32BufferAttribute(cl.N, 3)); bg.setAttribute("color", new T.Float32BufferAttribute(cl.C, 3)); bg.setIndex(cl.P.length / 3 > 65000 ? new T.Uint32BufferAttribute(cl.I, 1) : new T.Uint16BufferAttribute(cl.I, 1)); bg.computeBoundingSphere(); out.flat = bg; }
             for (var k2 in tex) { var t2 = tex[k2], gm = t2.list.length === 1 ? t2.list[0] : mergeGeos(t2.list); out.tex.push({ geo: gm, mat: t2.mat }); }
             return out;
           }
@@ -9037,7 +9040,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var torso = ink(new T.Mesh(bodyGeo(), torsoM), 0.028); torso.scale.set(BW_W, 1, 0.78 * BW_D); torso.position.y = 1.0; root.add(torso);
       // v247: the trousers come up over the hips (the shirt is tucked in) with a belt and a buckle, instead of a long shirt down to the legs
       var hipsM = null, beltM = null;
-      (function () {
+      if (false) (function () {   /* v249i: the separate hips piece and the belt are gone (their edges and outlines poked out round the legs and hands); the shirt reaches the legs again */
         var bp = bodyGeo().attributes.position, prof = [], j; for (j = 0; j < 41; j++) { var py = bp.getY(j); if (py <= -0.29) prof.push(new T.Vector2(Math.hypot(bp.getX(j), bp.getZ(j)) * 1.012 + 0.001, py)); }
         if (prof.length < 3) return; var top = prof[prof.length - 1]; prof.push(new T.Vector2(Math.max(0.0001, top.x - 0.01), top.y + 0.005));
         hipsM = ink(new T.Mesh(new T.LatheGeometry(prof, 48), pnDef.shorts ? clam(pnDef.color != null ? pnDef.color : pantsHex) : legM), 0.012); hipsM.scale.set(BW_W, 1, 0.78 * BW_D); hipsM.position.y = 1.0; root.add(hipsM);
@@ -9048,7 +9051,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var collar = new T.Mesh(new T.TorusGeometry(shDef.collarR || 0.17, shDef.collarT || 0.045, 16, 40), clam(shDef.collar != null ? shDef.collar : 0xf4f0e2)); collar.rotation.x = Math.PI / 2; collar.position.y = 1.5; collar.scale.set(0.75 + 0.25 * BW_W, 0.8, 0.75 + 0.25 * BW_D); root.add(collar);
       var slv = shDef.sleeve || "long";
       [-1, 1].forEach(function (s) {
-        var piv = new T.Group(); piv.position.set(s * (0.4 * BW_W + 0.01 * (BW_A - 1)), 1.26, -0.01); piv.scale.set(BW_A, 1, BW_A);
+        var piv = new T.Group(); piv.position.set(s * (0.425 * BW_W + 0.01 * (BW_A - 1)), 1.26, -0.01); piv.scale.set(BW_A, 1, BW_A);
         var arm = ink(new T.Mesh(capsuleGeo(0.072, 0.086, 0.3, 32), slv === "long" ? jacket : skin), 0.02); arm.position.y = -0.24; piv.add(arm);
         var sh = new T.Mesh(new T.SphereGeometry(0.098, 32, 24), slv === "none" ? skin : jacket); piv.add(sh);
         if (slv === "short") { var sv = ink(new T.Mesh(capsuleGeo(0.094, 0.104, 0.1, 28), jacket), 0.016); sv.position.y = -0.12; piv.add(sv); }
@@ -9324,7 +9327,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       });
       var nose = ink(new T.Mesh(new T.SphereGeometry(0.036, 24, 18), skin), 0.007); nose.scale.set(1.05, 0.95, 0.85); nose.position.set(0, -0.035, -0.282); head.add(nose);
       var mouthM = new T.MeshBasicMaterial({ color: 0x5a2323 });
-      var smile = faceTube(function (u) { var x = (u * 2 - 1) * 0.07; return [x, -0.11 - 0.032 * (1 - (u * 2 - 1) * (u * 2 - 1))]; }, 10, 0.011, mouthM); head.add(smile);
+      var smile = faceTube(function (u) { var x = (u * 2 - 1) * 0.07; return [x, -0.11 - 0.032 * (1 - (u * 2 - 1) * (u * 2 - 1))]; }, 10, 0.011, mouthM); smile.userData.face = 1; head.add(smile);
       var frown = faceTube(function (u) { var x = (u * 2 - 1) * 0.075; return [x, -0.175 + 0.035 * (1 - (u * 2 - 1) * (u * 2 - 1))]; }, 10, 0.014, mouthM); frown.visible = false; head.add(frown);
       // v247: secret-shop extras (XW bits): 1 cigarette, 2 gold chain, 4 moustache, 8 cigar, 16 sunglasses (above), 32 gold tooth
       if (XW & 4) [-1, 1].forEach(function (q) { var ms = new T.Mesh(new T.SphereGeometry(0.05, 16, 10), lam(0x2a1a12)); ms.scale.set(1.2, 0.42, 0.5); ms.position.set(q * 0.045, -0.078, onFace(q * 0.045, -0.078) + 0.012); ms.rotation.z = -q * 0.25; head.add(ms); });
