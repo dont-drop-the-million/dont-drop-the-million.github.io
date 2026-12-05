@@ -7704,30 +7704,57 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // ---------- Tony the loan shark: desk against the west wall, vault behind him, two heavies ----------
           var TGOON = [];
           function tonyDesk(x, u) {
+            // v249n: Tony's office, rebuilt rich and detailed: a red rug with a gold border, a big mahogany executive desk with panelled front,
+            // a green leather top and gold trim, a tall tufted leather chair, the vault in a wood-panelled wall with gold strips, shelves of cash
+            // and gold bars, two wall lamps, potted palms, velvet ropes at the sides, and on the desk: a banker's lamp, cash stacks, a gold bar
+            // pyramid, a cash counting machine, a whiskey decanter, an hourglass (your time is running out), a phone and a pistol pointing at you
             tableId++; setBase(x, Zu(u), Math.PI / 2, 1.0); regT("tony");
-            var DK = 0x3a1c10, BRASS = 0xc9a14a, c, k;
-            box(DK, 0, 0.48, 0, 2.8, 0.96, 0.95); box(0x140a10, 0, 0.975, 0, 2.9, 0.06, 1.05); box(BRASS, 0, 0.945, 0.51, 2.9, 0.03, 0.03); box(BRASS, 0, 0.945, -0.51, 2.9, 0.03, 0.03);
-            box(0xff4d6d, 0, 0.12, 0.49, 2.7, 0.03, 0.03, 0, true); box(0xff4d6d, 0, 0.82, 0.485, 2.7, 0.025, 0.03, 0, true);
-            // banker's lamp, bundles of cash, ledger, phone, ashtray
-            cyl(BRASS, 1.0, 1.02, 0.0, 0.12, 0.03); cyl(BRASS, 1.0, 1.15, 0.0, 0.025, 0.25); cyl(0x1f7a45, 1.0, 1.31, 0.0, 0.17, 0.12); cyl(0xfff2b0, 1.0, 1.245, 0.0, 0.15, 0.01, true);
-            [[-0.9, 0.12], [-0.62, 0.2], [-0.74, 0.0], [-0.5, -0.12]].forEach(function (p, i2) { box(0x3fae57, p[0], 1.03 + (i2 % 2) * 0.03, p[1], 0.2, 0.07, 0.09, i2 * 0.4); box(0xf4f0e6, p[0], 1.03 + (i2 % 2) * 0.03, p[1], 0.03, 0.074, 0.094, i2 * 0.4); });
-            for (k = 0; k < 6; k++) cyl(0xffd23f, -0.2, 1.015 + k * 0.016, 0.22, 0.04, 0.014);
-            box(0x6a1018, 0.32, 1.012, 0.04, 0.36, 0.04, 0.48, 0.22); box(0xf4f0e6, 0.32, 1.038, 0.04, 0.32, 0.02, 0.44, 0.22); box(BRASS, 0.32, 1.036, 0.04, 0.02, 0.026, 0.46, 0.22);
-            box(0x111111, 0.7, 1.02, -0.12, 0.16, 0.05, 0.1, 0.3); cyl(0x44444c, -1.15, 1.012, -0.1, 0.08, 0.025);
-            // v247: a pistol lies on the desk right in front of you, pointing your way (Tony means it)
-            box(0x2c2c34, 0.05, 1.03, 0.26, 0.24, 0.045, 0.055); box(0x18181e, 0.15, 1.03, 0.33, 0.06, 0.04, 0.11); box(0x18181e, -0.075, 1.03, 0.26, 0.012, 0.03, 0.03); box(0x55555f, 0.05, 1.0535, 0.26, 0.2, 0.004, 0.02);
-            // plaque on the front of the desk
-            c = BW(0, 0.496); wallSign("TONY", "#ffd23f", "#ff4d6d", 1.5, 0.46, c[0], 0.5, c[1], ba0, 78);
-            // vault door + money sacks against the wall behind him
+            var DK = 0x3a1810, DK2 = 0x2a100a, BRASS = 0xc9a14a, LEATH = 0x5a0e18, GRN = 0x1d4a30, c, k, i;
+            // rug
+            box(0x4a0a16, 0, 0.012, -1.7, 7.4, 0.012, 7.6); box(BRASS, 0, 0.016, -1.7, 7.1, 0.012, 7.3); box(0x6a1020, 0, 0.02, -1.7, 6.8, 0.012, 7.0);
+            // the desk: body, side pedestals, panelled front with gold frames, green leather top in a gold edge
+            box(DK, 0, 0.47, 0, 3.2, 0.9, 1.1); box(DK2, -1.35, 0.45, 0.02, 0.5, 0.86, 1.12); box(DK2, 1.35, 0.45, 0.02, 0.5, 0.86, 1.12);
+            [-0.8, 0, 0.8].forEach(function (px) { box(DK2, px, 0.47, 0.556, 0.62, 0.62, 0.02); box(BRASS, px, 0.79, 0.567, 0.64, 0.015, 0.01); box(BRASS, px, 0.15, 0.567, 0.64, 0.015, 0.01); box(BRASS, px - 0.315, 0.47, 0.567, 0.015, 0.64, 0.01); box(BRASS, px + 0.315, 0.47, 0.567, 0.015, 0.64, 0.01); });
+            box(DK2, 0, 0.955, 0, 3.3, 0.07, 1.2); box(BRASS, 0, 0.955, 0.605, 3.32, 0.075, 0.015); box(BRASS, 0, 0.955, -0.605, 3.32, 0.075, 0.015); box(GRN, 0, 0.992, 0, 2.9, 0.008, 0.9);
+            box(0xff4d6d, 0, 0.05, 0.56, 3.1, 0.03, 0.03, 0, true);   // a soft red light along the foot of the desk
+            // a tall tufted leather chair behind Tony
+            box(LEATH, 0, 0.5, -1.55, 0.8, 0.12, 0.7); box(LEATH, 0, 1.25, -1.9, 0.9, 1.45, 0.16); box(BRASS, 0, 1.99, -1.9, 0.94, 0.04, 0.18);
+            for (i = 0; i < 3; i++) for (k = 0; k < 4; k++) ball(BRASS, -0.27 + i * 0.27, 0.75 + k * 0.32, -1.815, 0.018, 1);
+            [-1, 1].forEach(function (q) { box(LEATH, q * 0.47, 0.72, -1.6, 0.12, 0.3, 0.6); box(0x1c1c22, q * 0.25, 0.22, -1.6, 0.05, 0.44, 0.05); });
+            // on the desk
+            cyl(BRASS, 1.15, 1.01, -0.15, 0.12, 0.03); cyl(BRASS, 1.15, 1.14, -0.15, 0.025, 0.25); cyl(0x1f7a45, 1.15, 1.3, -0.15, 0.17, 0.12); cyl(0xfff2b0, 1.15, 1.235, -0.15, 0.15, 0.01, true);   // banker's lamp
+            [[-1.1, 0.2], [-0.85, 0.28], [-0.95, 0.05], [-0.7, 0.12]].forEach(function (p, i2) { for (k = 0; k < 3 + (i2 % 2); k++) { box(0x3fae57, p[0], 1.03 + k * 0.05, p[1], 0.2, 0.05, 0.09, i2 * 0.3); box(0xf4f0e6, p[0], 1.03 + k * 0.05, p[1], 0.03, 0.052, 0.094, i2 * 0.3); } });   // cash stacks
+            [[0, 0, 0], [0.13, 0, 0], [-0.13, 0, 0], [0.065, 0.045, 0], [-0.065, 0.045, 0], [0, 0.09, 0]].forEach(function (g2) { box(0xe8b830, 0.75 + g2[0], 1.02 + g2[1], 0.28, 0.12, 0.045, 0.06, 0, true); });   // gold bar pyramid
+            box(0x6a6c74, -0.35, 1.06, -0.2, 0.32, 0.14, 0.26); box(0x3dff9a, -0.35, 1.1, -0.067, 0.16, 0.05, 0.005, 0, true); box(0x3fae57, -0.35, 1.15, -0.25, 0.2, 0.05, 0.09);   // cash counting machine with a green display
+            cyl(0x9fd8ff, 0.45, 1.09, -0.25, 0.07, 0.16, true); cyl(0xc87a2a, 0.45, 1.05, -0.25, 0.062, 0.08, true); cyl(0x9fd8ff, 0.45, 1.2, -0.25, 0.025, 0.07, true); ball(BRASS, 0.45, 1.25, -0.25, 0.03, 1);   // whiskey decanter
+            cyl(0x9fd8ff, 0.6, 1.035, -0.15, 0.035, 0.07, true);   // a glass
+            cyl(BRASS, 1.35, 1.0, 0.25, 0.06, 0.02); cyl(BRASS, 1.35, 1.2, 0.25, 0.06, 0.02); prim(G.cyl16, "v", 0xfff0c8, 1.35, 1.06, 0.25, 0, 0.05, 0.1, 0.05, true); prim(G.cyl16, "v", 0xfff0c8, 1.35, 1.14, 0.25, 0, 0.012, 0.08, 0.012, true); [-1, 1].forEach(function (q) { box(BRASS, 1.35 + q * 0.055, 1.1, 0.25, 0.01, 0.2, 0.01); });   // an hourglass
+            box(0x111111, 0.15, 1.02, -0.32, 0.18, 0.05, 0.11, 0.3); box(0x111111, 0.15, 1.06, -0.32, 0.2, 0.03, 0.04, 0.3);   // phone
+            box(0x2c2c34, 0.05, 1.03, 0.26, 0.24, 0.045, 0.055); box(0x18181e, 0.15, 1.03, 0.33, 0.06, 0.04, 0.11); box(0x18181e, -0.075, 1.03, 0.26, 0.012, 0.03, 0.03); box(0x55555f, 0.05, 1.0535, 0.26, 0.2, 0.004, 0.02);   // the pistol, pointing your way
+            c = BW(0, 0.575); wallSign("TONY", "#ffd23f", "#ff4d6d", 1.4, 0.42, c[0], 0.47, c[1], ba0, 78);
+            // back wall: wood panels with gold strips, the vault in the middle, shelves of cash and gold, two wall lamps
             var vz = -5.55;
+            box(DK2, 0, 2.4, vz - 0.2, 7.4, 4.8, 0.12); for (k = -3; k <= 3; k++) box(BRASS, k * 1.05, 2.4, vz - 0.13, 0.04, 4.6, 0.02);
+            box(BRASS, 0, 4.78, vz - 0.12, 7.4, 0.06, 0.06); box(BRASS, 0, 0.12, vz - 0.12, 7.4, 0.06, 0.06);
             prim(G.cyl28, "v", 0x3b414a, 0, 1.95, vz, 0, 1.25, 0.2, 1.25, false, Math.PI / 2, 0); prim(G.cyl28, "v", 0x5a626e, 0, 1.95, vz + 0.12, 0, 1.0, 0.08, 1.0, false, Math.PI / 2, 0);
             prim(G.tor, "v", BRASS, 0, 1.95, vz + 0.18, 0, 1.0, 1.0, 1.0, false); prim(G.tor, "v", 0xff4d6d, 0, 1.95, vz + 0.2, 0, 1.22, 1.22, 1.0, true);
             [0, 1, 2].forEach(function (s) { box(BRASS, 0, 1.95, vz + 0.22, 0.1, 1.5, 0.06, 0, false, 0, s * Math.PI / 3); }); prim(G.cyl16, "v", BRASS, 0, 1.95, vz + 0.24, 0, 0.17, 0.1, 0.17, false, Math.PI / 2, 0);
-            [[-2.3, 0.3], [-1.95, 0.0], [2.2, 0.25], [2.55, -0.05]].forEach(function (p) { ball(0xa88c52, p[0], 0.3, vz + 0.4 + p[1], 0.34, 1.1); cyl(0x6a1018, p[0], 0.64, vz + 0.4 + p[1], 0.1, 0.07); });
-            [[-2.6, 0.2], [2.9, 0.2]].forEach(function (p) { for (k = 0; k < 4; k++) box(0x3fae57, p[0], 0.1 + k * 0.2, vz + 0.4 + p[1], 0.7, 0.18, 0.5); });
-            c = BW(0, -5.4); wallSign("PAY TONY", "#ff4d6d", "#ffd23f", 6.4, 1.0, c[0], 3.8, c[1], ba0, 52);
-            c = BW(0, 1.55); pool(c[0], z0 - c[1], 3.0, 0x4a1020);
-            solidLocal(-1.5, 1.5, -1.9, 0.6);
+            for (i = 0; i < 8; i++) { var bolt = i / 8 * Math.PI * 2; ball(0x8a909a, Math.cos(bolt) * 1.12, 1.95 + Math.sin(bolt) * 1.12, vz + 0.12, 0.05, 1); }
+            [-1, 1].forEach(function (q) {
+              var sx = q * 2.6;
+              for (k = 0; k < 3; k++) { box(DK, sx, 0.9 + k * 0.85, vz + 0.1, 1.5, 0.05, 0.36); box(BRASS, sx, 0.9 + k * 0.85 + 0.03, vz + 0.28, 1.5, 0.012, 0.012); }
+              for (k = 0; k < 3; k++) for (i = 0; i < 4; i++) { if (k === 1) { box(0xe8b830, sx - 0.5 + i * 0.32, 0.95 + k * 0.85, vz + 0.12, 0.22, 0.07, 0.11, 0, true); box(0xe8b830, sx - 0.42 + i * 0.32, 1.02 + k * 0.85, vz + 0.12, 0.22, 0.07, 0.11, 0, true); } else { box(0x3fae57, sx - 0.5 + i * 0.32, 0.98 + k * 0.85, vz + 0.12, 0.24, 0.12, 0.14); box(0xf4f0e6, sx - 0.5 + i * 0.32, 0.98 + k * 0.85, vz + 0.12, 0.035, 0.124, 0.144); } }
+              cyl(BRASS, q * 1.6, 3.4, vz + 0.0, 0.03, 0.4); ball(0xfff0c8, q * 1.6, 3.65, vz + 0.12, 0.12, 1.2, true);   // wall lamp
+              cyl(0xeeebe6, q * 3.4, 0.35, -4.6, 0.32, 0.7); cyl(0x9aa0aa, q * 3.4, 0.68, -4.6, 0.33, 0.05);   // pot
+              var pw = BW(q * 3.4, -4.6); plantPalm(pw[0], 0.72, pw[1], 1.3, 11 + q);
+              // velvet ropes along the sides of the rug
+              [1.8, -0.2].forEach(function (pz) { cyl(BRASS, q * 3.5, 0.04, pz, 0.15, 0.08); cyl(BRASS, q * 3.5, 0.5, pz, 0.035, 0.92); ball(0xffe08a, q * 3.5, 1.0, pz, 0.07, 1, true); });
+              box(0xa0102a, q * 3.5, 0.86, 0.8, 0.05, 0.05, 1.95, 0, false, 0.08 * q);
+            });
+            solidLocal(-3.6, -3.4, -0.3, 1.9); solidLocal(3.4, 3.6, -0.3, 1.9);
+            c = BW(0, -5.4); wallSign("PAY TONY", "#ff4d6d", "#ffd23f", 6.4, 1.0, c[0], 5.3, c[1], ba0, 52);
+            c = BW(0, 1.55); pool(c[0], z0 - c[1], 3.4, 0x4a1020); var cb2 = BW(0, -2.5); pool(cb2[0], z0 - cb2[1], 4.0, 0x5a3a10);
+            solidLocal(-1.7, 1.7, -2.0, 0.65);
             var tp = BW(0, -0.95); DEALERS.push({ x: tp[0], z: tp[1], ry: ba0, tbl: tableId, role: "tony" });
             [-2.1, 2.1].forEach(function (gx) { var gp = BW(gx, -0.25); TGOON.push({ x: gp[0], z: gp[1], ry: ba0 + (gx < 0 ? -0.35 : 0.35) }); });
             STS.push({ g: "tony", tbl: tableId, label: "💼 טוני – תשלום החוב", x: c[0], u: z0 - c[1], r: 2.9 });
@@ -8591,7 +8618,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var cg = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.2, 8), lam(0x6a3a1a)); cg.rotation.x = -Math.PI / 2 + 0.3; add(cg, 0.05, 1.6, -0.425);
               add(new T.Mesh(new T.SphereGeometry(0.024, 8, 6), lam(0xff7a1a)), 0.05, 1.63, -0.52);
               // v247: Tony means business: a pistol in his right hand (it moves with his hand as he talks) and a scar across his cheek
-              var wr = av.arms[1] && av.arms[1].userData.wrist;
+              var wr = null;   /* v249n: no pistol in Tony's hand (it sank into the desk); it lies on the desk pointing at you instead */
               if (wr) {
                 var gm = lam(0x1c1c22), gm2 = lam(0x3a3a44), pis = new T.Group();
                 var grip = ink(new T.Mesh(new T.BoxGeometry(0.04, 0.11, 0.055), gm), 0.008); grip.rotation.x = -0.25; grip.position.set(0, -0.085, 0.005); pis.add(grip);
