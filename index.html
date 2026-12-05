@@ -8544,10 +8544,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var g = o.geometry, pos = g.attributes.position; if (!pos) return; _m4.multiplyMatrices(_inv, o.matrixWorld);
               var mat = o.material; if (Array.isArray(mat)) mat = mat[0]; if (!mat) return;
               if (o.userData.gls && mat.transparent) return;   // no lens in a baked person
-              if (o.userData.blush && CELL > 0) return;
+
               // v249i: the face (eyes, eye shines, brows, mouth) and the glasses frames are copied exactly into every simplified version instead of
               // being merged on the grid (merged they smeared into a black stripe or vanished, so people far away had no face and no glasses)
-              var keep = CELL > 0 && (o.userData.eyeO || o.userData.fine || o.userData.face || o.userData.gls);
+              var keep = CELL > 0 && (o.userData.eyeO || o.userData.fine || o.userData.face || o.userData.gls || o.userData.blush);   /* v249r: the rosy cheeks too, so the far face matches the near one */
               if (mat.map && mat !== inkMat) {
                 var gg = g.clone(); gg.applyMatrix4(_m4); if (!gg.attributes.normal) gg.computeVertexNormals(); var t = tex[mat.uuid] || (tex[mat.uuid] = { mat: texMat(mat), list: [] }); t.list.push(gg); return;
               }
@@ -8556,7 +8556,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var nor = g.attributes.normal; if (!nor) { g.computeVertexNormals(); nor = g.attributes.normal; }
               _nm3.getNormalMatrix(_m4);
               var tP = keep ? KP : P, tN = keep ? KN : N, tC = keep ? KC : C, tI = keep ? KI : I, base = keep ? kn : n;
-              for (var i = 0; i < pos.count; i++) { _va.fromBufferAttribute(pos, i).applyMatrix4(_m4); if (keep) { var rl0 = Math.hypot(_va.x, _va.z); if (rl0 > 0.05) { _va.x += _va.x / rl0 * CELL * 0.6; _va.z += _va.z / rl0 * CELL * 0.6; } } tP.push(_va.x, _va.y, _va.z); _na.fromBufferAttribute(nor, i).applyMatrix3(_nm3).normalize(); tN.push(_na.x, _na.y, _na.z); tC.push(_cc.r, _cc.g, _cc.b); }
+              for (var i = 0; i < pos.count; i++) { _va.fromBufferAttribute(pos, i).applyMatrix4(_m4); if (keep) { var rl0 = Math.hypot(_va.x, _va.z); if (rl0 > 0.05) { var push = CELL * (_va.y > 1.5 ? 0.35 : 0.85); _va.x += _va.x / rl0 * push; _va.z += _va.z / rl0 * push; } } tP.push(_va.x, _va.y, _va.z); _na.fromBufferAttribute(nor, i).applyMatrix3(_nm3).normalize(); tN.push(_na.x, _na.y, _na.z); tC.push(_cc.r, _cc.g, _cc.b); }
               var idx = g.index, cnt = idx ? idx.count : pos.count;
               for (var k = 0; k < cnt; k += 3) { var a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c2 = idx ? idx.getX(k + 2) : k + 2; if (hull) tI.push(a + base, c2 + base, b + base); else tI.push(a + base, b + base, c2 + base); }
               if (keep) kn += pos.count; else n += pos.count; any = true;
