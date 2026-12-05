@@ -9629,7 +9629,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var CLP = [cloudPic(1), cloudPic(200), cloudPic(400)], CLG = new T.PlaneGeometry(1, 1);
       for (k = 0; k < 34; k++) { var far = k >= 18, ca = (far ? (k - 18) / 16 : k / 18) * Math.PI * 2 + rnd(k) * 0.25 + (far ? 0.2 : 0), cr = far ? 230 + (k % 3) * 15 : 150 + (k % 3) * 25, sea = Math.cos(ca) > 0, cl = new T.Mesh(CLG, new T.MeshBasicMaterial({ map: CLP[k % 3], fog: false, transparent: true, depthWrite: false, side: T.DoubleSide, color: sea ? 0xffd6c2 : 0xe8c6de, opacity: 0.96 })); cl.position.set(LX + Math.cos(ca) * cr, (far ? 42 : 24) + (k % 4) * 8, LZ + Math.sin(ca) * cr); var cs2 = far ? 1.4 : 1; cl.scale.set((62 + (k % 3) * 20) * cs2, (30 + (k % 2) * 8) * cs2, 1); cl.rotation.y = Math.atan2(LX - cl.position.x, LZ - cl.position.z); g.add(cl); }   /* v249f: clouds are fixed in the sky facing the lobby (as sprites they turned with your view) */
       // v249d: thick clouds right over the lobby too (not only round the horizon)
-      for (k = 0; k < 12; k++) { var oa = rnd(k + 300) * 6.283, orr = 15 + rnd(k + 320) * 70, ocl = new T.Mesh(CLG, new T.MeshBasicMaterial({ map: CLP[k % 3], fog: false, transparent: true, depthWrite: false, side: T.DoubleSide, color: 0xf6d2d8, opacity: 0.95 })); ocl.position.set(LX + Math.cos(oa) * orr, 48 + (k % 4) * 7, LZ + Math.sin(oa) * orr); ocl.scale.set(80 + (k % 3) * 25, 50 + (k % 2) * 14, 1); ocl.rotation.set(Math.PI / 2, 0, rnd(k + 340) * 6.28); g.add(ocl); }
+      // v249g: the clouds right over the lobby are real 3D puffs (many soft round lumps, bright on top, pink-violet underneath, warmer on the
+      // sunset side), all in one mesh: thick from every angle and they never turn with your view
+      (function () {
+        var parts = [], i, j;
+        for (i = 0; i < 12; i++) {
+          var oa = rnd(i + 300) * 6.283, orr = 15 + rnd(i + 320) * 70, cx0 = LX + Math.cos(oa) * orr, cy0 = 46 + (i % 4) * 7, cz0 = LZ + Math.sin(oa) * orr, sc = 7 + rnd(i + 360) * 5, rot = rnd(i + 380) * 6.28;
+          for (j = 0; j < 16; j++) {
+            var t = (j / 15) - 0.5, lx = t * 4.2 * sc * 0.55, lz = (rnd(i * 31 + j) - 0.5) * 1.6 * sc * 0.55, top = 1 - Math.abs(t) * 1.4, r = sc * (0.35 + 0.4 * Math.max(0.15, top)) * (0.75 + rnd(i * 17 + j) * 0.45);
+            var sg = new T.SphereGeometry(r, 14, 10); sg.scale(1, 0.72, 1);
+            sg.translate(cx0 + Math.cos(rot) * lx - Math.sin(rot) * lz, cy0 + r * 0.25 * top, cz0 + Math.sin(rot) * lx + Math.cos(rot) * lz); parts.push(sg);
+          }
+        }
+        var cg = mergeG(parts), cp = cg.attributes.position, cn = cg.attributes.normal, cols2 = [];
+        for (i = 0; i < cp.count; i++) { var ny = cn.getY(i), nx = cn.getX(i), up = 0.5 + 0.5 * ny, sun = Math.max(0, nx) * 0.25; cols2.push(0.78 + 0.22 * up + sun * 0.2, 0.62 + 0.3 * up + sun * 0.08, 0.72 + 0.22 * up - sun * 0.1); }
+        cg.setAttribute("color", new T.Float32BufferAttribute(cols2, 3));
+        var cm = new T.Mesh(cg, new T.MeshBasicMaterial({ vertexColors: true, fog: false })); cm.userData.ns = 1; g.add(cm);
+      })();
       // an iron fence with gold caps on three sides (the sea side keeps its stone balustrade), a thick hedge behind it
       var ironM = lm(0x26262e), pkIM = inst(new T.BoxGeometry(0.045, 1.2, 0.045), ironM, 560), tipIM = inst(new T.ConeGeometry(0.035, 0.11, 4), ironM, 560), poIM = inst(new T.BoxGeometry(0.13, 1.5, 0.13), ironM, 60), capIM = inst(new T.SphereGeometry(0.085, 10, 8), lm(0xd4b06a, { emissive: 0x2a1e08 }), 60);
       function fenceLine(x0, z0, x1, z1) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 0.2), q; for (q = 0; q <= n; q++) { var f = q / n, fx = x0 + (x1 - x0) * f, fz = z0 + (z1 - z0) * f; put(pkIM, fx, 0.62, fz, 1, 1, 1); put(tipIM, fx, 1.27, fz, 1, 1, 1); } [0.16, 1.12].forEach(function (y) { mesh(new T.BoxGeometry(Math.abs(x1 - x0) + 0.07, 0.05, Math.abs(z1 - z0) + 0.07), ironM, (x0 + x1) / 2, y, (z0 + z1) / 2); }); var np = Math.round(L / 2.4); for (q = 0; q <= np; q++) { var f2 = q / np, px = x0 + (x1 - x0) * f2, pz = z0 + (z1 - z0) * f2; put(poIM, px, 0.75, pz, 1, 1, 1); put(capIM, px, 1.56, pz, 1, 1, 1); } }
@@ -9708,14 +9724,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // the tips), turned and sized at random; their normals point up, so they light like the lawn and take the trees' shadows
       var tuftT = cvT(128, 128, function (c, w, h) { c.clearRect(0, 0, w, h); c.lineCap = "round"; for (var q = 0; q < 70; q++) { var x = 6 + Math.random() * 116, bend = (Math.random() - 0.5) * 30, hh = 50 + Math.random() * 74, gr = c.createLinearGradient(0, h, 0, h - hh); gr.addColorStop(0, "#4d8038"); gr.addColorStop(0.5, ["#5a9442", "#62994a", "#6aa04e"][q % 3]); gr.addColorStop(1, ["#9ac060", "#7ab050", "#b0c870"][q % 3]); c.strokeStyle = gr; c.lineWidth = 1.4 + Math.random() * 1.6; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + bend * 0.25, h - hh * 0.55, x + bend, h - hh); c.stroke(); } });
       var tA = new T.PlaneGeometry(0.6, 0.42), tB = new T.PlaneGeometry(0.6, 0.42), tC = new T.PlaneGeometry(0.6, 0.42); [tA, tB, tC].forEach(function (pg, n) { pg.translate(0, 0.2, 0); pg.rotateY(n * Math.PI / 3); });
-      var tGeo = mergeG([tA, tB, tC]), tn = tGeo.attributes.normal; for (var ti = 0; ti < tn.count; ti++) tn.setXYZ(ti, 0, 1, 0);
-      var tuftIM = new T.InstancedMesh(tGeo, new T.MeshLambertMaterial({ map: tuftT, alphaTest: 0.45, side: T.DoubleSide, color: 0xa8b498 }), 34000); tuftIM.frustumCulled = false; tuftIM.userData.ns = 1; g.add(tuftIM);
+      var tBk = [tA, tB, tC].map(function (pg) { var bk = pg.clone(); bk.rotateY(Math.PI); return bk; }), tGeo = mergeG([tA, tB, tC].concat(tBk))   /* v249g: every card twice, back to back, all lit from above (seen from behind they were lit upside down and looked black) */, tn = tGeo.attributes.normal; for (var ti = 0; ti < tn.count; ti++) tn.setXYZ(ti, 0, 1, 0);
+      var tuftIM = new T.InstancedMesh(tGeo, new T.MeshLambertMaterial({ map: tuftT, alphaTest: 0.45, side: T.FrontSide, color: 0xa8b498 }), 34000); tuftIM.frustumCulled = false; tuftIM.userData.ns = 1; g.add(tuftIM);
       var tq = new T.Quaternion(), tsv = new T.Vector3(), tpv = new T.Vector3(), tyA = new T.Vector3(0, 1, 0), tcl = new T.Color(), tcnt = 0;
       for (k = 0; k < 70000 && tcnt < 34000; k++) { var tr0 = 19 + Math.pow(rnd(k * 2 + 7), 0.85) * 78, ta0 = rnd(k * 2 + 8) * 6.2832, gx = LX + Math.cos(ta0) * tr0, gz = LZ + Math.sin(ta0) * tr0; if (gx > LX + 17.3 || (Math.abs(gx - LX) < 19.9 && Math.abs(gz - LZ) < 19.9)) continue; var gsc = (0.45 + rnd(k + 999) * 0.5) * (1 + Math.max(0, tr0 - 25) / 28);   /* v249e: the lawn has tufts all the way out to the far palms (they get bigger far away, so it never turns into a flat green floor) */ tq.setFromAxisAngle(tyA, rnd(k + 555) * 6.28); tsv.set(gsc, gsc * (0.7 + rnd(k + 77) * 0.6), gsc); tpv.set(gx, -0.04, gz); m4.compose(tpv, tq, tsv); tuftIM.setMatrixAt(tcnt, m4); tuftIM.setColorAt(tcnt, tcl.setHex([0xffffff, 0xe0f0c8, 0xf0f0d0, 0xc8e0b0, 0xd8e8b8][k % 5])); tcnt++; }
       tuftIM.count = tcnt;
       return cols;
     }
-    var LB_FIRE = null, LB_SEA = null, LB_TRAMP = null;
+    var LB_FIRE = null, LB_SEA = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   /* drawn invisible, still casts its shadow */
     function lobbySet(on) {
       if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null; lobbyOn = !!on; LOB3.g.visible = lobbyOn;
       if (lobbyOn) { scene.fog.color.setHex(0xc9806a); scene.background.setHex(0xc9806a); scene.fog.near = 60; scene.fog.far = 320; camera.far = 600; camera.updateProjectionMatrix(); }
@@ -9892,10 +9908,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       setAvatar: function (c, d, t, rt) {
         var av = avatars[c.r], root = av.root;
         // first person: your own body is there too (without the head), so looking down shows your hands at your sides and a little of you
-        var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
+        var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp0 = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0, fp = fp0 && !lobbyOn, shOnly = fp0 && lobbyOn, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
-        av.head.visible = !fp || (isMe && lobbyOn); if (isMe) { var hl1 = fp && lobbyOn; if (av.head.userData.l1 !== hl1) { av.head.userData.l1 = hl1; av.head.traverse(function (o) { o.layers.set(hl1 ? 1 : 0); }); } } av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
+        av.head.visible = !fp; if (isMe && av.root.userData.l1 !== shOnly) { av.root.userData.l1 = shOnly; av.root.traverse(function (o) { if (!o.isMesh) return; if (shOnly) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = SHONLY_M; } else if (o.userData.m0) { o.material = o.userData.m0; o.userData.m0 = null; } }); }   /* v249g: in the lobby in first person your whole normal body is kept for the shadow only (the camera skips layer 1), so your shadow looks like a real person, the same as in third person */
+        av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
         var fall = c.fall || 0, wa = Math.min(1, c.spd / 3.2);
         // motion state per avatar: which way it moves relative to where it faces (forward / sideways), how fast, whether it rises or falls
         var ms = av._m || (av._m = { x: c.x, z: c.z, t: t, f: 1, s: 0, run: 0, jy: 0, vy: 0, air: 0, land: -1e9, cr: 0, lean: 0, side: 0 });
