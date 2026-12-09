@@ -7478,7 +7478,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             prim(G.half, "v", 0x2a160c, 0, 0.45, 0, 0, 1.78, 0.9, 1.78); prim(G.half, "v", 0x14100c, 0, 0.92, 0, 0, 1.86, 0.06, 1.86);
             prim(G.halfDisc, hl ? "hl" : "bj", 0xffffff, 0, 0.955, 0, 0, 1.66, 1.66, 1, true, -Math.PI / 2); box(0x2a160c, 0, 0.45, -0.02, 3.56, 0.9, 0.12);
             box(0x3a2a18, 0, 0.96, 0.18, 1.0, 0.05, 0.22); chipStack(-0.3, 0.18, 0.985, 4, 0xc4122e); chipStack(-0.1, 0.18, 0.985, 4, 0x1a6a2a); chipStack(0.1, 0.18, 0.985, 3, 0x111111); chipStack(0.3, 0.18, 0.985, 3, 0x2a4ab0);   /* v249w: lower stacks, so the dealer's throwing hand passes over them */
-            box(0x151515, -0.6, 0.99, -0.02, 0.28, 0.1, 0.18);   /* v249w: the shoe sits at the dealer's right hand, within reach: the round cartoon dealer deals with one hand (a hand-over in front of the belly folded the arms) */
+            box(0x151515, -0.8, 0.99, 0.2, 0.28, 0.1, 0.18);   /* v249w: the shoe sits at the dealer's right hand, within reach: the round cartoon dealer deals with one hand (a hand-over in front of the belly folded the arms) */
             prim(G.half, "v", hl ? 0x3d9bff : 0xff6a1a, 0, 0.87, 0, 0, 1.8, 0.04, 1.8, true); box(hl ? 0x3d9bff : 0xff6a1a, 0, 0.87, -0.09, 3.6, 0.04, 0.03, 0, true); prim(G.torH, "v", hl ? 0x3dd2ff : 0xff3a2a, 0, 0.952, 0, 0, 1.88, 1.88, 1.88, true, Math.PI / 2);
             var lc = hl ? 0x58b8ff : 0x3dff9a; plaque(hl ? 1 : 0, hl ? 1.25 : -1.25, 0.02, 0.84, 0.955); box(lc, 0, 0.962, 0.296, 1.02, 0.012, 0.01, 0, true); box(lc, 0.95, 0.99, 0.294, 0.2, 0.012, 0.006, 0, true); ledRing(0, 0.75, 1.55, 1.5, lc, 3.3);
             for (var i = 0; i < 5; i++) { var t = -1.0 + i * 0.5; var sx = Math.sin(t) * 2.2, sz = Math.cos(t) * 2.2; stool(sx, sz); if (R() < 0.8) seatAt(sx, sz, 0, 0.3); }
@@ -11509,7 +11509,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var base = new V3(f.x, 0, f.z), fw = new V3(Math.sin(f.hd), 0, Math.cos(f.hd)), rt = new V3(-Math.cos(f.hd), 0, Math.sin(f.hd));
     var felt = D.felt, reach = 0.6 / s, leftShoe = new V3(P0.x - base.x, 0, P0.z - base.z).dot(rt) < 0;
     var G = leftShoe ? D.L : D.R, gSide = leftShoe ? -1 : 1, sh = D.sh(gSide);
-    var P1 = base.clone().addScaledVector(fw, 0.53 / s).addScaledVector(rt, (leftShoe ? -0.035 : 0.16) / s).setY(felt + 0.12 / s);   // one-handed: in front of the right side of the body   // over the table edge, in front of the body, high enough to be seen over the chip rack
+    var P1 = base.clone().addScaledVector(fw, (leftShoe ? 0.53 : 0.78) / s).addScaledVector(rt, (leftShoe ? -0.035 : 0.22) / s).setY(felt + (leftShoe ? 0.12 : 0.13) / s);   // held out over the front of the chip rack: the arm reaches forward (about 100 degrees at the elbow), never folded up at the chest   // one-handed: in front of the right side of the body   // over the table edge, in front of the body, high enough to be seen over the chip rack
     var u = new V3(to.x - P1.x, 0, to.z - P1.z), dist = u.length() || 0.001; u.divideScalar(dist);
     function sm(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
     function smm(k) { k = Math.max(0, Math.min(1, k)); return k * k * k * (k * (6 * k - 15) + 10); }
@@ -11530,6 +11530,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var W = P1.clone().addScaledVector(u, -0.05 / s); W.y += 0.05 / s;
     if (D.bodyAt) { var bw = D.bodyAt(W), need = bw.r + 0.1 / s; if (bw.d < need) { var bc = D.BF.c, ox = W.x - bc.x, oz = W.z - bc.z, ol = Math.hypot(ox, oz) || 1; W.x = bc.x + ox / ol * need; W.z = bc.z + oz / ol * need; } }
     for (sw = Math.min(0.34 / s, dist * 0.5); sw > 0.04 / s; sw -= 0.01 / s) { P2.copy(P1).addScaledVector(u, sw).setY(felt + 0.15 / s); F.copy(P2).addScaledVector(u, 0.12 / s).setY(felt + 0.1 / s); if (F.clone().addScaledVector(u, -grip).setY(F.y + up).distanceTo(shR) < reach) break; }
+    // keep the wind-up, the release and the follow-through within the arm's reach (a fully stretched arm looks stiff, and the hand would leave the card)
+    function inReach(pc) { var wv = pc.clone().addScaledVector(u, -grip); wv.y += up; var dv = wv.sub(shR), dl = dv.length(), mx = reach * 0.93; if (dl > mx) pc.addScaledVector(dv.multiplyScalar(1 / dl), mx - dl); return pc; }
+    inReach(W); inReach(P2); inReach(F);
     var GPs = G.cur.clone(), RPs = D.R.cur.clone(), gRest = D.rest(gSide), rRest = D.rest(1);
     var dReach = GPs.distanceTo(handOf(Pg, dS)) * s, dDraw = Pg.distanceTo(P1) * s;   // real metres, so long reaches take longer
     // calmer, human timing (the old one was too quick and robotic): reach, draw, a short cock of the wrist, a sweep that flicks at its end,
@@ -11632,7 +11635,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   // =============================== BLACKJACK ===============================
   PHYS.blackjack = function (S) {
     return guard(S, async function () {
-      var shoe = mkShoe(6), seats = S.seats.filter(function (s) { return s.bot || s.me; }), me = seats.filter(function (s) { return s.me; })[0], tg = S.tg, SHOE = { x: -0.6, y: 1.0, z: -0.02 }, TRAY = { x: 0, z: 0.2 }, lastBet = 0, phase = "bet", myBet = 0, undo = [], myHand = null;
+      var shoe = mkShoe(6), seats = S.seats.filter(function (s) { return s.bot || s.me; }), me = seats.filter(function (s) { return s.me; })[0], tg = S.tg, SHOE = { x: -0.8, y: 1.0, z: 0.2 }, TRAY = { x: 0, z: 0.2 }, lastBet = 0, phase = "bet", myBet = 0, undo = [], myHand = null;
       seats.forEach(function (s) { s.t = Math.atan2(s.lx, s.lz); s.sin = Math.sin(s.t); s.cos = Math.cos(s.t); s.hands = []; });
       var dealer = { cards: [], objs: [] };
       function nh(s) { return s.hands.length; }
@@ -11803,7 +11806,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   PHYS.hilo = function (S) {
     return guard(S, async function () {
       var seats = S.seats.filter(function (s) { return s.bot || s.me; }), me = seats.filter(function (s) { return s.me; })[0], tg = S.tg;
-      var SHOE = { x: -0.6, y: 1.0, z: -0.02 }, MUCK = { x: -0.95, y: 0.99, z: 0.25 }, TRAY = { x: 0, z: 0.2 }, BASE = { x: -0.2, y: 0.974, z: 0.45, ry: 0 }, NEXT = { x: 0.2, y: 0.974, z: 0.45, ry: 0 }, CS = 3.4;
+      var SHOE = { x: -0.8, y: 1.0, z: 0.2 }, MUCK = { x: -1.2, y: 0.99, z: 0.3 }, TRAY = { x: 0, z: 0.2 }, BASE = { x: -0.2, y: 0.974, z: 0.45, ry: 0 }, NEXT = { x: 0.2, y: 0.974, z: 0.45, ry: 0 }, CS = 3.4;
       var phase = "bet", myBet = 0, undo = [], lastBet = 0, lastWin = false, streak = 0, baseC = null, baseM = null, nextM = null, markers = [];
       if (!HL_GEO) HL_GEO = new T.PlaneGeometry(0.16, 0.16);
       var MK = { hi: new T.MeshBasicMaterial({ map: hlArrow(true), transparent: true }), lo: new T.MeshBasicMaterial({ map: hlArrow(false), transparent: true }) };
