@@ -11416,7 +11416,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var th = new T.Mesh(new T.CylinderGeometry(0.012, 0.013, 0.06, 8), sk); th.rotation.z = 1.0; th.rotation.x = 0.6; th.position.set(0.052, -0.008, -0.025); h.add(th);
       h.userData.len = 0.14; h.userData.drop = 0.03; return h;
     }
-    function arm(side) { var a = { up: seg(0.078, 0.07, sl), lo: seg(0.07, 0.06, sl), cuff: new T.Mesh(new T.CylinderGeometry(0.064, 0.064, 0.035, 16), cf), hand: hand(side), tgt: new V3(), cur: new V3(), vel: new V3() }; a.hand.rotation.order = "YXZ"; [a.up, a.lo, a.cuff, a.hand].forEach(function (m) { m.scale.multiplyScalar(1 / s); S.tg.add(m); }); return a; }
+    function arm(side) {
+      var a = { up: seg(0.078, 0.07, sl), lo: seg(0.07, 0.06, sl), cuff: new T.Mesh(new T.CylinderGeometry(0.064, 0.064, 0.035, 16), cf), hand: hand(side), tgt: new V3(), cur: new V3(), vel: new V3(), ry: 0, rw: 0 };
+      a.hand.rotation.order = "YXZ"; [a.up, a.lo, a.cuff, a.hand].forEach(function (m) { m.scale.multiplyScalar(1 / s); S.tg.add(m); }); return a;
+    }
     var fw = new V3(Math.sin(f.hd), 0, Math.cos(f.hd)), rt = new V3(-Math.cos(f.hd), 0, Math.sin(f.hd)), base = new V3(f.x, 0, f.z);
     S.dh = { R: arm(1), L: arm(-1), fw: fw, rt: rt, base: base, s: s, card: null, hidden: [] };
     S.dh.handLen = S.dh.R.hand.userData.len || 0.14; S.dh.handDrop = S.dh.R.hand.userData.drop || 0.03;   // metres: wrist to fingertips, wrist down to the lowest knuckle
@@ -11469,8 +11472,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       elAt(0); if (!okE()) { elAt(1); if (okE()) { var lo = 0, hi = 1; for (var it = 0; it < 12; it++) { var mid = (lo + hi) / 2; elAt(mid); if (okE()) hi = mid; else lo = mid; } elAt(hi); } }
       place(A.up, sh, el); place(A.lo, el, hnd); A.cuff.position.copy(hnd).addScaledVector(tmp.subVectors(hnd, el).normalize(), -0.02 / s); A.cuff.quaternion.copy(A.lo.quaternion);
       A.hand.position.copy(hnd);
-      if (A.pose) A.hand.rotation.set(A.pose.wrist || 0, A.pose.yaw, (A.pose.roll || 0) * side);   // the dealing choreography turns the hand and cocks / flicks the wrist
-      else { var hd = new V3(hnd.x - sh.x, 0, hnd.z - sh.z).normalize(); A.hand.rotation.set(0, Math.atan2(-hd.x, -hd.z), 0); }
+      // the dealing choreography turns the hand and cocks / flicks the wrist exactly; at rest the hand turns softly toward its natural direction (no snap)
+      if (A.pose) { A.ry = A.pose.yaw; A.rw = A.pose.wrist || 0; }
+      else { var hd = new V3(hnd.x - sh.x, 0, hnd.z - sh.z).normalize(), ty = Math.atan2(-hd.x, -hd.z), kq = Math.min(1, (dt || 0.016) * 6); A.ry += Math.atan2(Math.sin(ty - A.ry), Math.cos(ty - A.ry)) * kq; A.rw += (0 - A.rw) * kq; }
+      A.hand.rotation.set(A.rw, A.ry, A.pose ? (A.pose.roll || 0) * side : 0);
     }
     S.dh.sh = function (side) { return BF.c.clone().addScaledVector(BF.rt, side * shX * 0.819).addScaledVector(BF.fw, shX * 0.574).setY(side > 0 ? BF.yR : BF.yL); };   // on the body, turning with it
     S.dh.felt = felt;
@@ -11483,7 +11488,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       [[D.R, 1], [D.L, -1]].forEach(function (pr) {
         var A = pr[0], side = pr[1], ps = A.drive ? A.drive(now) : null;
         if (ps) { A.vel.subVectors(ps.p, A.cur).divideScalar(Math.max(dt, 0.001)); A.cur.copy(ps.p); A.pose = ps; }
-        else { if (A.drive) { A.drive = null; } A.pose = null; A.tgt.copy(D.rest(side)); A.tgt.y += Math.sin(now / 900 + side) * 0.004 / s; springTo(A, dt); }
+        else {   // resting: a calm, slow drift so the hands never look frozen
+          if (A.drive) { A.drive = null; } A.pose = null; A.tgt.copy(D.rest(side));
+          A.tgt.y += (Math.sin(now / 900 + side) * 0.004 + Math.sin(now / 2300 + side * 2) * 0.003) / s; A.tgt.addScaledVector(D.BF.rt, Math.sin(now / 1700 + side * 1.3) * 0.008 / s).addScaledVector(D.BF.fw, Math.sin(now / 2900 + side) * 0.01 / s);
+          springTo(A, dt);
+        }
         solve(A, side, dt);
       });
       D.raf = requestAnimationFrame(tick);
@@ -11520,24 +11529,34 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // the wind-up: a little back against the throw and up, but never into the dealer's belly
     var W = P1.clone().addScaledVector(u, -0.05 / s); W.y += 0.05 / s;
     if (D.bodyAt) { var bw = D.bodyAt(W), need = bw.r + 0.1 / s; if (bw.d < need) { var bc = D.BF.c, ox = W.x - bc.x, oz = W.z - bc.z, ol = Math.hypot(ox, oz) || 1; W.x = bc.x + ox / ol * need; W.z = bc.z + oz / ol * need; } }
-    for (sw = Math.min(0.34 / s, dist * 0.5); sw > 0.04 / s; sw -= 0.01 / s) { P2.copy(P1).addScaledVector(u, sw).setY(felt + 0.15 / s); F.copy(P2).addScaledVector(u, 0.08 / s).setY(felt + 0.11 / s); if (F.clone().addScaledVector(u, -grip).setY(F.y + up).distanceTo(shR) < reach) break; }
+    for (sw = Math.min(0.34 / s, dist * 0.5); sw > 0.04 / s; sw -= 0.01 / s) { P2.copy(P1).addScaledVector(u, sw).setY(felt + 0.15 / s); F.copy(P2).addScaledVector(u, 0.12 / s).setY(felt + 0.1 / s); if (F.clone().addScaledVector(u, -grip).setY(F.y + up).distanceTo(shR) < reach) break; }
     var GPs = G.cur.clone(), RPs = D.R.cur.clone(), gRest = D.rest(gSide), rRest = D.rest(1);
     var dReach = GPs.distanceTo(handOf(Pg, dS)) * s, dDraw = Pg.distanceTo(P1) * s;   // real metres, so long reaches take longer
-    var T1 = Math.round(170 + 230 * Math.min(1.4, dReach)), T2 = Math.round(170 + 160 * Math.min(1.2, dDraw)), TH = leftShoe ? 130 : 0, T3 = 110, T4 = 120, T5 = 120, T6 = 460;
+    // calmer, human timing (the old one was too quick and robotic): reach, draw, a short cock of the wrist, a sweep that flicks at its end,
+    // a follow-through that keeps the sweep's speed and slows down, and a soft return to a ready spot near the shoe
+    var T1 = Math.round(240 + 240 * Math.min(1.4, dReach)), T2 = Math.round(240 + 200 * Math.min(1.2, dDraw)), TH = leftShoe ? 160 : 0, T3 = 190, T4 = 160, T5 = 230, T6 = 520, HOLD = 900;
+    // the sweep W -> P2 starts from still and ends with the speed the follow-through P2 -> F starts with (no jolt at the release)
+    var D4 = Math.max(1e-4, W.distanceTo(P2)), vr = 2 * P2.distanceTo(F) / T5, v1 = Math.min(2.5, vr * T4 / D4);
+    function herm(k) { k = Math.max(0, Math.min(1, k)); return -2 * k * k * k + 3 * k * k + v1 * (k * k * k - k * k); }
     var tB = T1, tH = T1 + T2, tC = tH + TH, tD = tC + T3, TA = tD + T4;
     function cardAt(tm) {   // where the card is, which way the holding fingers point, the wrist, and who holds it
       if (tm < tB) { var k0 = sm(tm / (T1 * 0.6)), k1 = sm((tm - T1 * 0.6) / (T1 * 0.4)), c0 = P0.clone().lerp(Pm, k0); return { c: c0.lerp(Pg, k1), d: dS, w: 0.1, by: G }; }   // slides to the mouth, then (if the shoe is far) on toward the hand
       if (tm < tH) { var k2 = smm((tm - tB) / T2), c = Pg.clone().lerp(P1, k2); c.y += Math.sin(k2 * Math.PI) * 0.03 / s; return { c: c, d: leftShoe ? dS : slerpDir(dS, u, sm((k2 - 0.2) / 0.8)), w: 0.1 - 0.1 * k2, by: G }; }
       if (tm < tC) { var kh = sm((tm - tH) / TH); return { c: P1.clone(), d: slerpDir(dS, u, kh), w: 0, by: kh < 0.5 ? G : D.R }; }   // the hand-over in the middle
-      if (tm < tD) { var k3 = sm((tm - tC) / T3); return { c: P1.clone().lerp(W, k3), d: u, w: 0.32 * k3, by: D.R }; }
-      var k4 = Math.min(1, (tm - tD) / T4), e4 = k4 * k4; return { c: W.clone().lerp(P2, e4), d: u, w: 0.32 - 0.6 * k4, by: D.R };
+      if (tm < tD) { var k3 = sm((tm - tC) / T3); return { c: P1.clone().lerp(W, k3), d: u, w: 0.3 * k3, by: D.R }; }
+      var k4 = Math.min(1, (tm - tD) / T4); return { c: W.clone().lerp(P2, herm(k4)), d: u, w: 0.3 - 0.6 * sm((k4 - 0.4) / 0.6), by: D.R };   // the wrist flicks in the second half
     }
     var t0 = performance.now(), gDir0 = dirOfYaw(G.hand.rotation.y), rDir0 = dirOfYaw(D.R.hand.rotation.y), Hs = handOf(cardAt(tB - 0.001).c, dS);
     var lift = (0.06 + 0.05 * Math.min(1, dReach)) / s;   // over the chip rack
+    // the reach keeps the speed the hand already had (e.g. still coming back from the last card), fading out smoothly: no sudden stop and turn
+    var gV0 = G.vel.clone(), gVm = gV0.length() * s; if (gVm > 1.5) gV0.multiplyScalar(1.5 / gVm); var gW0 = G.rw || 0;
+    function carry(k) { return (k * k * k - 2 * k * k + k) * T1 / 1000; }
+    // between cards the throwing hand waits low near the shoe, ready for the next one, instead of going all the way back and forth
+    var dReady = leftShoe ? fw.clone() : dS.clone(), Hready = leftShoe ? D.rest(1) : handOf(P1.clone().lerp(Pg, 0.45), dReady).setY(felt + ((D.handDrop || 0.03) + 0.03) / s);
     // the hand that takes the card out of the shoe
     G.drive = function (now) {
       var tm = now - t0, H, d, w;
-      if (tm < tB) { var k = smm(tm / T1); H = GPs.clone().lerp(Hs, k); H.y += Math.sin(k * Math.PI) * lift; d = slerpDir(gDir0, dS, k); w = 0.12 - 0.02 * k; }
+      if (tm < tB) { var kl = Math.min(1, tm / T1), k = smm(kl); H = GPs.clone().lerp(Hs, k).addScaledVector(gV0, carry(kl)); H.y += Math.sin(k * Math.PI) * lift; d = slerpDir(gDir0, dS, k); w = gW0 + (0.1 - gW0) * k; }
       else if (tm < tH) { var cs = cardAt(tm); H = handOf(cs.c, cs.d); d = cs.d; w = cs.w; }
       else if (leftShoe) {   // hands the card over, then lets go and goes back to rest
         var Hh = handOf(P1, dS); if (tm < tC) { H = Hh; d = dS; w = 0; }
@@ -11552,8 +11571,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var tm = now - t0, H, d, w;
       if (tm < tH) { if (!leftShoe) return G.drive(now); var kw = smm(tm / tH); H = RPs.clone().lerp(Rmeet, kw); H.y += Math.sin(kw * Math.PI) * 0.02 / s; d = slerpDir(rDir0, u, kw); w = 0.12 * (1 - kw); }
       else if (tm < TA) { if (leftShoe && tm < tC) { H = Rmeet.clone(); d = u; w = 0; } else { var cs = cardAt(tm); H = handOf(cs.c, cs.d); d = cs.d; w = cs.w; } }   // during the hand-over the right hand just waits with its fingers on the card
-      else if (tm < TA + T5) { var k5 = (tm - TA) / T5, e5 = 1 - (1 - k5) * (1 - k5); H = handOf(P2.clone().lerp(F, e5), u); d = u; w = -0.28 + 0.15 * e5; }
-      else if (tm < TA + T5 + T6) { var k6 = smm((tm - TA - T5) / T6); H = handOf(F, u).lerp(rRest, k6); H.y += Math.sin(k6 * Math.PI) * 0.03 / s; d = slerpDir(u, fw, k6); w = -0.13 + 0.25 * k6; }
+      else if (tm < TA + T5) { var k5 = (tm - TA) / T5, e5 = 1 - (1 - k5) * (1 - k5); H = handOf(P2.clone().lerp(F, e5), u); d = u; w = -0.3 + 0.15 * sm(k5); }
+      else if (tm < TA + T5 + T6) { var k6 = smm((tm - TA - T5) / T6); H = handOf(F, u).lerp(Hready, k6); H.y += Math.sin(k6 * Math.PI) * 0.025 / s; d = slerpDir(u, dReady, k6); w = -0.15 + 0.15 * k6; }
+      else if (!leftShoe && tm < TA + T5 + T6 + HOLD) { var th = (tm - TA - T5 - T6) / 1000; H = Hready.clone(); H.y += Math.sin(th * 4) * 0.003 / s; d = dReady; w = 0; }   // waits, ready (the spring then takes it to rest)
       else return null;
       return { p: H, yaw: Math.atan2(-d.x, -d.z), wrist: w };
     };
