@@ -9485,16 +9485,35 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       RH: [0.182, -0.065, 0.11, 0.6, 0.5, -1.45, 0.8], LH: [-0.182, -0.065, 0.11, 0.6, -0.5, 1.45, 0.8],
       RS: [0.02, -0.13, 0.06, 1.0, 0, 0, 0.4], LS: [-0.17, -0.03, 0.06, 0.9, -0.3, 1.45, 0.6],
       RR: [0.02, -0.12, 0.08, 1.25, 0, 0, 0.6], LR: [-0.26, -0.08, 0.1, 1.0, -0.35, 1.45, 0.4],
-      RF: [0.22, 0.17, -0.72, 1.45, 0.3, 0, 1.4], LF: [-0.34, -0.12, -0.72, 1.1, -0.5, 1.45, 0.35] };   /* follow-through out to the sides: the ball's flight stays in view */
+      RF: [0.22, 0.17, -0.72, 1.45, 0.3, 0, 1.4], LF: [-0.34, -0.12, -0.72, 1.1, -0.5, 1.45, 0.35],
+      /* v267 dribble: DRO = the ball's spot (from the hold spot) when dribbling, out to the right; RD = the right hand on top of the ball
+         (x, up from the ball's centre, z, rx, ry, rz, finger curl), palm down, fingers spread forward; DRW = how much the wrist bends */
+      DRO: [0.2, -0.1, -0.25], RD: [0.1, 0.11, 0.05, 0.3, 0.25, 0.25, 0.25], DRW: -0.55 };   /* hand rig: rotation 0 = palm down, fingers forward; + rx lifts the fingers */   /* follow-through out to the sides: the ball's flight stays in view */
     // v266: dribbling: walking or running with the ball bounces it on the ground with the right hand (one bounce every 0.52 s, a soft thud)
-    var DRIB = { k: 0, ft: -1, lt: 0, s: 0, tau: 0 };
+    var DRIB = { k: 0, ft: -1, lt: 0, s: 0, tau: 0, b: 0, h: 0, w: 0, sq: 0 };
+    function hrm(p0, m0, p1, m1, s) { var s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * m0 + (3 * s2 - 2 * s3) * p1 + (s3 - s2) * m1; }
+    /* v267: one dribble as a real bounce (u = 0..1 of the 520 ms cycle). b = ball depth (0 = in the hand at the top, 1 = on the floor), h = the
+       hand's depth (it rides the ball while touching it), w = wrist (+ fingers push down, - cocked back), sq = squash at the floor.
+       0-0.16 the hand pushes the ball down (contact) / 0.16-0.48 the ball falls faster and faster / 0.48 hits the floor / 0.48-0.86 rises and
+       slows / 0.86-1 the palm meets it on top, gives with it up to the top. The free hand follows through, comes back up, then reaches down to meet it */
+    function dribPro(u, o) {
+      o = o || {};
+      o.b = u < 0.16 ? hrm(0, 0, 0.15, 0.3, u / 0.16) : u < 0.48 ? hrm(0.15, 0.6, 1, 1.1, (u - 0.16) / 0.32) : u < 0.86 ? hrm(1, -1.045, 0.15, -0.654, (u - 0.48) / 0.38) : hrm(0.15, -0.24, 0, 0, (u - 0.86) / 0.14);
+      o.h = u < 0.16 || u >= 0.86 ? o.b : u < 0.36 ? hrm(0.15, 0.375, 0.04, 0, (u - 0.16) / 0.2) : hrm(0.04, 0, 0.15, -0.43, (u - 0.36) / 0.5);
+      o.w = u < 0.16 ? -0.35 + 0.8 * sst3(u / 0.16) : u < 0.3 ? 0.45 + 0.15 * Math.sin((u - 0.16) / 0.14 * Math.PI) : u < 0.6 ? 0.45 * (1 - sst3((u - 0.3) / 0.3)) : u < 0.86 ? -0.15 * sst3((u - 0.6) / 0.26) : -0.15 - 0.2 * Math.sin((u - 0.86) / 0.14 * Math.PI / 2);
+      var di = Math.abs(u - 0.48); o.sq = di < 0.035 ? 1 - di / 0.035 : 0; return o;
+    }
     function dribble(t) {
       if (DRIB.ft === t) return DRIB; var dt = DRIB.lt ? Math.min(0.1, (t - DRIB.lt) / 1000) : 0; DRIB.lt = t; DRIB.ft = t;
       var want = lobbyOn && BALL && BALL.held && !BALL.shootT && !(BALL.pickT && t - BALL.pickT < 400) && settings.view !== "third" && cam.wa > 0.3 ? 1 : 0;
       DRIB.k += (want - DRIB.k) * Math.min(1, dt * 7); var tau = (t / 520) % 1;
-      if (DRIB.k > 0.5 && DRIB.tau < 0.5 && tau >= 0.5) { try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 130, 85, 0.06, 0.1, "sine"); } catch (e) { } }
-      DRIB.tau = tau; DRIB.s = 1 - Math.pow(Math.abs(1 - 2 * tau), 1.5); return DRIB;
+      if (DRIB.k > 0.5 && DRIB.tau < 0.48 && tau >= 0.48) { try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 130, 85, 0.06, 0.1, "sine"); } catch (e) { } }
+      DRIB.tau = tau; dribPro(tau, DRIB); DRIB.s = DRIB.b; return DRIB;
     }
+    /* v267: a spot `depth` metres straight down (world down, whatever the pitch) from (x, y, z) in the camera's space; the floor is
+       me.y, so the depth to the floor is dribFloor(...) */
+    function dribDown(x, y, z, depth, out) { var cp = camera.rotation.x, cc = Math.cos(cp), cs = Math.sin(cp); out.x = x; out.y = y - cc * depth; out.z = z + cs * depth; return out; }
+    function dribFloor(y, z) { var cp = camera.rotation.x; return Math.max(0.4, camera.position.y - (me.y || 0) + y * Math.cos(cp) - z * Math.sin(cp) - 0.15); }
     function mixP(a, b, k) { var r = []; for (var i = 0; i < 7; i++) r.push(a[i] + (b[i] - a[i]) * k); return r; }
     function sst3(v) { return v * v * (3 - 2 * v); }
     var heldKind = 0, sipT = -1, pokeT = -1, pokeS = 1, pokeP = null, pokeL = new T.Vector3(), pokeDir = new T.Vector3(), pokeQ = new T.Quaternion(), FWD = new T.Vector3(0, 0, -1), chipGrp = new T.Group(), glassGrp = new T.Group(), liqM = lam(0xff6a3a); vmHeld.add(chipGrp); vmHeld.add(glassGrp);
@@ -10472,15 +10491,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if ((bst || folA >= 0) && !c.sit && !((c.kd || 0) > 0.02) && lobbyOn) {
           var ba1 = shT < 0 ? 0 : sst3(Math.min(1, shT / KFa.SET)), ba2 = shT < KFa.SET ? 0 : sst3(Math.min(1, (shT - KFa.SET) / KFa.PUSH));
           var bax = 0.9 + 1.75 * ba1 + 0.2 * ba2, baz = 0.55 - 0.25 * ba1, beb = 1.0 - 0.6 * ba1 - 0.3 * ba2;   /* big-headed avatars: the ball clears the head only with nearly straight arms */
-          var drA = bst === 1 && shT < 0 && wa > 0.35, dS = 1 - Math.pow(Math.abs(1 - 2 * ((t / 520) % 1)), 1.5);   /* v266: walking with the ball = dribbling */
+          var drA = bst === 1 && shT < 0 && wa > 0.35, DPa = dribPro((t / 520) % 1, {}), dS = Math.max(0, DPa.b - DPa.h) / (1 - DPa.h), hnA = DPa.h / 0.19;   /* v266: walking with the ball = dribbling; v267: the same bounce as first person (the ball stays under the hand while they touch) */
           if (!bst) { var bfd = sst3(Math.max(0, (folA - 0.5) / 0.5)); bax = 2.85 * (1 - bfd) + 0.15 * bfd; baz = 0.22; beb = 0.2 + 0.3 * bfd; }
-          if (drA) { av.arms[1].rotation.set(0.55 + 0.3 * (1 - dS), 0, -0.1); if (el1) el1.rotation.x = 0.3 + 0.35 * (1 - dS); if (wr1) { wr1.rotation.set(0.6, 0, 0); handCurl(av.arms[1], 0.15); } }
+          if (drA) { av.arms[1].rotation.set(0.85 - 0.3 * hnA, 0, -0.1); if (el1) el1.rotation.x = 0.65 - 0.35 * hnA; if (wr1) { wr1.rotation.set(0.6 + 0.6 * DPa.w, 0, 0); handCurl(av.arms[1], 0.15); } }
           else { av.arms[0].rotation.set(bax, 0, baz); av.arms[1].rotation.set(bax, 0, -baz); if (el0 && el1) { el0.rotation.x = beb; el1.rotation.x = beb; }
             if (wr0 && wr1) { wr0.rotation.set(0.35, 0, 0); wr1.rotation.set(0.35, 0, 0); handCurl(av.arms[0], 0.5); handCurl(av.arms[1], 0.5); } }
           if (av.drinkG) av.drinkG.visible = false;
           if (!av.ballG && BALL) { av.ballG = new T.Mesh(BALL.m.geometry, BALL.m.material); av.ballG.castShadow = true; av.ballG.frustumCulled = false; scene.add(av.ballG); }
           var showB = bst > 0 && !fp;
-          if (av.ballG) { av.ballG.visible = showB; if (showB && wr0 && wr1) { av.root.updateMatrixWorld(true); var bw0 = wr0.getWorldPosition(new T.Vector3()), bw1 = wr1.getWorldPosition(new T.Vector3()), bo = av.root.localToWorld(new T.Vector3(0, 0, -0.12)).sub(av.root.localToWorld(new T.Vector3(0, 0, 0))); av.ballG.position.set((bw0.x + bw1.x) / 2 + bo.x, (bw0.y + bw1.y) / 2 + 0.05, (bw0.z + bw1.z) / 2 + bo.z); if (ba1 > 0 && av.head) { var hw = av.head.getWorldPosition(new T.Vector3()), up2 = 0.24 + 0.16 * ba2; av.ballG.position.lerp(new T.Vector3(hw.x + bo.x * 1.6, hw.y + up2, hw.z + bo.z * 1.6), ba1); }   /* the set point: over the (big) head */ av.ballG.scale.setScalar(clamp((bw0.distanceTo(bw1) / 2 - 0.02) / 0.15, 1, 1.5));   /* the ball fills the space between the hands */ if (drA) { var fy0 = av.root.getWorldPosition(new T.Vector3()).y + 0.17, hy0 = bw1.y - 0.12; av.ballG.position.set(bw1.x + bo.x * 0.8, hy0 - (hy0 - fy0) * dS, bw1.z + bo.z * 0.8); av.ballG.scale.setScalar(1.15); } av.ballG.rotation.set(t / 3000, 0.4, 0); if (c === me) BALL.avPos = av.ballG.position; } }
+          if (av.ballG) { av.ballG.visible = showB; av.ballG.material = c === me && shOnly ? SHONLY_M : BALL.m.material;   /* v267: in first person in the lobby your own body is shadow-only: its ball too (it showed as a second ball next to the one in your hands) */ if (showB && wr0 && wr1) { av.root.updateMatrixWorld(true); var bw0 = wr0.getWorldPosition(new T.Vector3()), bw1 = wr1.getWorldPosition(new T.Vector3()), bo = av.root.localToWorld(new T.Vector3(0, 0, -0.12)).sub(av.root.localToWorld(new T.Vector3(0, 0, 0))); av.ballG.position.set((bw0.x + bw1.x) / 2 + bo.x, (bw0.y + bw1.y) / 2 + 0.05, (bw0.z + bw1.z) / 2 + bo.z); if (ba1 > 0 && av.head) { var hw = av.head.getWorldPosition(new T.Vector3()), up2 = 0.24 + 0.16 * ba2; av.ballG.position.lerp(new T.Vector3(hw.x + bo.x * 1.6, hw.y + up2, hw.z + bo.z * 1.6), ba1); }   /* the set point: over the (big) head */ av.ballG.scale.setScalar(clamp((bw0.distanceTo(bw1) / 2 - 0.02) / 0.15, 1, 1.5));   /* the ball fills the space between the hands */ if (drA) { var fy0 = av.root.getWorldPosition(new T.Vector3()).y + 0.17, hy0 = bw1.y - 0.12; av.ballG.position.set(bw1.x + bo.x * 0.8, hy0 - (hy0 - fy0) * dS, bw1.z + bo.z * 0.8); av.ballG.scale.setScalar(1.15); } av.ballG.rotation.set(t / 3000, 0.4, 0); if (c === me) BALL.avPos = av.ballG.position; } }
         } else if (av.ballG) av.ballG.visible = false;
         if (c !== me && c.bl && c.bl.id && c.bl.id !== c.blSeen) { c.blSeen = c.bl.id; c.gh = { x: +c.bl.x, y: +c.bl.y, z: +c.bl.z, vx: +c.bl.vx, vy: +c.bl.vy, vz: +c.bl.vz, t0: t, lt: t }; }   /* a friend's shot: their ball flies on this screen too */
         if (c.gh && BALL) { if (!av.ghostG) { av.ghostG = new T.Mesh(BALL.m.geometry, BALL.m.material); av.ghostG.castShadow = true; av.ghostG.frustumCulled = false; scene.add(av.ghostG); } var gb = c.gh, gdt = Math.min(0.05, (t - gb.lt) / 1000); gb.lt = t; gb.vy -= 9.8 * gdt; gb.x += gb.vx * gdt; gb.y += gb.vy * gdt; gb.z += gb.vz * gdt; if (gb.y < 0.15) { gb.y = 0.15; gb.vy = Math.abs(gb.vy) * 0.6; gb.vx *= 0.8; gb.vz *= 0.8; } av.ghostG.position.set(gb.x, gb.y, gb.z); av.ghostG.rotation.x -= gdt * 9; av.ghostG.visible = lobbyOn; if (t - gb.t0 > 3500) { c.gh = null; av.ghostG.visible = false; } }
@@ -10618,7 +10637,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var a1 = tS < 0 ? 0 : sst3(Math.min(1, tS / KF.SET)), a2 = tS < KF.SET ? 0 : sst3(Math.min(1, (tS - KF.SET) / KF.PUSH));
               pose = mixP(mixP(KF[side + "H"], KF[side + "S"], a1), KF[side + "R"], a2);
               var bq = (vmBall && vmBall.userData.base) || bp, DRh = dribble(t), dkk = DRh.k;   /* v266: dribbling: the right hand pushes the ball down, the left drops to the side */
-              h.g.position.set(bq.x + pose[0] + (h.s > 0 ? 0.06 : -0.08) * dkk, bq.y + pose[1] - (h.s > 0 ? 0.45 * DRh.s : 0.5) * dkk, bq.z + pose[2]); h.g.rotation.set(pose[3] - (h.s > 0 ? 0.45 : 0.2) * dkk, pose[4], pose[5]);
+              var hpx = bq.x + pose[0], hpy = bq.y + pose[1], hpz = bq.z + pose[2], hrx = pose[3], hry = pose[4], hrz = pose[5];
+              if (dkk > 0.001) {
+                if (h.s > 0) {   /* v267: the palm sits on top of the ball (world up), rides it down on the push and up on the catch, the wrist bends with it */
+                  var RD = KF.RD, dbx2 = bq.x + KF.DRO[0], dby2 = bq.y + KF.DRO[1], dbz2 = bq.z + KF.DRO[2], dp = dribDown(dbx2, dby2, dbz2, DRh.h * dribFloor(dby2, dbz2), {}), cpp = camera.rotation.x;
+                  dp.x += RD[0]; dp.y += RD[1] * Math.cos(cpp); dp.z += RD[2] - RD[1] * Math.sin(cpp);
+                  hpx += (dp.x - hpx) * dkk; hpy += (dp.y - hpy) * dkk; hpz += (dp.z - hpz) * dkk;
+                  hrx += (RD[3] + DRh.w * KF.DRW - hrx) * dkk; hry += (RD[4] - hry) * dkk; hrz += (RD[5] - hrz) * dkk; pose[6] += (RD[6] - pose[6]) * dkk;
+                } else { hpx -= 0.2 * dkk; hpy -= 0.85 * dkk; hrx -= 0.2 * dkk; }   /* the free hand drops out of view */
+              }
+              h.g.position.set(hpx, hpy, hpz); h.g.rotation.set(hrx, hry, hrz);
             } else {
               var fk = (t - BALL.relT) / KF.FOL, Rl = KF[side + "R"], RB = KF.RB, b1 = sst3(Math.min(1, fk / 0.25)), dk = sst3(clamp((fk - 0.55) / 0.45, 0, 1));
               pose = mixP([RB[0] + Rl[0], RB[1] + Rl[1], RB[2] + Rl[2], Rl[3], Rl[4], Rl[5], Rl[6]], KF[side + "F"], b1);
@@ -10671,7 +10699,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             vmBall.position.set(BB.x + (KF3.SB[0] - BB.x) * a13 + (KF3.RB[0] - KF3.SB[0]) * a23 + 0.05 * pu3 + cam.hx * 0.6 * live, BB.y + (KF3.SB[1] - BB.y) * a13 + (KF3.RB[1] - KF3.SB[1]) * a23 - 0.32 * pu3 + (-bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6) * live, BB.z + (KF3.SB[2] - BB.z) * a13 + (KF3.RB[2] - KF3.SB[2]) * a23 - 0.25 * pu3 + cam.hz * 0.6 * live);
             vmBall.rotation.set(-0.35 - a13 * 0.6 - a23 * 1.4, 0.95, 0.25);
             if (!vmBall.userData.base) vmBall.userData.base = new T.Vector3(); vmBall.userData.base.copy(vmBall.position);
-            var DRb = dribble(t); if (DRb.k > 0.01) { vmBall.position.y -= 1.3 * DRb.s * DRb.k; vmBall.position.x += 0.1 * DRb.k; vmBall.position.z -= 0.08 * DRb.k; vmBall.rotation.x -= DRb.s * 2 * DRb.k; } }
+            var DRb = dribble(t); vmBall.scale.setScalar(1);
+            if (DRb.k > 0.01) {   /* v267: the ball falls straight down to the real floor (whatever the pitch), squashes a little there and spins forward */
+              var dbx = vmBall.position.x + KF3.DRO[0] * DRb.k, dby = vmBall.position.y + KF3.DRO[1] * DRb.k, dbz = vmBall.position.z + KF3.DRO[2] * DRb.k;
+              dribDown(dbx, dby, dbz, DRb.b * dribFloor(dby, dbz) * DRb.k, vmBall.position); vmBall.rotation.x -= DRb.b * 2.4 * DRb.k;
+              if (DRb.sq > 0) vmBall.scale.set(1 + 0.04 * DRb.sq * DRb.k, 1 - 0.06 * DRb.sq * DRb.k, 1 + 0.04 * DRb.sq * DRb.k);   /* small: more looked like an egg */
+            } }
         } else if (vmBall) vmBall.visible = false;
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
         var bu = clamp((t - vmPopT) / 240, 0, 1);
