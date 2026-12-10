@@ -9879,52 +9879,124 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var cream = new T.MeshPhongMaterial({ color: 0xf6ead0, specular: 0x6a645a, shininess: 45 }), coral = new T.MeshPhongMaterial({ color: 0xff7458, specular: 0x6a4a40, shininess: 50 });
         var glass = new T.MeshPhongMaterial({ color: 0x14202a, specular: 0xffffff, shininess: 150, envMap: ENVC, reflectivity: 0.5, combine: T.MixOperation }), chrome = new T.MeshPhongMaterial({ color: 0xd8dce4, specular: 0xffffff, shininess: 140, envMap: ENVC, reflectivity: 0.6, combine: T.MixOperation });
         var dark = lm(0x1c1a20), tyre = lm(0x19191c), gold = new T.MeshPhongMaterial({ color: 0xf2b640, specular: 0xfff0c0, shininess: 120, envMap: ENVC, reflectivity: 0.45, combine: T.MixOperation, emissive: 0x3a2400 });
-        // body: a tall rounded box behind a lower rounded cab, a cream roof cap and a coral stripe all round
-        rbox(5.4, 2.8, 2.5, 0.32, paint, -0.8, 1.95, 0);
-        rbox(1.62, 2.26, 2.42, 0.46, paint, 2.69, 1.68, 0);
-        rbox(5.5, 0.2, 2.56, 0.1, cream, -0.8, 3.3, 0);
-        rbox(5.43, 0.14, 2.53, 0.06, coral, -0.8, 1.02, 0); rbox(1.66, 0.14, 2.46, 0.06, coral, 2.69, 1.02, 0);
-        add(new T.BoxGeometry(6.4, 0.3, 1.9), dark, -0.1, 0.5, 0);
-        // the cab: windscreen, side windows, round headlights with chrome rings, a grille, bumpers and a mirror
-        var ws = add(new T.PlaneGeometry(1.95, 0.72), glass, 3.506, 2.16, 0); ws.rotation.y = Math.PI / 2;
-        [-1, 1].forEach(function (q) { var sw = add(new T.PlaneGeometry(0.95, 0.66), glass, 2.78, 2.16, q * 1.216); if (q < 0) sw.rotation.y = Math.PI;
-          var hl = add(new T.CircleGeometry(0.17, 24), new T.MeshBasicMaterial({ color: 0xfffbe8 }), 3.508, 1.2, q * 0.78); hl.rotation.y = Math.PI / 2;
-          var hr = add(new T.TorusGeometry(0.18, 0.03, 8, 28), chrome, 3.51, 1.2, q * 0.78); hr.rotation.y = Math.PI / 2; });
-        rbox(0.08, 0.42, 0.95, 0.04, dark, 3.49, 1.12, 0);
-        rbox(0.26, 0.22, 2.5, 0.08, chrome, 3.55, 0.64, 0); rbox(0.24, 0.22, 2.5, 0.08, chrome, -3.55, 0.64, 0);
-        add(new T.BoxGeometry(0.05, 0.22, 0.12), dark, 3.25, 2.0, 1.32); add(new T.CylinderGeometry(0.012, 0.012, 0.18, 6), chrome, 3.3, 1.86, 1.27);
-        // wheels: dark arches, tyres, cream rims, chrome hubs
-        [[-2.3, 1], [-2.3, -1], [2.55, 1], [2.55, -1]].forEach(function (w) {
-          var ar = add(new T.CircleGeometry(0.6, 28), dark, w[0], 0.52, w[1] * 1.256); if (w[1] < 0) ar.rotation.y = Math.PI;
-          var ty = add(new T.CylinderGeometry(0.5, 0.5, 0.34, 32), tyre, w[0], 0.5, w[1] * 1.1); ty.rotation.x = Math.PI / 2;
-          var rm = add(new T.CylinderGeometry(0.3, 0.3, 0.03, 28), cream, w[0], 0.5, w[1] * 1.272); rm.rotation.x = Math.PI / 2;
-          var hb = add(new T.CylinderGeometry(0.1, 0.1, 0.05, 20), chrome, w[0], 0.5, w[1] * 1.29); hb.rotation.x = Math.PI / 2;
+        /* v277 (the user: "the highest quality"): a real step-van body instead of boxes. One side profile (rear, roof, a sloped windscreen,
+           a rounded hood, real wheel arches) extruded across the width with rounded edges: turquoise below the belt line, cream above it,
+           a chrome belt strip over the seam and a coral pin stripe above the arches. The shop window is a real opening through the body
+           (a lit little shop inside), closed on the far side by a hatch panel. Clean shapes, no clutter. Local: +x cab, +y up, +z serving side.
+           Bevels grow every outline by BV, so the outer surfaces are: sides z = +-1.27, rear x = -3.5, front x = 3.65, roof y = 3.35 */
+        var Y0 = 0.62, YB = 2.45, YR = 3.3, XR = -3.45, XF = 3.6, WY = 0.5, AR = 0.62, BV = 0.05, WXS = [-2.3, 2.55], a0 = Math.asin((Y0 - WY) / AR), ax = AR * Math.cos(a0);
+        function wsX(y) { return 3.05 - (y - 2.15) / 0.85 * 0.7; }   // the windscreen line: (3.05, 2.15) up to (2.35, 3.0)
+        function extr(shape, z0, z1) { var eg = new T.ExtrudeGeometry(shape, { depth: z1 - z0 - 2 * BV, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 4, curveSegments: 18 }); eg.translate(0, 0, z0 + BV); return smoothGeo(eg); }
+        var lo = new T.Shape(); lo.moveTo(XR + 0.25, Y0);
+        WXS.forEach(function (wx) { lo.lineTo(wx - ax, Y0); lo.absarc(wx, WY, AR, Math.PI - a0, a0, true); });
+        lo.lineTo(XF - 0.2, Y0); lo.quadraticCurveTo(XF, Y0, XF, Y0 + 0.2); lo.lineTo(XF, 1.6); lo.quadraticCurveTo(XF, 1.94, XF - 0.32, 2.02); lo.lineTo(3.05, 2.15); lo.lineTo(wsX(YB), YB);
+        lo.lineTo(XR, YB); lo.lineTo(XR, Y0 + 0.25); lo.quadraticCurveTo(XR, Y0, XR + 0.25, Y0);
+        var hole = new T.Path(), hx0 = -2.95, hx1 = 1.35, hy0 = 1.3, hy1 = 2.3, hr = 0.08;   // the shop window (shrinks by BV: opening x -2.9..1.3, y 1.35..2.25)
+        hole.moveTo(hx0 + hr, hy0); hole.lineTo(hx1 - hr, hy0); hole.quadraticCurveTo(hx1, hy0, hx1, hy0 + hr); hole.lineTo(hx1, hy1 - hr); hole.quadraticCurveTo(hx1, hy1, hx1 - hr, hy1); hole.lineTo(hx0 + hr, hy1); hole.quadraticCurveTo(hx0, hy1, hx0, hy1 - hr); hole.lineTo(hx0, hy0 + hr); hole.quadraticCurveTo(hx0, hy0, hx0 + hr, hy0);
+        lo.holes.push(hole);
+        var up = new T.Shape(); up.moveTo(XR, YB); up.lineTo(wsX(YB), YB); up.lineTo(2.35, 3.0); up.quadraticCurveTo(2.2, YR, 1.9, YR); up.lineTo(XR + 0.3, YR); up.quadraticCurveTo(XR, YR, XR, YR - 0.3); up.lineTo(XR, YB);
+        paint.reflectivity = 0.22; paint.shininess = 95;
+        var creamP = new T.MeshPhongMaterial({ color: 0xe6d8bc, specular: 0x6a6458, shininess: 70, envMap: ENVC, reflectivity: 0.1, combine: T.MixOperation });   /* warm cream (a whiter one glared in the sun) */
+        add(extr(lo, -1.22, 1.22), paint, 0, 0, 0); add(extr(up, -1.22, 1.22), creamP, 0, 0, 0);
+        rbox(6.14, 0.08, 2.58, 0.03, chrome, -0.45, YB, 0);   // chrome belt strip over the two-tone seam (wraps both sides and the rear)
+        rbox(7.2, 0.07, 2.57, 0.03, coral, 0.09, 1.235, 0);   // coral pin stripe just above the wheel arches, round the front as well
+        add(new T.BoxGeometry(6.6, 0.22, 1.7), dark, 0, 0.52, 0);   // chassis between the wheels
+        // windscreen: tinted glass on the slope with a dark rubber surround and a slim centre pillar; two thin wipers
+        var nW = new T.Vector3(0.85, 0.7, 0).normalize(), wsC = new T.Vector3(2.7, 2.58, 0);
+        function onWs(geo, mat, off, dz) { var m = add(geo, mat, wsC.x + nW.x * off, wsC.y + nW.y * off, dz || 0); m.lookAt(tg.localToWorld(new T.Vector3(m.position.x + nW.x, m.position.y + nW.y, m.position.z))); return m; }
+        tg.updateMatrixWorld(true);
+        onWs(new T.PlaneGeometry(2.24, 0.98), lm(0x1a1a1e), BV + 0.008); onWs(new T.PlaneGeometry(2.12, 0.86), glass, BV + 0.016);
+        onWs(new T.PlaneGeometry(0.05, 0.86), lm(0x1a1a1e), BV + 0.022);
+        [-0.5, 0.5].forEach(function (dz) { var wp = onWs(new T.PlaneGeometry(0.02, 0.62), lm(0x202024), BV + 0.026, dz); wp.rotateZ(0.5); });
+        // side windows in the cab doors (a trapezoid that follows the windscreen), rubber surround, chrome door handles and mirrors
+        function trap(pad) { var s = new T.Shape(); s.moveTo(1.98 - pad, 2.6 - pad); s.lineTo(2.63 + pad, 2.6 - pad); s.lineTo(2.3 + pad * 0.6, 3.03 + pad); s.lineTo(1.98 - pad, 3.03 + pad); s.lineTo(1.98 - pad, 2.6 - pad); return new T.ShapeGeometry(s); }
+        [1, -1].forEach(function (q) {
+          var rf = add(trap(0.045), lm(0x1a1a1e), 0, 0, q * 1.279), gl2 = add(trap(0), glass, 0, 0, q * 1.286); if (q < 0) { rf.scale.z = -1; gl2.scale.z = -1; }
+          rbox(0.2, 0.04, 0.04, 0.015, chrome, 2.12, 2.24, q * 1.29);
+          var arm = add(new T.CylinderGeometry(0.014, 0.014, 0.3, 8), chrome, 2.72, 2.56, q * 1.38); arm.rotation.x = q * 1.2;
+          rbox(0.07, 0.2, 0.13, 0.04, creamP, 2.72, 2.66, q * 1.5);
         });
-        // the shop window: a warm little shop inside (shelves of jars and wrapped gifts, a soft glow), a cream frame and a cream counter
-        var inT = cvT(1024, 330, function (c, w, h) {
-          var gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#5a2c5c"); gr.addColorStop(1, "#2a1636"); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-          var gl = c.createRadialGradient(w / 2, 0, 20, w / 2, 0, w * 0.6); gl.addColorStop(0, "rgba(255,200,120,.45)"); gl.addColorStop(1, "rgba(255,200,120,0)"); c.fillStyle = gl; c.fillRect(0, 0, w, h);
-          var JC = ["#2fb3a4", "#ff7a5c", "#f2b640", "#9a6ad8", "#5aa0e8", "#ff9ac0"], q, x;
-          [118, 236].forEach(function (y, row) {
-            for (q = 0; q < 13; q++) { x = 40 + q * 76 + (row ? 30 : 0); if (x > w - 40) break; c.globalAlpha = 0.32;   /* dim, so the floating goods stand out */
-              if ((q + row) % 2) { c.fillStyle = JC[(q + row * 2) % 6]; c.beginPath(); c.roundRect ? c.roundRect(x - 18, y - 52, 36, 52, 8) : c.rect(x - 18, y - 52, 36, 52); c.fill(); c.fillStyle = "#e8c070"; c.fillRect(x - 19, y - 60, 38, 10); }
-              else { c.fillStyle = JC[(q + row * 3 + 1) % 6]; c.fillRect(x - 22, y - 42, 44, 42); c.fillStyle = "#ffe6a8"; c.fillRect(x - 3, y - 42, 6, 42); c.fillRect(x - 22, y - 24, 44, 6); }
-              c.globalAlpha = 1; }
-            c.fillStyle = "#8a5a32"; c.fillRect(20, y, w - 40, 10); c.fillStyle = "#c9944a"; c.fillRect(20, y, w - 40, 3);
+        // the front: round headlights (chrome bezel, glass lens), small amber indicators, a chrome grille, bumper and number plate
+        var lens = new T.MeshPhongMaterial({ color: 0xfff6dc, emissive: 0x6a6048, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.95 }), amber = new T.MeshPhongMaterial({ color: 0xffa630, emissive: 0x5a3000, shininess: 90 });
+        [-1, 1].forEach(function (q) {
+          var bz = add(new T.TorusGeometry(0.165, 0.032, 12, 36), chrome, XF + BV + 0.015, 1.47, q * 0.8); bz.rotation.y = Math.PI / 2;
+          var ln = add(new T.SphereGeometry(0.16, 28, 12, 0, Math.PI * 2, 0, 0.62), lens, XF + BV - 0.075, 1.47, q * 0.8); ln.rotation.z = -Math.PI / 2;
+          var ind = add(new T.SphereGeometry(0.055, 16, 8, 0, Math.PI * 2, 0, 0.9), amber, XF + BV - 0.02, 1.02, q * 0.86); ind.rotation.z = -Math.PI / 2;
+        });
+        rbox(0.06, 0.36, 0.98, 0.05, chrome, XF + BV + 0.01, 0.99, 0);
+        for (var gb = 0; gb < 4; gb++) rbox(0.05, 0.035, 0.86, 0.015, lm(0x2a2a30), XF + BV + 0.022, 0.87 + gb * 0.08, 0);
+        rbox(0.26, 0.2, 2.42, 0.08, chrome, XF + 0.18, 0.66, 0); rbox(0.26, 0.2, 2.42, 0.08, chrome, XR - 0.18, 0.66, 0);
+        var plT = cvT(512, 128, function (c, w, h) { c.fillStyle = "#f7f3e8"; c.fillRect(0, 0, w, h); c.strokeStyle = "#1e1440"; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = "#1e1440"; c.font = "800 74px Fredoka, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("LUCKY 7", w / 2, h / 2 + 3); });
+        var pf = add(new T.PlaneGeometry(0.5, 0.125), new T.MeshLambertMaterial({ map: plT }), XF + 0.32, 0.66, 0); pf.rotation.y = Math.PI / 2;
+        var pr = add(new T.PlaneGeometry(0.5, 0.125), new T.MeshLambertMaterial({ map: plT }), XR - 0.32, 0.66, 0); pr.rotation.y = -Math.PI / 2;
+        // the rear: red tail lights, a chrome handle on the rear doors
+        var redL = new T.MeshPhongMaterial({ color: 0xd8282a, emissive: 0x4a0606, specular: 0xffb0b0, shininess: 100 });
+        [-1, 1].forEach(function (q) { rbox(0.05, 0.3, 0.16, 0.05, redL, XR - BV - 0.012, 1.55, q * 0.98); });
+        rbox(0.04, 0.04, 0.26, 0.015, chrome, XR - BV - 0.02, 1.75, 0.18);
+        // wheels: rounded tyres (lathe), cream rims, a chrome trim ring and a domed chrome hubcap; dark wheel wells inside the arches
+        var tyreM = new T.MeshPhongMaterial({ color: 0x1b1b1e, specular: 0x303034, shininess: 14 }), wellM = new T.MeshLambertMaterial({ color: 0x0e0e10, side: T.DoubleSide });
+        var tp2 = [[0.31, -0.13], [0.39, -0.155], [0.465, -0.15], [0.498, -0.115], [0.506, -0.05], [0.506, 0.05], [0.498, 0.115], [0.465, 0.15], [0.39, 0.155], [0.31, 0.13]].map(function (p) { return new T.Vector2(p[0], p[1]); });
+        var tyreG = new T.LatheGeometry(tp2, 40); tyreG.rotateX(Math.PI / 2);
+        WXS.forEach(function (wx) {
+          var wl = add(new T.CylinderGeometry(AR + 0.02, AR + 0.02, 2.3, 32, 1, true, Math.PI / 2, Math.PI), wellM, wx, WY, 0); wl.rotation.x = Math.PI / 2;
+          [1, -1].forEach(function (q) {
+            var wz = q * 1.07; add(tyreG, tyreM, wx, WY, wz);
+            var rim = add(new T.CylinderGeometry(0.31, 0.31, 0.25, 32), creamP, wx, WY, wz); rim.rotation.x = Math.PI / 2;
+            var tr = add(new T.TorusGeometry(0.255, 0.02, 10, 36), chrome, wx, WY, wz + q * 0.127);
+            var hc = add(new T.SphereGeometry(0.17, 28, 10, 0, Math.PI * 2, 0, 1.0), chrome, wx, WY, wz + q * 0.1); hc.rotation.x = q * Math.PI / 2; hc.scale.set(1, 0.42, 1);
           });
         });
-        add(new T.PlaneGeometry(4.2, 1.35), new T.MeshBasicMaterial({ map: inT }), -0.8, 1.925, 1.253);
-        rbox(4.36, 0.09, 0.08, 0.03, cream, -0.8, 2.64, 1.27); [-2.94, 1.34].forEach(function (x) { rbox(0.09, 1.44, 0.08, 0.03, cream, x, 1.93, 1.27); });
-        rbox(4.5, 0.08, 0.5, 0.03, cream, -0.8, 1.21, 1.47);
+        // the shop inside the window (v277): a warm back wall, a lit ceiling strip, two wooden shelves with glass jars (gold lids) and
+        // wrapped gift boxes (instanced: 6 draw calls), cream lining on the opening's walls; the far side of the opening is a closed hatch
+        var OX0 = -2.9, OX1 = 1.3, OY0 = 1.35, OY1 = 2.25, OZB = 0.42, OCX = (OX0 + OX1) / 2, OW = OX1 - OX0;
+        var bwT = cvT(1024, 256, function (c, w, h) { var gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#5c3058"); gr.addColorStop(1, "#2c1834"); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+          var gl = c.createRadialGradient(w / 2, 0, 10, w / 2, 0, w * 0.55); gl.addColorStop(0, "rgba(255,206,140,.42)"); gl.addColorStop(1, "rgba(255,206,140,0)"); c.fillStyle = gl; c.fillRect(0, 0, w, h);
+          c.strokeStyle = "rgba(255,220,180,.06)"; c.lineWidth = 2; for (var q = 1; q < 16; q++) { c.beginPath(); c.moveTo(q * w / 16, 0); c.lineTo(q * w / 16, h); c.stroke(); } });
+        add(new T.BoxGeometry(OW + 0.12, OY1 - OY0 + 0.12, 0.04), new T.MeshBasicMaterial({ map: bwT }), OCX, (OY0 + OY1) / 2, OZB);
+        var oak = new T.MeshPhongMaterial({ color: 0xb07a46, specular: 0x4a3420, shininess: 40 }), lining = new T.MeshLambertMaterial({ color: 0xf2e6cc });
+        var inD = 1.27 - OZB, inZ = (1.27 + OZB) / 2;
+        add(new T.BoxGeometry(OW, 0.02, inD), oak, OCX, OY0 + 0.01, inZ); add(new T.BoxGeometry(OW, 0.02, inD), lining, OCX, OY1 - 0.01, inZ);
+        [OX0 + 0.01, OX1 - 0.01].forEach(function (x) { add(new T.BoxGeometry(0.02, OY1 - OY0, inD), lining, x, (OY0 + OY1) / 2, inZ); });
+        add(new T.BoxGeometry(OW - 0.3, 0.025, 0.05), new T.MeshBasicMaterial({ color: 0xffe0b0 }), OCX, OY1 - 0.035, inZ + 0.1);   // the warm light strip
+        var shelfYs = [1.66, 1.96], jarC = [0x2f9e92, 0xd8664e, 0xd9a440, 0x8a62c4, 0x4f8fd0, 0xd98aa8], giftC = [0x3a8a7e, 0xc8564a, 0x7a58b0, 0x3f78b8];
+        var nIt = 0, jarB = new T.InstancedMesh(new T.CylinderGeometry(0.046, 0.05, 0.13, 18), new T.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 110 }), 40),
+          jarL = new T.InstancedMesh(new T.CylinderGeometry(0.05, 0.05, 0.026, 18), gold, 40), gift = new T.InstancedMesh(new T.BoxGeometry(0.11, 0.1, 0.1), lm(0xffffff), 40),
+          ribA = new T.InstancedMesh(new T.BoxGeometry(0.112, 0.102, 0.022), lm(0xf6e2a8), 40), ribB = new T.InstancedMesh(new T.BoxGeometry(0.022, 0.102, 0.102), lm(0xf6e2a8), 40);
+        var nJ = 0, nG = 0, Mi = new T.Matrix4(), Ci = new T.Color();
+        shelfYs.forEach(function (sy, row) {
+          add(new T.BoxGeometry(OW - 0.06, 0.03, 0.24), oak, OCX, sy, OZB + 0.14); add(new T.BoxGeometry(OW - 0.06, 0.012, 0.012), gold, OCX, sy + 0.009, OZB + 0.262);
+          for (var q = 0; q < 22; q++) { var ix = OX0 + 0.16 + q * 0.188 + (row ? 0.09 : 0); if (ix > OX1 - 0.12) break; var top = sy + 0.015, iz = OZB + 0.13;
+            if ((q + row) % 3 !== 1) { Mi.makeTranslation(ix, top + 0.065, iz); jarB.setMatrixAt(nJ, Mi); jarB.setColorAt(nJ, Ci.setHex(jarC[(q * 2 + row) % 6])); Mi.makeTranslation(ix, top + 0.143, iz); jarL.setMatrixAt(nJ, Mi); nJ++; }
+            else { Mi.makeTranslation(ix, top + 0.05, iz); gift.setMatrixAt(nG, Mi); gift.setColorAt(nG, Ci.setHex(giftC[(q + row) % 4])); ribA.setMatrixAt(nG, Mi); ribB.setMatrixAt(nG, Mi); nG++; } }
+        });
+        jarB.count = jarL.count = nJ; gift.count = ribA.count = ribB.count = nG; [jarB, jarL, gift, ribA, ribB].forEach(function (im) { im.frustumCulled = false; tg.add(im); });
+        // a cream frame round the opening (a little proud of the body)
+        rbox(OW + 0.2, 0.08, 0.05, 0.02, creamP, OCX, OY1 + 0.04, 1.29); rbox(0.08, OY1 - OY0 + 0.16, 0.05, 0.02, creamP, OX0 - 0.04, (OY0 + OY1) / 2, 1.29); rbox(0.08, OY1 - OY0 + 0.16, 0.05, 0.02, creamP, OX1 + 0.04, (OY0 + OY1) / 2, 1.29);
+        // the far side: the opening is closed by a cream hatch panel (1 cm off the body) with the truck's name on it
+        var hpT = cvT(1024, 256, function (c, w, h) { c.fillStyle = "#f4ead6"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c9b58e"; c.lineWidth = 6; c.strokeRect(18, 18, w - 36, h - 36);
+          var tg3 = c.createLinearGradient(0, 60, 0, 200); tg3.addColorStop(0, "#ff8a5a"); tg3.addColorStop(1, "#d8563e"); c.fillStyle = tg3; c.font = "900 112px Fredoka, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("LUCKY TRUCK", w / 2, h / 2 + 6); });
+        var hp = rbox(OW + 0.26, OY1 - OY0 + 0.24, 0.04, 0.05, creamP, OCX, (OY0 + OY1) / 2, -1.3);
+        var hpF = add(new T.PlaneGeometry(OW + 0.1, OY1 - OY0 + 0.08), new T.MeshLambertMaterial({ map: hpT }), OCX, (OY0 + OY1) / 2, -1.322); hpF.rotation.y = Math.PI;
+        // the counter outside the window: an oak top with a brass nosing on two slim chrome braces; five brass stands for the goods
+        rbox(OW + 0.3, 0.06, 0.6, 0.02, oak, OCX, 1.24, 1.5); rbox(OW + 0.3, 0.03, 0.03, 0.012, gold, OCX, 1.24, 1.805);
+        [-2.6, 1.0].forEach(function (x) { var a = new T.Vector3(x, 0.98, 1.28), b = new T.Vector3(x, 1.21, 1.74), d = b.clone().sub(a), L = d.length(); var br = add(new T.CylinderGeometry(0.016, 0.016, L, 8), chrome, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); br.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); });
         var spots = [], k;
-        for (k = 0; k < 5; k++) { var sx = -2.5 + k * 0.85; add(new T.CylinderGeometry(0.13, 0.15, 0.025, 24), gold, sx, 1.262, 1.47); spots.push(new T.Vector3(sx, 1.27, 1.47)); }
-        // the hatch, propped open as a striped awning with a scalloped edge on two slim rods
-        var stT = cvT(512, 64, function (c, w, h) { for (var q = 0; q < 12; q++) { c.fillStyle = q % 2 ? "#fff3dc" : "#ff6f5a"; c.fillRect(q * w / 12, 0, w / 12 + 1, h); } });
-        var scT = cvT(512, 64, function (c, w, h) { c.clearRect(0, 0, w, h); for (var q = 0; q < 12; q++) { c.fillStyle = q % 2 ? "#fff3dc" : "#ff6f5a"; c.fillRect(q * w / 12, 0, w / 12 + 1, h * 0.45); c.beginPath(); c.arc(q * w / 12 + w / 24, h * 0.45, w / 24, 0, Math.PI); c.fill(); } });
-        var tilt = 0.28, AW = 1.45, hy = 2.74, hz = 1.27, oy = hy - AW * Math.sin(tilt), oz = hz + AW * Math.cos(tilt);
-        var awn = add(new T.BoxGeometry(4.6, 0.035, AW), [cream, cream, lm(0xffffff, { map: stT }), lm(0xf0e4cc, { map: stT }), cream, cream], -0.8, hy - AW / 2 * Math.sin(tilt), hz + AW / 2 * Math.cos(tilt)); awn.rotation.x = tilt;
-        var val = add(new T.PlaneGeometry(4.6, 0.24), new T.MeshLambertMaterial({ map: scT, transparent: true, alphaTest: 0.5, side: T.DoubleSide }), -0.8, oy - 0.12, oz); val.userData.ns = 1;
-        [-2.95, 1.35].forEach(function (x) { var a = new T.Vector3(x, 1.95, 1.27), b = new T.Vector3(x, oy, oz - 0.02), d = b.clone().sub(a), L = d.length(); var rod = add(new T.CylinderGeometry(0.018, 0.018, L, 8), chrome, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); rod.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); });
+        for (k = 0; k < 5; k++) { var sx = -2.5 + k * 0.85; add(new T.CylinderGeometry(0.1, 0.12, 0.035, 28), gold, sx, 1.288, 1.5); spots.push(new T.Vector3(sx, 1.3, 1.5)); }
+        // the awning (v277): a gently curved striped canopy hinged above the window, a rolled cream hem along its edge, a scalloped valance
+        // below the hem and two chrome struts; the hinge is a chrome rod
+        var stT = cvT(1024, 64, function (c, w, h) { for (var q = 0; q < 14; q++) { c.fillStyle = q % 2 ? "#fff3dc" : "#ff6f5a"; c.fillRect(q * w / 14, 0, w / 14 + 1, h); } c.fillStyle = "rgba(0,0,0,.05)"; for (q = 0; q < 14; q++) c.fillRect(q * w / 14, 0, 2, h); });
+        var scT = cvT(1024, 64, function (c, w, h) { c.clearRect(0, 0, w, h); for (var q = 0; q < 14; q++) { c.fillStyle = q % 2 ? "#fff3dc" : "#ff6f5a"; c.fillRect(q * w / 14, 0, w / 14 + 1, h * 0.42); c.beginPath(); c.arc(q * w / 14 + w / 28, h * 0.42, w / 28, 0, Math.PI); c.fill(); } });
+        var AX0 = OX0 - 0.15, AX1 = OX1 + 0.15, AWD = 1.38, AHY = OY1 + 0.11, AHZ = 1.3, nu = 28, nv = 12, AP = [], AU = [], AI = [], iu, iv;
+        function awP(v) { return { y: AHY + v * 0.12 + Math.sin(v * Math.PI) * 0.05, z: AHZ + v * AWD }; }   /* propped slightly upward, so the window stays open to the eye */
+        for (iv = 0; iv <= nv; iv++) for (iu = 0; iu <= nu; iu++) { var u2 = iu / nu, v2 = iv / nv, pp = awP(v2); AP.push(AX0 + u2 * (AX1 - AX0), pp.y, pp.z); AU.push(u2, v2); }
+        for (iv = 0; iv < nv; iv++) for (iu = 0; iu < nu; iu++) { var i0 = iv * (nu + 1) + iu; AI.push(i0, i0 + nu + 1, i0 + 1, i0 + 1, i0 + nu + 1, i0 + nu + 2); }
+        var awG = new T.BufferGeometry(); awG.setAttribute("position", new T.Float32BufferAttribute(AP, 3)); awG.setAttribute("uv", new T.Float32BufferAttribute(AU, 2)); awG.setIndex(AI); awG.computeVertexNormals();
+        add(awG, new T.MeshLambertMaterial({ map: stT, side: T.DoubleSide }), 0, 0, 0);
+        var edge = awP(1), hem = add(new T.CylinderGeometry(0.032, 0.032, AX1 - AX0 + 0.02, 16), creamP, (AX0 + AX1) / 2, edge.y, edge.z); hem.rotation.z = Math.PI / 2;
+        var hin = add(new T.CylinderGeometry(0.03, 0.03, AX1 - AX0 + 0.06, 16), chrome, (AX0 + AX1) / 2, AHY, AHZ); hin.rotation.z = Math.PI / 2;
+        var val = add(new T.PlaneGeometry(AX1 - AX0, 0.26), new T.MeshLambertMaterial({ map: scT, transparent: true, alphaTest: 0.5, side: T.DoubleSide }), (AX0 + AX1) / 2, edge.y - 0.15, edge.z + 0.005); val.userData.ns = 1;
+        var oy = edge.y, oz = edge.z;
+        [AX0 + 0.06, AX1 - 0.06].forEach(function (x) { var a = new T.Vector3(x, 1.75, 1.29), b = new T.Vector3(x, oy - 0.02, oz - 0.03), d = b.clone().sub(a), L = d.length(); var rod = add(new T.CylinderGeometry(0.018, 0.018, L, 10), chrome, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); rod.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); });
         // the LUCKY TRUCK sign on the roof (lit, readable from both sides) and the big golden ticket turning above it
         var sgT = cvT(1024, 240, function (c, w, h) {
           c.fillStyle = "#1e1440"; c.beginPath(); c.roundRect ? c.roundRect(8, 8, w - 16, h - 16, 60) : c.rect(8, 8, w - 16, h - 16); c.fill(); c.strokeStyle = "#f2b640"; c.lineWidth = 10; c.stroke();
