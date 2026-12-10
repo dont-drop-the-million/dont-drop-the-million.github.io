@@ -10261,7 +10261,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (act === "near") return Math.hypot(B.x - me.x, B.z - me.z) < 1.6 && B.y < 1.6;
       if (act === "state") return lobbyOn ? (B.held ? (B.shootT ? 2 : 1) : 0) : 0;   // v265: for friends: 0 free, 1 holding, 2 shooting
       if (act === "launch") return B.launch && performance.now() - B.launch.at < 2500 ? { id: B.launch.id, x: B.launch.x, y: B.launch.y, z: B.launch.z, vx: B.launch.vx, vy: B.launch.vy, vz: B.launch.vz } : 0;
-      if (act === "pick") { B.held = true; B.shootT = 0; B.pickT = performance.now(); return true; }   // v262: the catch animation starts
+      if (act === "pick") { B.pk0 = { x: B.x, y: B.y, z: B.z }; B.held = true; B.shootT = 0; B.pickT = performance.now(); return true; }   // v262: the catch animation starts
       if (act === "throw") { if (!B.held || B.shootT) return false; B.shootT = performance.now(); return true; }   // v251: the shot starts (lift, then release in lobbyTick)
       return false;
     }
@@ -10642,6 +10642,28 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var pkp = pokeT >= 0 ? clamp((t - pokeT) / (pokeP ? 1100 : 420), 0, 1) : 1; if (pkp >= 1) pokeT = -1; var pa = pokeT >= 0 ? Math.sin(pkp * Math.PI) : 0;
         // the hands keep their own swing phase: slower than the steps (v143: when running they swing a bit faster than before, still smooth)
         var dph = cam.lph == null ? 0 : ph - cam.lph; cam.lph = ph; if (Math.abs(dph) > 2) dph = 0; cam.hph = (cam.hph || 0) + dph * (0.62 - 0.06 * rn);
+        /* v271: the ball is placed BEFORE the hands (the hands hold it where it is this frame; placed after, the first frame of a pick-up
+           drew the hands at the spot of the previous hold and they jumped the next frame) */
+        if (lobbyOn && BALL) {   // v251: the ball in your hands (first person), low and to the right so the hoop stays in view; up over the head for a shot
+          if (!vmBall) { vmBall = new T.Mesh(BALL.m.geometry, BALL.m.material); vm.add(vmBall); }
+          var vbh = BALL.held && settings.view !== "third"; vmBall.visible = vbh;
+          var BB = { x: 0.03, y: -0.29, z: -0.95 };   /* v264: a little farther, so the arms form a V and do not fill the screen */
+          if (vbh) { var KF3 = LB_HANDKF, tS3 = BALL.shootT ? t - BALL.shootT : -1, a13 = tS3 < 0 ? 0 : sst3(Math.min(1, tS3 / KF3.SET)), a23 = tS3 < KF3.SET ? 0 : Math.pow(Math.min(1, (tS3 - KF3.SET) / KF3.PUSH), 2), pk3 = BALL.pickT ? clamp((t - BALL.pickT) / 280, 0, 1) : 1, pe3 = 1 - (1 - pk3) * (1 - pk3) * (1 - pk3), pu3 = 1 - pe3, live = 1 - a13;
+            /* v264: hold -> set point (in front of the forehead) -> pushed up and forward to the release; a pick-up brings it up into the hands */
+            vmBall.position.set(BB.x + (KF3.SB[0] - BB.x) * a13 + (KF3.RB[0] - KF3.SB[0]) * a23 + 0.05 * pu3 + cam.hx * 0.6 * live, BB.y + (KF3.SB[1] - BB.y) * a13 + (KF3.RB[1] - KF3.SB[1]) * a23 - 0.32 * pu3 + (-bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6) * live, BB.z + (KF3.SB[2] - BB.z) * a13 + (KF3.RB[2] - KF3.SB[2]) * a23 - 0.25 * pu3 + cam.hz * 0.6 * live);
+            vmBall.rotation.set(-0.35 - a13 * 0.6 - a23 * 1.4, 0.95, 0.25);
+            if (!vmBall.userData.base) vmBall.userData.base = new T.Vector3(); vmBall.userData.base.copy(vmBall.position);
+            if (pk3 < 1 && BALL.pk0) {   /* v271: a pick-up: the ball flies from where it really lay into the hands (it used to vanish there and pop up at the hands) */
+              camera.updateMatrixWorld(true); var lp0 = vm.worldToLocal(new T.Vector3(BALL.pk0.x, BALL.pk0.y, BALL.pk0.z)), fb = Math.min(1, pk3 * 1.4); fb = 1 - (1 - fb) * (1 - fb);
+              vmBall.position.lerpVectors(lp0, vmBall.userData.base, fb);
+            }
+            var DRb = dribble(t); vmBall.scale.setScalar(1);
+            if (DRb.k > 0.01) {   /* v267: the ball falls straight down to the real floor (whatever the pitch), squashes a little there and spins forward */
+              var dbx = vmBall.position.x + KF3.DRO[0] * DRb.k, dby = vmBall.position.y + KF3.DRO[1] * DRb.k, dbz = vmBall.position.z + KF3.DRO[2] * DRb.k;
+              dribDown(dbx, dby, dbz, DRb.b * dribFloor(dby, dbz) * DRb.k, vmBall.position); vmBall.rotation.x -= DRb.b * 2.4 * DRb.k;
+              if (DRb.sq > 0) vmBall.scale.set(1 + 0.04 * DRb.sq * DRb.k, 1 - 0.06 * DRb.sq * DRb.k, 1 + 0.04 * DRb.sq * DRb.k);   /* small: more looked like an egg */
+            } }
+        } else if (vmBall) vmBall.visible = false;
         vmHands.forEach(function (h) {
           var ph2 = cam.hph + (h.s > 0 ? Math.PI : 0); h.g.scale.setScalar(0.82);   // the hands swing a little slower than the steps feel, so they never look frantic
           if (h.up && !(pokeP && pokeT >= 0)) h.up.visible = false;   // v189: the upper arm only shows during a press
@@ -10717,22 +10739,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - curl * (0.75 + k * 0.15); }); h.tg.rotation.x = h.tr.x - curl * 0.45;
           }
         });
-        if (lobbyOn && BALL) {   // v251: the ball in your hands (first person), low and to the right so the hoop stays in view; up over the head for a shot
-          if (!vmBall) { vmBall = new T.Mesh(BALL.m.geometry, BALL.m.material); vm.add(vmBall); }
-          var vbh = BALL.held && settings.view !== "third"; vmBall.visible = vbh;
-          var BB = { x: 0.03, y: -0.29, z: -0.95 };   /* v264: a little farther, so the arms form a V and do not fill the screen */
-          if (vbh) { var KF3 = LB_HANDKF, tS3 = BALL.shootT ? t - BALL.shootT : -1, a13 = tS3 < 0 ? 0 : sst3(Math.min(1, tS3 / KF3.SET)), a23 = tS3 < KF3.SET ? 0 : Math.pow(Math.min(1, (tS3 - KF3.SET) / KF3.PUSH), 2), pk3 = BALL.pickT ? clamp((t - BALL.pickT) / 280, 0, 1) : 1, pe3 = 1 - (1 - pk3) * (1 - pk3) * (1 - pk3), pu3 = 1 - pe3, live = 1 - a13;
-            /* v264: hold -> set point (in front of the forehead) -> pushed up and forward to the release; a pick-up brings it up into the hands */
-            vmBall.position.set(BB.x + (KF3.SB[0] - BB.x) * a13 + (KF3.RB[0] - KF3.SB[0]) * a23 + 0.05 * pu3 + cam.hx * 0.6 * live, BB.y + (KF3.SB[1] - BB.y) * a13 + (KF3.RB[1] - KF3.SB[1]) * a23 - 0.32 * pu3 + (-bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6) * live, BB.z + (KF3.SB[2] - BB.z) * a13 + (KF3.RB[2] - KF3.SB[2]) * a23 - 0.25 * pu3 + cam.hz * 0.6 * live);
-            vmBall.rotation.set(-0.35 - a13 * 0.6 - a23 * 1.4, 0.95, 0.25);
-            if (!vmBall.userData.base) vmBall.userData.base = new T.Vector3(); vmBall.userData.base.copy(vmBall.position);
-            var DRb = dribble(t); vmBall.scale.setScalar(1);
-            if (DRb.k > 0.01) {   /* v267: the ball falls straight down to the real floor (whatever the pitch), squashes a little there and spins forward */
-              var dbx = vmBall.position.x + KF3.DRO[0] * DRb.k, dby = vmBall.position.y + KF3.DRO[1] * DRb.k, dbz = vmBall.position.z + KF3.DRO[2] * DRb.k;
-              dribDown(dbx, dby, dbz, DRb.b * dribFloor(dby, dbz) * DRb.k, vmBall.position); vmBall.rotation.x -= DRb.b * 2.4 * DRb.k;
-              if (DRb.sq > 0) vmBall.scale.set(1 + 0.04 * DRb.sq * DRb.k, 1 - 0.06 * DRb.sq * DRb.k, 1 + 0.04 * DRb.sq * DRb.k);   /* small: more looked like an egg */
-            } }
-        } else if (vmBall) vmBall.visible = false;
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
         var bu = clamp((t - vmPopT) / 240, 0, 1);
         vmBundle.visible = me.carry > 0 && bu > 0;
