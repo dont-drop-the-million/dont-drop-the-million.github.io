@@ -9631,7 +9631,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var roof = mesh(new T.ConeGeometry(0.25, 0.2, 4), lanIron, x, 3.26, z); roof.rotation.y = Math.PI / 4; mesh(new T.SphereGeometry(0.035, 10, 8), lanIron, x, 3.39, z);
         var pl = new T.PointLight(0xffb46a, 1.8, 12, 2); pl.position.set(x, 2.95, z); g.add(pl);
       });
-      var bx = LX - 12, bz = LZ + 11;
+      var bx = LX - 11.5, bz = LZ + 13.6;   /* v259: a bit farther from the truck */
       mesh(new T.BoxGeometry(2.4, 2.7, 2.2), lm(0x3a2a22), bx, 1.35, bz); mesh(new T.BoxGeometry(2.6, 0.12, 2.4), lm(0xc9a96a), bx, 2.76, bz);
       for (var ci = 0; ci < 7; ci++) mesh(new T.CylinderGeometry(0.09, 0.09, 2.3, 10), lm(ci % 2 ? 0x6a0e1c : 0x8a1426), bx - 0.9 + ci * 0.3, 1.2, bz - 1.13);
       var bsT = cvT(512, 128, function (c, w, h) { c.fillStyle = "#1a1210"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c9a96a"; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = "#f3e2b8"; c.font = "700 58px Fredoka, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("👕 תא הלבשה", w / 2, h / 2 + 4); });
