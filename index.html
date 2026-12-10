@@ -9532,7 +9532,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           "void main(){ vec3 d = normalize(vD); float y = d.y;",
           "  vec3 col = mix(vec3(0.95, 0.6, 0.46), vec3(0.86, 0.5, 0.58), smoothstep(0.0, 0.14, y)); col = mix(col, vec3(0.55, 0.42, 0.68), smoothstep(0.1, 0.4, y)); col = mix(col, vec3(0.22, 0.26, 0.5), smoothstep(0.34, 0.95, y));",
           "  vec2 hz = normalize(d.xz + vec2(1e-5)); float az = max(dot(hz, normalize(sunDir.xz)), 0.0), yy = max(y, 0.0), sd = max(dot(d, sunDir), 0.0);",
-          "  col += vec3(1.0, 0.48, 0.2) * pow(az, 5.0) * exp(-yy * 7.0) * 0.38 + vec3(1.0, 0.68, 0.42) * (pow(sd, 14.0) * 0.16 + pow(sd, 140.0) * 0.22);",
+          "  col += vec3(1.0, 0.48, 0.2) * pow(az, 5.0) * exp(-yy * 7.0) * 0.38 + vec3(1.0, 0.68, 0.42) * (pow(sd, 14.0) * 0.12 + pow(sd, 140.0) * 0.12);",
           "  if (y > 0.01) { vec2 q = d.xz / (y + 0.09); vec2 s = vec2(dot(q, vec2(0.8, 0.6)) * 0.28, dot(q, vec2(-0.6, 0.8)) * 1.9); float n = fb(s + vec2(t * 0.003, 0.0));",
           "    float a = smoothstep(0.5, 0.76, n) * smoothstep(0.02, 0.12, y) * (1.0 - smoothstep(0.5, 0.85, y));",
           "    vec3 cc = mix(vec3(0.92, 0.5, 0.6), vec3(1.0, 0.74, 0.46), pow(az, 2.5) * exp(-yy * 3.0)) * (0.85 + 0.25 * n); col = mix(col, cc, a * 0.62); }",
@@ -9540,8 +9540,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           "  gl_FragColor = vec4(col, 1.0); }"].join("\n") });
       mesh(new T.SphereGeometry(232, 48, 24), LB_SKY, LX, 0, LZ).renderOrder = -10;
 
-      var sunT = cvT(256, 256, function (c) { var gr = c.createRadialGradient(128, 128, 8, 128, 128, 128); gr.addColorStop(0, "rgba(255,240,200,1)"); gr.addColorStop(0.12, "rgba(255,212,150,1)"); gr.addColorStop(0.17, "rgba(255,168,100,.55)"); gr.addColorStop(0.4, "rgba(255,120,80,.14)"); gr.addColorStop(1, "rgba(255,100,70,0)"); c.fillStyle = gr; c.fillRect(0, 0, 256, 256); });
-      var sun = new T.Sprite(new T.SpriteMaterial({ map: sunT, fog: false, depthWrite: false, transparent: true })); sun.position.set(LX + SUNV.x * 205, SUNV.y * 205, LZ + SUNV.z * 205); sun.scale.set(28, 28, 1); g.add(sun);   /* v254: a soft orange sun disc over the sea, not glaring */
+      var sunT = cvT(256, 256, function (c) { var gr = c.createRadialGradient(128, 128, 8, 128, 128, 128); gr.addColorStop(0, "rgba(255,214,140,1)"); gr.addColorStop(0.12, "rgba(255,176,92,1)"); gr.addColorStop(0.16, "rgba(250,140,80,1)"); gr.addColorStop(0.19, "rgba(255,140,95,.45)"); gr.addColorStop(0.4, "rgba(255,125,95,.1)"); gr.addColorStop(1, "rgba(255,100,80,0)"); c.fillStyle = gr; c.fillRect(0, 0, 256, 256); });
+      var sun = new T.Sprite(new T.SpriteMaterial({ map: sunT, fog: false, depthWrite: false, transparent: true })); sun.position.set(LX + SUNV.x * 205, SUNV.y * 205, LZ + SUNV.z * 205); sun.scale.set(44, 44, 1); g.add(sun);   /* v255: a bigger, softer sun disc over the sea */
       var seaT = cvT(64, 256, function (c, w, h) { var gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#ffb27a"); gr.addColorStop(0.15, "#c8705a"); gr.addColorStop(0.5, "#3a3a6a"); gr.addColorStop(1, "#1a2246"); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
       // v249c: the sea: long swells roll in toward the beach in sets (sometimes bigger, sometimes calm), with small ripples on top; the sunset
       // sky and a golden path of sun glints reflect in it, crests get white caps, the shallows turn turquoise and foam washes up and back
@@ -9663,18 +9663,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function envCube() { function face(kind) { var c = document.createElement("canvas"); c.width = c.height = 64; var g2 = c.getContext("2d"); if (kind === "up") { g2.fillStyle = "#4a4a90"; g2.fillRect(0, 0, 64, 64); } else if (kind === "dn") { g2.fillStyle = "#4a3a30"; g2.fillRect(0, 0, 64, 64); } else { var gr = g2.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "#4a4a90"); gr.addColorStop(0.45, "#d88a98"); gr.addColorStop(0.55, kind === "sun" ? "#ffa868" : "#e8907a"); gr.addColorStop(0.6, "#4a3a30"); gr.addColorStop(1, "#3a2e26"); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); if (kind === "sun") { var sg = g2.createRadialGradient(32, 34, 1, 32, 34, 14); sg.addColorStop(0, "rgba(255,250,230,1)"); sg.addColorStop(1, "rgba(255,200,120,0)"); g2.fillStyle = sg; g2.fillRect(0, 0, 64, 64); } } return c; } var ct = new T.CubeTexture([face("sun"), face("side"), face("up"), face("dn"), face("side"), face("side")]); ct.needsUpdate = true; return ct; }
       var ENVC = envCube();
       // palms: one bent trunk (ringed bark), one merged crown of drooping fronds, a few coconuts
-      var trT = cvT(64, 128, function (c, w, h) { c.fillStyle = "#8c6c4c"; c.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 16) { c.fillStyle = "#62452c"; c.fillRect(0, y, w, 4); c.fillStyle = "rgba(255,232,196,.16)"; c.fillRect(0, y + 6, w, 3); } for (var q = 0; q < 40; q++) { c.fillStyle = "rgba(40,25,15,.2)"; c.fillRect((q * 37) % w, (q * 53) % h, 2, 6); } });
-      trT.wrapS = trT.wrapT = T.RepeatWrapping; trT.repeat.set(2, 6);
-      var frT = cvT(256, 64, function (c, w, h) { c.clearRect(0, 0, w, h); c.lineCap = "round"; for (var x = 4; x < w - 8; x += 5) { var f = x / w, len = (h / 2 - 3) * Math.min(1, Math.sin(Math.PI * Math.min(1, f * 1.15)) * 1.25); c.strokeStyle = ["#2e6b2a", "#3c7f34", "#4a8f3a", "#356f2c"][((x / 5) | 0) % 4]; c.lineWidth = 3.4; [-1, 1].forEach(function (sd) { c.beginPath(); c.moveTo(x, h / 2); c.quadraticCurveTo(x + 6, h / 2 + sd * len * 0.6, x + 12, h / 2 + sd * len); c.stroke(); }); } c.strokeStyle = "#5e7c2c"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w - 4, h / 2); c.stroke(); });
+      // v255: palm bark with leaf scars (staggered half-moons, light and dark grain), fronds with hundreds of tapered leaflets
+      var trT = cvT(128, 256, function (c, w, h) { var gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#5e4630"); gr.addColorStop(0.5, "#8a6a4a"); gr.addColorStop(1, "#5e4630"); c.fillStyle = gr; c.fillRect(0, 0, w, h); for (var row = 0; row < 17; row++) { var y0 = row * 16 - 4, off = (row % 2) * 16; for (var col = -1; col < 5; col++) { var cx0 = col * 32 + off + 16; c.fillStyle = "rgba(55,36,22,.55)"; c.beginPath(); c.moveTo(cx0 - 16, y0 + 8); c.quadraticCurveTo(cx0, y0 - 3, cx0 + 16, y0 + 8); c.quadraticCurveTo(cx0, y0 + 15, cx0 - 16, y0 + 8); c.fill(); c.fillStyle = "rgba(255,228,186,.16)"; c.beginPath(); c.moveTo(cx0 - 12, y0 + 9); c.quadraticCurveTo(cx0, y0 + 3, cx0 + 12, y0 + 9); c.quadraticCurveTo(cx0, y0 + 6, cx0 - 12, y0 + 10); c.fill(); } } for (var q = 0; q < 600; q++) { c.fillStyle = q % 2 ? "rgba(40,25,15,.18)" : "rgba(255,235,200,.08)"; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 2 + Math.random() * 5); } });
+      trT.wrapS = trT.wrapT = T.RepeatWrapping; trT.repeat.set(2, 3); trT.anisotropy = 4;
+      function frondTex(cols, rib, dead) { return cvT(512, 128, function (c, w, h) { c.clearRect(0, 0, w, h); var m = h / 2; for (var x = 6; x < w - 10; x += 5) { var f = x / w, len = (m - 4) * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.75) * (0.85 + 0.15 * Math.random()); if (Math.random() < (dead ? 0.14 : 0.04)) continue; [-1, 1].forEach(function (sd) { var tx = x + 10 + len * 0.55, ty = m + sd * len, gr = c.createLinearGradient(x, m, tx, ty); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1 + ((Math.random() * (cols.length - 1)) | 0)]); c.fillStyle = gr; c.beginPath(); c.moveTo(x - 1.5, m); c.quadraticCurveTo(x + 4, m + sd * len * 0.55, tx, ty); c.quadraticCurveTo(x + 7, m + sd * len * 0.45, x + 2.5, m); c.closePath(); c.fill(); }); } var rg = c.createLinearGradient(0, 0, w, 0); rg.addColorStop(0, rib); rg.addColorStop(1, cols[0]); c.strokeStyle = rg; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(0, m); c.lineTo(w - 6, m); c.stroke(); }); }
+      var frT = frondTex(["#2f6a26", "#4f8a34", "#5e963a", "#457e30", "#7a9a3c"], "#a8b060"), frT2 = frondTex(["#7a5a30", "#a07a44", "#8a6a3a", "#b48a50"], "#c0a070", true); frT.anisotropy = frT2.anisotropy = 4;
       var FRD = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frT, alphaTest: 0.35 }), frM = new T.MeshLambertMaterial({ map: frT, alphaTest: 0.35, side: T.DoubleSide }), trM = new T.MeshLambertMaterial({ map: trT }), nutM = lm(0x4a3a1e);
-      function frondGeo(L, W, up, droop) { var fg = new T.PlaneGeometry(L, W, 8, 2); fg.rotateX(-Math.PI / 2); var p = fg.attributes.position; for (var v = 0; v < p.count; v++) { var t = p.getX(v) / L + 0.5; p.setY(v, t * up - t * t * droop - Math.abs(p.getZ(v)) * 0.55); } fg.translate(L / 2, 0, 0); fg.computeVertexNormals(); return fg; }
+      var FRD2 = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frT2, alphaTest: 0.35 }), frM2 = new T.MeshLambertMaterial({ map: frT2, alphaTest: 0.35, side: T.DoubleSide });
+      function frondGeo(L, W, up, droop) { var fg = new T.PlaneGeometry(L, W, 12, 2); fg.rotateX(-Math.PI / 2); var p = fg.attributes.position; for (var v = 0; v < p.count; v++) { var t = p.getX(v) / L + 0.5; p.setY(v, t * up - t * t * droop - Math.abs(p.getZ(v)) * 0.55); } fg.translate(L / 2, 0, 0); fg.computeVertexNormals(); return fg; }
       function palm3(x, z, s, dir, lean) {
-        var H = 6.2 * s, tgeo = new T.CylinderGeometry(0.13 * s, 0.24 * s, H, 10, 12), p = tgeo.attributes.position, cx = Math.cos(dir) * lean, cz = Math.sin(dir) * lean, j;
-        for (j = 0; j < p.count; j++) { var t = p.getY(j) / H + 0.5, b = t * t; p.setX(j, p.getX(j) + cx * b); p.setZ(j, p.getZ(j) + cz * b); }
+        var H = 6.2 * s, tgeo = new T.CylinderGeometry(0.13 * s, 0.24 * s, H, 12, 14), p = tgeo.attributes.position, cx = Math.cos(dir) * lean, cz = Math.sin(dir) * lean, j;
+        for (j = 0; j < p.count; j++) { var t = p.getY(j) / H + 0.5, b = t * t, bulge = 1 + 0.18 * Math.max(0, 1 - t * 5); p.setX(j, p.getX(j) * bulge + cx * b); p.setZ(j, p.getZ(j) * bulge + cz * b); }
         tgeo.computeVertexNormals(); mesh(tgeo, trM, x, H / 2, z);
         var tx = x + cx, ty = H, tz = z + cz, parts = [], e = new T.Euler(0, 0, 0, "YZX"), mr = new T.Matrix4();
-        for (j = 0; j < 15; j++) { var up = j < 5, a = (up ? j / 5 : (j - 5) / 10) * Math.PI * 2 + s * 3 + (up ? 0.6 : 0), L = (up ? 2.3 : 3.0) * s, fg = frondGeo(L, 0.95 * s, (up ? 0.9 : 0.7) * s, (up ? 1.0 : 2.2) * s); e.set(j % 2 ? 0.18 : -0.18, a, up ? 0.55 : 0.12 - (j % 3) * 0.12); fg.applyMatrix4(mr.makeRotationFromEuler(e)); parts.push(fg); }
+        // three tiers: young fronds standing up, a wide middle ring, older fronds bending low
+        for (j = 0; j < 20; j++) { var tier = j < 5 ? 0 : j < 14 ? 1 : 2, k2 = tier === 0 ? j : tier === 1 ? j - 5 : j - 14, nn = [5, 9, 6][tier], a = (k2 + 0.5 * tier) / nn * Math.PI * 2 + s * 3 + (rnd(j + s * 7) - 0.5) * 0.3, L = [2.2, 3.1, 2.9][tier] * s * (0.9 + rnd(j * 3 + s) * 0.2), fg = frondGeo(L, 1.0 * s, [0.95, 0.75, 0.45][tier] * s, [0.9, 2.2, 3.0][tier] * s); e.set(j % 2 ? 0.2 : -0.2, a, [0.62, 0.16 - (j % 3) * 0.08, -0.2][tier]); fg.applyMatrix4(mr.makeRotationFromEuler(e)); parts.push(fg); }
         mesh(mergeG(parts), frM, tx, ty - 0.05, tz).customDepthMaterial = FRD;   /* the shadow keeps the gaps between the leaflets */
+        var dead = []; for (j = 0; j < 4; j++) { var fd = frondGeo(2.1 * s, 0.8 * s, 0.1 * s, 0.5 * s); e.set(0.3, j * 1.57 + s * 5, -1.15 - rnd(j + s) * 0.25); fd.applyMatrix4(mr.makeRotationFromEuler(e)); dead.push(fd); } mesh(mergeG(dead), frM2, tx, ty - 0.25, tz).customDepthMaterial = FRD2;   /* a few dry fronds hang under the crown */
         var nuts = []; for (j = 0; j < 4; j++) { var ng = new T.SphereGeometry(0.13 * s, 8, 6); ng.translate(Math.cos(j * 1.6) * 0.2 * s, -0.25 * s, Math.sin(j * 1.6) * 0.2 * s); nuts.push(ng); } mesh(mergeG(nuts), nutM, tx, ty, tz);
       }
       [[-15.9, 2, 1.15], [-15.9, 15.2, 1.05], [-16, -15.6, 1.2], [15.2, -15.4, 1.1], [15.2, 15.4, 1.0], [-7.5, -15.6, 0.95], [4.4, -15.8, 1.1], [5.5, 15.8, 1.0], [-9.5, 15.8, 1.2]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], Math.atan2(-q[1], -q[0]) + (rnd(n) - 0.5) * 0.8, 0.5 + rnd(n + 9) * 0.9); cols.push({ x: LX + q[0], z: LZ + q[1], r: 0.4, h: 9 }); });
@@ -9903,23 +9908,30 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         function vn(x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), a = hsh(ix, iy), b = hsh(ix + 1, iy), c = hsh(ix, iy + 1), d = hsh(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; }
         function fbm(x, y) { var v = 0, a = 0.5; for (var o = 0; o < 5; o++) { v += a * vn(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 3.7; a *= 0.5; } return v; }
         function sst(a, b, v) { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }
-        function TH(x, z) { var dx = LX - x, dz = Math.abs(z - LZ), base = Math.max(sst(70, 150, dx), sst(110, 190, dz) * sst(20, 45, dx)); return base * (4 + 30 * fbm(x * 0.011, z * 0.011)) + sst(165, 230, dx) * 42 * fbm(x * 0.005 + 7, z * 0.005 + 1) - 0.6; }
+        // v255: ridged noise makes sharp crests and gullies; the mountains stand in a ring 150-235 m out (on land only), so their crest is always
+        // nearer than the end of the view and the edge of the terrain never shows
+        function ridged(x, y) { var v = 0, a = 0.5, w = 1; for (var o = 0; o < 6; o++) { var n = 1 - Math.abs(vn(x, y) * 2 - 1); n = n * n * w; w = Math.min(1, n * 1.6); v += n * a; x = x * 2.1 + 5.3; y = y * 2.1 + 1.7; a *= 0.5; } return v; }
+        function TH(x, z) { var dx = LX - x, dz = Math.abs(z - LZ), d = Math.hypot(dx, z - LZ), hills = Math.max(sst(70, 150, dx), sst(110, 190, dz) * sst(20, 45, dx)) * (4 + 26 * fbm(x * 0.011, z * 0.011)), ring = sst(140, 182, d) * (1 - sst(222, 238, d)) * sst(20, 60, dx); return Math.max(hills, ring * (38 + 84 * ridged(x * 0.0075 + 3.1, z * 0.0075 + 8.4)) + hills * 0.4) - 0.6; }
         function idx(geo) { if (!geo.index) { var ix = []; for (var q = 0; q < geo.attributes.position.count; q++) ix.push(q); geo.setIndex(ix); } if (!geo.attributes.uv) geo.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); return geo; }
         function bump(geo, amp, fr, seed) { var p = geo.attributes.position, n = geo.attributes.normal; for (var q = 0; q < p.count; q++) { var s = (vn(p.getX(q) * fr + seed, p.getZ(q) * fr + p.getY(q) * fr * 0.7) - 0.5) * 2 * amp; p.setXYZ(q, p.getX(q) + n.getX(q) * s, p.getY(q) + n.getY(q) * s, p.getZ(q) + n.getZ(q) * s); } geo.computeVertexNormals(); return geo; }
         function ao(geo, lo, hi) { var p = geo.attributes.position, y0 = Infinity, y1 = -Infinity, q, c = []; for (q = 0; q < p.count; q++) { y0 = Math.min(y0, p.getY(q)); y1 = Math.max(y1, p.getY(q)); } for (q = 0; q < p.count; q++) { var t = (p.getY(q) - y0) / Math.max(1e-3, y1 - y0), v = lo + (hi - lo) * Math.sqrt(t) * (0.9 + 0.2 * hsh(q * 0.13, q * 0.71)); c.push(v, v, v); } geo.setAttribute("color", new T.Float32BufferAttribute(c, 3)); return geo; }
 
-        // ---- terrain: a height map (flat round the lobby, rolling hills inland and along the coast, mountains far away) ----
-        var TW = 225, TD = 470, tg2 = new T.PlaneGeometry(TW, TD, 112, 235); tg2.rotateX(-Math.PI / 2); tg2.translate(LX - 20 - TW / 2, 0, LZ);
+        // ---- terrain: flat round the lobby, rolling hills inland and along the coast, a ring of real mountains (ridges, rock faces with strata,
+        // forests on the slopes, dry golden meadows low down), lit per pixel ----
+        var TW = 225, TD = 470, tg2 = new T.PlaneGeometry(TW, TD, 150, 314); tg2.rotateX(-Math.PI / 2); tg2.translate(LX - 20 - TW / 2, 0, LZ);
         var tp = tg2.attributes.position; for (i = 0; i < tp.count; i++) tp.setY(i, TH(tp.getX(i), tp.getZ(i)));
         tg2.computeVertexNormals(); var tn = tg2.attributes.normal, tcol = [];
+        /* cavity: how far a point lies below (gully, valley) or above (ridge) its neighbourhood: gullies darker, crests lighter */
+        var WS = 151, cav = new Float32Array(tp.count); for (i = 0; i < tp.count; i++) { var ix = i % WS, iz = (i / WS) | 0, sm = 0, cn2 = 0; for (var o1 = -4; o1 <= 4; o1 += 2) for (var o2 = -4; o2 <= 4; o2 += 2) { var jx = ix + o1, jz = iz + o2; if (jx < 0 || jx >= WS || jz < 0 || jz > 314) continue; sm += tp.getY(jz * WS + jx); cn2++; } cav[i] = tp.getY(i) - sm / cn2; }
         for (i = 0; i < tp.count; i++) {
-          var x = tp.getX(i), z = tp.getZ(i), ny = tn.getY(i), dry = sst(0.45, 0.7, fbm(x * 0.025 + 40, z * 0.025)), grove = sst(0.56, 0.7, fbm(x * 0.06 + 9, z * 0.06 + 5)) * (1 - dry * 0.6), rock = sst(0.9, 0.72, ny), r = 0.34, gg = 0.47, b = 0.24;
+          var x = tp.getX(i), z = tp.getZ(i), y = tp.getY(i), ny = tn.getY(i), alt = sst(22, 95, y), dry = sst(0.45, 0.7, fbm(x * 0.025 + 40, z * 0.025)) * (1 - alt * 0.6), grove = sst(0.53, 0.66, fbm(x * 0.05 + 9, z * 0.05 + 5)), rock = Math.max(sst(0.86, 0.6, ny), alt * 0.45), strata = 0.82 + 0.34 * vn(y * 0.45 + x * 0.015, z * 0.015), r = 0.34, gg = 0.47, b = 0.24;
           r += (0.64 - r) * dry; gg += (0.55 - gg) * dry; b += (0.3 - b) * dry;
-          r += (0.2 - r) * grove; gg += (0.33 - gg) * grove; b += (0.17 - b) * grove;
-          r += (0.52 - r) * rock; gg += (0.44 - gg) * rock; b += (0.37 - b) * rock;
-          var vv = 0.92 + 0.16 * hsh(x * 3.1, z * 2.7); tcol.push(r * vv, gg * vv, b * vv);
+          r += (0.42 - r) * alt * 0.6; gg += (0.43 - gg) * alt * 0.6; b += (0.3 - b) * alt * 0.6;
+          var fo = grove * (1 - rock) * (1 - alt * 0.3); r += (0.16 - r) * fo; gg += (0.28 - gg) * fo; b += (0.15 - b) * fo;
+          r += (0.56 * strata - r) * rock; gg += (0.48 * strata - gg) * rock; b += (0.41 * strata - b) * rock;
+          var vv = (0.93 + 0.14 * hsh(x * 3.1, z * 2.7)) * Math.max(0.62, Math.min(1.16, 1 + cav[i] * 0.07)), far2 = sst(140, 235, Math.hypot(x - LX, z - LZ)) * 0.38; r = r * vv; gg = gg * vv; b = b * vv; tcol.push(r + (0.5 - r) * far2, gg + (0.46 - gg) * far2, b + (0.64 - b) * far2);   /* far slopes turn a little violet-blue (depth) */
         }
-        tg2.setAttribute("color", new T.Float32BufferAttribute(tcol, 3)); far(tg2, new T.MeshLambertMaterial({ vertexColors: true }));
+        tg2.setAttribute("color", new T.Float32BufferAttribute(tcol, 3)); far(tg2, new T.MeshPhongMaterial({ vertexColors: true, specular: 0x000000, shininess: 2 }));
 
         // ---- villas ----
         var plT = cvT(256, 256, function (c, w, h) { c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, h); for (var q = 0; q < 260; q++) { c.fillStyle = q % 3 ? "rgba(120,100,80,.035)" : "rgba(255,244,228,.08)"; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 30, 6 + Math.random() * 20, Math.random() * 3, 0, 6.3); c.fill(); } for (q = 0; q < 1800; q++) { c.fillStyle = "rgba(90,70,50,.06)"; c.fillRect(Math.random() * w, Math.random() * h, 1, 1); } });
@@ -9979,32 +9991,69 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         };
         Object.keys(VL).forEach(function (key) { if (VL[key].length) far(mergeG(VL[key]), vm[key]); });
 
-        // ---- trees: leafy round ones, tall cypresses, umbrella pines (bumpy crowns, darker underneath) ----
-        function crownGeo(nl, spread, flat, seed) { var parts = []; for (var q = 0; q < nl; q++) { var sg = new T.SphereGeometry(1, 14, 10), a = q / nl * 6.283 + seed, rr = q ? spread * (0.6 + 0.4 * hsh(q, seed)) : 0, s = 0.75 + 0.35 * hsh(q + 3, seed); sg.scale(s, s * flat, s); sg.translate(Math.cos(a) * rr, (q ? -0.15 + 0.3 * hsh(q + 7, seed) : 0.25) * flat, Math.sin(a) * rr); parts.push(sg); } var cg = mergeG(parts); bump(cg, 0.16, 2.2, seed); return ao(cg, 0.45, 1.05); }
-        var leafG = crownGeo(7, 0.75, 0.85, 1.3), pineG = crownGeo(8, 1.25, 0.42, 4.1);
-        var cyP = [[0.02, 0], [0.42, 0.25], [0.6, 1.2], [0.62, 2.6], [0.52, 4.2], [0.34, 5.7], [0.14, 6.9], [0.01, 7.5]].map(function (p) { return new T.Vector2(p[0], p[1]); }), cyG = new T.LatheGeometry(cyP, 12); cyG.computeVertexNormals(); bump(cyG, 0.09, 2.6, 7.7); ao(cyG, 0.5, 1.0);
-        var bentG = new T.CylinderGeometry(0.16, 0.28, 1, 8, 8); bentG.translate(0, 0.5, 0); (function () { var p = bentG.attributes.position; for (var q = 0; q < p.count; q++) { var t = p.getY(q); p.setX(q, p.getX(q) + t * t * 0.32); } bentG.computeVertexNormals(); })();
-        var trunkG = new T.CylinderGeometry(0.13, 0.22, 1, 7); trunkG.translate(0, 0.5, 0);
-        var leafM = new T.MeshLambertMaterial({ vertexColors: true }), barkM = lm(0x5e4636);
+        // ---- v255 trees: crowns built from many leaf-cluster cards (painted leaves / needles with see-through gaps) around a dark inner core,
+        // lit as one soft volume (each card's normal points out of its clump), darker inside and underneath; real trunks with branches.
+        // Three kinds: two leafy shapes, a flame-shaped cypress, an umbrella pine with a flat crown on a leaning trunk ----
+        function leafTex(cols, kind) { return cvT(256, 256, function (c, w, h) { c.clearRect(0, 0, w, h); var n = kind === 2 ? 80 : 360, q, k2; for (q = 0; q < n; q++) { var a = Math.random() * 6.283, r = Math.pow(Math.random(), 0.6) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r; if (kind === 2) { c.strokeStyle = cols[q % cols.length]; c.lineWidth = 1.7; c.lineCap = "round"; for (k2 = 0; k2 < 13; k2++) { var bb = k2 / 13 * 6.283 + Math.random() * 0.3, l = 10 + Math.random() * 13; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(bb) * l, y + Math.sin(bb) * l); c.stroke(); } } else { var rx = kind === 1 ? 4 + Math.random() * 3 : 6 + Math.random() * 5, ry = rx * (kind === 1 ? 0.7 : 0.45); c.save(); c.translate(x, y); c.rotate(Math.random() * 6.283); c.fillStyle = cols[q % cols.length]; c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.283); c.fill(); c.fillStyle = "rgba(255,255,220,.18)"; c.beginPath(); c.ellipse(-rx * 0.2, -ry * 0.3, rx * 0.5, ry * 0.35, 0, 0, 6.283); c.fill(); c.restore(); } } }); }
+        var LEAF_T = leafTex(["#3e6e2c", "#4f8034", "#5e8e3c", "#36612a", "#6a9844"], 0), CY_T = leafTex(["#24401f", "#2e4f26", "#38592c", "#1f3a1b"], 1), PN_T = leafTex(["#3a6430", "#4a7438", "#2f5628", "#5a8040"], 2);
+        var rsd = 1; function R() { rsd = (rsd * 16807) % 2147483647; return (rsd - 1) / 2147483646; }
+        function cardCloud(clumps, nPer, size, upB) {
+          var P = [], N = [], U = [], C = [], I = [], v = 0, t1 = new T.Vector3(), t2 = new T.Vector3(), cn = new T.Vector3(), ref = new T.Vector3();
+          clumps.forEach(function (cl) { for (var q = 0; q < nPer; q++) {
+            var u1 = R() * 2 - 1, th = R() * 6.283, sq = Math.sqrt(1 - u1 * u1), dx = sq * Math.cos(th), dy = u1, dz = sq * Math.sin(th), rr = 0.5 + 0.5 * Math.sqrt(R());
+            var px = cl[0] + dx * cl[3] * rr, py = cl[1] + dy * cl[4] * rr, pz = cl[2] + dz * cl[5] * rr;
+            var nx = dx / cl[3], ny = dy / cl[4] + upB, nz = dz / cl[5], nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+            cn.set(nx + (R() - 0.5) * 1.2, ny + (R() - 0.5) * 1.2, nz + (R() - 0.5) * 1.2).normalize(); if (cn.x * nx + cn.y * ny + cn.z * nz < 0.1) cn.set(nx, ny, nz);
+            ref.set(0, 1, 0); if (Math.abs(cn.y) > 0.9) ref.set(1, 0, 0); t1.crossVectors(cn, ref).normalize(); t2.crossVectors(cn, t1);
+            var rot = R() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot), hs = size * (0.75 + 0.5 * R()) / 2, ax = (t1.x * cr + t2.x * sr) * hs, ay = (t1.y * cr + t2.y * sr) * hs, az = (t1.z * cr + t2.z * sr) * hs, bx = (t2.x * cr - t1.x * sr) * hs, by = (t2.y * cr - t1.y * sr) * hs, bz = (t2.z * cr - t1.z * sr) * hs;
+            var sh = Math.max(0.35, Math.min(1.05, 0.5 + 0.32 * rr + 0.22 * dy));
+            [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(function (k) { P.push(px + ax * k[0] + bx * k[1], py + ay * k[0] + by * k[1], pz + az * k[0] + bz * k[1]); N.push(nx, ny, nz); U.push(k[2], k[3]); C.push(sh, sh, sh); });
+            I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4;
+          } });
+          var cg = new T.BufferGeometry(); cg.setAttribute("position", new T.Float32BufferAttribute(P, 3)); cg.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); cg.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); cg.setAttribute("color", new T.Float32BufferAttribute(C, 3)); cg.setIndex(I); return cg;
+        }
+        function coreG(clumps, k) { return ao(mergeG(clumps.map(function (cl) { var sg = new T.SphereGeometry(1, 10, 8); sg.scale(cl[3] * k, cl[4] * k, cl[5] * k); sg.translate(cl[0], cl[1], cl[2]); return sg; })), 0.3, 0.55); }
+        var UPV = new T.Vector3(0, 1, 0), QM = new T.Matrix4();
+        function V3(x, y, z) { return new T.Vector3(x, y, z); }
+        function limb(list, a, b, r0, r1) { var dv = new T.Vector3().subVectors(b, a), L = dv.length(), cg = new T.CylinderGeometry(r1, r0, L, 7); cg.translate(0, L / 2, 0); cg.applyMatrix4(QM.makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UPV, dv.normalize()))); cg.translate(a.x, a.y, a.z); list.push(cg); }
+        // leafy A: a broad round crown; leafy B: a taller oval crown
+        rsd = 7; var LA_CL = [[0, 5.0, 0, 2.4, 1.9, 2.4], [1.5, 4.4, 0.6, 1.5, 1.3, 1.5], [-1.3, 4.6, -0.9, 1.5, 1.3, 1.4], [0.2, 4.2, -1.6, 1.3, 1.1, 1.3], [-0.4, 6.0, 0.5, 1.5, 1.1, 1.5]];
+        var lb = []; limb(lb, V3(0, 0, 0), V3(0.1, 3.3, 0), 0.26, 0.16); limb(lb, V3(0.1, 2.6, 0), V3(1.4, 4.2, 0.6), 0.12, 0.05); limb(lb, V3(0.05, 2.9, 0), V3(-1.2, 4.4, -0.8), 0.11, 0.05); limb(lb, V3(0.1, 3.1, 0), V3(0.2, 4.4, -1.4), 0.1, 0.04);
+        var LA = { g: cardCloud(LA_CL, 26, 1.5, 0.25), c: coreG(LA_CL, 0.72), t: mergeG(lb) };
+        rsd = 31; var LB_CL = [[0, 5.6, 0, 2.0, 2.4, 2.0], [1.1, 4.8, -0.7, 1.4, 1.5, 1.4], [-1.0, 5.0, 0.8, 1.4, 1.6, 1.4], [0, 7.2, 0, 1.3, 1.2, 1.3]];
+        lb = []; limb(lb, V3(0, 0, 0), V3(-0.1, 3.8, 0.1), 0.24, 0.15); limb(lb, V3(-0.1, 3.2, 0.1), V3(1.0, 4.7, -0.6), 0.1, 0.04); limb(lb, V3(-0.1, 3.5, 0.1), V3(-0.9, 5.0, 0.7), 0.1, 0.04);
+        var LBT = { g: cardCloud(LB_CL, 28, 1.5, 0.25), c: coreG(LB_CL, 0.72), t: mergeG(lb) };
+        // cypress: stacked clumps along a spindle, widest a third of the way up, a thin tip
+        rsd = 55; var CY_CL = []; for (k = 0; k < 7; k++) { var yy = 0.9 + k * 1.05, rr2 = 0.75 * Math.pow(Math.sin(Math.PI * Math.min(0.98, (yy + 0.4) / 8.6)), 0.8) + 0.08; CY_CL.push([0, yy, 0, rr2, 0.75, rr2]); } CY_CL.push([0, 8.0, 0, 0.2, 0.5, 0.2]);
+        lb = []; limb(lb, V3(0, 0, 0), V3(0, 1.4, 0), 0.13, 0.1);
+        var CYT = { g: cardCloud(CY_CL, 16, 0.85, 0.05), c: coreG(CY_CL, 0.8), t: mergeG(lb) };
+        // umbrella pine: a leaning trunk that forks into branches holding a wide flat crown
+        rsd = 77; var PN_CL = [[0.9, 7.9, 0, 2.0, 0.55, 2.0]]; for (k = 0; k < 5; k++) { var pa = k / 5 * 6.283; PN_CL.push([0.9 + Math.cos(pa) * 2.1, 7.4 + 0.3 * (k % 2), Math.sin(pa) * 2.1, 1.6, 0.5, 1.6]); }
+        lb = []; limb(lb, V3(0, 0, 0), V3(0.5, 3.6, 0), 0.3, 0.23); limb(lb, V3(0.5, 3.5, 0), V3(0.9, 6.5, 0), 0.23, 0.17); for (k = 0; k < 5; k++) { var pb = k / 5 * 6.283; limb(lb, V3(0.9, 6.2, 0), V3(0.9 + Math.cos(pb) * 1.7, 7.2, Math.sin(pb) * 1.7), 0.11, 0.05); }
+        var PNT = { g: cardCloud(PN_CL, 22, 1.3, 1.1), c: coreG(PN_CL, 0.7), t: mergeG(lb) };
+        function cardM(map) { return new T.MeshLambertMaterial({ map: map, alphaTest: 0.5, side: T.DoubleSide, vertexColors: true }); }
+        var coreM = new T.MeshLambertMaterial({ vertexColors: true }), barkM = lm(0x5a4434);
         function im2(geo, mat, n) { var im = inst(geo, mat, n); im.userData.ns = 1; return im; }
-        var leafIM = im2(leafG, leafM, 120), leafTr = im2(trunkG, barkM, 120), pineIM = im2(pineG, leafM, 50), pineTr = im2(bentG, barkM, 50), cyIM = im2(cyG, leafM, 90);
+        function kit(P, map, n) { return { g: im2(P.g, cardM(map), n), c: im2(P.c, coreM, n), t: im2(P.t, barkM, n) }; }
+        var KA = kit(LA, LEAF_T, 130), KB = kit(LBT, LEAF_T, 120), KC = kit(CYT, CY_T, 170), KP = kit(PNT, PN_T, 80);
         var q4 = new T.Quaternion(), e4 = new T.Euler(), s4 = new T.Vector3(), p4 = new T.Vector3(), M4 = new T.Matrix4(), C4 = new T.Color();
         function putR(im, x, y, z, ry, sx, sy, sz, col) { var n = im.userData.n; if (n >= im.count) return false; q4.setFromEuler(e4.set(0, ry, 0)); M4.compose(p4.set(x, y, z), q4, s4.set(sx, sy, sz)); im.setMatrixAt(n, M4); if (col != null) im.setColorAt(n, C4.setHex(col)); im.userData.n = n + 1; return true; }
         function gy(x, z) { return Math.max(-0.04, TH(x, z)); }
-        var LEAFC = [0x4e7a38, 0x5a8640, 0x456e32, 0x63904a], CYC = [0x2e4c28, 0x34542c, 0x2a4624], PINEC = [0x3e6430, 0x47703a];
-        function leafy(x, z, s, n) { var y = gy(x, z), th = (2.2 + hsh(n, 3) * 1.2) * s; leafIM.userData.n < leafIM.count && putR(leafTr, x, y, z, 0, s, th + 1.0 * s, s) && putR(leafIM, x, y + th + 1.1 * s, z, hsh(n, 5) * 6.28, 2.3 * s, 2.1 * s, 2.3 * s, LEAFC[n % 4]); }
-        function cypress(x, z, s, n) { putR(cyIM, x, gy(x, z) - 0.1, z, hsh(n, 9) * 6.28, 1.05 * s, (1.1 + hsh(n, 11) * 0.35) * s, 1.05 * s, CYC[n % 3]); }
-        function pine(x, z, s, n) { var y = gy(x, z), th = (5.8 + hsh(n, 13) * 1.8) * s, ry = hsh(n, 15) * 6.28; if (pineIM.userData.n >= pineIM.count) return; putR(pineTr, x, y, z, ry, s, th, s); putR(pineIM, x + Math.cos(ry) * 0.32 * s, y + th + 0.2, z - Math.sin(ry) * 0.32 * s, ry, 2.6 * s, 2.0 * s, 2.6 * s, PINEC[n % 2]); }
+        var TINT = [0xffffff, 0xeef4dc, 0xf6ffe6, 0xe0eacc], CORE = [0x4a6e34, 0x3e6230];
+        function tree3(K, x, z, s, n, tint, ctint) { if (K.g.userData.n >= K.g.count) return; var y = gy(x, z) - 0.05, ry = hsh(n, 5) * 6.28; putR(K.g, x, y, z, ry, s, s, s, tint); putR(K.c, x, y, z, ry, s, s, s, ctint); putR(K.t, x, y, z, ry, s, s, s); }
+        function leafy(x, z, s, n) { tree3(hsh(n, 21) > 0.5 ? KA : KB, x, z, s, n, TINT[n % 4], CORE[n % 2]); }
+        function cypress(x, z, s, n) { tree3(KC, x, z, s * (0.9 + hsh(n, 11) * 0.3), n, TINT[n % 4], 0x2a4422); }
+        function pine(x, z, s, n) { tree3(KP, x, z, s, n, TINT[n % 4], 0x3e5e2e); }
         // two cypresses beside every villa's front door
-        VILLAS.forEach(function (v, n) { [-1, 1].forEach(function (sd) { var lx = sd * (v.W / 2 + 1.4), lz = -(v.D / 2 + 1.2), c = Math.cos(v.V.ry), s = Math.sin(v.V.ry); cypress(v.x + lx * c + lz * s, v.z - lx * s + lz * c, 1.0, n * 2 + sd); }); });
+        VILLAS.forEach(function (v, n) { [-1, 1].forEach(function (sd) { var lx = sd * (v.W / 2 + 1.4), lz = -(v.D / 2 + 1.2), c = Math.cos(v.V.ry), s = Math.sin(v.V.ry); cypress(v.x + lx * c + lz * s, v.z - lx * s + lz * c, 1.0, n * 2 + sd + 500); }); });
         function freeAt(x, z) { if (x > LX + 12) return false; if (x > LX - 23 && Math.abs(z - LZ) < 23) return false; for (var q = 0; q < VILLAS.length; q++) if (Math.hypot(VILLAS[q].x - x, VILLAS[q].z - z) < VILLAS[q].r + 3) return false; return true; }
-        for (i = 0; i < 4000; i++) {
-          var x = LX + 12 - hsh(i, 101) * 205, z = LZ + (hsh(i, 103) - 0.5) * 430, d = Math.hypot(x - LX, z - LZ); if (d < 30 || d > 215 || !freeAt(x, z)) continue;
-          var gv = fbm(x * 0.06 + 9, z * 0.06 + 5), want = gv > 0.56 ? 0.55 : 0.035; if (hsh(i, 107) > want) continue;
-          var hgt = TH(x, z), kind = hsh(i, 109), s = 0.85 + hsh(i, 111) * 0.45;
-          if (hgt > 5 ? kind < 0.45 : kind < 0.22) pine(x, z, s, i); else if (kind < 0.62) cypress(x, z, s, i); else leafy(x, z, s, i);
+        for (i = 0; i < 6000; i++) {
+          var x = LX + 12 - hsh(i, 101) * 215, z = LZ + (hsh(i, 103) - 0.5) * 440, d = Math.hypot(x - LX, z - LZ); if (d < 30 || d > 222 || !freeAt(x, z)) continue;
+          var gv = fbm(x * 0.06 + 9, z * 0.06 + 5), want = gv > 0.55 ? 0.5 : 0.03; if (hsh(i, 107) > want) continue;
+          var hgt = TH(x, z), kind = hsh(i, 109), s = 0.85 + hsh(i, 111) * 0.4; if (hgt > 26) continue;   /* no lonely trees on the peaks */
+          if (hgt > 5 ? kind < 0.4 : kind < 0.2) pine(x, z, s, i); else if (kind < 0.6) cypress(x, z, s, i); else leafy(x, z, s, i);
         }
-        [leafIM, leafTr, pineIM, pineTr, cyIM].forEach(fin);
+        [KA, KB, KC, KP].forEach(function (K) { fin(K.g); fin(K.c); fin(K.t); });
 
         // ---- out at sea: three sailboats (navy hull, teak deck, small cabin, billowing sails) that rock on the swell ----
         LB_BOATS = [];
@@ -10039,7 +10088,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   /* drawn invisible, still casts its shadow */
     function lobbySet(on) {
       if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null; lobbyOn = !!on; LOB3.g.visible = lobbyOn;
-      if (lobbyOn) { scene.fog.color.setHex(0xeea07e); scene.background.setHex(0xeea07e); scene.fog.near = 60; scene.fog.far = 250; camera.far = 252; camera.updateProjectionMatrix(); }   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
+      if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix(); }   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
       else { scene.fog.color.setHex(0x04050a); scene.background.setHex(0x04050a); hallFlag = null; }
       return LOB3;
     }
