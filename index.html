@@ -17002,5 +17002,24 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
 <script>
 /* v249x: nothing in the game can be picked up and dragged with the mouse (pictures in the customizer were dragged as a ghost image) */
 document.addEventListener("dragstart", function (e) { var t = e.target; if (!(t && t.closest && t.closest("input, textarea, [contenteditable]"))) e.preventDefault(); }, true);
+/* v269: the browser's right-click menu (save image / copy image / inspect) never opens over the game; text fields keep it (paste) */
+document.addEventListener("contextmenu", function (e) { var t = e.target; if (!(t && t.closest && t.closest("input, textarea, [contenteditable]"))) e.preventDefault(); }, true);
+/* v269: the main menu always fits the window: when it is taller (or the card wider) than the window, the whole page is zoomed down just
+   enough, so there is no scroll bar and nothing is cut off at the sides (computers only, not below 0.6) */
+(function () {
+  var pend = 0;
+  function fit() {
+    pend = 0; var a = document.getElementById("app"); if (!a) return;
+    var on = document.body.classList.contains("inlobby") && !matchMedia("(pointer: coarse)").matches, old = a.style.zoom; a.style.zoom = ""; if (!on) return;   /* phones scroll as usual (zooming made the buttons too small to tap) */
+    var m = document.querySelector(".mm-main"), w = m ? m.getBoundingClientRect().width : 0, H = document.documentElement.scrollHeight;
+    var z = Math.min(1, (innerHeight - 2) / H, w > 0 ? (innerWidth - 24) / w : 1); z = Math.max(0.6, Math.floor(z * 100) / 100);
+    a.style.zoom = z < 1 ? String(z) : ""; if (old !== a.style.zoom) window.dispatchEvent(new Event("mmfit"));
+  }
+  function ask() { if (!pend) pend = requestAnimationFrame(fit); }
+  addEventListener("resize", ask); addEventListener("load", ask);
+  new MutationObserver(ask).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  try { var mm = document.querySelector(".mm-main"); if (mm) new ResizeObserver(ask).observe(mm); } catch (e) { }
+  ask();
+})();
 </script>
 </body></html>
