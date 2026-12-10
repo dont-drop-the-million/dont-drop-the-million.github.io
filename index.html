@@ -10708,10 +10708,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     try {
       if (els.game.hidden || !$("settings").hidden || casOpen || kpOpen) return true;
       var ae = document.activeElement; if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return true;
-      var dl = document.querySelectorAll('[role="dialog"], #secretOv, #cg, #kpad'); for (var i = 0; i < dl.length; i++) if (dl[i].getClientRects().length) return true;
+      // v249x: every pop-up with buttons counts (the story, shop, rules, friends, board, save and music windows were missing, so the mouse got
+      // locked again and the cursor vanished while one was open)
+      var dl = document.querySelectorAll('[role="dialog"], #secretOv, #cg, #kpad, #saveov, #rulesov, #musPanel, #storyPop, #storyOv, #shopOv, #fsOv, #lbov, #frov'); for (var i = 0; i < dl.length; i++) if (dl[i].id !== "splash" || !els.game.hidden) { if (dl[i].getClientRects().length) return true; }
     } catch (e) { return true; }
     return false;
   }
+  // v249x: and when such a window opens by itself while the mouse is locked to the game (a story pop-up, a level-up), the mouse is let go at once,
+  // so the cursor is always there whenever something on the screen has to be clicked
+  setInterval(function () { try { if (document.pointerLockElement && needsMouse()) { window.__freeAt = performance.now(); document.exitPointerLock(); } } catch (e) { } }, 200);
   window.relockSoon = function () { setTimeout(function () { try { if (!pLocked && !needsMouse() && window.tryLock) tryLock(); } catch (e) { } }, 60); };
   document.addEventListener("click", function () { relockSoon(); }, true);
   document.addEventListener("keyup", function (e) { if (e.key !== "Escape") relockSoon(); }, true);
@@ -11449,15 +11454,29 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var bodyR = [], shX = 0.34 / s;
     try {
       DEA.o.position.y = DEA.y; DEA.o.updateMatrixWorld(true); bodyFrame();
-      var rcB = new T.Raycaster(), bms = [], shs = [];
+      // v249x: read straight from the body's own points (one pass, a few ms; 160 rays against the big mesh froze the game ~0.25 s when you sat down):
+      // for 16 directions the outermost point between the belly and the shoulders, and the body's edge at shoulder height 55 degrees to each side
       var shown = function (o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
-      DEA.o.traverse(function (o) { if (o.isMesh && o.material && o.material.side !== T.BackSide && shown(o)) bms.push(o); });
-      var rayR = function (dir, y) { var fromW = S.tg.localToWorld(BF.c.clone().addScaledVector(dir, 1 / s).setY(y)), toW = S.tg.localToWorld(BF.c.clone().setY(y)); rcB.set(fromW, toW.sub(fromW).normalize()); var hit = rcB.intersectObjects(bms, false)[0]; if (!hit) return 0; var hp = S.tg.worldToLocal(hit.point.clone()); return Math.hypot(hp.x - BF.c.x, hp.z - BF.c.z); };
-      for (var bi = 0; bi < 16; bi++) { var an = bi / 16 * Math.PI * 2, bdir = BF.fw.clone().multiplyScalar(Math.cos(an)).addScaledVector(BF.rt, Math.sin(an)), rmax = 0.2 / s; for (var by = shY - 0.45 / s; by <= shY + 0.001; by += 0.05 / s) rmax = Math.max(rmax, rayR(bdir, by)); bodyR.push(rmax); }
+      var M = new T.Matrix4(), inv = new T.Matrix4().copy(S.tg.matrixWorld).invert(), e, i, bins = [], sR = 0, sL = 0, y0 = shY - 0.45 / s, y1 = shY + 0.001, ys = shY - 0.04 / s;
+      for (i = 0; i < 16; i++) bins.push(0.2 / s);
+      DEA.o.traverse(function (o) {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || !o.material || o.material.side === T.BackSide || !shown(o)) return;
+        M.multiplyMatrices(inv, o.matrixWorld); e = M.elements;
+        var P = o.geometry.attributes.position, C = o.geometry.attributes.color, n = P.count, x, y, z, X, Y, Z, dx, dz, a, r, b;
+        for (i = 0; i < n; i++) {
+          if (C && Math.abs(C.getX(i) - 0.027) < 0.03 && Math.abs(C.getY(i) - 0.02) < 0.03 && Math.abs(C.getZ(i) - 0.102) < 0.03) continue;   // the ink outline shell
+          x = P.getX(i); y = P.getY(i); z = P.getZ(i);
+          Y = e[1] * x + e[5] * y + e[9] * z + e[13]; if (Y < y0 || Y > y1) continue;
+          X = e[0] * x + e[4] * y + e[8] * z + e[12]; Z = e[2] * x + e[6] * y + e[10] * z + e[14];
+          dx = X - BF.c.x; dz = Z - BF.c.z; r = Math.hypot(dx, dz); a = Math.atan2(dx * BF.rt.x + dz * BF.rt.z, dx * BF.fw.x + dz * BF.fw.z);
+          b = ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16; if (r > bins[b]) bins[b] = r;
+          if (Math.abs(Y - ys) < 0.03 / s) { if (Math.abs(a - 0.96) < 0.2 && r > sR) sR = r; if (Math.abs(a + 0.96) < 0.2 && r > sL) sL = r; }
+        }
+      });
+      bodyR = bins;
       // the shoulders sit on the body's surface a little toward the front (55 degrees from straight ahead): from the very side of such a round body an
       // arm could never reach the middle in front without going through the belly
-      var sdir = function (sd) { return BF.fw.clone().multiplyScalar(0.574).addScaledVector(BF.rt, sd * 0.819); };
-      shs = [rayR(sdir(1), shY - 0.04 / s), rayR(sdir(-1), shY - 0.04 / s)]; if (shs[0] && shs[1]) shX = Math.max(0.28 / s, (shs[0] + shs[1]) / 2);
+      if (sR && sL) shX = Math.max(0.28 / s, (sR + sL) / 2);
     } catch (e) { bodyR = []; }
     DH.bodyR = bodyR; DH.shX = shX; DH.BF = BF; DH.bodyAt = bodyAt;
     function bodyAt(p) { var dx = p.x - BF.c.x, dz = p.z - BF.c.z, an = Math.atan2(dx * BF.rt.x + dz * BF.rt.z, dx * BF.fw.x + dz * BF.fw.z), k = (an / (Math.PI * 2) * 16 + 16) % 16, i0 = Math.floor(k) % 16, fr = k - Math.floor(k); return { d: Math.hypot(dx, dz), r: bodyR.length ? bodyR[i0] * (1 - fr) + bodyR[(i0 + 1) % 16] * fr : 0 }; }
@@ -16473,5 +16492,9 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
   });
 })();
+</script>
+<script>
+/* v249x: nothing in the game can be picked up and dragged with the mouse (pictures in the customizer were dragged as a ghost image) */
+document.addEventListener("dragstart", function (e) { var t = e.target; if (!(t && t.closest && t.closest("input, textarea, [contenteditable]"))) e.preventDefault(); }, true);
 </script>
 </body></html>
