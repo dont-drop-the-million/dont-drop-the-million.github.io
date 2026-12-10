@@ -10147,7 +10147,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   /* drawn invisible, still casts its shadow */
     function lobbySet(on) {
       if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null; lobbyOn = !!on; LOB3.g.visible = lobbyOn;
-      if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix(); }   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
+      if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix();   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
+        /* v270: build the lobby-lit shaders now, under the loading screen, with the first-person hands shown for that moment: they hang out of
+           view, so they were first drawn (and their shader built) when you picked up the ball or started walking, a short freeze */
+        try { var hv = vmHands.map(function (h) { var v = h.g.visible; h.g.visible = true; return v; }); renderer.compile(scene, camera); vmHands.forEach(function (h, i) { h.g.visible = hv[i]; }); } catch (e) { }
+      }
       else { scene.fog.color.setHex(0x04050a); scene.background.setHex(0x04050a); hallFlag = null; }
       return LOB3;
     }
@@ -10653,7 +10657,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                forearms in a V from the lower corners), S = set point (ball up in front of the forehead, the shooting hand under it, the guide
                hand on its side), R = release (pushed up and forward, the guide hand comes away), F = follow-through (shooting arm up, fingers
                curled forward, then both drop out of view). H / S / R are relative to the ball, F is in camera space */
-            var KF = LB_HANDKF, side = h.s > 0 ? "R" : "L", pose, tS = BALL.shootT ? t - BALL.shootT : -1;
+            var KF = LB_HANDKF, side = h.s > 0 ? "R" : "L", pose, tS = BALL.shootT ? t - BALL.shootT : -1, slX = 0;
             if (bHold && bp) {
               var a1 = tS < 0 ? 0 : sst3(Math.min(1, tS / KF.SET)), a2 = tS < KF.SET ? 0 : sst3(Math.min(1, (tS - KF.SET) / KF.PUSH));
               pose = mixP(mixP(KF[side + "H"], KF[side + "S"], a1), KF[side + "R"], a2);
@@ -10664,7 +10668,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                   var RD = KF.RD, dbx2 = bq.x + KF.DRO[0], dby2 = bq.y + KF.DRO[1], dbz2 = bq.z + KF.DRO[2], dp = dribDown(dbx2, dby2, dbz2, DRh.h * dribFloor(dby2, dbz2), {}), cpp = camera.rotation.x;
                   dp.x += RD[0]; dp.y += RD[1] * Math.cos(cpp); dp.z += RD[2] - RD[1] * Math.sin(cpp);
                   hpx += (dp.x - hpx) * dkk; hpy += (dp.y - hpy) * dkk; hpz += (dp.z - hpz) * dkk;
-                  hrx += (RD[3] + DRh.w * KF.DRW - hrx) * dkk; hry += (RD[4] - hry) * dkk; hrz += (RD[5] - hrz) * dkk; pose[6] += (RD[6] - pose[6]) * dkk;
+                  hrx += (RD[3] + DRh.w * KF.DRW - hrx) * dkk; hry += (RD[4] - hry) * dkk; hrz += (RD[5] - hrz) * dkk; pose[6] += (RD[6] - pose[6]) * dkk; slX = 0.8 * dkk;
                 } else { hpx -= 0.2 * dkk; hpy -= 0.85 * dkk; hrx -= 0.2 * dkk; }   /* the free hand drops out of view */
               }
               h.g.position.set(hpx, hpy, hpz); h.g.rotation.set(hrx, hry, hrz);
@@ -10673,6 +10677,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               pose = mixP([RB[0] + Rl[0], RB[1] + Rl[1], RB[2] + Rl[2], Rl[3], Rl[4], Rl[5], Rl[6]], KF[side + "F"], b1);
               h.g.position.set(pose[0], pose[1] - dk * 0.7, pose[2] + dk * 0.1); h.g.rotation.set(pose[3] - dk * 0.5, pose[4], pose[5]);
             }
+            /* v270: while dribbling the forearm is longer, so its cut end stays out of view (on wide screens it showed at the bottom right) */
+            var slL2 = 0.902 + slX; h.sleeve.scale.y = slL2 / 1.1; h.sleeve.position.z = -0.13 + slL2 / 2;
             var HB = { fc: pose[6] };
             var fcl = (HB.fc || 0.35) * (BALL.pickT ? 0.3 + 0.7 * clamp((t - BALL.pickT - 120) / 220, 0, 1) : 1); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - fcl * (0.75 + k * 0.15); });   /* fingers close round the ball as it arrives */ h.tg.rotation.x = h.tr.x - (HB.tc != null ? HB.tc : 0.2); if (HB.ty != null) h.tg.rotation.y = h.tr.y + h.s * HB.ty;
             return;
