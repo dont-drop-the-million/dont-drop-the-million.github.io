@@ -10204,7 +10204,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // v251: holding and shooting like a real shot: in first person the ball sits in both hands (drawn with the hands, vmBall); a shot first
       // lifts it up over the head (~0.2 s), then it leaves the hands with backspin while the hands follow through
       var BR = 0.15, RIM = 0.25, nowB = performance.now(), thirdV = settings.view === "third";
-      if (B.held && B.chT && nowB - B.chT > 4000) lobbyBall("release");   // v272: a charge held too long goes by itself
+      if (B.held && B.chT && nowB - B.chT > 8000) lobbyBall("release");   // v272: a charge held very long goes by itself (v275: 8 s, the meter now waits full)
       try { lbMeter(); } catch (e) { }
       if (B.held) {
         var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rxb = Math.cos(me.yaw), rzb = -Math.sin(me.yaw), bse = (me.y || 0) + (me.jy || 0);
@@ -10272,9 +10272,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (act === "release") { if (!B.held || !B.chT) return false; B.pow = lbPow(performance.now()); B.chT = 0; B.shootT = performance.now(); return true; }   // ... let go to throw
       return false;
     }
-    /* v272: throw power: holding E / the mouse fills the meter in 1.1 s, then it drops back and fills again (ping-pong), so holding
-       forever is not the strongest throw. lbStar(d) = the power that scores from d metres when you face the hoop */
-    function lbPow(now) { var B = BALL; if (!B || !B.chT) return 0; var u = ((now - B.chT) / 1100) % 2; return Math.max(0.04, u < 1 ? u : 2 - u); }
+    /* v272: throw power: holding E / the mouse fills the meter in 1.1 s; v275: then it stays full (the user: it should not drop back).
+       lbStar(d) = the power that scores from d metres when you face the hoop */
+    function lbPow(now) { var B = BALL; if (!B || !B.chT) return 0; return Math.max(0.04, Math.min(1, (now - B.chT) / 1100)); }
     function lbStar(d) { return Math.max(0.3, Math.min(0.88, 0.3 + (d - 1) * 0.055)); }
     function lbFacing() {   // facing the hoop close enough for a real shot: {d, dyaw} or null
       var Hh = LOB3 && LOB3.hoop; if (!Hh || !me) return null; var dxh = Hh.x - me.x, dzh = Hh.z - me.z, dh = Math.hypot(dxh, dzh), yawTo = Math.atan2(-dxh, -dzh), dyaw = Math.atan2(Math.sin(yawTo - me.yaw), Math.cos(yawTo - me.yaw));
