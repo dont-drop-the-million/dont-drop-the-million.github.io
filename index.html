@@ -4695,6 +4695,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   // v258: things in the lobby you can stand on (logs, benches, loungers, flower beds, the car, the truck / booth roofs from the trampoline):
   // not the fire pit, not thin tall things (palm trunks, lamp posts, poles). Low ones (up to 45 cm) you just step onto.
+  // v265: the lobby basketball for friends: 0 / 1 holding / 2 shooting, and the last throw (start + speed) for 2.5 s
+  function lbSt() { try { return me && me.inLobby && world && world.lobbyBall ? (world.lobbyBall("state") || 0) : 0; } catch (e) { return 0; } }
+  function lbLn() { try { return me && me.inLobby && world && world.lobbyBall ? (world.lobbyBall("launch") || 0) : 0; } catch (e) { return 0; } }
   function lobbyStandable(c) { var h = c.h || 1.2; return !c.fire && !(c.r < 0.5 && h > 2); }
   function lobbyFloor(x, z, feet) { var LB = world && world.lobbyInfo && world.lobbyInfo(), top = 0; if (!LB) return 0; LB.cols.forEach(function (c) { var h = c.h || 1.2; if (!lobbyStandable(c) || h > feet + 0.45) return; if (Math.hypot(x - c.x, z - c.z) < c.r + 0.15 && h > top) top = h; }); return top; }
   function limitMove(px, pz, nx, nz) {
@@ -10151,7 +10154,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rxb = Math.cos(me.yaw), rzb = -Math.sin(me.yaw), bse = (me.y || 0) + (me.jy || 0);
         var sk = B.shootT ? Math.min(1, (nowB - B.shootT) / (LB_HANDKF.SET + LB_HANDKF.PUSH)) : 0, se = sk * sk * (3 - 2 * sk);
         B.x = me.x + fx * (0.5 - 0.12 * se) + rxb * 0.14 * (1 - se); B.z = me.z + fz * (0.5 - 0.12 * se) + rzb * 0.14 * (1 - se); B.y = bse + 1.25 + 0.8 * se + (B.shootT ? 0 : Math.sin(nowB / 260) * 0.02);
-        B.m.position.set(B.x, B.y, B.z); B.m.visible = thirdV;   // in first person the ball is the one in your hands
+        B.m.position.set(B.x, B.y, B.z); B.m.visible = false;   // v265: first person: the ball in your hands (vmBall); third person: the one in your avatar's hands
         if (B.shootT && sk >= 1) lobbyLaunch();
         return;
       }
@@ -10181,6 +10184,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function lobbyLaunch() {   // the ball leaves the hands at the top of the shot
       var B = BALL; if (!B || !me) return; B.held = false; B.shootT = 0;
       if (settings.view !== "third") { var lp = new T.Vector3(LB_HANDKF.RB[0], LB_HANDKF.RB[1], LB_HANDKF.RB[2]); camera.updateMatrixWorld(); camera.localToWorld(lp); B.x = lp.x; B.y = Math.max(0.3, lp.y); B.z = lp.z; }   /* v264: from where the first-person hands let go */
+      else if (B.avPos) { B.x = B.avPos.x; B.y = B.avPos.y; B.z = B.avPos.z; }   /* v265: third person: from the avatar's hands */
       var p = me.pitch || 0, sp = 7.2 + p * 2, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), up = Math.max(0.35, Math.min(1.2, 0.65 + p));
       B.vx = fx * sp * Math.cos(up); B.vz = fz * sp * Math.cos(up); B.vy = sp * Math.sin(up);
       // v264: a real jump-shot arc when you face the hoop: the ball rises steeply (about 54 degrees) and drops into the rim. Where it lands
@@ -10194,11 +10198,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       }
       B.spinAx.set(Math.cos(me.yaw), 0, -Math.sin(me.yaw)); B.spin = -9; B.relT = performance.now();
       B.m.position.set(B.x, B.y, B.z); B.m.visible = true;
+      function r2(v) { return Math.round(v * 100) / 100; }
+      B.launch = { id: (Math.round(B.relT) % 9999999) + 1, x: r2(B.x), y: r2(B.y), z: r2(B.z), vx: r2(B.vx), vy: r2(B.vy), vz: r2(B.vz), at: B.relT };   /* v265: friends get the throw */
     }
     function lobbyBall(act) {
       if (!BALL || !me) return false; var B = BALL;
       if (act === "held") return B.held;
       if (act === "near") return Math.hypot(B.x - me.x, B.z - me.z) < 1.6 && B.y < 1.6;
+      if (act === "state") return lobbyOn ? (B.held ? (B.shootT ? 2 : 1) : 0) : 0;   // v265: for friends: 0 free, 1 holding, 2 shooting
+      if (act === "launch") return B.launch && performance.now() - B.launch.at < 2500 ? { id: B.launch.id, x: B.launch.x, y: B.launch.y, z: B.launch.z, vx: B.launch.vx, vy: B.launch.vy, vz: B.launch.vz } : 0;
       if (act === "pick") { B.held = true; B.shootT = 0; B.pickT = performance.now(); return true; }   // v262: the catch animation starts
       if (act === "throw") { if (!B.held || B.shootT) return false; B.shootT = performance.now(); return true; }   // v251: the shot starts (lift, then release in lobbyTick)
       return false;
@@ -10445,6 +10453,25 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
           }
         }
+        // v265: the basketball in the avatar's hands (your own in third person; friends always see it): held at the chest in both hands, a jump
+        // shot (both arms up to the set point over the head, then the push), a follow-through, and for friends the ball's flight after the release
+        var bst = c === me ? (lobbyOn && BALL ? (BALL.held ? (BALL.shootT ? 2 : 1) : 0) : 0) : (c.bh || 0);
+        if (c !== me) { if (bst === 2 && c.bhPrev !== 2) c.bsT = t; if (c.bhPrev === 2 && bst !== 2) c.brT = t; c.bhPrev = bst; }
+        var shT = c === me ? (BALL && BALL.shootT ? t - BALL.shootT : -1) : (bst === 2 ? t - (c.bsT || t) : -1), rlT = c === me ? (BALL && !BALL.held && BALL.relT ? t - BALL.relT : 1e9) : (c.brT ? t - c.brT : 1e9);
+        var KFa = LB_HANDKF, folA = rlT < KFa.FOL ? rlT / KFa.FOL : -1;
+        if ((bst || folA >= 0) && !c.sit && !((c.kd || 0) > 0.02) && lobbyOn) {
+          var ba1 = shT < 0 ? 0 : sst3(Math.min(1, shT / KFa.SET)), ba2 = shT < KFa.SET ? 0 : sst3(Math.min(1, (shT - KFa.SET) / KFa.PUSH));
+          var bax = 0.9 + 1.75 * ba1 + 0.2 * ba2, baz = 0.55 - 0.25 * ba1, beb = 1.0 - 0.6 * ba1 - 0.3 * ba2;   /* big-headed avatars: the ball clears the head only with nearly straight arms */
+          if (!bst) { var bfd = sst3(Math.max(0, (folA - 0.5) / 0.5)); bax = 2.85 * (1 - bfd) + 0.15 * bfd; baz = 0.22; beb = 0.2 + 0.3 * bfd; }
+          av.arms[0].rotation.set(bax, 0, baz); av.arms[1].rotation.set(bax, 0, -baz); if (el0 && el1) { el0.rotation.x = beb; el1.rotation.x = beb; }
+          if (wr0 && wr1) { wr0.rotation.set(0.35, 0, 0); wr1.rotation.set(0.35, 0, 0); handCurl(av.arms[0], 0.5); handCurl(av.arms[1], 0.5); }
+          if (av.drinkG) av.drinkG.visible = false;
+          if (!av.ballG && BALL) { av.ballG = new T.Mesh(BALL.m.geometry, BALL.m.material); av.ballG.castShadow = true; av.ballG.frustumCulled = false; scene.add(av.ballG); }
+          var showB = bst > 0 && !fp;
+          if (av.ballG) { av.ballG.visible = showB; if (showB && wr0 && wr1) { av.root.updateMatrixWorld(true); var bw0 = wr0.getWorldPosition(new T.Vector3()), bw1 = wr1.getWorldPosition(new T.Vector3()), bo = av.root.localToWorld(new T.Vector3(0, 0, -0.12)).sub(av.root.localToWorld(new T.Vector3(0, 0, 0))); av.ballG.position.set((bw0.x + bw1.x) / 2 + bo.x, (bw0.y + bw1.y) / 2 + 0.05, (bw0.z + bw1.z) / 2 + bo.z); if (ba1 > 0 && av.head) { var hw = av.head.getWorldPosition(new T.Vector3()), up2 = 0.24 + 0.16 * ba2; av.ballG.position.lerp(new T.Vector3(hw.x + bo.x * 1.6, hw.y + up2, hw.z + bo.z * 1.6), ba1); }   /* the set point: over the (big) head */ av.ballG.scale.setScalar(clamp((bw0.distanceTo(bw1) / 2 - 0.02) / 0.15, 1, 1.5));   /* the ball fills the space between the hands */ av.ballG.rotation.set(t / 3000, 0.4, 0); if (c === me) BALL.avPos = av.ballG.position; } }
+        } else if (av.ballG) av.ballG.visible = false;
+        if (c !== me && c.bl && c.bl.id && c.bl.id !== c.blSeen) { c.blSeen = c.bl.id; c.gh = { x: +c.bl.x, y: +c.bl.y, z: +c.bl.z, vx: +c.bl.vx, vy: +c.bl.vy, vz: +c.bl.vz, t0: t, lt: t }; }   /* a friend's shot: their ball flies on this screen too */
+        if (c.gh && BALL) { if (!av.ghostG) { av.ghostG = new T.Mesh(BALL.m.geometry, BALL.m.material); av.ghostG.castShadow = true; av.ghostG.frustumCulled = false; scene.add(av.ghostG); } var gb = c.gh, gdt = Math.min(0.05, (t - gb.lt) / 1000); gb.lt = t; gb.vy -= 9.8 * gdt; gb.x += gb.vx * gdt; gb.y += gb.vy * gdt; gb.z += gb.vz * gdt; if (gb.y < 0.15) { gb.y = 0.15; gb.vy = Math.abs(gb.vy) * 0.6; gb.vx *= 0.8; gb.vz *= 0.8; } av.ghostG.position.set(gb.x, gb.y, gb.z); av.ghostG.rotation.x -= gdt * 9; av.ghostG.visible = lobbyOn; if (t - gb.t0 > 3500) { c.gh = null; av.ghostG.visible = false; } }
         // v247: at a urinal: a little yellow arc from the front into the bowl (cartoon style)
         var peOn = c === me ? !!(me.peUntil && performance.now() < me.peUntil) : !!c.pe;
         if (peOn && !av.peeG) { var pg = new T.Group(), pm2 = new T.MeshBasicMaterial({ color: 0xf2cf3a, transparent: true, opacity: 0.85 }); for (var pi2 = 0; pi2 < 18; pi2++) { var dr2 = new T.Mesh(new T.SphereGeometry(0.028, 8, 6), pm2); dr2.userData.k = pi2 / 14; pg.add(dr2); } av.root.add(pg); av.peeG = pg; }
@@ -10856,6 +10883,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       }
       c.trun = Number(peer.r) || 0;
       c.tkd = Number(peer.kd) || 0; c.dn = Number(peer.dn) || 0; c.pe = peer.pe ? 1 : 0;   // v247: dancing / at a urinal
+      c.bh = Number(peer.bh) || 0; c.bl = peer.bl && typeof peer.bl === "object" ? peer.bl : null;   // v265: the lobby ball in a friend's hands / their throw
       c.hd = Number(peer.hd) || 0; if (peer.sp && !c.spOn) c.spT = performance.now(); c.spOn = !!peer.sp;   // v247: holding a drink / taking a sip   // v197: knocked down by a prank (0 = standing, 1 = flat on the back)
       var ox2 = c.x, oz2 = c.z, rt = t - 150, segV = 0;
       while (B.length > 2 && B[1].t <= rt) B.shift();
@@ -11078,12 +11106,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // presence
     // v147: moves go out every ~35 ms; a new machine event (a slot spin, a plinko ball, a table win) or picking up / putting down money
     // goes out on this very frame, marked urgent so the connection sends it without waiting its turn
-    var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0) + "|" + vcSig() + "|" + (WN_OUT.length ? WN_OUT[WN_OUT.length - 1].id : "") + "|" + (me.dn || 0), urgentEv = evSig !== lastEvSig;
+    var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0) + "|" + vcSig() + "|" + (WN_OUT.length ? WN_OUT[WN_OUT.length - 1].id : "") + "|" + (me.dn || 0) + "|" + lbSt() + "|" + (lbLn() ? lbLn().id : ""), urgentEv = evSig !== lastEvSig;
     if (roomNs && (urgentEv || t - lastSend > 35)) {
       var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + ((me.inLobby ? me.y || 0 : 0) + me.jy).toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, bh: lbSt(), bl: lbLn() || 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
