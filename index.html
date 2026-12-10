@@ -9647,10 +9647,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var hemi = new T.HemisphereLight(0x8070c0, 0x4a3430, 0.17); g.add(hemi); var dl = new T.DirectionalLight(0xffa878, 1.05);   /* v254: sunset: a strong warm sun and a weak cool violet fill, so the shadows are deep and slightly cool */   /* v249c: stronger sun, weaker fill: shadows are clearly darker */
       /* v249b: real soft shadows from the low sunset sun (long shadows of people, palms, cars and benches on the terrace) */
       dl.castShadow = true; dl.shadow.mapSize.set(4096, 4096); dl.shadow.camera.left = -30; dl.shadow.camera.right = 30; dl.shadow.camera.top = 30; dl.shadow.camera.bottom = -30; dl.shadow.camera.near = 5; dl.shadow.camera.far = 150; dl.shadow.bias = -0.0006; dl.shadow.normalBias = 0.03; dl.shadow.camera.layers.enable(1); dl.position.set(LX + 40, 20, LZ - 32);   /* v254: the sun low over the sea toward the south (~21 degrees up): long palm shadows fall diagonally across the terrace */ dl.target.position.set(LX, 0, LZ); g.add(dl); g.add(dl.target);
-      var ballT = cvT(256, 128, function (c, w, h) { c.fillStyle = "#e0662a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#2a1408"; c.lineWidth = 5; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke(); [w / 4, w * 3 / 4].forEach(function (x) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }); c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.18, h * 0.5, 0, 0, Math.PI * 2); c.stroke(); });
+      // v261: a real-looking basketball: pebbled orange leather, the real seam pattern (a ring round the middle, a ring over the poles, two
+      // curved side seams drawn as small circles on the sphere), seams sunk in as grooves (bump map) and a soft leather sheen
+      function ballSeams(c, w, h, lw, col) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = "round";
+        function seg(pts) { c.beginPath(); for (var q = 0; q < pts.length; q++) { var p = pts[q]; if (q && Math.abs(p[0] - pts[q - 1][0]) > w / 2) { c.stroke(); c.beginPath(); c.moveTo(p[0], p[1]); } else if (q) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke(); }
+        seg([[0, h / 2], [w, h / 2]]); [0, w / 2, w].forEach(function (x) { seg([[x, 0], [x, h]]); });
+        [Math.PI / 2, Math.PI * 1.5].forEach(function (lon0) { var cx = Math.cos(lon0), cz = Math.sin(lon0), e2x = -cz, e2z = cx, a = 0.95, pts = []; for (var k = 0; k <= 160; k++) { var ph = k / 160 * Math.PI * 2, px = cx * Math.cos(a) + e2x * Math.sin(ph) * Math.sin(a), py = Math.cos(ph) * Math.sin(a), pz = cz * Math.cos(a) + e2z * Math.sin(ph) * Math.sin(a), lon = Math.atan2(pz, px); if (lon < 0) lon += Math.PI * 2; pts.push([lon / (Math.PI * 2) * w, (0.5 - Math.asin(Math.max(-1, Math.min(1, py))) / Math.PI) * h]); } seg(pts); });
+      }
+      var ballT = cvT(1024, 512, function (c, w, h) { var q; c.fillStyle = "#d8602a"; c.fillRect(0, 0, w, h); for (q = 0; q < 300; q++) { c.fillStyle = q % 2 ? "rgba(255,150,80,.05)" : "rgba(120,40,10,.05)"; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 10 + Math.random() * 30, 0, 0, 6.3); c.fill(); } for (q = 0; q < 22000; q++) { var x = Math.random() * w, y = Math.random() * h, r = 0.6 + Math.random() * 0.6; c.fillStyle = "rgba(110,38,10,.16)"; c.beginPath(); c.arc(x, y + 0.6, r, 0, 6.3); c.fill(); c.fillStyle = "rgba(255,170,110,.12)"; c.beginPath(); c.arc(x - 0.3, y - 0.3, r * 0.6, 0, 6.3); c.fill(); } ballSeams(c, w, h, 7, "#1c0e06"); });
+      var ballB = cvT(1024, 512, function (c, w, h) { c.fillStyle = "#808080"; c.fillRect(0, 0, w, h); for (var q = 0; q < 22000; q++) { c.fillStyle = "#909090"; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 0.6 + Math.random() * 0.6, 0, 6.3); c.fill(); } ballSeams(c, w, h, 9, "#202020"); });
       var xcols = lobbyExtras(g, LX, LZ, cvT, mesh, lm);
       g.traverse(function (o) { if (!o.isMesh) return; var m = Array.isArray(o.material) ? o.material[0] : o.material, lit = m && !m.isMeshBasicMaterial && !m.isShaderMaterial; o.receiveShadow = !!lit; o.castShadow = !!lit && !m.transparent && !o.userData.ns; });
-      var bm = mesh(new T.SphereGeometry(0.15, 24, 16), lm(0xffffff, { map: ballT }), LX - 9, 0.15, LZ - 4);   /* v251: a bigger ball (it still fits the hoop) */
+      var bm = mesh(new T.SphereGeometry(0.15, 40, 28), new T.MeshPhongMaterial({ map: ballT, bumpMap: ballB, bumpScale: 0.0012, specular: 0x3a2214, shininess: 22 }), LX - 9, 0.15, LZ - 4);   /* v251: a bigger ball (it still fits the hoop) */
       bm.castShadow = true; BALL = { m: bm, x: LX - 9, y: 0.15, z: LZ - 4, vx: 0, vy: 0, vz: 0, held: false, shootT: 0, relT: 0, spin: 0, spinAx: new T.Vector3(1, 0, 0) };
       return { g: g, LX: LX, LZ: LZ, pad: { x: px, z: pz, r: 2.1, m: pad }, booth: { x: bx, z: bz - 1.6 }, board: { x: ex, z: ez - 1.2 }, hoop: { x: hx + 0.32, y: 3.05, z: hz, bx: hx }, truck: LB_TRUCK, net: LB_NET, ball: BALL, spawn: { x: LX + 9, z: LZ - 2, yaw: Math.PI / 2 }, boardC: boardC, boardTex: boardTex,
         x0: LX - 16.6, x1: LX + 16.6, z0: LZ - 16.6, z1: LZ + 16.6, cols: [{ x: hx - 0.9, z: hz, r: 0.35, h: 3.6 }, { x: bx, z: bz, r: 1.5, h: 2.9 }, { x: ex, z: ez, r: 1.0, h: 2.6 }].concat(xcols) };
@@ -10526,10 +10534,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var bHold = lobbyOn && BALL && BALL.held && settings.view !== "third", bFol = lobbyOn && BALL && !BALL.held && BALL.relT && t - BALL.relT < 420;
           if (bHold || bFol) {
             h.g.visible = true; var bp = vmBall ? vmBall.position : null, sk2 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0;
-            var HB = { hx: 0.12, hy: -0.11, hz: -0.02, rx: 0.55, ry: 0.5, rz: 1.3 };
-            if (bHold && bp) { h.g.position.set(bp.x + h.s * HB.hx, bp.y + HB.hy, bp.z + HB.hz); h.g.rotation.set(HB.rx + sk2 * 1.0, -h.s * (HB.ry - sk2 * 0.2), -h.s * (HB.rz - sk2 * 0.45)); }
+            var HB = { hx: 0.175, hy: -0.07, hz: 0.09, rx: 0.55, ry: -0.2, rz: 1.45, fc: 0.85 };   /* v261: one hand on each side of the ball, a little in front of its middle, fingers up and wrapped round it, forearms from the lower corners */
+            if (bHold && bp) { h.g.position.set(bp.x + h.s * HB.hx, bp.y + HB.hy, bp.z + HB.hz); h.g.rotation.set(HB.rx + sk2 * 0.3, -h.s * HB.ry, -h.s * HB.rz); }
             else { var fk = 1 - (t - BALL.relT) / 420, fe = fk * fk * (3 - 2 * fk); h.g.position.set(h.s * 0.2, -0.08 - (1 - fe) * 0.5, -0.62 - (1 - fe) * 0.1); h.g.rotation.set(1.45 - (1 - fe) * 0.6, -h.s * 0.22, -h.s * 0.7); }
-            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - 0.35 * (0.75 + k * 0.15); }); h.tg.rotation.x = h.tr.x - 0.2;
+            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - (HB.fc || 0.35) * (0.75 + k * 0.15); }); h.tg.rotation.x = h.tr.x - (HB.tc != null ? HB.tc : 0.2); if (HB.ty != null) h.tg.rotation.y = h.tr.y + h.s * HB.ty;
             return;
           }
           if (me.carry > 0 || heldKind) {
@@ -10569,8 +10577,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (lobbyOn && BALL) {   // v251: the ball in your hands (first person), low and to the right so the hoop stays in view; up over the head for a shot
           if (!vmBall) { vmBall = new T.Mesh(BALL.m.geometry, BALL.m.material); vm.add(vmBall); }
           var vbh = BALL.held && settings.view !== "third"; vmBall.visible = vbh;
-          var BB = { x: 0.1, y: -0.3, z: -0.85 };
-          if (vbh) { var sk3 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0, se3 = sk3 * sk3 * (3 - 2 * sk3); vmBall.position.set(BB.x - 0.08 * se3 + cam.hx * 0.6, BB.y + 0.38 * se3 - bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6, BB.z + 0.11 * se3 + cam.hz * 0.6); vmBall.rotation.set(-se3 * 0.8, 0.4, 0.15); }
+          var BB = { x: 0.03, y: -0.26, z: -0.78 };
+          if (vbh) { var sk3 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0, se3 = sk3 * sk3 * (3 - 2 * sk3); vmBall.position.set(BB.x - 0.03 * se3 + cam.hx * 0.6, BB.y + 0.3 * se3 - bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6, BB.z - 0.05 * se3 + cam.hz * 0.6); vmBall.rotation.set(-0.35 - se3 * 0.8, 0.95, 0.25); }
         } else if (vmBall) vmBall.visible = false;
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
         var bu = clamp((t - vmPopT) / 240, 0, 1);
