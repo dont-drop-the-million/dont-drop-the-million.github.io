@@ -9988,7 +9988,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           r += (0.3 - r) * alt * 0.6; gg += (0.4 - gg) * alt * 0.6; b += (0.27 - b) * alt * 0.6;   /* green-grey scrub higher up */
           var fo = grove * (1 - rock) * (1 - alt * 0.3); r += (0.16 - r) * fo; gg += (0.28 - gg) * fo; b += (0.15 - b) * fo;
           r += (0.5 * strata - r) * rock; gg += (0.47 * strata - gg) * rock; b += (0.43 * strata - b) * rock;   /* grey limestone */
-          var vv = (0.93 + 0.14 * hsh(x * 3.1, z * 2.7)) * Math.max(0.62, Math.min(1.16, 1 + cav[i] * 0.07)), far2 = sst(110, 232, Math.hypot(x - LX, z - LZ)) * 0.55; r = r * vv; gg = gg * vv; b = b * vv; tcol.push(r + (0.46 - r) * far2, gg + (0.47 - gg) * far2, b + (0.64 - b) * far2);   /* far slopes turn a little violet-blue (depth) */
+          var vv = (0.93 + 0.14 * hsh(x * 3.1, z * 2.7)) * Math.max(0.62, Math.min(1.16, 1 + cav[i] * 0.07)), far2 = sst(110, 232, Math.hypot(x - LX, z - LZ)) * 0.55 * sst(14, 36, y); r = r * vv;   /* v276: only high slopes (no trees or houses there) take the haze: on the low hills it made the ground the colour of the sky, so the trees and villas standing there looked like they floated in the air */ gg = gg * vv; b = b * vv; tcol.push(r + (0.46 - r) * far2, gg + (0.47 - gg) * far2, b + (0.64 - b) * far2);   /* far slopes turn a little violet-blue (depth) */
         }
         tg2.setAttribute("color", new T.Float32BufferAttribute(tcol, 3)); far(tg2, new T.MeshPhongMaterial({ vertexColors: true, specular: 0x000000, shininess: 2 }));
 
@@ -10099,7 +10099,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         function putR(im, x, y, z, ry, sx, sy, sz, col) { var n = im.userData.n; if (n >= im.count) return false; q4.setFromEuler(e4.set(0, ry, 0)); M4.compose(p4.set(x, y, z), q4, s4.set(sx, sy, sz)); im.setMatrixAt(n, M4); if (col != null) im.setColorAt(n, C4.setHex(col)); im.userData.n = n + 1; return true; }
         function gy(x, z) { return Math.max(-0.04, TH(x, z)); }
         var TINT = [0xffffff, 0xeef4dc, 0xf6ffe6, 0xe0eacc], CORE = [0x4a6e34, 0x3e6230];
-        function tree3(K, x, z, s, n, tint, ctint) { if (K.g.userData.n >= K.g.count) return; var y = gy(x, z) - 0.05, ry = hsh(n, 5) * 6.28; putR(K.g, x, y, z, ry, s, s, s, tint); putR(K.c, x, y, z, ry, s, s, s, ctint); putR(K.t, x, y, z, ry, s, s, s); }
+        var TREEPOS = [];   // v276: where every far tree stands (for the shade patch on the ground below)
+        function tree3(K, x, z, s, n, tint, ctint) { if (K.g.userData.n >= K.g.count) return; var y = gy(x, z) - 0.05, ry = hsh(n, 5) * 6.28; putR(K.g, x, y, z, ry, s, s, s, tint); putR(K.c, x, y, z, ry, s, s, s, ctint); putR(K.t, x, y, z, ry, s, s, s); TREEPOS.push(x, z, s); }
         function leafy(x, z, s, n) { tree3(hsh(n, 21) > 0.5 ? KA : KB, x, z, s, n, TINT[n % 4], CORE[n % 2]); }
         function cypress(x, z, s, n) { tree3(KC, x, z, s * (0.9 + hsh(n, 11) * 0.3), n, TINT[n % 4], 0x2a4422); }
         function pine(x, z, s, n) { tree3(KP, x, z, s, n, TINT[n % 4], 0x3e5e2e); }
@@ -10113,6 +10114,21 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (hgt > 5 ? kind < 0.4 : kind < 0.2) pine(x, z, s, i); else if (kind < 0.6) cypress(x, z, s, i); else leafy(x, z, s, i);
         }
         [KA, KB, KC, KP].forEach(function (K) { fin(K.g); fin(K.c); fin(K.t); });
+        /* v276 (the user: "trees standing in the air"): far away the hills are pale (sun + haze) like the mountains behind them, so a tree on a
+           crest had no visible ground under it. Every tree now darkens a soft round patch of the terrain under it (shade), greener and
+           darker toward the trunk; groves get darker where patches overlap. Terrain grid: 151 x 315 vertices, x from LX-20-TW, z from LZ-TD/2 */
+        (function () {
+          var ca = tg2.attributes.color, X0 = LX - 20 - TW, Z0 = LZ - TD / 2, SX = TW / 150, SZ = TD / 314;
+          for (var t = 0; t < TREEPOS.length; t += 3) {
+            var tx = TREEPOS[t], tz = TREEPOS[t + 1], dl = Math.hypot(tx - LX, tz - LZ), rr = (3.4 + 2.2 * sst(80, 200, dl)) * TREEPOS[t + 2], dk = 0.5 + 0.18 * sst(80, 200, dl); if (tx < X0 || tx > X0 + TW) continue;   /* farther away (more haze on top) the patch is a bit bigger and darker so it still reads */
+            var i0 = Math.max(0, Math.floor((tx - rr - X0) / SX)), i1 = Math.min(150, Math.ceil((tx + rr - X0) / SX)), j0 = Math.max(0, Math.floor((tz - rr - Z0) / SZ)), j1 = Math.min(314, Math.ceil((tz + rr - Z0) / SZ));
+            for (var jj = j0; jj <= j1; jj++) for (var ii = i0; ii <= i1; ii++) {
+              var d = Math.hypot(X0 + ii * SX - tx, Z0 + jj * SZ - tz); if (d >= rr) continue; var k = 1 - d / rr; k = k * k * (3 - 2 * k);
+              var vi = jj * 151 + ii, f = 1 - dk * k; ca.setXYZ(vi, ca.getX(vi) * f * 0.9, ca.getY(vi) * f, ca.getZ(vi) * f * 0.85);
+            }
+          }
+          ca.needsUpdate = true;
+        })();
 
         // ---- out at sea: three sailboats (navy hull, teak deck, small cabin, billowing sails) that rock on the swell ----
         LB_BOATS = [];
