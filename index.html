@@ -12884,12 +12884,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (k !== TEAM.last || now - TEAM.lastT > 15000) { TEAM.last = k; TEAM.lastT = now; var o = {}; o["tm_" + role] = { b: b, n: sn }; teamWrite(o); }
   }
   function teamIntro() {
+    return;   // v249y: no window when you come in (the user asked); the 📖 button explains it all
     var N = teamN();
     storyPop({ icon: "👥", title: "מצב סיפור של הצוות", text: "משחקים ביחד, כמו שחקן אחד! יש לכם כסף אחד משותף: כשמישהו מרוויח – כולם מרוויחים, וכשמישהו מפסיד – כולם מפסידים. גם ההתקדמות, כרטיסי המזל, החפצים והקוד לקזינו – של כל הצוות.",
       sub: "אתם " + N + " שחקנים, ולכן כל היעדים גדולים פי " + N + ". אם נגמר הכסף המשותף בשלב 3 – כולם מתים ביחד. הכסף וההתקדמות האישיים שלכם מחכים לכם כשתשחקו לבד.", code: storyCode() || "" });
   }
   function storyIntro() {
     var c = storyCode(); if (STORY.tk2) delete STORY.tk2;
+    return;   // v249y: no "story mode" window when you come in (the user asked); the 📖 button explains it all
     storyPop({ icon: "📖", title: "מצב סיפור", text: "שלב 1: לנצח פעם אחת במשחק ולקבל את הקוד לקזינו. שלב 2: להגיע ל־" + money(STORY_GOAL2) + ". שלב 3: אתם חייבים לטוני כסף ויש לכם זמן מוגבל לשלם לו – בכל דרגה יותר כסף ויותר זמן, ואם לא שילמתם בזמן או שנגמר הכסף, מתים! על כל שלב ודרגה מקבלים 🎟️ כרטיסי מזל, ובחנות המזל קונים בהם חפצים שעוזרים במשחקים של הקזינו.",
       code: c || "", sub: c ? "כבר ניצחתם בעבר, אז שלב 1 מאחוריכם. זה הקוד האישי החדש שלכם לדלת הקזינו." + (STORY.tk ? " יש לכם " + tkText(STORY.tk) + "." : "") : "את ההתקדמות רואים תמיד בכפתור 📖 שלמעלה." });
   }
@@ -12970,6 +12972,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var o = storyPopQ.shift(), ov = $("storyPop"); if (!o) { storyPopOn = false; return; } if (!o.fx || o.fxDone) storyPopCur = o;
     if (o.fx && !o.fxDone) { o.fxDone = 1; storyPopOn = true; stageFx(o.fx, function () { storyPopQ.unshift(o); storyPopNext(); }); return; }   // v203: the big moment first
     storyPopOn = true;
+    // v249y: dying needs no "try again" click: a short red note, and the game goes on by itself (to the lobby when the pop-up asked for it)
+    if (o.dead) { try { btoast((o.icon ? o.icon + " " : "") + o.title, false); } catch (e) { } storyPopCur = o; storyPopClose(); return; }
     var box = $("storyPopBody"); box.innerHTML = "";
     $("storyPopTitle").textContent = (o.icon ? o.icon + " " : "") + o.title;
     $("storyPop").querySelector(".lbbox").classList.toggle("dead", !!o.dead);
