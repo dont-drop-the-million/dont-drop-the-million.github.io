@@ -10306,8 +10306,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var dx = b.x - c.x, dz = b.z - c.z, d = Math.hypot(dx, dz), rr = 0.45; if (d >= rr) continue;
         var nx = d > 1e-4 ? dx / d : -Math.sin(c.yaw || 0), nz = d > 1e-4 ? dz / d : -Math.cos(c.yaw || 0);
         b.x = c.x + nx * rr; b.z = c.z + nz * rr;
-        var bvx = c === me ? me.vx || 0 : 0, bvz = c === me ? me.vz || 0 : 0, vn = (b.vx - bvx) * nx + (b.vz - bvz) * nz;
-        if (vn < 0) { b.vx -= 1.45 * vn * nx; b.vz -= 1.45 * vn * nz; if (-vn > 1.5 && b.y < fy + 0.5) b.vy = Math.max(b.vy, Math.min(2.6, -vn * 0.3)); if (cb) cb(c, -vn); }
+        /* v274 (the user: "it flies off way too hard"): a body is soft: the ball keeps only ~15% of its speed into you, and walking into
+           it passes on about 60% of your speed (was 1.45 x relative speed and 100% of yours) */
+        var bvx = c === me ? (me.vx || 0) * 0.6 : 0, bvz = c === me ? (me.vz || 0) * 0.6 : 0, vn = (b.vx - bvx) * nx + (b.vz - bvz) * nz;
+        if (vn < 0) { b.vx -= 1.15 * vn * nx; b.vz -= 1.15 * vn * nz; b.vx *= 0.85; b.vz *= 0.85; if (-vn > 2 && b.y < fy + 0.5) b.vy = Math.max(b.vy, Math.min(1.2, -vn * 0.15)); if (cb) cb(c, -vn); }
       }
     }
     function lbBonk(c, s) {   // a hit: a soft thud; if it is you, a small shake
