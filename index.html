@@ -9476,6 +9476,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // hotbar held items: chip stack and a drink glass
     var vmHeld = new T.Group(); vmHeld.position.set(0, -0.42, -0.95); vmHeld.visible = false; vm.add(vmHeld);
     var vmBall = null;   // v251: the lobby basketball held in your hands (first person)
+    // v264: key poses of the first-person ball hold and shot (see the hands code): [x, y, z, rx, ry, rz, finger curl]; SB / RB = ball at the set point / release
+    var LB_HANDKF = { SET: 260, PUSH: 120, FOL: 650, SB: [0.07, 0.06, -0.72], RB: [0.06, 0.24, -0.89],
+      RH: [0.182, -0.065, 0.11, 0.6, 0.5, -1.45, 0.8], LH: [-0.182, -0.065, 0.11, 0.6, -0.5, 1.45, 0.8],
+      RS: [0.02, -0.13, 0.06, 1.0, 0, 0, 0.4], LS: [-0.17, -0.03, 0.06, 0.9, -0.3, 1.45, 0.6],
+      RR: [0.02, -0.12, 0.08, 1.25, 0, 0, 0.6], LR: [-0.26, -0.08, 0.1, 1.0, -0.35, 1.45, 0.4],
+      RF: [0.22, 0.17, -0.72, 1.45, 0.3, 0, 1.4], LF: [-0.34, -0.12, -0.72, 1.1, -0.5, 1.45, 0.35] };   /* follow-through out to the sides: the ball's flight stays in view */
+    function mixP(a, b, k) { var r = []; for (var i = 0; i < 7; i++) r.push(a[i] + (b[i] - a[i]) * k); return r; }
+    function sst3(v) { return v * v * (3 - 2 * v); }
     var heldKind = 0, sipT = -1, pokeT = -1, pokeS = 1, pokeP = null, pokeL = new T.Vector3(), pokeDir = new T.Vector3(), pokeQ = new T.Quaternion(), FWD = new T.Vector3(0, 0, -1), chipGrp = new T.Group(), glassGrp = new T.Group(), liqM = lam(0xff6a3a); vmHeld.add(chipGrp); vmHeld.add(glassGrp);
     (function () {
       var cc = [0xe8e8f0, 0xc4122e, 0x1f5fd0, 0x12945a, 0x2a2a34, 0x7a1fa8, 0xf08a10];
@@ -10141,7 +10149,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var BR = 0.15, RIM = 0.25, nowB = performance.now(), thirdV = settings.view === "third";
       if (B.held) {
         var fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rxb = Math.cos(me.yaw), rzb = -Math.sin(me.yaw), bse = (me.y || 0) + (me.jy || 0);
-        var sk = B.shootT ? Math.min(1, (nowB - B.shootT) / 200) : 0, se = sk * sk * (3 - 2 * sk);
+        var sk = B.shootT ? Math.min(1, (nowB - B.shootT) / (LB_HANDKF.SET + LB_HANDKF.PUSH)) : 0, se = sk * sk * (3 - 2 * sk);
         B.x = me.x + fx * (0.5 - 0.12 * se) + rxb * 0.14 * (1 - se); B.z = me.z + fz * (0.5 - 0.12 * se) + rzb * 0.14 * (1 - se); B.y = bse + 1.25 + 0.8 * se + (B.shootT ? 0 : Math.sin(nowB / 260) * 0.02);
         B.m.position.set(B.x, B.y, B.z); B.m.visible = thirdV;   // in first person the ball is the one in your hands
         if (B.shootT && sk >= 1) lobbyLaunch();
@@ -10172,9 +10180,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function lobbyLaunch() {   // the ball leaves the hands at the top of the shot
       var B = BALL; if (!B || !me) return; B.held = false; B.shootT = 0;
-      if (settings.view !== "third") { var lp = new T.Vector3(0.06, -0.02, -0.55); camera.updateMatrixWorld(); camera.localToWorld(lp); B.x = lp.x; B.y = Math.max(0.3, lp.y); B.z = lp.z; }
+      if (settings.view !== "third") { var lp = new T.Vector3(LB_HANDKF.RB[0], LB_HANDKF.RB[1], LB_HANDKF.RB[2]); camera.updateMatrixWorld(); camera.localToWorld(lp); B.x = lp.x; B.y = Math.max(0.3, lp.y); B.z = lp.z; }   /* v264: from where the first-person hands let go */
       var p = me.pitch || 0, sp = 7.2 + p * 2, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), up = Math.max(0.35, Math.min(1.2, 0.65 + p));
       B.vx = fx * sp * Math.cos(up); B.vz = fz * sp * Math.cos(up); B.vy = sp * Math.sin(up);
+      // v264: a real jump-shot arc when you face the hoop: the ball rises steeply (about 54 degrees) and drops into the rim. Where it lands
+      // follows your aim: the crosshair on the rim = in; aiming higher / lower sends it long / short, aiming to the side misses to the side
+      var Hh = LOB3 && LOB3.hoop; if (Hh) {
+        var dxh = Hh.x - B.x, dzh = Hh.z - B.z, dh = Math.hypot(dxh, dzh), yawTo = Math.atan2(-dxh, -dzh), dyaw = Math.atan2(Math.sin(yawTo - me.yaw), Math.cos(yawTo - me.yaw));
+        if (dh > 1 && dh < 11 && Math.abs(dyaw) < 0.35) {
+          var cpos = camera.position, pIdeal = Math.atan2(Hh.y - cpos.y, Math.hypot(Hh.x - cpos.x, Hh.z - cpos.z)), dEff = Math.max(0.5, dh * (1 + (p - pIdeal) * 0.4)), th = 0.95 + 0.18 * Math.max(0, Math.min(1, (5.5 - dh) / 3.5)), hgt = Hh.y - B.y,   /* a higher arc close in */ den = 2 * Math.cos(th) * Math.cos(th) * (dEff * Math.tan(th) - hgt);
+          if (den > 0.05) { var v = Math.sqrt(9.8 * dEff * dEff / den), dirY = me.yaw + dyaw * 0.6, vh = v * Math.cos(th); B.vx = -Math.sin(dirY) * vh; B.vz = -Math.cos(dirY) * vh; B.vy = v * Math.sin(th); }
+        }
+      }
       B.spinAx.set(Math.cos(me.yaw), 0, -Math.sin(me.yaw)); B.spin = -9; B.relT = performance.now();
       B.m.position.set(B.x, B.y, B.z); B.m.visible = true;
     }
@@ -10550,12 +10567,24 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var swing = Math.sin(ph2), lift = Math.max(0, Math.cos(ph2));
           var idle = Math.sin(t / 1100 + h.s) * 0.008 * (1 - wa);
           // v251: the lobby basketball: both hands on its sides; a shot lifts it over the head; after the release the hands follow through
-          var bHold = lobbyOn && BALL && BALL.held && settings.view !== "third", bFol = lobbyOn && BALL && !BALL.held && BALL.relT && t - BALL.relT < 420;
+          var bHold = lobbyOn && BALL && BALL.held && settings.view !== "third", bFol = lobbyOn && BALL && !BALL.held && BALL.relT && t - BALL.relT < LB_HANDKF.FOL;
           if (bHold || bFol) {
             h.g.visible = true; var bp = vmBall ? vmBall.position : null, sk2 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0;
-            var HB = { hx: 0.175, hy: -0.07, hz: 0.09, rx: 0.55, ry: -0.2, rz: 1.45, fc: 0.85 };   /* v261: one hand on each side of the ball, a little in front of its middle, fingers up and wrapped round it, forearms from the lower corners */
-            if (bHold && bp) { h.g.position.set(bp.x + h.s * HB.hx, bp.y + HB.hy, bp.z + HB.hz); h.g.rotation.set(HB.rx + sk2 * 0.3, -h.s * HB.ry, -h.s * HB.rz); }
-            else { var fk = 1 - (t - BALL.relT) / 420, fe = fk * fk * (3 - 2 * fk); h.g.position.set(h.s * 0.2, -0.08 - (1 - fe) * 0.5, -0.62 - (1 - fe) * 0.1); h.g.rotation.set(1.45 - (1 - fe) * 0.6, -h.s * 0.22, -h.s * 0.7); }
+            /* v264: the hold and the shot as key poses per hand (x, y, z, rx, ry, rz, finger curl); H = hold (hands on the ball's sides,
+               forearms in a V from the lower corners), S = set point (ball up in front of the forehead, the shooting hand under it, the guide
+               hand on its side), R = release (pushed up and forward, the guide hand comes away), F = follow-through (shooting arm up, fingers
+               curled forward, then both drop out of view). H / S / R are relative to the ball, F is in camera space */
+            var KF = LB_HANDKF, side = h.s > 0 ? "R" : "L", pose, tS = BALL.shootT ? t - BALL.shootT : -1;
+            if (bHold && bp) {
+              var a1 = tS < 0 ? 0 : sst3(Math.min(1, tS / KF.SET)), a2 = tS < KF.SET ? 0 : sst3(Math.min(1, (tS - KF.SET) / KF.PUSH));
+              pose = mixP(mixP(KF[side + "H"], KF[side + "S"], a1), KF[side + "R"], a2);
+              h.g.position.set(bp.x + pose[0], bp.y + pose[1], bp.z + pose[2]); h.g.rotation.set(pose[3], pose[4], pose[5]);
+            } else {
+              var fk = (t - BALL.relT) / KF.FOL, Rl = KF[side + "R"], RB = KF.RB, b1 = sst3(Math.min(1, fk / 0.25)), dk = sst3(clamp((fk - 0.55) / 0.45, 0, 1));
+              pose = mixP([RB[0] + Rl[0], RB[1] + Rl[1], RB[2] + Rl[2], Rl[3], Rl[4], Rl[5], Rl[6]], KF[side + "F"], b1);
+              h.g.position.set(pose[0], pose[1] - dk * 0.7, pose[2] + dk * 0.1); h.g.rotation.set(pose[3] - dk * 0.5, pose[4], pose[5]);
+            }
+            var HB = { fc: pose[6] };
             var fcl = (HB.fc || 0.35) * (BALL.pickT ? 0.3 + 0.7 * clamp((t - BALL.pickT - 120) / 220, 0, 1) : 1); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - fcl * (0.75 + k * 0.15); });   /* fingers close round the ball as it arrives */ h.tg.rotation.x = h.tr.x - (HB.tc != null ? HB.tc : 0.2); if (HB.ty != null) h.tg.rotation.y = h.tr.y + h.s * HB.ty;
             return;
           }
@@ -10596,8 +10625,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (lobbyOn && BALL) {   // v251: the ball in your hands (first person), low and to the right so the hoop stays in view; up over the head for a shot
           if (!vmBall) { vmBall = new T.Mesh(BALL.m.geometry, BALL.m.material); vm.add(vmBall); }
           var vbh = BALL.held && settings.view !== "third"; vmBall.visible = vbh;
-          var BB = { x: 0.03, y: -0.27, z: -0.84 };
-          if (vbh) { var sk3 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0, se3 = sk3 * sk3 * (3 - 2 * sk3), pk3 = BALL.pickT ? clamp((t - BALL.pickT) / 280, 0, 1) : 1, pe3 = 1 - (1 - pk3) * (1 - pk3) * (1 - pk3), pu3 = 1 - pe3; vmBall.position.set(BB.x - 0.03 * se3 + 0.05 * pu3 + cam.hx * 0.6, BB.y + 0.3 * se3 - 0.32 * pu3 - bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6, BB.z - 0.05 * se3 - 0.25 * pu3 + cam.hz * 0.6);   /* v262: on a pick-up the ball comes up into the hands */ vmBall.rotation.set(-0.35 - se3 * 0.8, 0.95, 0.25); }
+          var BB = { x: 0.03, y: -0.29, z: -0.95 };   /* v264: a little farther, so the arms form a V and do not fill the screen */
+          if (vbh) { var KF3 = LB_HANDKF, tS3 = BALL.shootT ? t - BALL.shootT : -1, a13 = tS3 < 0 ? 0 : sst3(Math.min(1, tS3 / KF3.SET)), a23 = tS3 < KF3.SET ? 0 : Math.pow(Math.min(1, (tS3 - KF3.SET) / KF3.PUSH), 2), pk3 = BALL.pickT ? clamp((t - BALL.pickT) / 280, 0, 1) : 1, pe3 = 1 - (1 - pk3) * (1 - pk3) * (1 - pk3), pu3 = 1 - pe3, live = 1 - a13;
+            /* v264: hold -> set point (in front of the forehead) -> pushed up and forward to the release; a pick-up brings it up into the hands */
+            vmBall.position.set(BB.x + (KF3.SB[0] - BB.x) * a13 + (KF3.RB[0] - KF3.SB[0]) * a23 + 0.05 * pu3 + cam.hx * 0.6 * live, BB.y + (KF3.SB[1] - BB.y) * a13 + (KF3.RB[1] - KF3.SB[1]) * a23 - 0.32 * pu3 + (-bobY * 0.4 + Math.sin(t / 900) * 0.006 + cam.hy * 0.6) * live, BB.z + (KF3.SB[2] - BB.z) * a13 + (KF3.RB[2] - KF3.SB[2]) * a23 - 0.25 * pu3 + cam.hz * 0.6 * live);
+            vmBall.rotation.set(-0.35 - a13 * 0.6 - a23 * 1.4, 0.95, 0.25); }
         } else if (vmBall) vmBall.visible = false;
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
         var bu = clamp((t - vmPopT) / 240, 0, 1);
