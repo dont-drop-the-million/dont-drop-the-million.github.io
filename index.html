@@ -4693,8 +4693,12 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     }
     return hit;
   }
+  // v258: things in the lobby you can stand on (logs, benches, loungers, flower beds, the car, the truck / booth roofs from the trampoline):
+  // not the fire pit, not thin tall things (palm trunks, lamp posts, poles). Low ones (up to 45 cm) you just step onto.
+  function lobbyStandable(c) { var h = c.h || 1.2; return !c.fire && !(c.r < 0.5 && h > 2); }
+  function lobbyFloor(x, z, feet) { var LB = world && world.lobbyInfo && world.lobbyInfo(), top = 0; if (!LB) return 0; LB.cols.forEach(function (c) { var h = c.h || 1.2; if (!lobbyStandable(c) || h > feet + 0.45) return; if (Math.hypot(x - c.x, z - c.z) < c.r + 0.15 && h > top) top = h; }); return top; }
   function limitMove(px, pz, nx, nz) {
-    if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); var lift = (me.y || 0) + (me.jy || 0); LB.cols.forEach(function (c) { if (lift > (c.h || 1.2) - 0.05) return; var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } });
+    if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); var lift = (me.y || 0) + (me.jy || 0); LB.cols.forEach(function (c) { if (lift > (c.h || 1.2) - 0.05 || (lobbyStandable(c) && (c.h || 1.2) <= lift + 0.45)) return; var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } });
       var TRm = world.lobbyTramp && world.lobbyTramp(); if (TRm) { var RR = TRm.r + 0.45, dI = Math.hypot(cx - TRm.x, cz - TRm.z), dO = Math.hypot(px - TRm.x, pz - TRm.z); if (dI < RR && dO >= RR - 0.02 && (me.y || 0) + (me.jy || 0) < 0.65 && dI > 1e-4) { cx = TRm.x + (cx - TRm.x) / dI * RR; cz = TRm.z + (cz - TRm.z) / dI * RR; } }   /* v249d: you get onto the trampoline only by jumping (its padded frame blocks walking in) */
       return [cx, cz]; } }   // v247: the lobby terrace
     var dz = pz - EXIT_Z, inside = exitOpen[-1] && px < -(XMAX - 0.35) && Math.abs(dz) < (px < -(XEND - 0.2) ? CAS_W / 2 : 1.3);
@@ -9765,7 +9769,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var fireL = new T.PointLight(0xff8a3a, 2.4, 13, 2); fireL.position.set(fpx, 1.0, fpz); g.add(fireL);   // v251: the fire really lights its corner
       LB_FIRE = { a: flA, b: flB, g: glS, l: fireL };
       [[0, 2.1, 0], [2.1, 0, Math.PI / 2], [0, -2.1, 0]].forEach(function (b) { var bn = new T.Group(); bn.position.set(fpx + b[0], 0, fpz + b[1]); bn.rotation.y = b[2]; g.add(bn); var s = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 2.0, 10), lm(0x7a5434)); s.rotation.z = Math.PI / 2; s.position.y = 0.42; bn.add(s); [-0.7, 0.7].forEach(function (q) { var l = new T.Mesh(new T.BoxGeometry(0.16, 0.26, 0.36), lm(0x5a3a22)); l.position.set(q, 0.13, 0); bn.add(l); }); });
-      cols.push({ x: fpx, z: fpz, r: 1.15, h: 0.5 });
+      cols.push({ x: fpx, z: fpz, r: 1.15, h: 0.5, fire: 1 });
       // v249: nothing to walk through: the log benches, the flower beds, the terrace benches and the lamp posts block you too
       [[0, 2.1, 1], [2.1, 0, 0], [0, -2.1, 1]].forEach(function (b) { [-0.6, 0, 0.6].forEach(function (o) { cols.push({ x: fpx + b[0] + (b[2] ? o : 0), z: fpz + b[1] + (b[2] ? 0 : o), r: 0.28, h: 0.62 }); }); });
       [[-16.15, -2], [-16.15, 6], [-3, 16.35], [9, 16.35], [-3, -16.35], [10, -16.35]].forEach(function (p) { var al = Math.abs(p[0]) > 15; [-1.1, 0, 1.1].forEach(function (o) { cols.push({ x: LX + p[0] + (al ? 0 : o), z: LZ + p[1] + (al ? o : 0), r: 0.5, h: 0.4 }); }); });
@@ -10891,6 +10895,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       else if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(HALLMUSIC, imp); } }
     }
     var gy = onTr ? TRb.y : padIndexAt(me.x, me.z) >= 0 ? POD : 0;
+    if (me.inLobby && !onTr) { gy = lobbyFloor(me.x, me.z, (me.y || 0) + (me.jy || 0));   /* v258: stand on top of things */
+      var inAir = me.jy > 0.001 || me.vy !== 0;   /* on the ground a low step up / down is eased by the line below; in the air you land on top at once */
+      if (gy > me.y && inAir) { me.jy = Math.max(0, me.jy - (gy - me.y)); me.y = gy; if (me.jy <= 0 && me.vy < 0) { var imp2 = -me.vy; me.vy = 0; if (imp2 > 2.5) { me.landT = t; me.landImp = imp2; me.landA = clamp(imp2 / 9, 0.25, 1); sndLand(HALLMUSIC, imp2); } } }
+      else if (gy < me.y - 0.46) { me.jy += me.y - gy; me.y = gy; }   /* walked off a high edge: you fall from there */
+    }
     var oy0 = me.y; me.y += (gy - me.y) * Math.min(1, dt * 12); if (me.jy > 0 || me.vy !== 0) me.jy = Math.max(0, me.jy - (me.y - oy0));   /* v249e: in the air the floor height change (onto / off the trampoline) does not lift or drop you: your height stays smooth */
     me.spd = moved / Math.max(dt, 0.001);
     me.phase += moved * 2.4;
@@ -10996,14 +11005,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // goes out on this very frame, marked urgent so the connection sends it without waiting its turn
     var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0) + "|" + vcSig() + "|" + (WN_OUT.length ? WN_OUT[WN_OUT.length - 1].id : "") + "|" + (me.dn || 0), urgentEv = evSig !== lastEvSig;
     if (roomNs && (urgentEv || t - lastSend > 35)) {
-      var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + me.jy.toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
+      var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + ((me.inLobby ? me.y || 0 : 0) + me.jy).toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: (typeof HB !== "undefined" && HB.sel === 2 && HB.drink) ? HB.drink.col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
-      var fbObj = { x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: lookKey(curLook()), j: Math.round(me.jy * 100) / 100, cr: Math.round(me.cr * 10) / 10 };
+      var fbObj = { x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: lookKey(curLook()), j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10 };
       var fbKey = JSON.stringify(fbObj);
       if (fbKey === lastFbKey && t - lastFbWrite < 1500) fbObj = null;
       lastFbWrite = t;
