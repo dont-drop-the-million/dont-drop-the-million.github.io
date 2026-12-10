@@ -10251,7 +10251,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var Hh = LOB3 && LOB3.hoop; if (Hh) {
         var dxh = Hh.x - B.x, dzh = Hh.z - B.z, dh = Math.hypot(dxh, dzh), yawTo = Math.atan2(-dxh, -dzh), dyaw = Math.atan2(Math.sin(yawTo - me.yaw), Math.cos(yawTo - me.yaw));
         if (dh > 1 && dh < 11 && Math.abs(dyaw) < 0.35) {
-          var dEff = Math.max(0.5, dh * (1 + (pw - lbStar(Math.hypot(Hh.x - me.x, Hh.z - me.z))) * 0.85)), th =   /* the same distance the meter's band uses (from you, not from the ball) */   /* v272: the power decides the length: on the white band = in */ 0.95 + 0.18 * Math.max(0, Math.min(1, (5.5 - dh) / 3.5)), hgt = Hh.y - B.y,   /* a higher arc close in */ den = 2 * Math.cos(th) * Math.cos(th) * (dEff * Math.tan(th) - hgt);
+          var dEff = Math.max(0.5, dh * (1 + (pw - lbStar(Math.hypot(Hh.x - me.x, Hh.z - me.z))) * 0.85)), th =   /* the scoring power is measured from you, not from the ball */   /* v272: the power decides the length: on the white band = in */ 0.95 + 0.18 * Math.max(0, Math.min(1, (5.5 - dh) / 3.5)), hgt = Hh.y - B.y,   /* a higher arc close in */ den = 2 * Math.cos(th) * Math.cos(th) * (dEff * Math.tan(th) - hgt);
           if (den > 0.05) { var v = Math.sqrt(9.8 * dEff * dEff / den), dirY = me.yaw + dyaw * 0.6, vh = v * Math.cos(th); B.vx = -Math.sin(dirY) * vh; B.vz = -Math.cos(dirY) * vh; B.vy = v * Math.sin(th); }
         }
       }
@@ -10281,7 +10281,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       return dh > 1 && dh < 11 && Math.abs(dyaw) < 0.35 ? { d: dh, dyaw: dyaw } : null;
     }
     var LB_MTR = null, LB_V = null;
-    function lbMeter() {   // the power meter: a slim bar next to the ball while you charge, with a white band at the power that scores
+    function lbMeter() {   // the power meter: a slim bar next to the ball while you charge (no marker for the scoring power, v273)
       var B = BALL, on = !!(B && B.held && B.chT && lobbyOn);
       if (!LB_MTR) { if (!on) return; var m = document.createElement("div"); m.id = "lbPow"; m.setAttribute("aria-hidden", "true");
         m.style.cssText = "position:fixed;z-index:30;width:18px;height:150px;border-radius:10px;background:rgba(12,10,20,.55);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.35);overflow:hidden;pointer-events:none;transform:translate(-50%,-50%);display:none";
@@ -10294,7 +10294,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       sx = Math.min(innerWidth - 24, sx + Math.max(150, innerHeight * 0.24)); sy = Math.max(80, Math.min(innerHeight - 80, sy - 60));   /* clear of the right hand */
       LB_MTR.style.left = sx + "px"; LB_MTR.style.top = sy + "px"; LB_MTR.style.display = "block";
       LB_MTR.firstChild.style.height = Math.round(pw * 100) + "%";
-      var fc = lbFacing(), zb = LB_MTR.lastChild; if (fc) { zb.style.display = "block"; zb.style.bottom = "calc(" + (lbStar(fc.d) * 100).toFixed(1) + "% - 5px)"; } else zb.style.display = "none";
+      LB_MTR.lastChild.style.display = "none";   /* v273: no marker for the scoring power (the user: don't show where the basket is); you learn it by feel */
     }
     /* v272: the ball bumps off people: you and the friends with you in the lobby are upright cylinders (r 0.3 m, 1.75 m tall). A ball
        that hits someone bounces back; walking into it pushes it along (your speed is added). skip = a person it just left (the thrower) */
@@ -14207,7 +14207,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function lobbyAct() {
     var LB = world && world.lobbyInfo && world.lobbyInfo(); if (!LB || !me) return;
     if (world.lobbyBall("held")) { world.lobbyBall("charge"); return; }   // v272: pressing starts the power meter; letting go throws (lobbyRelease)
-    if (world.lobbyBall("near")) { world.lobbyBall("pick"); setHint(L2("🏀 החזיקו E או קליק ושחררו – ככל שמחזיקים יותר הזריקה חזקה יותר (מול הסל: שחררו על הפס הלבן)", "🏀 Hold E or click, then let go – the longer you hold, the stronger the throw (at the hoop: let go on the white band)")); return; }
+    if (world.lobbyBall("near")) { world.lobbyBall("pick"); setHint(L2("🏀 החזיקו E או קליק ושחררו – ככל שמחזיקים יותר הזריקה חזקה יותר", "🏀 Hold E or click, then let go – the longer you hold, the stronger the throw")); return; }
     if (SHOP.aim >= 0 || (LB.truck && Math.hypot(me.x - LB.truck.front.x, me.z - LB.truck.front.z) < 3.2)) { shopBuyAim(); return; }   // v250: buy at the Lucky Truck
     if (Math.hypot(me.x - LB.booth.x, me.z - LB.booth.z) < 2.4) { window.__freeAt = performance.now(); keys = {}; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { } openSettings("char"); return; }   // v247: the mouse is freed so you can click in the dressing room
     if (Math.hypot(me.x - LB.board.x, me.z - LB.board.z) < 2.6) {
