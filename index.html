@@ -10182,7 +10182,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         for (i = 0; i < 6000; i++) {
           var x = LX + 12 - hsh(i, 101) * 215, z = LZ + (hsh(i, 103) - 0.5) * 440, d = Math.hypot(x - LX, z - LZ); if (d < 30 || d > 222 || !freeAt(x, z)) continue;
           var gv = fbm(x * 0.06 + 9, z * 0.06 + 5), want = gv > 0.55 ? 0.5 : 0.03; if (hsh(i, 107) > want) continue;
-          var hgt = TH(x, z), kind = hsh(i, 109), s = 0.85 + hsh(i, 111) * 0.4; if (hgt > 26) continue;   /* no lonely trees on the peaks */
+          var hgt = TH(x, z), kind = hsh(i, 109), s = 0.85 + hsh(i, 111) * 0.4, slp = Math.hypot(TH(x + 1.5, z) - TH(x - 1.5, z), TH(x, z + 1.5) - TH(x, z - 1.5)) / 3;
+          if (hgt > 5 || slp > 0.2) continue;   /* v278 (the user: trees on the mountain sides look weird): trees only on low, gentle ground (was: anything under 26 m) */
           if (hgt > 5 ? kind < 0.4 : kind < 0.2) pine(x, z, s, i); else if (kind < 0.6) cypress(x, z, s, i); else leafy(x, z, s, i);
         }
         [KA, KB, KC, KP].forEach(function (K) { fin(K.g); fin(K.c); fin(K.t); });
