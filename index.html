@@ -1091,6 +1091,7 @@ body.inlobby { padding-block: 0; }
 .mmi:hover::before, .mmi:focus-visible::before, .mmi[aria-expanded="true"]::before { width: 12px; }
 .mmi:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
 .mmi.small { font-size: 1.05rem; color: var(--mute); margin-top: 8px; font-family: var(--font-body); font-weight: 700; }
+@media (pointer: coarse) { .mmi.small { min-height: 44px; } }
 .mm-room { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 4px 0 8px; }
 .mm-room[hidden] { display: none; }
 .mm-rcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid var(--hair); min-width: 0; }
@@ -1508,7 +1509,7 @@ button:not(:disabled):active { filter: brightness(.9); }
       <div class="pz-side">
         <b>משחק עם חבר</b>
         <div id="pzRoom"></div>
-        <button id="pzFr" class="pz-go" type="button">👥 החברים שלי</button>
+        <button id="pzFr2" class="pz-go" type="button">👥 החברים שלי</button>
       </div>
     </div>
     <div class="sheet" id="sheet">
@@ -14031,10 +14032,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       box.innerHTML = '<b class="vc-h">🎙️ ' + L("צ'אט קולי עם חברים", "Voice chat with friends") + '</b><small class="vc-s">' + L("שומעים חזק יותר את מי שקרוב אליכם. הדפדפן יבקש רשות למיקרופון. ברשתות מסוימות החיבור הקולי לא מצליח.", "You hear friends louder the closer they are. The browser asks for microphone permission. On some networks voice can't connect.") + '</small>' +
         '<div class="vc-r"><span>' + L("צ'אט קולי", "Voice chat") + '</span><button type="button" id="vcOn"></button></div>' +
         '<div class="vc-r"><span>' + L("המיקרופון שלי (M)", "My microphone (M)") + '</span><button type="button" id="vcMicB"></button></div>' +
-        '<div class="vc-r"><span>' + L("עוצמת המיקרופון שלי", "My microphone volume") + '</span><input type="range" id="vcMicVol" min="0" max="200" step="5"></div>' +
-        '<div class="vc-r"><span>' + L("עוצמת החברים", "Friends' volume") + '</span><input type="range" id="vcVol" min="0" max="200" step="5"></div>' +
-        '<div class="vc-r"><span>' + L("מאיזה מיקרופון", "Microphone") + '</span><select id="vcIn"></select></div>' +
-        '<div class="vc-r"><span>' + L("מאיפה שומעים את המשחק", "Where you hear the game") + '</span><select id="vcOut"></select></div>';
+        '<div class="vc-r"><label for="vcMicVol">' + L("עוצמת המיקרופון שלי", "My microphone volume") + '</label><input type="range" id="vcMicVol" min="0" max="200" step="5"></div>' +
+        '<div class="vc-r"><label for="vcVol">' + L("עוצמת החברים", "Friends' volume") + '</label><input type="range" id="vcVol" min="0" max="200" step="5"></div>' +
+        '<div class="vc-r"><label for="vcIn">' + L("מאיזה מיקרופון", "Microphone") + '</label><select id="vcIn"></select></div>' +
+        '<div class="vc-r"><label for="vcOut">' + L("מאיפה שומעים את המשחק", "Where you hear the game") + '</label><select id="vcOut"></select></div>';
       $("vcOn").onclick = function () { settings.vc = !settings.vc; saveSettings(); if (!settings.vc) vcCloseAll(); vcUi(); };
       $("vcMicB").onclick = function () { vcMicToggle(); };
       $("vcMicVol").oninput = function () { settings.micVol = +this.value / 100; saveSettings(); };
@@ -16418,7 +16419,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   $("pzLb").addEventListener("click", function () { openLeaderboard(); });
   $("pzFr").addEventListener("click", function () { $("pz").hidden = true; frOpen(); });
   $("pzRules").addEventListener("click", function () { $("rulesov").hidden = false; $("rulesClose").focus(); });
-  $("pzFr").addEventListener("click", function () { frOpen(); });
+  $("pzFr2").addEventListener("click", function () { $("pz").hidden = true; frOpen(); });
   // v220: in a solo game, leaving asks whether to save: "save and exit" keeps the game (question, pot, answers, your spot in the world)
   // and "play solo" continues it next time; "exit without saving" throws it away. Rooms with friends keep the old double-click exit.
   function pzSaveAsk(on) { $("pzMenu").hidden = !!on; $("pzSave").hidden = !on; $("pzNoSave").hidden = !on; if (on) { clearTimeout(pzSaveAsk._t); pzSaveAsk._t = setTimeout(function () { pzSaveAsk(false); }, 8000); try { $("pzSave").focus(); } catch (e) { } } }
