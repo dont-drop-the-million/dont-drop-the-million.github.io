@@ -9612,18 +9612,20 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var bbT = cvT(256, 150, function (c, w, h) { c.fillStyle = "#f6f6f8"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c4122e"; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.strokeRect(w / 2 - 38, h - 70, 76, 56); });
       var bb = mesh(new T.BoxGeometry(0.05, 1.05, 1.8), [lm(0xf6f6f8, { map: bbT }), lm(0xf6f6f8, { map: bbT }), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd)], hx, 3.35, hz); bb.rotation.y = 0;
       var rim = mesh(new T.TorusGeometry(0.25, 0.018, 8, 32), new T.MeshPhongMaterial({ color: 0xff5a1a, shininess: 60 }), hx + 0.32, 3.05, hz); rim.rotation.x = Math.PI / 2;   /* v251: a slightly wider hoop for the bigger ball */
-      /* v262: a rope net: knots in diamond rows (each row turned half a step), rope links that never stretch past their length (they can go
-         slack), the top row tied to the rim; gravity, the ball pushing knots out of its way, several constraint passes per step (Verlet cloth) */
+      /* v263: the net: diamond rows of knots (each row turned half a step), every rope drawn as a thin lit cord (instanced cylinders), the top
+         row tied to the rim. Motion: no cloth waves (they looked like jelly): each knot keeps its place in the net's shape; the ball pushes
+         the knots it touches out of its way and drags them down a little, they follow fast and come back with one small bounce, then rest */
       (function () {
         var R = 6, C = 12, ncx = hx + 0.32, ncy = 3.05, ncz = hz, P = [], links = [], i, r, c;
-        for (r = 0; r <= R; r++) for (c = 0; c < C; c++) { var tt = r / R, an = (c + (r % 2) * 0.5) / C * Math.PI * 2, rad = 0.25 - 0.09 * tt; P.push(ncx + Math.cos(an) * rad, ncy - 0.015 - 0.44 * tt, ncz + Math.sin(an) * rad); }
+        for (r = 0; r <= R; r++) for (c = 0; c < C; c++) { var tt = r / R, an = (c + (r % 2) * 0.5) / C * Math.PI * 2, rad = 0.245 - 0.085 * Math.pow(tt, 0.85); P.push(ncx + Math.cos(an) * rad, ncy - 0.015 - 0.45 * tt, ncz + Math.sin(an) * rad); }
         function id(rr, cc) { return rr * C + ((cc % C) + C) % C; }
-        for (r = 0; r <= R; r++) for (c = 0; c < C; c++) { if (r < R) { links.push(id(r, c), id(r + 1, c)); links.push(id(r, c), id(r + 1, r % 2 ? c + 1 : c - 1)); } }   /* diamonds only: a diamond net widens when the ball pushes through */
-        var pos = new Float32Array(P), L = new Float32Array(links.length / 2);
-        for (i = 0; i < L.length; i++) { var a3 = links[i * 2] * 3, b3 = links[i * 2 + 1] * 3; L[i] = Math.hypot(pos[a3] - pos[b3], pos[a3 + 1] - pos[b3 + 1], pos[a3 + 2] - pos[b3 + 2]); }
-        var lg = new T.BufferGeometry(), la = new Float32Array(links.length * 3); for (i = 0; i < links.length; i++) { la[i * 3] = pos[links[i] * 3]; la[i * 3 + 1] = pos[links[i] * 3 + 1]; la[i * 3 + 2] = pos[links[i] * 3 + 2]; } lg.setAttribute("position", new T.BufferAttribute(la, 3));
-        var lines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xf6f4ee, transparent: true, opacity: 0.92 })); lines.frustumCulled = false; g.add(lines);
-        LB_NET = { n: pos.length / 3, C: C, pos: pos, prev: new Float32Array(P), rest: new Float32Array(P), links: links, L: L, geo: lg, x: ncx, y: ncy - 0.2, z: ncz, calm: 0 };
+        for (r = 0; r < R; r++) for (c = 0; c < C; c++) { links.push(id(r, c), id(r + 1, c)); links.push(id(r, c), id(r + 1, r % 2 ? c + 1 : c - 1)); }
+        var ropeG = new T.CylinderGeometry(1, 1, 1, 6, 1, true); ropeG.translate(0, 0.5, 0);
+        var ropes = new T.InstancedMesh(ropeG, new T.MeshLambertMaterial({ color: 0xf3f0e8 }), links.length / 2); ropes.frustumCulled = false; ropes.userData.ns = 1; g.add(ropes);
+        var M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3(), PM = new T.Vector3(), UPn = new T.Vector3(0, 1, 0);
+        LB_NET = { n: P.length / 3, C: C, R: R, pos: new Float32Array(P), rest: new Float32Array(P), off: new Float32Array(P.length), vel: new Float32Array(P.length), links: links, x: ncx, y: ncy - 0.22, z: ncz, calm: 99,
+          draw: function () { var N = this, ps = N.pos; for (var k = 0; k < N.links.length / 2; k++) { var a = N.links[k * 2] * 3, b = N.links[k * 2 + 1] * 3; V.set(ps[b] - ps[a], ps[b + 1] - ps[a + 1], ps[b + 2] - ps[a + 2]); var len = V.length() || 1e-4; V.multiplyScalar(1 / len); Q.setFromUnitVectors(UPn, V); M.compose(PM.set(ps[a], ps[a + 1], ps[a + 2]), Q, S.set(0.0055, len, 0.0055)); ropes.setMatrixAt(k, M); } ropes.instanceMatrix.needsUpdate = true; } };
+        LB_NET.draw();
       })();
       function bench(x, z, ry) { var b = new T.Group(); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); for (var i = 0; i < 3; i++) { var s = new T.Mesh(new T.BoxGeometry(1.8, 0.05, 0.12), lm(0x8a5a32)); s.position.set(0, 0.46, -0.16 + i * 0.16); b.add(s); } for (i = 0; i < 2; i++) { var bk = new T.Mesh(new T.BoxGeometry(1.8, 0.1, 0.04), lm(0x8a5a32)); bk.position.set(0, 0.7 + i * 0.16, -0.26); b.add(bk); } [-0.8, 0.8].forEach(function (q) { var l = new T.Mesh(new T.BoxGeometry(0.06, 0.46, 0.5), lm(0x2a2a30)); l.position.set(q, 0.23, -0.05); b.add(l); }); }
       bench(LX + 2, LZ - 15.5, 0); bench(LX + 6.5, LZ - 15.5, 0); bench(LX - 3, LZ + 15.5, Math.PI); bench(LX + 12, LZ + 15.5, Math.PI);
@@ -10114,22 +10116,19 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       LOB3.pad.m.material.opacity = 0.75 + 0.25 * Math.sin(performance.now() / 300);
       if (LB_SEA) LB_SEA.uniforms.t.value = performance.now() / 1000;
       if (LB_SKY) LB_SKY.uniforms.t.value = performance.now() / 1000;
-      if (LB_NET && BALL) {   /* v262: the rope net (Verlet): knots fall with gravity, ropes keep them within their lengths, the ball shoves them aside */
-        var NT = LB_NET, Bn = BALL, nps = NT.pos, npv = NT.prev, NC = NT.C, near = !Bn.held && Math.hypot(Bn.x - NT.x, Bn.y - NT.y, Bn.z - NT.z) < 0.9;
+      if (LB_NET && BALL) {   /* v263: crisp net motion: knots pushed out of the ball's way and dragged down a little, then a quick, nearly still return */
+        var NT = LB_NET, Bn = BALL, near = !Bn.held && Math.hypot(Bn.x - NT.x, Bn.y - NT.y, Bn.z - NT.z) < 0.75;
         if (near) NT.calm = 0; else NT.calm += dt;
-        if (NT.calm < 4) {
-          var nsub = 3, nh = Math.min(0.04, dt) / nsub, gdt = 9.8 * nh * nh, BRn = 0.172;
-          for (var ns = 0; ns < nsub; ns++) {
-            for (var ni = NC; ni < NT.n; ni++) { var i3 = ni * 3; for (var ax = 0; ax < 3; ax++) { var cur = nps[i3 + ax], vv = (cur - npv[i3 + ax]) * 0.982; npv[i3 + ax] = cur; nps[i3 + ax] = cur + vv + (NT.rest[i3 + ax] - cur) * 0.003; }   /* a gentle pull back to the net's own shape (no endless twisting) */ nps[i3 + 1] -= gdt; }
-            for (var it = 0; it < 6; it++) {
-              for (var li = 0; li < NT.L.length; li++) { var ia = NT.links[li * 2], ib = NT.links[li * 2 + 1], a3 = ia * 3, b3 = ib * 3, ddx = nps[b3] - nps[a3], ddy = nps[b3 + 1] - nps[a3 + 1], ddz = nps[b3 + 2] - nps[a3 + 2], dd = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
-                if (dd <= NT.L[li] || dd < 1e-6) continue;   /* a rope only pulls when it is stretched */
-                var df = (dd - NT.L[li]) / dd, wa2 = ia < NC ? 0 : ib < NC ? 1 : 0.5, wb2 = ib < NC ? 0 : ia < NC ? 1 : 0.5;
-                nps[a3] += ddx * df * wa2; nps[a3 + 1] += ddy * df * wa2; nps[a3 + 2] += ddz * df * wa2; nps[b3] -= ddx * df * wb2; nps[b3 + 1] -= ddy * df * wb2; nps[b3 + 2] -= ddz * df * wb2; }
-              if (!Bn.held) for (var nk = NC; nk < NT.n; nk++) { var k3 = nk * 3, kx = nps[k3] - Bn.x, ky = nps[k3 + 1] - Bn.y, kz = nps[k3 + 2] - Bn.z, kd = Math.sqrt(kx * kx + ky * ky + kz * kz); if (kd < BRn && kd > 1e-5) { var kp = (BRn - kd) / kd; nps[k3] += kx * kp; nps[k3 + 1] += ky * kp; nps[k3 + 2] += kz * kp; if (it === 0) { npv[k3] = nps[k3] - ((nps[k3] - npv[k3]) * 0.15 + Bn.vx * nh * 0.85); npv[k3 + 1] = nps[k3 + 1] - ((nps[k3 + 1] - npv[k3 + 1]) * 0.15 + Bn.vy * nh * 0.85); npv[k3 + 2] = nps[k3 + 2] - ((nps[k3 + 2] - npv[k3 + 2]) * 0.15 + Bn.vz * nh * 0.85); } } }   /* friction: the rope is dragged along by the ball */
-            }
+        if (NT.calm < 1.6) {
+          var nsub = 2, nh = Math.min(0.033, dt) / nsub, BRn = 0.162, NC = NT.C;
+          for (var ns = 0; ns < nsub; ns++) for (var ni = NC; ni < NT.n; ni++) {
+            var i3 = ni * 3, rx0 = NT.rest[i3], ry0 = NT.rest[i3 + 1], rz0 = NT.rest[i3 + 2], wrow = Math.floor(ni / NC) / NT.R, tx = 0, ty = 0, tz = 0;
+            if (near) { var kx = rx0 - Bn.x, ky = ry0 - Bn.y, kz = rz0 - Bn.z, kd = Math.sqrt(kx * kx + ky * ky + kz * kz);
+              if (kd < BRn + 0.03) { var hx2 = rx0 - NT.x, hz2 = rz0 - NT.z, hl = Math.hypot(hx2, hz2) || 1, gap = Math.max(0, Math.sqrt(Math.max(0, (BRn + 0.012) * (BRn + 0.012) - ky * ky)) - Math.hypot(kx, kz));   /* how far out it must go to clear the ball at its height */ tx = hx2 / hl * gap; tz = hz2 / hl * gap; if (Bn.vy < 0) ty = Math.max(-0.08, Bn.vy * 0.022) * wrow * Math.min(1, (BRn + 0.03 - kd) / 0.06); } }
+            var pushing = tx * tx + ty * ty + tz * tz > 1e-6, om = pushing ? 38 : 17, ze = pushing ? 1.0 : 0.62;
+            for (var ax = 0; ax < 3; ax++) { var j3 = i3 + ax, tg = ax === 0 ? tx : ax === 1 ? ty : tz; NT.vel[j3] += (om * om * (tg - NT.off[j3]) - 2 * ze * om * NT.vel[j3]) * nh; NT.off[j3] += NT.vel[j3] * nh; NT.pos[j3] = NT.rest[j3] + NT.off[j3]; }
           }
-          var lpa = NT.geo.attributes.position.array; for (var lk = 0; lk < NT.links.length; lk++) { var s3 = NT.links[lk] * 3; lpa[lk * 3] = nps[s3]; lpa[lk * 3 + 1] = nps[s3 + 1]; lpa[lk * 3 + 2] = nps[s3 + 2]; } NT.geo.attributes.position.needsUpdate = true;
+          NT.draw();
         }
       }
       if (LB_BOATS) { var bt = performance.now() / 1000; LB_BOATS.forEach(function (b) { b.g.position.y = -1.0 + Math.sin(bt * 0.8 + b.ph) * 0.14; b.g.rotation.z = Math.sin(bt * 0.6 + b.ph) * 0.06; b.g.rotation.x = Math.sin(bt * 0.5 + b.ph * 2) * 0.03; }); }
