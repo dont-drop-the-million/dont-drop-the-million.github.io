@@ -9612,7 +9612,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var bbT = cvT(256, 150, function (c, w, h) { c.fillStyle = "#f6f6f8"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c4122e"; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.strokeRect(w / 2 - 38, h - 70, 76, 56); });
       var bb = mesh(new T.BoxGeometry(0.05, 1.05, 1.8), [lm(0xf6f6f8, { map: bbT }), lm(0xf6f6f8, { map: bbT }), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd)], hx, 3.35, hz); bb.rotation.y = 0;
       var rim = mesh(new T.TorusGeometry(0.25, 0.018, 8, 32), new T.MeshPhongMaterial({ color: 0xff5a1a, shininess: 60 }), hx + 0.32, 3.05, hz); rim.rotation.x = Math.PI / 2;   /* v251: a slightly wider hoop for the bigger ball */
-      var net = mesh(new T.CylinderGeometry(0.25, 0.17, 0.44, 14, 3, true), new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.8 }), hx + 0.32, 2.82, hz);
+      var net = mesh(new T.CylinderGeometry(0.25, 0.17, 0.44, 16, 4, true), new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.8 }), hx + 0.32, 2.82, hz);
+      /* v260: a net with physics: every knot (except the ring on the rim) hangs on a spring, the ball pushes and drags the knots, then they swing back */
+      (function () { var p = net.geometry.attributes.position, n = p.count, wt = new Float32Array(n); for (var q = 0; q < n; q++) wt[q] = Math.min(1, Math.max(0, (0.22 - p.getY(q)) / 0.44)); net.frustumCulled = false; LB_NET = { m: net, n: n, rest: Float32Array.from(p.array), off: new Float32Array(n * 3), vel: new Float32Array(n * 3), wt: wt }; })();
       function bench(x, z, ry) { var b = new T.Group(); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); for (var i = 0; i < 3; i++) { var s = new T.Mesh(new T.BoxGeometry(1.8, 0.05, 0.12), lm(0x8a5a32)); s.position.set(0, 0.46, -0.16 + i * 0.16); b.add(s); } for (i = 0; i < 2; i++) { var bk = new T.Mesh(new T.BoxGeometry(1.8, 0.1, 0.04), lm(0x8a5a32)); bk.position.set(0, 0.7 + i * 0.16, -0.26); b.add(bk); } [-0.8, 0.8].forEach(function (q) { var l = new T.Mesh(new T.BoxGeometry(0.06, 0.46, 0.5), lm(0x2a2a30)); l.position.set(q, 0.23, -0.05); b.add(l); }); }
       bench(LX + 2, LZ - 15.5, 0); bench(LX + 6.5, LZ - 15.5, 0); bench(LX - 3, LZ + 15.5, Math.PI); bench(LX + 12, LZ + 15.5, Math.PI);
       function palm(x, z, s) { var px = x, py = 0, tr = lm(0x7a5a3a); for (var i = 0; i < 7; i++) { var seg = new T.Mesh(new T.CylinderGeometry(0.14 * s, 0.17 * s, 0.9 * s, 8), tr); px += 0.08 * s; seg.position.set(px, py + 0.45 * s, z); seg.rotation.z = -0.1; g.add(seg); py += 0.88 * s; } for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2, lf = new T.Mesh(new T.BoxGeometry(2.4 * s, 0.04, 0.42 * s), lm(k % 2 ? 0x2f7a3a : 0x3f8a42)); lf.position.set(px + Math.cos(a) * 1.0 * s, py - 0.2 * s, z + Math.sin(a) * 1.0 * s); lf.rotation.y = -a; lf.rotation.z = -0.45; g.add(lf); } }
@@ -9650,7 +9652,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       g.traverse(function (o) { if (!o.isMesh) return; var m = Array.isArray(o.material) ? o.material[0] : o.material, lit = m && !m.isMeshBasicMaterial && !m.isShaderMaterial; o.receiveShadow = !!lit; o.castShadow = !!lit && !m.transparent && !o.userData.ns; });
       var bm = mesh(new T.SphereGeometry(0.15, 24, 16), lm(0xffffff, { map: ballT }), LX - 9, 0.15, LZ - 4);   /* v251: a bigger ball (it still fits the hoop) */
       bm.castShadow = true; BALL = { m: bm, x: LX - 9, y: 0.15, z: LZ - 4, vx: 0, vy: 0, vz: 0, held: false, shootT: 0, relT: 0, spin: 0, spinAx: new T.Vector3(1, 0, 0) };
-      return { g: g, LX: LX, LZ: LZ, pad: { x: px, z: pz, r: 2.1, m: pad }, booth: { x: bx, z: bz - 1.6 }, board: { x: ex, z: ez - 1.2 }, hoop: { x: hx + 0.32, y: 3.05, z: hz, bx: hx }, truck: LB_TRUCK, spawn: { x: LX + 9, z: LZ - 2, yaw: Math.PI / 2 }, boardC: boardC, boardTex: boardTex,
+      return { g: g, LX: LX, LZ: LZ, pad: { x: px, z: pz, r: 2.1, m: pad }, booth: { x: bx, z: bz - 1.6 }, board: { x: ex, z: ez - 1.2 }, hoop: { x: hx + 0.32, y: 3.05, z: hz, bx: hx }, truck: LB_TRUCK, net: LB_NET, ball: BALL, spawn: { x: LX + 9, z: LZ - 2, yaw: Math.PI / 2 }, boardC: boardC, boardTex: boardTex,
         x0: LX - 16.6, x1: LX + 16.6, z0: LZ - 16.6, z1: LZ + 16.6, cols: [{ x: hx - 0.9, z: hz, r: 0.35, h: 3.6 }, { x: bx, z: bz, r: 1.5, h: 2.9 }, { x: ex, z: ez, r: 1.0, h: 2.6 }].concat(xcols) };
     }
     // v247: more lobby: an iron fence all round (you can't walk out) with a hedge behind it, real-looking palms (bent ringed trunks,
@@ -10082,7 +10084,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       })();
       return cols;
     }
-    var LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   /* drawn invisible, still casts its shadow */
+    var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   /* drawn invisible, still casts its shadow */
     function lobbySet(on) {
       if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null; lobbyOn = !!on; LOB3.g.visible = lobbyOn;
       if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix(); }   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
@@ -10094,6 +10096,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       LOB3.pad.m.material.opacity = 0.75 + 0.25 * Math.sin(performance.now() / 300);
       if (LB_SEA) LB_SEA.uniforms.t.value = performance.now() / 1000;
       if (LB_SKY) LB_SKY.uniforms.t.value = performance.now() / 1000;
+      if (LB_NET && BALL) {   /* v260: net knots on springs; the ball pushes them aside and drags them along, then they swing back */
+        var NN = LB_NET, np = NN.m.geometry.attributes.position, Bn = BALL, nh = Math.min(0.05, dt) / 3, mp = NN.m.position, moving = false;
+        for (var ns = 0; ns < 3; ns++) for (var ni = 0; ni < NN.n; ni++) { var nw = NN.wt[ni]; if (nw <= 0) continue; var i3 = ni * 3;
+          if (!Bn.held) { var kx = mp.x + NN.rest[i3] + NN.off[i3] - Bn.x, ky = mp.y + NN.rest[i3 + 1] + NN.off[i3 + 1] - Bn.y, kz = mp.z + NN.rest[i3 + 2] + NN.off[i3 + 2] - Bn.z, kd = Math.sqrt(kx * kx + ky * ky + kz * kz);
+            if (kd < 0.165 && kd > 1e-4) { var pu = (0.165 - kd) / kd; NN.off[i3] += kx * pu; NN.off[i3 + 1] += ky * pu; NN.off[i3 + 2] += kz * pu; NN.vel[i3] += (Bn.vx - NN.vel[i3]) * 0.1 * nw; NN.vel[i3 + 1] += (Bn.vy - NN.vel[i3 + 1]) * 0.1 * nw; NN.vel[i3 + 2] += (Bn.vz - NN.vel[i3 + 2]) * 0.1 * nw; } }
+          var kk2 = 170 - 70 * nw; for (var ax = 0; ax < 3; ax++) { var j3 = i3 + ax; NN.vel[j3] += (-kk2 * NN.off[j3] - 5 * NN.vel[j3]) * nh; NN.off[j3] += NN.vel[j3] * nh; NN.off[j3] = Math.max(-0.18, Math.min(0.18, NN.off[j3])); if (Math.abs(NN.off[j3]) > 1e-4) moving = true; } }
+        if (moving || NN.was) { for (var nj = 0; nj < NN.n * 3; nj++) np.array[nj] = NN.rest[nj] + NN.off[nj]; np.needsUpdate = true; } NN.was = moving;
+      }
       if (LB_BOATS) { var bt = performance.now() / 1000; LB_BOATS.forEach(function (b) { b.g.position.y = -1.0 + Math.sin(bt * 0.8 + b.ph) * 0.14; b.g.rotation.z = Math.sin(bt * 0.6 + b.ph) * 0.06; b.g.rotation.x = Math.sin(bt * 0.5 + b.ph * 2) * 0.03; }); }
       if (LB_TRUCK) { var tkt = performance.now() / 1000; LB_TRUCK.tick.rotation.y = tkt * 0.9; LB_TRUCK.tick.position.y = LB_TRUCK.y0 + Math.sin(tkt * 1.6) * 0.07; }   // v250: the golden ticket on the truck turns and floats
       if (LB_TRAMP) { LB_TRAMP.dip *= Math.exp(-dt * 7); LB_TRAMP.mat.position.y = LB_TRAMP.y - 0.02 - LB_TRAMP.dip * 0.28; LB_TRAMP.tgt.position.y = LB_TRAMP.mat.position.y + 0.01; }
@@ -10122,6 +10132,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var dxr = B.x - H.x, dzr = B.z - H.z, rr = Math.hypot(dxr, dzr), ry = B.y - H.y, dRing = Math.hypot(rr - RIM, ry);
         if (dRing < BR + 0.018 && rr > 0.0001) { var nx2 = (rr - RIM) / dRing, ny2 = ry / dRing, vn = (B.vx * dxr / rr) * nx2 + B.vy * ny2 + (B.vz * dzr / rr) * nx2; if (vn < 0) { B.vx -= 1.6 * vn * nx2 * dxr / rr; B.vz -= 1.6 * vn * nx2 * dzr / rr; B.vy -= 1.6 * vn * ny2; } }
         if (py > H.y && B.y <= H.y && rr < RIM - 0.04 && B.vy < 0) { LB_SCORE++; try { lobbyScored(LB_SCORE); } catch (e) { } }
+        if (py > H.y && B.y <= H.y && rr < RIM) B.inNet = true; else if (ry > 0.05 || ry < -0.5) B.inNet = false;
+        if (B.inNet && ry < 0 && ry > -0.5) {   /* v260: through the net: it narrows, catches the ball and slows it a little */
+          var nr = 0.25 - 0.08 * Math.min(1, -ry / 0.44) - BR + 0.03;
+          if (rr > nr && rr > 1e-4) { var ox = dxr / rr, oz = dzr / rr, vr = B.vx * ox + B.vz * oz; B.x = H.x + ox * nr; B.z = H.z + oz * nr; if (vr > 0) { B.vx -= 1.3 * vr * ox; B.vz -= 1.3 * vr * oz; } }
+          B.vx *= 1 - 1.5 * h; B.vz *= 1 - 1.5 * h; if (B.vy < -1.5) B.vy *= 1 - 1.2 * h;
+        }
       }
       B.m.position.set(B.x, B.y, B.z);
       if (B.y > BR + 0.02 && Math.abs(B.spin) > 0.05) B.m.rotateOnWorldAxis(B.spinAx, B.spin * dt);   // backspin in the air
