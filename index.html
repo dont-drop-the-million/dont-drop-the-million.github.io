@@ -7967,6 +7967,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             pm(new T.BoxGeometry(MW + 0.08, MH + 0.08, 0.025), mBrass, VCX, MY, IU0 + 0.02);
             var mir = pm(new T.PlaneGeometry(MW, MH), WCMIR.mat, VCX, MY, MU, Math.PI);
             pm(new T.BoxGeometry(MW - 0.2, 0.04, 0.05), mLight, VCX, MY + MH / 2 + 0.14, IU0 + 0.05);   // a slim light bar over the mirror
+            WCMIR.box = { x0: IX0, x1: IX1, u0: IU0, u1: IU1 };   // v290: the camera keeps to this side of the walls
             WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; }, function (lx, u) { return lx > X0 - 7 && lx < XI && u > U0 - 3 && u < U1 + 3; }, MW, MH);   // v282: start drawing a few metres before the door
             // hand dryer and a soap-free towel shelf on the east wall by the vanity; tall plants in two corners; a slim bin
             pm(new T.BoxGeometry(0.16, 0.32, 0.26), mChrome, IX1 - 0.09, 1.25, 3.6); pm(new T.BoxGeometry(0.02, 0.04, 0.14), mDark, IX1 - 0.18, 1.1, 3.6);
@@ -10902,11 +10903,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var bsx = Math.sin(me.yaw), bsz = Math.cos(me.yaw), rrx = Math.cos(me.yaw), rrz = -Math.sin(me.yaw);
           var dist = 3.9 * Math.cos(py * 0.55), cxp = 0, czp = 0, cyp = Math.max(0.45, hy + 0.75 - py * 2.6);
           var kf = 0.15;
+          // v290: the camera never goes through the restroom walls: the camera spot must be on the same side (inside / outside) as you
+          function wcSide(x, z) { var B = WCMIR.box; if (!B || !hallFlag) return 2; var lx = EXIT_Z - z, u = -x - XEND; if (lx > B.x0 + 0.22 && lx < B.x1 - 0.22 && u > B.u0 + 0.22 && u < B.u1 - 0.22) return 1; if (lx < B.x0 - 0.4 || lx > B.x1 + 1.3 || u < B.u0 - 0.4 || u > B.u1 + 0.4) return -1; return 0; }
+          var wcMe = wcSide(me.x, me.z), wcHit = false; function wcCamBlock(x, z) { var b = wcMe !== 0 && wcMe !== 2 && wcSide(x, z) !== wcMe; if (b) wcHit = true; return b; }
           for (var kk = 1; kk > 0.15; kk -= 0.1) {
             cxp = me.x + bsx * dist * kk + rrx * 0.6 * kk; czp = me.z + bsz * dist * kk + rrz * 0.6 * kk;
             var inDesk = Math.abs(cxp - BANKX) < 4.3 && Math.abs(czp - BANKZ) < 1.7 && cyp < 1.5, inPed = Math.hypot(cxp - LBX, czp - LBZ) < 0.8 && cyp < 1.5;
-            if (!inDesk && !inPed) { kf = kk; break; }
+            if (!inDesk && !inPed && !wcCamBlock(cxp, czp)) { kf = kk; break; }
           }
+          if (wcHit && kf < 0.6) cyp += (0.6 - kf) * 1.7; if (wcMe === 1) cyp = Math.min(cyp, 2.7);   // v290: no room behind you (a restroom wall): the camera rises over your head instead of going into it
           var dtc = clamp((t - (cam.t3 || t)) / 1000, 0, 0.1); cam.t3 = t;
           if (cam.kk == null) cam.kk = kf;
           if (kf < cam.kk) cam.kk = kf; else cam.kk += (kf - cam.kk) * (1 - Math.exp(-dtc * 9));
@@ -10919,6 +10924,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             if (-tpx < XEND - 0.2) tpz = clamp(cz0, EXIT_Z - 1.4, EXIT_Z + 1.4); else { tpz = clamp(cz0, EXIT_Z - CAS_W / 2 + 0.4, EXIT_Z + CAS_W / 2 - 0.4); if (Math.abs(tpz - EXIT_Z) > 1.3 && -tpx < XEND + 0.4) tpx = -(XEND + 0.4); }
           } else if (me.inLobby && LOB3) { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, LOB3.x0 - 0.3, LOB3.x1 + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, LOB3.z0 - 0.3, LOB3.z1 + 0.3); }   // v248: in the lobby the camera stays on the terrace (it used to be held inside the studio's walls, far away)
           else { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, XMIN - 0.5, XMAX + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, ZMIN - 1.2, ZMAX + 1.6); }
+          if (wcMe === 1) { var WB = WCMIR.box, wl = clamp(EXIT_Z - tpz, WB.x0 + 0.25, WB.x1 - 0.25), wu = clamp(-tpx - XEND, WB.u0 + 0.25, WB.u1 - 0.25); tpz = EXIT_Z - wl; tpx = -(wu + XEND); }   // v290: inside the restroom the camera stays inside
           camera.position.set(tpx, cam.sm.y, tpz);
           camera.lookAt(me.x - bsx * 6 + rrx * 0.3, hy + 0.15 + Math.tan(py) * 6, me.z - bsz * 6 + rrz * 0.3);
           var su3 = shk.t0 >= 0 ? 1 - (t - shk.t0) / shk.dur : 0;
