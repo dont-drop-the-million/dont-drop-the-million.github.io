@@ -7973,13 +7973,30 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             plantBroad(IX0 + 0.45, 0.5, Zu(IU0 + 0.5), 0.6, 4); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU0 + 0.5), 0.24, 0.5, true, 16);
             plantBroad(IX0 + 0.45, 0.5, Zu(IU1 - 0.5), 0.6, 7); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU1 - 0.5), 0.24, 0.5, true, 16);
             pm(new T.CylinderGeometry(0.15, 0.13, 0.5, 20), mChrome, IX1 - 0.25, 0.3, 5.3);
-            // ---- four wall-hung urinals on the north wall, frosted glass dividers on chrome brackets ----
+            // ---- v288: four wall-hung urinals (one smooth porcelain cup per urinal, a lathe turned to face the room and tipped up a little,
+            // a thick rounded rim, a darker inside, a chrome drain, a concealed chrome flush plate with a sensor and a short spud), rounded frosted glass dividers ----
             var URX = [48.5, 49.75, 51.0, 52.25];
+            var urP = [[0.001, 0], [0.3, 0.012], [0.56, 0.05], [0.76, 0.13], [0.9, 0.27], [0.98, 0.46], [1.0, 0.66], [0.995, 0.84], [0.975, 0.93], [0.94, 0.985], [0.895, 1.0], [0.855, 0.975], [0.84, 0.92], [0.82, 0.8], [0.77, 0.6], [0.66, 0.4], [0.48, 0.24], [0.26, 0.15], [0.001, 0.12]].map(function (p) { return new T.Vector2(p[0], p[1]); });
+            var urG = new T.LatheGeometry(urP, 56);
+            (function () { var pa = urG.attributes.position, NP = urP.length; for (var q = 0; q < pa.count; q++) { var s = -pa.getZ(q); pa.setY(q, pa.getY(q) * (1 - 0.5 * (s + 1) / 2)); if (q % NP >= 8 && s > 0) pa.setZ(q, -s * (1 - 0.5 * s)); } })();   // slanted front (the bottom sticks out, the top hugs the wall) and a hood: the opening's top edge sits lower than the shell
+            urG.rotateX(Math.PI / 2); urG.scale(0.2, 0.34, 0.38);
+            (function () { var pa = urG.attributes.position, n = pa.count, cl = new Float32Array(n * 3), NP = urP.length; for (var q = 0; q < n; q++) { var j = q % NP, sh = j <= 10 ? 1 : j <= 12 ? 0.93 : 0.88 - 0.1 * (j - 12) / 6; cl[q * 3] = cl[q * 3 + 1] = cl[q * 3 + 2] = sh; } urG.setAttribute("color", new T.BufferAttribute(cl, 3)); })();   // the inside a little darker toward the back
+            urG.computeBoundingBox(); urG.translate(0, 0, -urG.boundingBox.min.z); urG.computeVertexNormals();
+            var mPorcV = mPorc.clone(); mPorcV.vertexColors = true; mPorcV.side = T.DoubleSide; mPorcV.shininess = 90; mPorcV.specular = new T.Color(0x9a9a9a);
+            var dvS = new T.Shape(), dvW = 0.6, dvH = 0.95, dvR = 0.09;   // divider outline: rounded on the room side, square on the wall side
+            dvS.moveTo(0, 0); dvS.lineTo(dvW - dvR, 0); dvS.quadraticCurveTo(dvW, 0, dvW, dvR); dvS.lineTo(dvW, dvH - dvR); dvS.quadraticCurveTo(dvW, dvH, dvW - dvR, dvH); dvS.lineTo(0, dvH); dvS.lineTo(0, 0);
+            var dvG = new T.ExtrudeGeometry(dvS, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 10 }); dvG.translate(0, 0, -0.007);
+            var drG = new T.CircleGeometry(0.035, 24), mDrain = new T.MeshPhongMaterial({ color: 0xb8bcc2, specular: 0xffffff, shininess: 120, emissive: 0x1a1c20 });
             URX.forEach(function (ux, k) {
-              var body = pm(new T.SphereGeometry(1, 28, 20), mPorc, ux, 0.98, IU1 - 0.17); body.scale.set(0.2, 0.34, 0.17);
-              var lip = pm(new T.CircleGeometry(1, 28), new T.MeshLambertMaterial({ color: 0xe2e4e6, emissive: 0x3a3c3e }), ux, 0.9, IU1 - 0.347); lip.scale.set(0.15, 0.22, 1);
-              pm(new T.CylinderGeometry(0.016, 0.016, 0.42, 12), mChrome, ux, 1.52, IU1 - 0.08); pm(new T.BoxGeometry(0.12, 0.12, 0.03), mChrome, ux, 1.78, IU1 - 0.03);
-              if (k < URX.length - 1) { var dx2 = ux + 0.625; pm(new T.BoxGeometry(0.03, 1.0, 0.58), mGlassF, dx2, 1.1, IU1 - 0.32); pm(new T.BoxGeometry(0.035, 0.035, 0.58), mChrome, dx2, 1.6, IU1 - 0.32); }
+              pm(urG, mPorcV, ux, 0.9, IU1 - 0.004);
+              var dr = pm(drG, mDrain, ux, 0.712, IU1 - 0.128); dr.rotation.x = -0.85;   // the drain on the low inside of the bowl
+              // concealed flush: a slim chrome plate with a dark sensor window
+              pm(new T.BoxGeometry(0.15, 0.2, 0.012), mChrome, ux, 1.46, IU1 - 0.006);
+              pm(new T.BoxGeometry(0.06, 0.03, 0.004), mDark, ux, 1.5, IU1 - 0.014);
+              if (k < URX.length - 1) {
+                var dx2 = ux + 0.625, dv = new T.Mesh(dvG, mGlassF); dv.rotation.y = -Math.PI / 2; dv.position.set(dx2, 0.62, Zu(IU1 - 0.02)); RG.add(dv);
+                [0.78, 1.42].forEach(function (by) { pm(new T.BoxGeometry(0.05, 0.05, 0.05), mChrome, dx2, by, IU1 - 0.03); });   // two wall brackets
+              }
               STS.push({ g: "wc", kind: "u", label: "🚹 משתנה", x: ux, u: IU1 - 1.1, r: 0.55, ux: ux, uu: IU1 - 0.95 });
             });
             solidR(URX[0] - 0.3, URX[URX.length - 1] + 0.3, IU1 - 0.38, U1);
@@ -8001,7 +8018,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var seat = pm(new T.TorusGeometry(0.17, 0.035, 10, 30), mPorc, IX1 - 0.34, 0.485, cu); seat.rotation.x = Math.PI / 2; seat.scale.set(1.35, 1, 1);
               pm(new T.BoxGeometry(0.06, 0.16, 0.3), mPorc, IX1 - 0.06, 0.48, cu); pm(new T.BoxGeometry(0.012, 0.14, 0.2), mChrome, IX1 - 0.01, 1.0, cu);
               pm(new T.CylinderGeometry(0.06, 0.06, 0.12, 18), mChrome, IX1 - 0.07, 0.9, su0 + 0.25).rotation.z = Math.PI / 2;   // paper roll holder
-              STS.push({ g: "wc", kind: "s", label: "🚻 תא שירותים", x: SF - 0.75, u: cu, r: 0.85, st: i, fx: SF, iu: cu });
+              // v288: the stalls are not a station any more (the user: the doors must not be pressable); the doors just stand ajar
             }
             // the rest of the solid things: the vanity
             solidR(VX0 - 0.05, VX1 + 0.05, U0, IU0 + VD + 0.04); solidR(X0 - 0.12, X0 + 0.12, U0, DU0); solidR(X0 - 0.12, X0 + 0.12, DU1, U1); solidR(X0, X1, U0 - 0.12, U0 + 0.12); solidR(X0, X1, U1 - 0.12, U1 + 0.12); solidR(XI - 0.05, X1, U0, U1);
