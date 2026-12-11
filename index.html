@@ -5926,6 +5926,46 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         }
       };
     })();
+    /* v280: a REAL mirror in the casino restroom (the user: "a real mirror where I see myself and my friends"). WCMIR.setup(mesh, inside)
+       is called by the restroom builder; every frame while you are in the restroom (inside(lx, u)) a second camera, mirrored in the mirror's
+       plane with an oblique near plane at the glass (nothing behind the wall), draws the scene into a half-size target that the mirror
+       shows with a projective lookup. While you are inside in first person your own avatar is drawn in full but on layer 4 (only the mirror
+       camera sees it), so you see yourself in the glass and not your own insides; the first-person hands (vm) live on layer 5 (main camera
+       only). Friends are on layer 0 and show up by themselves. */
+    var WCMIR = (function () {
+      var mesh = null, insideFn = null, rt = null, W = 0, H = 0, vc = new T.PerspectiveCamera(), tm = new T.Matrix4(), v2 = new T.Vector2();
+      var mp = new T.Vector3(), cp = new T.Vector3(), nrm = new T.Vector3(), rot = new T.Matrix4(), view = new T.Vector3(), look = new T.Vector3(), tgt = new T.Vector3(), pl = new T.Plane(), cl = new T.Vector4(), q = new T.Vector4();
+      var mat = new T.ShaderMaterial({ uniforms: { t: { value: null }, tm: { value: tm } }, fog: false,
+        vertexShader: "uniform mat4 tm; varying vec4 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = tm * w; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader: "uniform sampler2D t; varying vec4 vP; void main(){ vec3 c = texture2DProj(t, vP).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
+      vc.layers.set(0); vc.layers.enable(4);
+      var api = { inside: false, fp: false, mat: mat,
+        setup: function (m, fn) { mesh = m; insideFn = fn; },
+        render: function (cam) {
+          var was = api.fp; api.inside = !!(mesh && me && hallFlag && insideFn && insideFn(EXIT_Z - me.z, -me.x - XEND)); api.fp = api.inside && settings.view !== "third";
+          if (api.fp || was) { var av = avatars[me.r]; if (av && av.root) av.root.traverse(function (o) { o.layers.set(api.fp ? 4 : 0); }); if (av && av.peeG) av.peeG.traverse(function (o) { o.layers.set(0); }); }
+          if (!api.inside) return;
+          camera.layers.enable(5); vm.traverse(function (o) { o.layers.set(5); });
+          mesh.updateMatrixWorld(); cam.updateMatrixWorld();
+          mp.setFromMatrixPosition(mesh.matrixWorld); cp.setFromMatrixPosition(cam.matrixWorld); rot.extractRotation(mesh.matrixWorld); nrm.set(0, 0, 1).applyMatrix4(rot);
+          view.subVectors(mp, cp); if (view.dot(nrm) > 0) return;   // behind the glass
+          view.reflect(nrm).negate().add(mp);
+          rot.extractRotation(cam.matrixWorld); look.set(0, 0, -1).applyMatrix4(rot).add(cp);
+          tgt.subVectors(mp, look).reflect(nrm).negate().add(mp);
+          vc.position.copy(view); vc.up.set(0, 1, 0).applyMatrix4(rot).reflect(nrm); vc.lookAt(tgt);
+          vc.fov = cam.fov; vc.aspect = cam.aspect; vc.near = 0.05; vc.far = 22; vc.updateProjectionMatrix(); vc.updateMatrixWorld();
+          tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); tm.multiply(vc.projectionMatrix); tm.multiply(vc.matrixWorldInverse);
+          pl.setFromNormalAndCoplanarPoint(nrm, mp); pl.applyMatrix4(vc.matrixWorldInverse); cl.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
+          var e = vc.projectionMatrix.elements; q.set((Math.sign(cl.x) + e[8]) / e[0], (Math.sign(cl.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cl.multiplyScalar(2 / cl.dot(q));
+          e[2] = cl.x; e[6] = cl.y; e[10] = cl.z + 1 - 0.003; e[14] = cl.w;
+          renderer.getDrawingBufferSize(v2); var w = Math.max(64, (v2.x / 2) | 0), h = Math.max(64, (v2.y / 2) | 0);
+          if (!rt || w !== W || h !== H) { if (rt) rt.dispose(); rt = new T.WebGLRenderTarget(w, h); W = w; H = h; }
+          mesh.visible = false; var sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+          renderer.setRenderTarget(rt); renderer.render(scene, vc); renderer.setRenderTarget(null);
+          renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture;
+        } };
+      return api;
+    })();
     var grid = new T.GridHelper(40, 40, 0x1d9a8e, 0x0f3a3f); grid.position.set(0, 0.01, 0.8); grid.scale.z = 0.7; grid.material.transparent = true; grid.material.opacity = 0.0; grid.visible = false; scene.add(grid);
     var back = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); back.position.set(0, 6, -13.2); scene.add(back);
     // v182: the front wall sits 6 m further back, so the audience bleachers are a real stand behind the stage and not right at your back
@@ -7803,51 +7843,117 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           TEX.cashLb = ctex(cv(1024, 384, function (g, w, h) { cashLbPaint(g, w, h); }));
           TEX.cashScr = ctex(cv(480, 200, function (g, w, h) { cashScrPaint(g, w, h, null, 0); }));
           TEX.cashLoan = ctex(cv(256, 206, function (g, w, h) { cashBtnDraw(g, w, h, "ready", true); }));
-          // v247: restrooms (east wall by the entrance), rebuilt: white tiles with grout lines and a black-and-white marble floor, warm cream walls above
-          // a wood rail, a vanity with two basins under a lit mirror, a hand dryer and a plant, three urinals with dividers on the north wall and
-          // two stalls on the east wall (one door ajar). The inside surfaces are self-lit (a small room in the hall's baked shading was far too dark).
+          // v280: the casino restroom, rebuilt bigger and much nicer (the user: bigger, far higher quality, a real mirror, no hand washing,
+          // using it in the normal first-person view). East corner by the entrance, x 47.0..55.95, u 1.6..16.4 (was 49.6..55.95 x 1.6..10.4).
+          // Outside: the dark wood shell (baked). Inside: real meshes with tiled textures (not baked, so the tiles keep their size): deep
+          // emerald glossy tiles up to a brass rail, warm cream walls above, a light marble floor of big tiles, a ceiling with square light
+          // panels; a floating walnut vanity with a marble top, three bowl basins with brass taps and a long REAL mirror (WCMIR) over it;
+          // four wall-hung urinals with frosted glass dividers; four walnut stalls with doors that really close (WCST) and wall-hung toilets.
+          // Clean and calm: no piles of lights or ornaments.
           (function () {
-            var X0 = 49.6, X1 = 55.95, XI = 54.95, U0 = 1.6, U1 = 10.4, WH2 = 3.2, WD = 0x2a160c, TRIM2 = 0xc9a96a, DOOR = 0x4a3426, i;
-            TEX.wcTile = ctex(cv(512, 256, function (g, w, h) { g.fillStyle = "#f2f0ea"; g.fillRect(0, 0, w, h); for (var r = 0; r < 8; r++) for (var c = 0; c < 16; c++) { var x = c * 32 + (r % 2) * 16, y = r * 32; g.fillStyle = "rgba(0,0,0," + (0.01 + ((r * 7 + c * 3) % 4) * 0.008) + ")"; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x + 3, y + 3, 10, 3); } g.strokeStyle = "rgba(120,115,105,.55)"; g.lineWidth = 2; for (r = 0; r <= 8; r++) { g.beginPath(); g.moveTo(0, r * 32); g.lineTo(w, r * 32); g.stroke(); for (c = 0; c <= 16; c++) { var xx = c * 32 + (r % 2) * 16; g.beginPath(); g.moveTo(xx, r * 32); g.lineTo(xx, r * 32 + 32); g.stroke(); } } }));
-            TEX.wcFloor = ctex(cv(256, 416, function (g, w, h) { for (var r = 0; r < 13; r++) for (var c = 0; c < 8; c++) { g.fillStyle = (r + c) % 2 ? "#1c1a1e" : "#ece8e0"; g.fillRect(c * 32, r * 32, 32, 32); } g.strokeStyle = "rgba(150,140,130,.25)"; g.lineWidth = 1; for (var k = 0; k < 30; k++) { g.beginPath(); var sx = Math.random() * w, sy = Math.random() * h; g.moveTo(sx, sy); g.quadraticCurveTo(sx + 20, sy + 10, sx + 40, sy + 30); g.stroke(); } }));
+            var X0 = 47.0, X1 = 55.95, XI = 54.95, U0 = 1.6, U1 = 16.4, WH2 = 3.2, WD = 0x2a160c, TRIM2 = 0xc9a96a, DU0 = 4.6, DU1 = 6.6, i;
+            var IX0 = X0 + 0.07, IX1 = XI - 0.07, IU0 = U0 + 0.07, IU1 = U1 - 0.07, RH = 1.22, CY = 3.12;
+            // the shell (baked dark wood outside, with a doorway in the west wall)
             function wu(x, u0, u1) { box(WD, x, WH2 / 2, Zu((u0 + u1) / 2), 0.14, WH2, u1 - u0); }
             function wx(x0, x1, u) { box(WD, (x0 + x1) / 2, WH2 / 2, Zu(u), x1 - x0, WH2, 0.14); }
-            wu(X0, U0, 4.6); wu(X0, 6.6, U1); box(WD, X0, 2.85, Zu(5.6), 0.14, 0.7, 2.0); wx(X0, X1, U0); wx(X0, X1, U1); box(WD, (XI + X1) / 2, 1.6, Zu((U0 + U1) / 2), X1 - XI, 3.2, U1 - U0 - 0.3);
+            wu(X0, U0, DU0); wu(X0, DU1, U1); box(WD, X0, 2.85, Zu((DU0 + DU1) / 2), 0.14, 0.7, DU1 - DU0); wx(X0, X1, U0); wx(X0, X1, U1); box(WD, (XI + X1) / 2, 1.6, Zu((U0 + U1) / 2), X1 - XI, 3.2, U1 - U0 - 0.3);
             box(0x1c1218, (X0 + X1) / 2, WH2 + 0.05, Zu((U0 + U1) / 2), X1 - X0 + 0.16, 0.1, U1 - U0 + 0.16); box(TRIM2, (X0 + X1) / 2, WH2 + 0.1, Zu((U0 + U1) / 2), X1 - X0 + 0.2, 0.03, U1 - U0 + 0.2);
-            box(TRIM2, X0 - 0.09, 1.12, Zu(3.1), 0.03, 0.03, 3.0); box(TRIM2, X0 - 0.09, 1.12, Zu(8.5), 0.03, 0.03, 3.8); box(TRIM2, X0 - 0.09, 1.6, Zu(4.57), 0.07, 3.2, 0.07); box(TRIM2, X0 - 0.09, 1.6, Zu(6.63), 0.07, 3.2, 0.07);
-            prim(G.box, "wcFloor", 0xffffff, (X0 + XI) / 2, 0.035, Zu((U0 + U1) / 2), 0, XI - X0, 0.014, U1 - U0, true);
-            var CRM = 0xe8dcc4, WALLS = [[X0 + 0.085, (U0 + 4.6) / 2, 0.02, 4.6 - U0], [X0 + 0.085, (6.6 + U1) / 2, 0.02, U1 - 6.6], [XI - 0.01, (U0 + U1) / 2, 0.02, U1 - U0]];
-            WALLS.forEach(function (w) { prim(G.box, "wcTile", 0xffffff, w[0], 0.66, Zu(w[1]), 0, w[2], 1.3, w[3], true); box(CRM, w[0], 2.26, Zu(w[1]), w[2], 1.9, w[3], 0, true); box(0x6a4428, w[0] + (w[0] < 52 ? 0.012 : -0.012), 1.33, Zu(w[1]), 0.02, 0.06, w[3], 0, true); });
-            [[U0 + 0.085, 1], [U1 - 0.085, -1]].forEach(function (w) { prim(G.box, "wcTile", 0xffffff, (X0 + XI) / 2, 0.66, Zu(w[0]), 0, XI - X0 - 0.2, 1.3, 0.02, true); box(CRM, (X0 + XI) / 2, 2.26, Zu(w[0]), XI - X0 - 0.2, 1.9, 0.02, 0, true); box(0x6a4428, (X0 + XI) / 2, 1.33, Zu(w[0] + w[1] * 0.012), XI - X0 - 0.2, 0.06, 0.02, 0, true); });
-            box(0xf4ecdc, (X0 + XI) / 2, WH2 - 0.035, Zu((U0 + U1) / 2), XI - X0, 0.02, U1 - U0, 0, true);
-            [[51.4, 3.2], [53.4, 3.2], [51.4, 7.6], [53.4, 7.6]].forEach(function (p) { cyl(0xfff2d8, p[0], WH2 - 0.05, Zu(p[1]), 0.22, 0.03, true, 20); cyl(TRIM2, p[0], WH2 - 0.04, Zu(p[1]), 0.25, 0.02, true, 20); });
-            // vanity, lit mirror, hand dryer, plant
-            box(0x2e2a30, 52.2, 0.86, Zu(2.05), 3.2, 0.08, 0.72, 0, true); box(0x5a3a28, 52.2, 0.42, Zu(2.02), 3.0, 0.8, 0.6, 0, true); box(TRIM2, 52.2, 0.81, Zu(2.36), 3.0, 0.02, 0.02, 0, true);
-            [51.4, 53.0].forEach(function (bx2) { cyl(0xf8f8fa, bx2, 0.875, Zu(2.08), 0.22, 0.05, true, 24); cyl(0xc8ccd4, bx2, 0.902, Zu(2.08), 0.17, 0.01, true, 24); cyl(0xd9d9e0, bx2, 1.0, Zu(1.82), 0.018, 0.24, true); box(0xd9d9e0, bx2, 1.11, Zu(1.94), 0.025, 0.025, 0.24, 0, true); });
-            box(TRIM2, 52.2, 1.85, Zu(1.69), 3.1, 1.12, 0.02, 0, true); box(0x9ab4c6, 52.2, 1.85, Zu(1.71), 2.96, 0.98, 0.02, 0, true); box(0xd4e6f0, 51.5, 2.05, Zu(1.715), 0.9, 0.05, 0.01, 0, true); box(0xd4e6f0, 52.8, 1.7, Zu(1.715), 0.6, 0.04, 0.01, 0, true);
-            for (i = 0; i < 6; i++) ball(0xfff4d8, 50.9 + i * 0.52, 2.46, Zu(1.75), 0.04, 1, true);   // bulbs over the mirror
-            box(0xd8d8de, 54.3, 1.25, Zu(1.75), 0.32, 0.4, 0.18, 0, true); box(0x2a2a30, 54.3, 1.05, Zu(1.82), 0.18, 0.03, 0.06, 0, true);   // hand dryer
-            cyl(0xeeebe6, 50.2, 0.25, Zu(2.6), 0.2, 0.5, true, 14); plantBroad(50.2, 0.5, Zu(2.6), 0.55, 4);
-            // three urinals with dividers on the north wall
-            [50.55, 51.55, 52.55].forEach(function (ux) {
-              var wz = Zu(U1 - 0.1);
-              box(0xd8dade, ux, 0.95, Zu(U1 - 0.28), 0.42, 0.62, 0.32, 0, true); box(0xb8bcc4, ux, 0.78, Zu(U1 - 0.36), 0.32, 0.36, 0.2, 0, true); box(0x9aa0a8, ux, 0.66, Zu(U1 - 0.4), 0.2, 0.03, 0.14, 0, true);
-              box(0xd8dade, ux, 1.3, Zu(U1 - 0.2), 0.36, 0.12, 0.18, 0, true); cyl(0xd9d9e0, ux, 1.55, wz, 0.022, 0.5, true, 10); cyl(0xd9d9e0, ux, 1.8, Zu(U1 - 0.16), 0.03, 0.06, true, 10);
-              if (ux < 52.5) { box(0x3a3a42, ux + 0.5, 1.15, Zu(U1 - 0.35), 0.04, 1.2, 0.6, 0, true); box(TRIM2, ux + 0.5, 1.76, Zu(U1 - 0.35), 0.05, 0.03, 0.62, 0, true); }
-              STS.push({ g: "wc", kind: "u", label: "🚹 משתנה", x: ux, u: U1 - 0.9, r: 0.55, ux: ux, uu: U1 - 0.3 });
+            box(TRIM2, X0 - 0.09, 1.6, Zu(DU0 - 0.03), 0.07, 3.2, 0.07); box(TRIM2, X0 - 0.09, 1.6, Zu(DU1 + 0.03), 0.07, 3.2, 0.07);
+            wallSign("RESTROOMS", "#eef6ff", "#9fd0ff", 2.0, 0.5, X0 - 0.12, 2.88, Zu((DU0 + DU1) / 2), -Math.PI / 2, 76);
+            // ---- inside: real meshes ----
+            var RG = new T.Group(); hall.add(RG);
+            function cvT2(w, h, fn) { var c = makeCanvas(w, h); fn(c.getContext("2d"), w, h); var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
+            function pm(geo, mat, x, y, u, ry) { var m = new T.Mesh(geo, mat); m.position.set(x, y, Zu(u)); if (ry) m.rotation.y = ry; RG.add(m); return m; }
+            function pg(w, h, rw, rh) { var g = new T.PlaneGeometry(w, h), uv = g.attributes.uv; for (var k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / rw, uv.getY(k) * h / rh); return g; }
+            var tileT = cvT2(512, 512, function (g, w, h) {   // glossy emerald subway tiles: 0.6 m square = 4 x 8 tiles (15 x 7.5 cm), staggered
+              g.fillStyle = "#c8c2b4"; g.fillRect(0, 0, w, h);
+              for (var r = 0; r < 8; r++) for (var c = -1; c < 5; c++) { var x = c * 128 + (r % 2) * 64, y = r * 64, gr = g.createLinearGradient(0, y, 0, y + 64);
+                var v = ((r * 5 + c * 3) % 4) * 6; gr.addColorStop(0, "rgb(" + (40 + v) + "," + (98 + v) + "," + (84 + v) + ")"); gr.addColorStop(1, "rgb(" + (26 + v) + "," + (74 + v) + "," + (64 + v) + ")"); g.fillStyle = gr; g.fillRect(x + 3, y + 3, 122, 58);
+                g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(x + 8, y + 7, 70, 4); }
             });
-            // two stalls on the east wall
-            [[4.1, 5.95], [6.05, 7.9]].forEach(function (st2, k) {
-              var mu = (st2[0] + st2[1]) / 2, fx = 53.35;
-              box(DOOR, (fx + XI) / 2, 1.2, Zu(st2[0]), XI - fx, 2.0, 0.06, 0, true); box(DOOR, (fx + XI) / 2, 1.2, Zu(st2[1]), XI - fx, 2.0, 0.06, 0, true);
-              if (k === 0) { box(DOOR, fx, 1.2, Zu(mu), 0.05, 2.0, st2[1] - st2[0] - 0.04, 0, true); ball(TRIM2, fx - 0.04, 1.15, Zu(mu - 0.6), 0.035, 1, true); box(0x3fbf6a, fx - 0.03, 1.38, Zu(mu - 0.6), 0.01, 0.04, 0.07, 0, true); }
-              else { box(DOOR, fx - 0.55, 1.2, Zu(st2[0] + 0.35), 0.05, 2.0, 1.2, 1.1, true); cyl(0xf6f6f8, 54.35, 0.24, Zu(mu), 0.2, 0.44, true); box(0xf6f6f8, 54.75, 0.64, Zu(mu), 0.18, 0.45, 0.42, 0, true); box(0xe6e6ea, 54.35, 0.48, Zu(mu), 0.5, 0.04, 0.42, 0, true); }
-              STS.push({ g: "wc", kind: "s", label: "🚻 תא שירותים", x: fx - 0.8, u: mu, r: 0.9 });
+            var floorT = cvT2(1024, 1024, function (g, w, h) {   // light warm marble, 4 x 4 big tiles (60 cm), soft veins, thin grout
+              g.fillStyle = "#e7e1d6"; g.fillRect(0, 0, w, h);
+              for (var k = 0; k < 160; k++) { var x = Math.random() * w, y = Math.random() * h, rr = 40 + Math.random() * 160, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, "rgba(" + (Math.random() > 0.6 ? "255,252,246" : "222,214,200") + ",.08)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+              g.lineCap = "round"; for (k = 0; k < 26; k++) { g.strokeStyle = "rgba(150,138,122," + (0.12 + Math.random() * 0.18) + ")"; g.lineWidth = 0.8 + Math.random() * 1.8; g.beginPath(); var sx = Math.random() * w, sy = Math.random() * h; g.moveTo(sx, sy); for (var s = 0; s < 6; s++) { sx += (Math.random() - 0.3) * 120; sy += (Math.random() - 0.5) * 90; g.lineTo(sx, sy); } g.stroke(); }
+              g.strokeStyle = "rgba(160,150,136,.7)"; g.lineWidth = 3; for (k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * 256, 0); g.lineTo(k * 256, h); g.stroke(); g.beginPath(); g.moveTo(0, k * 256); g.lineTo(w, k * 256); g.stroke(); }
             });
-            wallSign("RESTROOMS", "#eef6ff", "#9fd0ff", 2.0, 0.5, X0 - 0.12, 2.88, Zu(5.6), -Math.PI / 2, 76);
-            solidR(X0 - 0.12, X0 + 0.12, U0, 4.62); solidR(X0 - 0.12, X0 + 0.12, 6.58, U1); solidR(X0, X1, U0 - 0.12, U0 + 0.12); solidR(X0, X1, U1 - 0.12, U1 + 0.12);
-            solidR(50.5, 53.85, U0, 2.45); solidR(53.3, X1, 4.0, 8.0); solidR(XI - 0.05, X1, U0, U1); solidR(50.2, 53.0, U1 - 0.6, U1);
-            STS.push({ g: "sink", label: "🧼 לשטוף ידיים", x: 52.2, u: 3.0, r: 1.3 });
+            var walT = cvT2(256, 256, function (g, w, h) { g.fillStyle = "#5a3a26"; g.fillRect(0, 0, w, h); for (var k = 0; k < 90; k++) { g.strokeStyle = "rgba(" + (Math.random() > 0.5 ? "30,16,8" : "120,84,56") + ",.25)"; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); var y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 20, w * 0.7, y + (Math.random() - 0.5) * 20, w, y + (Math.random() - 0.5) * 10); g.stroke(); } });
+            var mTile = new T.MeshPhongMaterial({ map: tileT, specular: 0x4a5a54, shininess: 70, emissive: 0x04100c }), mPaint = new T.MeshLambertMaterial({ color: 0xd8ccb6, emissive: 0x141210 });
+            var mFloor = new T.MeshPhongMaterial({ map: floorT, color: 0xd8d2c8, specular: 0x3a3632, shininess: 55, emissive: 0x0c0a08 }), mCeil = new T.MeshLambertMaterial({ color: 0xe0dace, emissive: 0x403c34 });
+            var mBrass = new T.MeshPhongMaterial({ color: 0xc9a258, specular: 0xfff0c8, shininess: 90, emissive: 0x2a1c06 }), mChrome = new T.MeshPhongMaterial({ color: 0xd4d8de, specular: 0xffffff, shininess: 120, emissive: 0x2a2c30 });
+            var mWal = new T.MeshPhongMaterial({ map: walT, color: 0xffffff, specular: 0x3a2a1c, shininess: 30, emissive: 0x1a0e06 }), mPorc = new T.MeshPhongMaterial({ color: 0xeeeeec, specular: 0xffffff, shininess: 110, emissive: 0x1a1a1a });
+            var mMarb = new T.MeshPhongMaterial({ map: floorT, color: 0xe8e4dc, specular: 0x8a8680, shininess: 80, emissive: 0x141210 }), mLight = new T.MeshBasicMaterial({ color: 0xfff3dc }), mDark = new T.MeshLambertMaterial({ color: 0x202024, emissive: 0x08080a });
+            var mGlassF = new T.MeshPhongMaterial({ color: 0xeef4f6, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.42, emissive: 0x3a4044, depthWrite: false });
+            // floor, ceiling and recessed light panels
+            var FW = IX1 - IX0, FD = IU1 - IU0, FCX = (IX0 + IX1) / 2, FCU = (IU0 + IU1) / 2;
+            var fl = pm(pg(FW, FD, 2.4, 2.4), mFloor, FCX, 0.045, FCU); fl.rotation.x = -Math.PI / 2;
+            var ce = pm(new T.PlaneGeometry(FW, FD), mCeil, FCX, CY, FCU); ce.rotation.x = Math.PI / 2;
+            for (var lx2 = 0; lx2 < 2; lx2++) for (var lu2 = 0; lu2 < 4; lu2++) { var lp = pm(new T.PlaneGeometry(0.9, 0.9), mLight, IX0 + FW * (0.28 + lx2 * 0.44), CY - 0.005, IU0 + FD * (0.14 + lu2 * 0.24)); lp.rotation.x = Math.PI / 2; var lr = pm(new T.PlaneGeometry(1.0, 1.0), mBrass, lp.position.x, CY - 0.002, IU0 + FD * (0.14 + lu2 * 0.24)); lr.rotation.x = Math.PI / 2; }
+            // walls: tiles below a brass rail, cream paint above (1 cm off the shell)
+            function wallSeg(x, u, len, along, face) {   // along: "u" (wall runs along u, at x) or "x" (runs along x, at u); face: the rotation.y of the planes
+              var lo = pm(pg(len, RH, 0.6, 0.6), mTile, along === "u" ? x : x, RH / 2 + 0.045, u, face), hi = pm(new T.PlaneGeometry(len, CY - RH), mPaint, x, (RH + CY) / 2, u, face);
+              var rail = pm(new T.BoxGeometry(along === "u" ? 0.025 : len, 0.035, along === "u" ? len : 0.025), mBrass, x + (along === "u" ? (face > 0 ? 0.012 : -0.012) : 0), RH + 0.01, u + (along === "x" ? (Math.abs(face) > 3 ? 0.012 : -0.012) : 0));
+              var base = pm(new T.BoxGeometry(along === "u" ? 0.02 : len, 0.09, along === "u" ? len : 0.02), mWal, x + (along === "u" ? (face > 0 ? 0.01 : -0.01) : 0), 0.09, u + (along === "x" ? (Math.abs(face) > 3 ? 0.01 : -0.01) : 0));
+            }
+            wallSeg(IX0 + 0.01, (IU0 + DU0) / 2, DU0 - IU0, "u", Math.PI / 2); wallSeg(IX0 + 0.01, (DU1 + IU1) / 2, IU1 - DU1, "u", Math.PI / 2);
+            var lint = pm(new T.PlaneGeometry(DU1 - DU0, CY - 2.5), mPaint, IX0 + 0.01, (2.5 + CY) / 2, (DU0 + DU1) / 2, Math.PI / 2);
+            wallSeg(IX1 - 0.01, FCU, FD, "u", -Math.PI / 2);
+            wallSeg(FCX, IU0 + 0.01, FW, "x", Math.PI); wallSeg(FCX, IU1 - 0.01, FW, "x", 0);
+            // ---- the vanity on the south wall: floating walnut cabinet, marble top, three bowl basins with brass taps, the mirror above ----
+            var VX0 = 48.2, VX1 = 53.6, VCX = (VX0 + VX1) / 2, VL = VX1 - VX0, VD = 0.6, VU = IU0 + VD / 2;
+            pm(new T.BoxGeometry(VL - 0.04, 0.44, VD - 0.06), mWal, VCX, 0.62, VU - 0.02);
+            pm(new T.BoxGeometry(VL, 0.05, VD), mMarb, VCX, 0.865, VU);
+            pm(new T.BoxGeometry(VL - 0.1, 0.012, 0.012), mBrass, VCX, 0.4, IU0 + VD - 0.07);
+            var bowlG = new T.LatheGeometry([[0.0, 0.0], [0.14, 0.0], [0.2, 0.03], [0.225, 0.08], [0.23, 0.13], [0.215, 0.135], [0.2, 0.09], [0.15, 0.05], [0.0, 0.045]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 40);
+            [VX0 + VL * 0.2, VCX, VX1 - VL * 0.2].forEach(function (bx) {
+              pm(bowlG, mPorc, bx, 0.89, VU + 0.04);
+              pm(new T.CylinderGeometry(0.018, 0.022, 0.32, 14), mBrass, bx, 1.05, IU0 + 0.09);
+              var sp = pm(new T.CylinderGeometry(0.014, 0.014, 0.17, 12), mBrass, bx, 1.2, IU0 + 0.17); sp.rotation.x = Math.PI / 2;
+              pm(new T.CylinderGeometry(0.02, 0.02, 0.05, 14), mBrass, bx, 1.19, IU0 + 0.255);
+            });
+            // the mirror: a brass frame and the glass (WCMIR draws the room into it)
+            var MW = 5.0, MH = 1.32, MY = 1.86, MU = IU0 + 0.042;
+            pm(new T.BoxGeometry(MW + 0.08, MH + 0.08, 0.025), mBrass, VCX, MY, IU0 + 0.02);
+            var mir = pm(new T.PlaneGeometry(MW, MH), WCMIR.mat, VCX, MY, MU, Math.PI);
+            pm(new T.BoxGeometry(MW - 0.2, 0.04, 0.05), mLight, VCX, MY + MH / 2 + 0.14, IU0 + 0.05);   // a slim light bar over the mirror
+            WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; });
+            // hand dryer and a soap-free towel shelf on the east wall by the vanity; tall plants in two corners; a slim bin
+            pm(new T.BoxGeometry(0.16, 0.32, 0.26), mChrome, IX1 - 0.09, 1.25, 3.6); pm(new T.BoxGeometry(0.02, 0.04, 0.14), mDark, IX1 - 0.18, 1.1, 3.6);
+            plantBroad(IX0 + 0.45, 0.5, Zu(IU0 + 0.5), 0.6, 4); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU0 + 0.5), 0.24, 0.5, true, 16);
+            plantBroad(IX0 + 0.45, 0.5, Zu(IU1 - 0.5), 0.6, 7); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU1 - 0.5), 0.24, 0.5, true, 16);
+            pm(new T.CylinderGeometry(0.15, 0.13, 0.5, 20), mChrome, IX1 - 0.25, 0.3, 5.3);
+            // ---- four wall-hung urinals on the north wall, frosted glass dividers on chrome brackets ----
+            var URX = [48.5, 49.75, 51.0, 52.25];
+            URX.forEach(function (ux, k) {
+              var body = pm(new T.SphereGeometry(1, 28, 20), mPorc, ux, 0.98, IU1 - 0.17); body.scale.set(0.2, 0.34, 0.17);
+              var lip = pm(new T.CircleGeometry(1, 28), new T.MeshLambertMaterial({ color: 0xe2e4e6, emissive: 0x3a3c3e }), ux, 0.9, IU1 - 0.347); lip.scale.set(0.15, 0.22, 1);
+              pm(new T.CylinderGeometry(0.016, 0.016, 0.42, 12), mChrome, ux, 1.52, IU1 - 0.08); pm(new T.BoxGeometry(0.12, 0.12, 0.03), mChrome, ux, 1.78, IU1 - 0.03);
+              if (k < URX.length - 1) { var dx2 = ux + 0.625; pm(new T.BoxGeometry(0.03, 1.0, 0.58), mGlassF, dx2, 1.1, IU1 - 0.32); pm(new T.BoxGeometry(0.035, 0.035, 0.58), mChrome, dx2, 1.6, IU1 - 0.32); }
+              STS.push({ g: "wc", kind: "u", label: "🚹 משתנה", x: ux, u: IU1 - 1.1, r: 0.55, ux: ux, uu: IU1 - 0.95 });
+            });
+            solidR(URX[0] - 0.3, URX[URX.length - 1] + 0.3, IU1 - 0.38, U1);
+            // ---- four walnut stalls on the east wall with real doors (open a little when free, closed while in use) ----
+            var SF = 53.1, SU0 = 6.4, SWD = 1.7, NS = 4, PH = 1.95, PY = 0.15 + PH / 2, DW2 = 0.8;
+            for (i = 0; i <= NS; i++) { var bu = SU0 + i * SWD; pm(new T.BoxGeometry(IX1 - SF, PH, 0.035), mWal, (SF + IX1) / 2, PY, bu); solidR(SF, XI, bu - 0.04, bu + 0.04); }
+            for (i = 0; i < NS; i++) {
+              var su0 = SU0 + i * SWD, su1 = su0 + SWD, cu = (su0 + su1) / 2, side = (SWD - DW2) / 2;
+              [[su0, su0 + side], [su1 - side, su1]].forEach(function (pr2) { pm(new T.BoxGeometry(0.035, PH, pr2[1] - pr2[0]), mWal, SF, PY, (pr2[0] + pr2[1]) / 2); solidR(SF - 0.04, SF + 0.04, pr2[0], pr2[1]); });
+              pm(new T.BoxGeometry(0.05, 0.05, SWD + 0.02), mBrass, SF, PY + PH / 2 + 0.02, cu);   // a brass head rail along the front
+              // the door: a pivot at the hinge side of the opening; the panel hangs from it toward the other side
+              var piv = new T.Group(); piv.position.set(SF, PY, Zu(su0 + side)); RG.add(piv);
+              var dp = new T.Mesh(new T.BoxGeometry(0.035, PH - 0.02, DW2 - 0.02), mWal); dp.position.set(0, 0, -(DW2 / 2)); piv.add(dp);
+              var hd = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.12), mChrome); hd.position.set(-0.035, 0.0, -(DW2 - 0.1)); piv.add(hd);
+              var ind = new T.Mesh(new T.BoxGeometry(0.012, 0.04, 0.07), new T.MeshBasicMaterial({ color: 0x3fbf6a })); ind.position.set(-0.025, 0.12, -(DW2 - 0.1)); piv.add(ind);
+              piv.rotation.y = -0.55; WCST.push({ piv: piv, ind: ind, open: 0.55, cu: cu });
+              // wall-hung toilet: a rounded bowl, a seat ring, a chrome flush plate on the back wall
+              var tb = pm(new T.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), mPorc, IX1 - 0.32, 0.4, cu); tb.scale.set(0.27, 0.2, 0.19); tb.rotation.z = Math.PI;
+              var seat = pm(new T.TorusGeometry(0.17, 0.035, 10, 30), mPorc, IX1 - 0.34, 0.485, cu); seat.rotation.x = Math.PI / 2; seat.scale.set(1.35, 1, 1);
+              pm(new T.BoxGeometry(0.06, 0.16, 0.3), mPorc, IX1 - 0.06, 0.48, cu); pm(new T.BoxGeometry(0.012, 0.14, 0.2), mChrome, IX1 - 0.01, 1.0, cu);
+              pm(new T.CylinderGeometry(0.06, 0.06, 0.12, 18), mChrome, IX1 - 0.07, 0.9, su0 + 0.25).rotation.z = Math.PI / 2;   // paper roll holder
+              STS.push({ g: "wc", kind: "s", label: "🚻 תא שירותים", x: SF - 0.75, u: cu, r: 0.85, st: i, fx: SF, iu: cu });
+            }
+            // the rest of the solid things: the vanity
+            solidR(VX0 - 0.05, VX1 + 0.05, U0, IU0 + VD + 0.04); solidR(X0 - 0.12, X0 + 0.12, U0, DU0); solidR(X0 - 0.12, X0 + 0.12, DU1, U1); solidR(X0, X1, U0 - 0.12, U0 + 0.12); solidR(X0, X1, U1 - 0.12, U1 + 0.12); solidR(XI - 0.05, X1, U0, U1);
           })();
           // v247: the secret shop, hidden at the far end of the casino (back wall, east corner, far from the entrance): a dim little booth half hidden
           // behind a heavy velvet curtain, a shady seller in black, a tiny counter, boxes on a shelf and one weak lamp. E at the gap opens it.
@@ -10546,7 +10652,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       setAvatar: function (c, d, t, rt) {
         var av = avatars[c.r], root = av.root;
         // first person: your own body is there too (without the head), so looking down shows your hands at your sides and a little of you
-        var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp0 = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0, fp = fp0 && !lobbyOn, shOnly = fp0 && lobbyOn, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
+        var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp0 = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0 && !WCMIR.fp, fp = fp0 && !lobbyOn,   /* v280: in the restroom your full body is drawn for the mirror (on a layer the main camera skips) */ shOnly = fp0 && lobbyOn, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
         av.head.visible = !fp; if (isMe && av.root.userData.l1 !== shOnly) { av.root.userData.l1 = shOnly; av.root.traverse(function (o) { if (!o.isMesh) return; if (shOnly) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = SHONLY_M; } else if (o.userData.m0) { o.material = o.userData.m0; o.userData.m0 = null; } }); }   /* v249g: in the lobby in first person your whole normal body is kept for the shadow only (the camera skips layer 1), so your shadow looks like a real person, the same as in third person */
@@ -10672,7 +10778,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // v247: at a urinal: a little yellow arc from the front into the bowl (cartoon style)
         var peOn = c === me ? !!(me.peUntil && performance.now() < me.peUntil) : !!c.pe;
         if (peOn && !av.peeG) { var pg = new T.Group(), pm2 = new T.MeshBasicMaterial({ color: 0xf2cf3a, transparent: true, opacity: 0.85 }); for (var pi2 = 0; pi2 < 18; pi2++) { var dr2 = new T.Mesh(new T.SphereGeometry(0.028, 8, 6), pm2); dr2.userData.k = pi2 / 14; pg.add(dr2); } av.root.add(pg); av.peeG = pg; }
-        if (av.peeG) { av.peeG.visible = peOn && !fp; if (peOn) av.peeG.children.forEach(function (d3) { var k3 = (d3.userData.k + t / 600) % 1; d3.position.set(Math.sin(t / 90 + k3 * 9) * 0.008, 0.8 + 0.1 * k3 - 0.55 * k3 * k3, -0.3 - 0.4 * k3); }); }
+        if (av.peeG) { av.peeG.visible = peOn && !fp; if (peOn) av.peeG.children.forEach(function (d3) { var k3 = (d3.userData.k + t / 600) % 1; d3.position.set(Math.sin(t / 90 + k3 * 9) * 0.008, 0.82 + 0.12 * k3 - 0.26 * k3 * k3, -0.25 - 0.5 * k3);   /* v280: a flatter arc that lands in the urinal (it fell short onto the floor) */ }); }
         // v247: knocked down by a push or a banana: a real fall - flat on the back, arms flung out, legs in the air, stars round the head (friends see it too)
         var kdP = c.kd || 0;
         if (kdP > 0.02 && !fp) {
@@ -10917,7 +11023,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = SS.handDir.clone().addScaledVector(SS.handSide, -h.s * 0.1).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * 0.28, -0.58), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0; wp = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0).addScaledVector(d, -0.26 * sc); wp.y = SS.handPts[0].y; }
           var b = h.s > 0 ? br2 : br; wp.y += (0.0025 + 0.0025 * b) * sc; wp.addScaledVector(d, 0.0025 * b * sc);   // v149: barely there
-          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
+          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); try { WCMIR.render(camera); } catch (e) { } REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
     };
     // compile everything once up front so the first loss does not hitch
     [new T.Mesh(billMini, M.cream), new T.Mesh(sparkGeo, goldMat)].forEach(function (m) { m.position.set(0, -40, 0); scene.add(m); });
@@ -11182,6 +11288,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (me.stam != null && t - me.stT > 900) me.stam = Math.min(1, me.stam + dt / 4);   // a short breath, then it refills in about 4 s
     var stb = $("stamBar");
     if (stb) { var sv = me.stam == null ? 1 : me.stam; setSty(stb.firstChild, "width", (sv * 100).toFixed(1) + "%"); stb.classList.toggle("on", sv < 0.995); stb.classList.toggle("low", !!me.tired || sv < 0.25); }
+    if (WCU.busy) { wx = 0; wz = 0; }   // v280: standing at a urinal / in a stall: no walking off mid-way
     me.kd = prKnock(t); if (me.kd > 0) { wx = 0; wz = 0; var kbk = Math.max(0, 1 - (t - PRK.kdT) / 450); if (kbk > 0) { me.vx = PRK.kvx * kbk; me.vz = PRK.kvz * kbk; } }   // v197: pushed or slipped: fly back, lie down, get up
     var dvx = wx - me.vx, dvz = wz - me.vz, dvl = Math.hypot(dvx, dvz);
     if (dvl > 0) {
@@ -14431,26 +14538,28 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     draw(); ov.hidden = false; document.addEventListener("keydown", onKey, true);
   }
-  // v247: the restrooms. A stall: the door closes, a moment of privacy, a flush. A basin: wash your hands.
-  var WCU = { busy: false };
-  // v247: a urinal: you step up to it, the camera steps back behind you and you see the stream (friends see it too, presence "pe"); a trickle, then a flush
+  // v280: the restrooms, used in the normal first-person view (no camera change, no dark screen; the user asked). WCST = the stalls' doors.
+  var WCU = { busy: false }, WCST = [];
+  // a urinal: you step up to it facing the wall and look down a little: you see the stream (friends see it too, presence "pe"); a trickle, a flush
   function urinalUse(a) {
-    if (WCU.busy || !me || !world) return; WCU.busy = true; var st = hallPt(a.ux, a.uu - 0.5); me.x = st.x; me.z = st.z; me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.yaw = Math.PI / 2; me.pitch = 0; keys = {};
+    if (WCU.busy || !me || !world) return; WCU.busy = true; var st = hallPt(a.ux, a.uu); me.x = st.x; me.z = st.z; me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.yaw = Math.PI / 2; me.pitch = -0.72; keys = {};
     me.peUntil = performance.now() + 4200;
-    world.setCamFn(function (cam) { var sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); cam.position.set(me.x + sy * 2.1 + cy * 0.8, 2.15, me.z + cy * 2.1 - sy * 0.8); cam.lookAt(me.x - sy * 0.3, 1.0, me.z - cy * 0.3); return true; });   // v248: a camera a few steps behind you, a little to the side (the close one looked straight down at your hips)
     try { if (ensureAudio() && !muted) { var t0 = audioCtx.currentTime; for (var i = 0; i < 26; i++) softTone(t0 + 0.3 + i * 0.13 + Math.random() * 0.05, 1500 + Math.random() * 900, 1100 + Math.random() * 400, 0.018, 0.09, "sine"); } } catch (e) { }
     setTimeout(function () { try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; for (var j = 0; j < 10; j++) softTone(t1 + j * 0.09, 700 - j * 55, 400 - j * 30, 0.035, 0.16, "sine"); } } catch (e) { } }, 4300);
-    setTimeout(function () { WCU.busy = false; try { world.setCamFn(null); } catch (e) { } btoast(L("😌 אהה, הרבה יותר טוב!", "😌 Ahh, much better!"), true); }, 5000);
+    setTimeout(function () { WCU.busy = false; btoast(L("😌 אהה, הרבה יותר טוב!", "😌 Ahh, much better!"), true); }, 4900);
   }
+  // a stall: you step inside facing the door, it swings shut (the sign turns red), a flush, it swings open and you step back out
+  function wcDoor(sd, to, ms) { var from = sd.piv.rotation.y, t0 = performance.now(); (function stepD() { var k = Math.min(1, (performance.now() - t0) / ms); k = k * k * (3 - 2 * k); sd.piv.rotation.y = from + (to - from) * k; if (k < 1) requestAnimationFrame(stepD); })(); }
   function wcUse(a) {
     if (a.kind === "u") { urinalUse(a); return; }
-    if (WCU.busy || !me) return; WCU.busy = true; var sink = a.g === "sink";
-    var ov = $("wcFade"); if (!ov) { ov = cge("div", "wcfade", ""); ov.id = "wcFade"; document.body.appendChild(ov); }
-    ov.innerHTML = sink ? '<b>🧼</b><span>' + L("שוטפים ידיים...", "Washing hands...") + '</span>' : '<b>🚽</b><span>' + L("תפוס! רגע אחד...", "Occupied! Just a moment...") + '</span>';
-    ov.classList.add("on"); keys = {};
-    try { if (ensureAudio() && !muted) { var t0 = audioCtx.currentTime; if (!sink) { softTone(t0 + 0.05, 180, 120, 0.12, 0.12, "triangle"); softTone(t0 + 0.12, 140, 90, 0.1, 0.1, "triangle"); } } } catch (e) { }
-    setTimeout(function () { try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; for (var i = 0; i < (sink ? 6 : 10); i++) softTone(t1 + i * 0.09, (sink ? 900 : 700) - i * (sink ? 40 : 55), (sink ? 700 : 400) - i * 30, 0.035, 0.16, "sine"); } } catch (e) { } }, sink ? 300 : 1900);
-    setTimeout(function () { ov.classList.remove("on"); WCU.busy = false; btoast(sink ? L("🧼 ידיים נקיות!", "🧼 Clean hands!") : L("🚽 אהה, הרבה יותר טוב!", "🚽 Ahh, much better!"), true); }, sink ? 1800 : 3400);
+    if (a.g !== "wc" || WCU.busy || !me) return; var sd = WCST[a.st]; if (!sd) return; WCU.busy = true; keys = {};
+    var inP = hallPt(a.fx + 0.95, a.iu), outP = hallPt(a.fx - 0.75, a.iu);
+    me.x = inP.x; me.z = inP.z; me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.yaw = Math.PI; me.pitch = -0.05;   // facing the door (toward the room)
+    wcDoor(sd, 0, 450); sd.ind.material.color.setHex(0xd83a3a);
+    try { if (ensureAudio() && !muted) { var t0 = audioCtx.currentTime; softTone(t0 + 0.42, 180, 120, 0.12, 0.12, "triangle"); softTone(t0 + 0.48, 140, 90, 0.1, 0.1, "triangle"); } } catch (e) { }
+    setTimeout(function () { try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; for (var i = 0; i < 10; i++) softTone(t1 + i * 0.09, 700 - i * 55, 400 - i * 30, 0.035, 0.16, "sine"); } } catch (e) { } }, 2000);
+    setTimeout(function () { wcDoor(sd, -sd.open, 500); sd.ind.material.color.setHex(0x3fbf6a); }, 3000);
+    setTimeout(function () { me.x = outP.x; me.z = outP.z; me.lx = me.x; me.lz = me.z; me.vx = 0; me.vz = 0; WCU.busy = false; btoast(L("🚽 אהה, הרבה יותר טוב!", "🚽 Ahh, much better!"), true); }, 3600);
   }
   function nearestStation(g) {
     var H = world && world.casApi && world.casApi(), best = null, bd = 1e9; if (!H || !H.stations) return null;
