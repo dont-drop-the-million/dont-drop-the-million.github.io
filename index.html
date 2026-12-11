@@ -5940,10 +5940,13 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
          screens and still looked pixelated when it was capped). */
       var mesh = null, insideFn = null, nearFn = null, rt = null, vc = new T.PerspectiveCamera(), MW = 1, MH = 1;
       var ex = new T.Vector3(), ey = new T.Vector3(), ez = new T.Vector3(), mp = new T.Vector3(), cp = new T.Vector3(), e2 = new T.Vector3(), d3 = new T.Vector3(), basis = new T.Matrix4(), fr = new T.Frustum(), pv = new T.Matrix4();
+      var gpl = new T.Plane(), ray = new T.Ray(), q1 = new T.Vector3(), q2 = new T.Vector3(), hp = new T.Vector3();
       var grey = new T.DataTexture(new Uint8Array([150, 154, 158, 255]), 1, 1, T.RGBAFormat); grey.needsUpdate = true;
-      var mat = new T.ShaderMaterial({ uniforms: { t: { value: grey } }, fog: false,
+      /* v286: only the part of the glass you actually see is drawn (rc = that part in glass UVs: u0, v0, u1, v1), so up close the whole
+         picture goes to the bit in front of your face (about 3x sharper than spreading it over all 5 m); the picture is 2048 x 1024 */
+      var mat = new T.ShaderMaterial({ uniforms: { t: { value: grey }, rc: { value: new T.Vector4(0, 0, 1, 1) } }, fog: false,
         vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: "uniform sampler2D t; varying vec2 vU; void main(){ vec3 c = texture2D(t, vec2(1.0 - vU.x, vU.y)).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
+        fragmentShader: "uniform sampler2D t; uniform vec4 rc; varying vec2 vU; void main(){ vec3 c = texture2D(t, vec2((rc.z - vU.x) / (rc.z - rc.x), (vU.y - rc.y) / (rc.w - rc.y))).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
       vc.layers.set(0); vc.layers.enable(4); vc.matrixAutoUpdate = false;
       var drawn = false, avN = -1, vmN = -1, tick = 0, restore = false;
       function avLayers(av, lay) { if (av && av.root) av.root.traverse(function (o) { o.layers.set(lay); }); if (av && av.peeG) av.peeG.traverse(function (o) { o.layers.set(0); }); }
@@ -5972,9 +5975,20 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           var rx = -1, ox = d3.subVectors(mp, e2).dot(ex), oy = d3.subVectors(mp, e2).dot(ey);
           basis.makeBasis(ex.clone().multiplyScalar(rx), ey, ez.clone().negate()); basis.setPosition(e2); vc.matrix.copy(basis); vc.matrixWorld.copy(basis); vc.matrixWorldInverse.copy(basis).invert();
           // the glass rectangle in camera space (x along -ex): at distance dist the edges sit at these offsets
-          var l = -(ox + MW / 2), r = -(ox - MW / 2), b = oy - MH / 2, tp = oy + MH / 2;
+          // v286: which part of the glass is on screen: rays through points round the screen's border hit the glass plane; glass corners
+          // that project inside the screen count too. If a border ray misses the plane (a steep angle), the whole glass is used.
+          var ua = 1, ub = 0, va = 1, vb = 0, miss = false, k;
+          gpl.setFromNormalAndCoplanarPoint(ez, mp);
+          function hitAt(nx, ny) { if (miss) return; q1.set(nx, ny, -1).unproject(cam); q2.set(nx, ny, 1).unproject(cam); ray.origin.copy(q1); ray.direction.subVectors(q2, q1).normalize(); if (!ray.intersectPlane(gpl, hp)) { miss = true; return; } d3.subVectors(hp, mp); var u = d3.dot(ex) / MW + 0.5, v = d3.dot(ey) / MH + 0.5; if (u < ua) ua = u; if (u > ub) ub = u; if (v < va) va = v; if (v > vb) vb = v; }
+          for (k = 0; k <= 10; k++) { var tt = -1 + k / 5; hitAt(tt, -1); hitAt(tt, 1); hitAt(-1, tt); hitAt(1, tt); }
+          [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (c) { q1.copy(mp).addScaledVector(ex, (c[0] - 0.5) * MW).addScaledVector(ey, (c[1] - 0.5) * MH).project(cam); if (q1.z < 1 && Math.abs(q1.x) <= 1 && Math.abs(q1.y) <= 1) { ua = Math.min(ua, c[0]); ub = Math.max(ub, c[0]); va = Math.min(va, c[1]); vb = Math.max(vb, c[1]); } });
+          if (miss || ub <= ua || vb <= va) { ua = 0; ub = 1; va = 0; vb = 1; }
+          ua = Math.max(0, ua - 0.02); ub = Math.min(1, ub + 0.02); va = Math.max(0, va - 0.03); vb = Math.min(1, vb + 0.03);
+          if (ub - ua < 0.05) { ua = Math.max(0, ua - 0.03); ub = Math.min(1, ub + 0.03); } if (vb - va < 0.05) { va = Math.max(0, va - 0.03); vb = Math.min(1, vb + 0.03); }
+          mat.uniforms.rc.value.set(ua, va, ub, vb);
+          var l = -(ox + (ub - 0.5) * MW), r = -(ox + (ua - 0.5) * MW), b = oy + (va - 0.5) * MH, tp = oy + (vb - 0.5) * MH;
           vc.projectionMatrix.makePerspective(l, r, tp, b, dist, dist + 22); vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
-          if (!rt) { var ms = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget; rt = ms ? new T.WebGLMultisampleRenderTarget(2048, 540) : new T.WebGLRenderTarget(2048, 540); if (ms) rt.samples = 4; rt.texture.generateMipmaps = false; rt.texture.minFilter = T.LinearFilter; }
+          if (!rt) { var ms = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget; rt = ms ? new T.WebGLMultisampleRenderTarget(2048, 1024) : new T.WebGLRenderTarget(2048, 1024); if (ms) rt.samples = 4; rt.texture.generateMipmaps = false; rt.texture.minFilter = T.LinearFilter; }
           mesh.visible = false; var sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
           renderer.setRenderTarget(rt); renderer.render(scene, vc); renderer.setRenderTarget(null);
           renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture; drawn = true;
