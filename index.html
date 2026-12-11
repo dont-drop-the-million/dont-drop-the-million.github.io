@@ -5945,14 +5945,21 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
         fragmentShader: "uniform sampler2D t; varying vec2 vU; void main(){ vec3 c = texture2D(t, vec2(1.0 - vU.x, vU.y)).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
       vc.layers.set(0); vc.layers.enable(4); vc.matrixAutoUpdate = false;
-      var drawn = false, avN = -1, vmN = -1, tick = 0;
+      var drawn = false, avN = -1, vmN = -1, tick = 0, restore = false;
+      function avLayers(av, lay) { if (av && av.root) av.root.traverse(function (o) { o.layers.set(lay); }); if (av && av.peeG) av.peeG.traverse(function (o) { o.layers.set(0); }); }
       var api = { inside: false, fp: false, mat: mat,
         setup: function (m, fn, nf, w, h) { mesh = m; insideFn = fn; nearFn = nf || fn; MW = w; MH = h; },
         render: function (cam) {
           if (!mesh || !me) return;
           var was = api.fp, lx = EXIT_Z - me.z, uu = -me.x - XEND; api.inside = !!(hallFlag && insideFn(lx, uu)); api.fp = api.inside && settings.view !== "third";
           var av = avatars[me.r], n = av && av.root ? av.root.children.length + (av.peeG ? 100 : 0) : -1;
-          if (api.fp !== was || (api.fp && (n !== avN || ++tick % 30 === 0))) { avN = n; if (av && av.root) av.root.traverse(function (o) { o.layers.set(api.fp ? 4 : 0); }); if (av && av.peeG) av.peeG.traverse(function (o) { o.layers.set(0); }); }
+          /* v285: the frame you step OUT, your avatar was still posed in full (setAvatar ran earlier in this frame with the old state), so
+             showing it to the main camera right away drew your whole body - head included - round the camera for one frame (the "mini
+             crash" on the way out only). Now it stays on the mirror-only layer one more frame, until it is posed first-person again */
+          if (api.fp && !was) { restore = false; avN = n; avLayers(av, 4); }
+          else if (!api.fp && was) restore = true;   // wait one frame
+          else if (restore) { restore = false; avLayers(av, 0); }
+          else if (api.fp && (n !== avN || ++tick % 30 === 0)) { avN = n; avLayers(av, 4); }
           if (!(hallFlag && nearFn(lx, uu))) return;
           if (vm.children.length !== vmN) { vmN = vm.children.length; camera.layers.enable(5); vm.traverse(function (o) { o.layers.set(5); }); }
           cam.updateMatrixWorld(); mesh.updateMatrixWorld();
