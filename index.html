@@ -5933,19 +5933,21 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
        camera sees it), so you see yourself in the glass and not your own insides; the first-person hands (vm) live on layer 5 (main camera
        only). Friends are on layer 0 and show up by themselves. */
     var WCMIR = (function () {
-      var mesh = null, insideFn = null, rt = null, W = 0, H = 0, vc = new T.PerspectiveCamera(), tm = new T.Matrix4(), v2 = new T.Vector2();
-      var mp = new T.Vector3(), cp = new T.Vector3(), nrm = new T.Vector3(), rot = new T.Matrix4(), view = new T.Vector3(), look = new T.Vector3(), tgt = new T.Vector3(), pl = new T.Plane(), cl = new T.Vector4(), q = new T.Vector4();
-      var mat = new T.ShaderMaterial({ uniforms: { t: { value: null }, tm: { value: tm } }, fog: false,
-        vertexShader: "uniform mat4 tm; varying vec4 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = tm * w; gl_Position = projectionMatrix * viewMatrix * w; }",
-        fragmentShader: "uniform sampler2D t; varying vec4 vP; void main(){ vec3 c = texture2DProj(t, vP).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
-      vc.layers.set(0); vc.layers.enable(4);
-      /* v282: no black mirror and no hitches going in and out: it starts drawing while you approach (nearFn, a few metres round the room)
-         so its picture is ready when you step in (and shows a calm grey before its very first picture), it draws only while the glass is in
-         view, its size is capped (1400 px wide), and the layer bookkeeping runs only when something changed (not a full walk every frame) */
-      var grey = new T.DataTexture(new Uint8Array([150, 154, 158, 255]), 1, 1, T.RGBAFormat); grey.needsUpdate = true; mat.uniforms.t.value = grey;
-      var nearFn = null, fr = new T.Frustum(), pv = new T.Matrix4(), drawn = false, avN = -1, vmN = -1, tick = 0;
+      /* v283: an OFF-AXIS mirror: the mirror camera sits at your eye reflected in the glass, looks straight through the glass, and its view
+         is cut to exactly the glass rectangle (near plane = the glass, so nothing behind the wall is drawn and no oblique clipping is
+         needed). It draws into a FIXED 2048 x 540 picture (the glass's own shape, 4x anti-aliased) that the glass shows with its own UVs.
+         So it is sharp on every screen and costs the same everywhere (the v281/v282 full-screen picture could reach ~160 MB on dense
+         screens and still looked pixelated when it was capped). */
+      var mesh = null, insideFn = null, nearFn = null, rt = null, vc = new T.PerspectiveCamera(), MW = 1, MH = 1;
+      var ex = new T.Vector3(), ey = new T.Vector3(), ez = new T.Vector3(), mp = new T.Vector3(), cp = new T.Vector3(), e2 = new T.Vector3(), d3 = new T.Vector3(), basis = new T.Matrix4(), fr = new T.Frustum(), pv = new T.Matrix4();
+      var grey = new T.DataTexture(new Uint8Array([150, 154, 158, 255]), 1, 1, T.RGBAFormat); grey.needsUpdate = true;
+      var mat = new T.ShaderMaterial({ uniforms: { t: { value: grey } }, fog: false,
+        vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: "uniform sampler2D t; varying vec2 vU; void main(){ vec3 c = texture2D(t, vec2(1.0 - vU.x, vU.y)).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
+      vc.layers.set(0); vc.layers.enable(4); vc.matrixAutoUpdate = false;
+      var drawn = false, avN = -1, vmN = -1, tick = 0;
       var api = { inside: false, fp: false, mat: mat,
-        setup: function (m, fn, nf) { mesh = m; insideFn = fn; nearFn = nf || fn; },
+        setup: function (m, fn, nf, w, h) { mesh = m; insideFn = fn; nearFn = nf || fn; MW = w; MH = h; },
         render: function (cam) {
           if (!mesh || !me) return;
           var was = api.fp, lx = EXIT_Z - me.z, uu = -me.x - XEND; api.inside = !!(hallFlag && insideFn(lx, uu)); api.fp = api.inside && settings.view !== "third";
@@ -5955,20 +5957,17 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           if (vm.children.length !== vmN) { vmN = vm.children.length; camera.layers.enable(5); vm.traverse(function (o) { o.layers.set(5); }); }
           cam.updateMatrixWorld(); mesh.updateMatrixWorld();
           if (drawn) { pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pv); if (!fr.intersectsObject(mesh)) return; }   // the glass is not in view
-          mesh.updateMatrixWorld(); cam.updateMatrixWorld();
-          mp.setFromMatrixPosition(mesh.matrixWorld); cp.setFromMatrixPosition(cam.matrixWorld); rot.extractRotation(mesh.matrixWorld); nrm.set(0, 0, 1).applyMatrix4(rot);
-          view.subVectors(mp, cp); if (view.dot(nrm) > 0) return;   // behind the glass
-          view.reflect(nrm).negate().add(mp);
-          rot.extractRotation(cam.matrixWorld); look.set(0, 0, -1).applyMatrix4(rot).add(cp);
-          tgt.subVectors(mp, look).reflect(nrm).negate().add(mp);
-          vc.position.copy(view); vc.up.set(0, 1, 0).applyMatrix4(rot).reflect(nrm); vc.lookAt(tgt);
-          vc.fov = cam.fov; vc.aspect = cam.aspect; vc.near = 0.05; vc.far = 22; vc.updateProjectionMatrix(); vc.updateMatrixWorld();
-          tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); tm.multiply(vc.projectionMatrix); tm.multiply(vc.matrixWorldInverse);
-          pl.setFromNormalAndCoplanarPoint(nrm, mp); pl.applyMatrix4(vc.matrixWorldInverse); cl.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
-          var e = vc.projectionMatrix.elements; q.set((Math.sign(cl.x) + e[8]) / e[0], (Math.sign(cl.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cl.multiplyScalar(2 / cl.dot(q));
-          e[2] = cl.x; e[6] = cl.y; e[10] = cl.z + 1 - 0.003; e[14] = cl.w;
-          renderer.getDrawingBufferSize(v2); var sc = Math.min(1, 1400 / Math.max(1, v2.x)), w = Math.max(64, (v2.x * sc) | 0), h = Math.max(64, (v2.y * sc) | 0);   /* v281: full size with 4x anti-aliasing (half size looked pixelated); v282: at most 1400 px wide */
-          if (!rt || w !== W || h !== H) { if (rt) rt.dispose(); var ms = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget; rt = ms ? new T.WebGLMultisampleRenderTarget(w, h) : new T.WebGLRenderTarget(w, h); if (ms) rt.samples = 4; rt.texture.generateMipmaps = false; W = w; H = h; }
+          mesh.matrixWorld.extractBasis(ex, ey, ez); ex.normalize(); ey.normalize(); ez.normalize();   // the glass: ex along it, ey up, ez its front (toward the room)
+          mp.setFromMatrixPosition(mesh.matrixWorld); cp.setFromMatrixPosition(cam.matrixWorld);
+          var dist = d3.subVectors(cp, mp).dot(ez); if (dist < 0.05) return;   // behind or on the glass
+          e2.copy(cp).addScaledVector(ez, -2 * dist);   // your eye reflected in the glass
+          // camera axes: looking along +ez (through the glass into the room), up = ey, right = -ex (the mirror flip)
+          var rx = -1, ox = d3.subVectors(mp, e2).dot(ex), oy = d3.subVectors(mp, e2).dot(ey);
+          basis.makeBasis(ex.clone().multiplyScalar(rx), ey, ez.clone().negate()); basis.setPosition(e2); vc.matrix.copy(basis); vc.matrixWorld.copy(basis); vc.matrixWorldInverse.copy(basis).invert();
+          // the glass rectangle in camera space (x along -ex): at distance dist the edges sit at these offsets
+          var l = -(ox + MW / 2), r = -(ox - MW / 2), b = oy - MH / 2, tp = oy + MH / 2;
+          vc.projectionMatrix.makePerspective(l, r, tp, b, dist, dist + 22); vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
+          if (!rt) { var ms = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget; rt = ms ? new T.WebGLMultisampleRenderTarget(2048, 540) : new T.WebGLRenderTarget(2048, 540); if (ms) rt.samples = 4; rt.texture.generateMipmaps = false; rt.texture.minFilter = T.LinearFilter; }
           mesh.visible = false; var sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
           renderer.setRenderTarget(rt); renderer.render(scene, vc); renderer.setRenderTarget(null);
           renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture; drawn = true;
@@ -7925,7 +7924,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             pm(new T.BoxGeometry(MW + 0.08, MH + 0.08, 0.025), mBrass, VCX, MY, IU0 + 0.02);
             var mir = pm(new T.PlaneGeometry(MW, MH), WCMIR.mat, VCX, MY, MU, Math.PI);
             pm(new T.BoxGeometry(MW - 0.2, 0.04, 0.05), mLight, VCX, MY + MH / 2 + 0.14, IU0 + 0.05);   // a slim light bar over the mirror
-            WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; }, function (lx, u) { return lx > X0 - 7 && lx < XI && u > U0 - 3 && u < U1 + 3; });   // v282: start drawing a few metres before the door
+            WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; }, function (lx, u) { return lx > X0 - 7 && lx < XI && u > U0 - 3 && u < U1 + 3; }, MW, MH);   // v282: start drawing a few metres before the door
             // hand dryer and a soap-free towel shelf on the east wall by the vanity; tall plants in two corners; a slim bin
             pm(new T.BoxGeometry(0.16, 0.32, 0.26), mChrome, IX1 - 0.09, 1.25, 3.6); pm(new T.BoxGeometry(0.02, 0.04, 0.14), mDark, IX1 - 0.18, 1.1, 3.6);
             plantBroad(IX0 + 0.45, 0.5, Zu(IU0 + 0.5), 0.6, 4); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU0 + 0.5), 0.24, 0.5, true, 16);
