@@ -5974,6 +5974,28 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         } };
       return api;
     })();
+    /* v284: inside the casino the studio and the corridor (everything east of the casino wall, x > -48.5) are behind solid walls, but the
+       frustum does not know walls: from the restroom door, facing the entrance, ~490 of their objects were drawn every frame (993 draw calls
+       instead of ~500), the hitch on the way out. While you are in the hall and more than 14 m from the entrance door they are hidden.
+       Lights are never touched (changing the light count rebuilds every shader); avatars and the lobby are left alone. */
+    var STC = { list: null, off: false };   // list: [mesh, its layer mask]; hidden = moved to layer 6, which no camera draws (other code's .visible switches stay untouched)
+    function studioCull() {
+      var want = !!(hallFlag && me && Math.hypot(me.x + XEND, me.z - EXIT_Z) > 14);
+      if (want === STC.off) return;
+      if (!STC.list) {
+        STC.list = []; var bb = new T.Box3(), avr = {}; Object.keys(avatars).forEach(function (k) { if (avatars[k] && avatars[k].root) avr[avatars[k].root.uuid] = 1; });
+        var hasLight = function (o) { var f = false; o.traverse(function (q) { if (q.isLight || q.isCamera) f = true; }); return f; };
+        var take = function (o) { o.traverse(function (q) { if (q.isMesh || q.isSprite || q.isPoints || q.isLine) STC.list.push([q, q.layers.mask]); }); };
+        var test = function (o, depth) {
+          if (avr[o.uuid] || o === camera || (LOB3 && o === LOB3.g)) return;
+          if (!hasLight(o)) { bb.setFromObject(o); if (!bb.isEmpty() && bb.min.x > -48.5 && bb.max.x < 120) { take(o); return; } }
+          if (depth < 2) o.children.slice().forEach(function (c) { test(c, depth + 1); });
+        };
+        scene.children.slice().forEach(function (c) { test(c, 0); });
+      }
+      STC.off = want;
+      STC.list.forEach(function (e) { if (want) { e[1] = e[0].layers.mask; e[0].layers.set(6); } else e[0].layers.mask = e[1]; });
+    }
     var grid = new T.GridHelper(40, 40, 0x1d9a8e, 0x0f3a3f); grid.position.set(0, 0.01, 0.8); grid.scale.z = 0.7; grid.material.transparent = true; grid.material.opacity = 0.0; grid.visible = false; scene.add(grid);
     var back = new T.Mesh(new T.PlaneGeometry(40, 12), M.wall); back.position.set(0, 6, -13.2); scene.add(back);
     // v182: the front wall sits 6 m further back, so the audience bleachers are a real stand behind the stage and not right at your back
@@ -11031,7 +11053,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = SS.handDir.clone().addScaledVector(SS.handSide, -h.s * 0.1).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * 0.28, -0.58), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0; wp = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0).addScaledVector(d, -0.26 * sc); wp.y = SS.handPts[0].y; }
           var b = h.s > 0 ? br2 : br; wp.y += (0.0025 + 0.0025 * b) * sc; wp.addScaledVector(d, 0.0025 * b * sc);   // v149: barely there
-          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); try { WCMIR.render(camera); } catch (e) { } REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
+          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); try { studioCull(); } catch (e) { } try { WCMIR.render(camera); } catch (e) { } REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
     };
     // compile everything once up front so the first loss does not hitch
     [new T.Mesh(billMini, M.cream), new T.Mesh(sparkGeo, goldMat)].forEach(function (m) { m.position.set(0, -40, 0); scene.add(m); });
