@@ -10921,11 +10921,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (inCor) {
             tpx = clamp(me.x + bsx * dist * cam.kk, -(guardPassed ? XEND + CAS_D - 0.5 : XROOM), XMAX + 0.5);
             var cz0 = me.z + bsz * dist * cam.kk;
-            if (-tpx < XEND - 0.2) tpz = clamp(cz0, EXIT_Z - 1.4, EXIT_Z + 1.4); else { tpz = clamp(cz0, EXIT_Z - CAS_W / 2 + 0.4, EXIT_Z + CAS_W / 2 - 0.4); if (Math.abs(tpz - EXIT_Z) > 1.3 && -tpx < XEND + 0.4) tpx = -(XEND + 0.4); }
+            if (-tpx < XEND - 0.2 && (-me.x < XEND + 0.2 || Math.abs(cz0 - EXIT_Z) < 1.3)) tpz = clamp(cz0, EXIT_Z - 1.4, EXIT_Z + 1.4); else {   /* v291: from the hall the camera goes into the corridor only through the doorway (it went through the entrance wall) */ tpz = clamp(cz0, EXIT_Z - CAS_W / 2 + 0.4, EXIT_Z + CAS_W / 2 - 0.4); if (Math.abs(tpz - EXIT_Z) > 1.3 && -tpx < XEND + 0.4) tpx = -(XEND + 0.4); }
           } else if (me.inLobby && LOB3) { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, LOB3.x0 - 0.3, LOB3.x1 + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, LOB3.z0 - 0.3, LOB3.z1 + 0.3); }   // v248: in the lobby the camera stays on the terrace (it used to be held inside the studio's walls, far away)
           else { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, XMIN - 0.5, XMAX + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, ZMIN - 1.2, ZMAX + 1.6); }
           if (wcMe === 1) { var WB = WCMIR.box, wl = clamp(EXIT_Z - tpz, WB.x0 + 0.25, WB.x1 - 0.25), wu = clamp(-tpx - XEND, WB.u0 + 0.25, WB.u1 - 0.25); tpz = EXIT_Z - wl; tpx = -(wu + XEND); }   // v290: inside the restroom the camera stays inside
-          camera.position.set(tpx, cam.sm.y, tpz);
+          var hd3 = Math.hypot(tpx - me.x, tpz - me.z), up3 = hd3 < 1.4 ? Math.min(1.2, (1.4 - hd3) * 1.1) : 0, cy3 = cam.sm.y + up3; if (wcMe === 1) cy3 = Math.min(cy3, 2.7);   // v291: pulled in close by a wall = rise over the head, not into it
+          camera.position.set(tpx, cy3, tpz);
           camera.lookAt(me.x - bsx * 6 + rrx * 0.3, hy + 0.15 + Math.tan(py) * 6, me.z - bsz * 6 + rrz * 0.3);
           var su3 = shk.t0 >= 0 ? 1 - (t - shk.t0) / shk.dur : 0;
           if (su3 > 0) { var sa3 = shk.amp * su3 * su3; camera.position.x += (Math.random() - 0.5) * sa3; camera.position.y += (Math.random() - 0.5) * sa3; }
