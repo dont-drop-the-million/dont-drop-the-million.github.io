@@ -5958,8 +5958,8 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           pl.setFromNormalAndCoplanarPoint(nrm, mp); pl.applyMatrix4(vc.matrixWorldInverse); cl.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
           var e = vc.projectionMatrix.elements; q.set((Math.sign(cl.x) + e[8]) / e[0], (Math.sign(cl.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cl.multiplyScalar(2 / cl.dot(q));
           e[2] = cl.x; e[6] = cl.y; e[10] = cl.z + 1 - 0.003; e[14] = cl.w;
-          renderer.getDrawingBufferSize(v2); var w = Math.max(64, (v2.x / 2) | 0), h = Math.max(64, (v2.y / 2) | 0);
-          if (!rt || w !== W || h !== H) { if (rt) rt.dispose(); rt = new T.WebGLRenderTarget(w, h); W = w; H = h; }
+          renderer.getDrawingBufferSize(v2); var w = Math.max(64, v2.x | 0), h = Math.max(64, v2.y | 0);   /* v281: full size with 4x anti-aliasing (half size looked pixelated) */
+          if (!rt || w !== W || h !== H) { if (rt) rt.dispose(); var ms = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget; rt = ms ? new T.WebGLMultisampleRenderTarget(w, h) : new T.WebGLRenderTarget(w, h); if (ms) rt.samples = 4; rt.texture.generateMipmaps = false; W = w; H = h; }
           mesh.visible = false; var sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
           renderer.setRenderTarget(rt); renderer.render(scene, vc); renderer.setRenderTarget(null);
           renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture;
@@ -7888,10 +7888,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var FW = IX1 - IX0, FD = IU1 - IU0, FCX = (IX0 + IX1) / 2, FCU = (IU0 + IU1) / 2;
             var fl = pm(pg(FW, FD, 2.4, 2.4), mFloor, FCX, 0.045, FCU); fl.rotation.x = -Math.PI / 2;
             var ce = pm(new T.PlaneGeometry(FW, FD), mCeil, FCX, CY, FCU); ce.rotation.x = Math.PI / 2;
-            for (var lx2 = 0; lx2 < 2; lx2++) for (var lu2 = 0; lu2 < 4; lu2++) { var lp = pm(new T.PlaneGeometry(0.9, 0.9), mLight, IX0 + FW * (0.28 + lx2 * 0.44), CY - 0.005, IU0 + FD * (0.14 + lu2 * 0.24)); lp.rotation.x = Math.PI / 2; var lr = pm(new T.PlaneGeometry(1.0, 1.0), mBrass, lp.position.x, CY - 0.002, IU0 + FD * (0.14 + lu2 * 0.24)); lr.rotation.x = Math.PI / 2; }
+            for (var lx2 = 0; lx2 < 2; lx2++) for (var lu2 = 0; lu2 < 4; lu2++) { var lp = pm(new T.PlaneGeometry(0.9, 0.9), mLight, IX0 + FW * (0.28 + lx2 * 0.44), CY - 0.016, IU0 + FD * (0.14 + lu2 * 0.24)); lp.rotation.x = Math.PI / 2; var lr = pm(new T.PlaneGeometry(1.0, 1.0), mBrass, lp.position.x, CY - 0.008, IU0 + FD * (0.14 + lu2 * 0.24)); lr.rotation.x = Math.PI / 2; }
             // walls: tiles below a brass rail, cream paint above (1 cm off the shell)
             function wallSeg(x, u, len, along, face) {   // along: "u" (wall runs along u, at x) or "x" (runs along x, at u); face: the rotation.y of the planes
-              var lo = pm(pg(len, RH, 0.6, 0.6), mTile, along === "u" ? x : x, RH / 2 + 0.045, u, face), hi = pm(new T.PlaneGeometry(len, CY - RH), mPaint, x, (RH + CY) / 2, u, face);
+              var lo = pm(pg(len, RH - 0.045, 0.6, 0.6), mTile, x, (RH + 0.045) / 2, u, face), hi = pm(new T.PlaneGeometry(len, CY - RH), mPaint, x, (RH + CY) / 2, u, face);   /* v281: the tiles end exactly where the paint starts (they overlapped 4.5 cm in the same plane and flickered above the rail) */
               var rail = pm(new T.BoxGeometry(along === "u" ? 0.025 : len, 0.035, along === "u" ? len : 0.025), mBrass, x + (along === "u" ? (face > 0 ? 0.012 : -0.012) : 0), RH + 0.01, u + (along === "x" ? (Math.abs(face) > 3 ? 0.012 : -0.012) : 0));
               var base = pm(new T.BoxGeometry(along === "u" ? 0.02 : len, 0.09, along === "u" ? len : 0.02), mWal, x + (along === "u" ? (face > 0 ? 0.01 : -0.01) : 0), 0.09, u + (along === "x" ? (Math.abs(face) > 3 ? 0.01 : -0.01) : 0));
             }
