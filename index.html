@@ -13363,6 +13363,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (tonyDebt > 0) debtSet(0);
       var dS = n.st, d0 = storyStart(dS); if (!TEAM) storyAdd(d0 - localTotal()); sfx("lose");
       if (n.dr === "t") tonyKillFx();   // v247: Tony collected
+      else deathFx(TEAM ? "נגמר הכסף לצוות." : "נגמר לך הכסף.", "חוזרים להתחלה של שלב " + dS + " עם " + money(d0 * N));   // v279: a real death moment before the lobby
       storyPop({ icon: "💀", title: n.dr === "t" ? (TEAM ? "טוני גבה את החוב מכל הצוות!" : "טוני גבה את החוב!") : TEAM ? "הצוות מת!" : "מתתם!", text: (n.dr === "t" ? (TEAM ? "הזמן נגמר ולא שילמתם לטוני. כולם חוזרים להתחלה של שלב 3 עם " : "הזמן נגמר ולא שילמתם לטוני. חוזרים להתחלה של שלב 3 עם ") : TEAM ? "נגמר הכסף המשותף בשלב " + dS + ". כולם חוזרים ביחד להתחלה של שלב " + dS + " עם " : "נגמר לכם הכסף בשלב " + dS + ". חוזרים להתחלה של שלב " + dS + " עם ") + money(d0 * N) + " ועם " + tkText(dS === 2 ? 3 : STORY_TK3) + ". החפצים והכרטיסים שהיו לכם אבדו.", dead: true, shop: true, lobby: n.st === 3 ? true : "back" });
       return;
     }
@@ -13452,11 +13453,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     storyCommit(nx); return pay;
   }
   // v247: the moment Tony collects: the screen goes red, a shot, and a line from Tony (on every player of the team)
-  function tonyKillFx() {
+  function tonyKillFx() { deathFx("הזמן נגמר.", 'טוני: "אמרתי לך שאני לא אוהב לחכות."', true); }
+  /* v279 (the user: "when the money runs out you die, and only then the lobby"): the death moment, shared by Tony and an empty wallet: the
+     casino closes, the screen fades to dark red with a big 💀 and a line, a low thud and a shake; the lobby comes after it (storyPopNext waits
+     DEATH_MS for a dead pop-up) */
+  var DEATH_MS = 3300;
+  function deathFx(main, sub, bang) {
     try { closeCasino(); } catch (e) { }
     var d = $("tonyKill"); if (!d) { d = cge("div", "tonykill", ""); d.id = "tonyKill"; document.body.appendChild(d); }
-    d.innerHTML = '<div class="tk-in"><b>💀</b><span>הזמן נגמר.</span><small>טוני: "אמרתי לך שאני לא אוהב לחכות."</small></div>'; d.classList.remove("on"); void d.offsetWidth; d.classList.add("on");
-    try { boom(1); } catch (e) { } try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime + 0.05, 90, 40, 0.6, 0.5, "sine"); } catch (e) { }
+    d.innerHTML = ""; var box = cge("div", "tk-in", ""); box.appendChild(cge("b", "", "💀")); box.appendChild(cge("span", "", main)); if (sub) box.appendChild(cge("small", "", sub)); d.appendChild(box);
+    d.classList.remove("on"); void d.offsetWidth; d.classList.add("on");
+    try { if (bang) boom(1); else if (world && world.shake) world.shake(0.06, 0.5); } catch (e) { } try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime + 0.05, 90, 40, 0.6, 0.5, "sine"); } catch (e) { }
     setTimeout(function () { d.classList.remove("on"); }, 3600);
   }
   var debtWarn = { at: 0, tier: -1 };
@@ -13644,7 +13651,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var since = Date.now() - (storyPopNext.t || 0); if (since < 2600) { storyPopQ.unshift(o); setTimeout(storyPopNext, 2600 - since); return; }   // each note stays readable before the next
     storyPopNext.t = Date.now();
     try { btoast((o.icon ? o.icon + " " : "") + o.title + (o.code ? " · 🔑 " + o.code : "") + (o.reward ? " · " + o.reward : ""), !o.dead); } catch (e) { }
-    storyHud(); if (o.lobby && !storyPopQ.length) setTimeout(function () { enterLobby(o.lobby === "back" ? "back" : "lvl"); }, 300);   // v250: every stage passed brings you to the lobby (the Lucky Truck); "back" = return to where you were
+    storyHud(); if (o.lobby && !storyPopQ.length) setTimeout(function () { enterLobby(o.lobby === "back" ? "back" : "lvl"); }, o.dead ? DEATH_MS : 300);   // v279: after a death, the lobby only once the death screen has played   // v250: every stage passed brings you to the lobby (the Lucky Truck); "back" = return to where you were
     setTimeout(storyPopNext, 250); return;
     var box = $("storyPopBody"); box.innerHTML = "";
     $("storyPopTitle").textContent = (o.icon ? o.icon + " " : "") + o.title;
