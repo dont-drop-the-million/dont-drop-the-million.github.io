@@ -5939,13 +5939,22 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         vertexShader: "uniform mat4 tm; varying vec4 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = tm * w; gl_Position = projectionMatrix * viewMatrix * w; }",
         fragmentShader: "uniform sampler2D t; varying vec4 vP; void main(){ vec3 c = texture2DProj(t, vP).rgb; gl_FragColor = vec4(c * vec3(0.93, 0.96, 0.98) + vec3(0.012, 0.016, 0.02), 1.0); }" });
       vc.layers.set(0); vc.layers.enable(4);
+      /* v282: no black mirror and no hitches going in and out: it starts drawing while you approach (nearFn, a few metres round the room)
+         so its picture is ready when you step in (and shows a calm grey before its very first picture), it draws only while the glass is in
+         view, its size is capped (1400 px wide), and the layer bookkeeping runs only when something changed (not a full walk every frame) */
+      var grey = new T.DataTexture(new Uint8Array([150, 154, 158, 255]), 1, 1, T.RGBAFormat); grey.needsUpdate = true; mat.uniforms.t.value = grey;
+      var nearFn = null, fr = new T.Frustum(), pv = new T.Matrix4(), drawn = false, avN = -1, vmN = -1, tick = 0;
       var api = { inside: false, fp: false, mat: mat,
-        setup: function (m, fn) { mesh = m; insideFn = fn; },
+        setup: function (m, fn, nf) { mesh = m; insideFn = fn; nearFn = nf || fn; },
         render: function (cam) {
-          var was = api.fp; api.inside = !!(mesh && me && hallFlag && insideFn && insideFn(EXIT_Z - me.z, -me.x - XEND)); api.fp = api.inside && settings.view !== "third";
-          if (api.fp || was) { var av = avatars[me.r]; if (av && av.root) av.root.traverse(function (o) { o.layers.set(api.fp ? 4 : 0); }); if (av && av.peeG) av.peeG.traverse(function (o) { o.layers.set(0); }); }
-          if (!api.inside) return;
-          camera.layers.enable(5); vm.traverse(function (o) { o.layers.set(5); });
+          if (!mesh || !me) return;
+          var was = api.fp, lx = EXIT_Z - me.z, uu = -me.x - XEND; api.inside = !!(hallFlag && insideFn(lx, uu)); api.fp = api.inside && settings.view !== "third";
+          var av = avatars[me.r], n = av && av.root ? av.root.children.length + (av.peeG ? 100 : 0) : -1;
+          if (api.fp !== was || (api.fp && (n !== avN || ++tick % 30 === 0))) { avN = n; if (av && av.root) av.root.traverse(function (o) { o.layers.set(api.fp ? 4 : 0); }); if (av && av.peeG) av.peeG.traverse(function (o) { o.layers.set(0); }); }
+          if (!(hallFlag && nearFn(lx, uu))) return;
+          if (vm.children.length !== vmN) { vmN = vm.children.length; camera.layers.enable(5); vm.traverse(function (o) { o.layers.set(5); }); }
+          cam.updateMatrixWorld(); mesh.updateMatrixWorld();
+          if (drawn) { pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pv); if (!fr.intersectsObject(mesh)) return; }   // the glass is not in view
           mesh.updateMatrixWorld(); cam.updateMatrixWorld();
           mp.setFromMatrixPosition(mesh.matrixWorld); cp.setFromMatrixPosition(cam.matrixWorld); rot.extractRotation(mesh.matrixWorld); nrm.set(0, 0, 1).applyMatrix4(rot);
           view.subVectors(mp, cp); if (view.dot(nrm) > 0) return;   // behind the glass
@@ -5958,11 +5967,11 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
           pl.setFromNormalAndCoplanarPoint(nrm, mp); pl.applyMatrix4(vc.matrixWorldInverse); cl.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
           var e = vc.projectionMatrix.elements; q.set((Math.sign(cl.x) + e[8]) / e[0], (Math.sign(cl.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cl.multiplyScalar(2 / cl.dot(q));
           e[2] = cl.x; e[6] = cl.y; e[10] = cl.z + 1 - 0.003; e[14] = cl.w;
-          renderer.getDrawingBufferSize(v2); var w = Math.max(64, v2.x | 0), h = Math.max(64, v2.y | 0);   /* v281: full size with 4x anti-aliasing (half size looked pixelated) */
+          renderer.getDrawingBufferSize(v2); var sc = Math.min(1, 1400 / Math.max(1, v2.x)), w = Math.max(64, (v2.x * sc) | 0), h = Math.max(64, (v2.y * sc) | 0);   /* v281: full size with 4x anti-aliasing (half size looked pixelated); v282: at most 1400 px wide */
           if (!rt || w !== W || h !== H) { if (rt) rt.dispose(); var ms = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget; rt = ms ? new T.WebGLMultisampleRenderTarget(w, h) : new T.WebGLRenderTarget(w, h); if (ms) rt.samples = 4; rt.texture.generateMipmaps = false; W = w; H = h; }
           mesh.visible = false; var sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
           renderer.setRenderTarget(rt); renderer.render(scene, vc); renderer.setRenderTarget(null);
-          renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture;
+          renderer.shadowMap.autoUpdate = sh; mesh.visible = true; mat.uniforms.t.value = rt.texture; drawn = true;
         } };
       return api;
     })();
@@ -7916,7 +7925,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             pm(new T.BoxGeometry(MW + 0.08, MH + 0.08, 0.025), mBrass, VCX, MY, IU0 + 0.02);
             var mir = pm(new T.PlaneGeometry(MW, MH), WCMIR.mat, VCX, MY, MU, Math.PI);
             pm(new T.BoxGeometry(MW - 0.2, 0.04, 0.05), mLight, VCX, MY + MH / 2 + 0.14, IU0 + 0.05);   // a slim light bar over the mirror
-            WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; });
+            WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; }, function (lx, u) { return lx > X0 - 7 && lx < XI && u > U0 - 3 && u < U1 + 3; });   // v282: start drawing a few metres before the door
             // hand dryer and a soap-free towel shelf on the east wall by the vanity; tall plants in two corners; a slim bin
             pm(new T.BoxGeometry(0.16, 0.32, 0.26), mChrome, IX1 - 0.09, 1.25, 3.6); pm(new T.BoxGeometry(0.02, 0.04, 0.14), mDark, IX1 - 0.18, 1.1, 3.6);
             plantBroad(IX0 + 0.45, 0.5, Zu(IU0 + 0.5), 0.6, 4); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU0 + 0.5), 0.24, 0.5, true, 16);
