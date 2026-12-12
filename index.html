@@ -7661,9 +7661,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function bacTable(x, u, a) {
             tableId++; setBase(x, Zu(u), a, 1.0); regT("baccarat");
             prim(G.half, "v", 0x2a160c, 0, 0.45, 0, 0, 2.7, 0.9, 1.6); prim(G.half, "v", 0x14100c, 0, 0.92, 0, 0, 2.8, 0.06, 1.7); prim(G.half, "v", 0xff6a1a, 0, 0.87, 0, 0, 2.72, 0.04, 1.62, true); prim(G.halfBac, "bac", 0xffffff, 0, 0.955, 0, 0, 2.62, 1.52, 1, true, -Math.PI / 2); box(0x2a160c, 0, 0.45, -0.02, 5.4, 0.9, 0.12);
-            box(0x3a2a18, 0, 0.96, 0.18, 1.2, 0.05, 0.22); chipStack(-0.36, 0.18, 0.985, 6, 0xc4122e); chipStack(-0.12, 0.18, 0.985, 5, 0x1a6a2a); chipStack(0.12, 0.18, 0.985, 4, 0x111111); chipStack(0.36, 0.18, 0.985, 3, 0x2a4ab0);
-            box(0x151515, 1.5, 0.99, 0.17, 0.3, 0.1, 0.2); box(0xb070ff, 1.5, 0.99, 0.274, 0.2, 0.012, 0.006, 0, true); box(0x1a1a1a, -1.5, 0.972, 0.17, 0.3, 0.03, 0.34); box(0xb070ff, -1.5, 0.99, 0.345, 0.26, 0.01, 0.006, 0, true);
-            plaque(2, 0, 0.03, 0.9, 0.955); box(0xb070ff, 0, 0.962, 0.296, 1.22, 0.012, 0.01, 0, true); ledRing(0, 0.5, 2.6, 1.35, 0xb070ff, 3.3); bacBoard(0, -0.82, 1.3);
+            box(0x3a2a18, 0, 0.96, 0.18, 0.7, 0.05, 0.22); chipStack(-0.24, 0.18, 0.985, 6, 0xc4122e); chipStack(-0.08, 0.18, 0.985, 5, 0x1a6a2a); chipStack(0.08, 0.18, 0.985, 4, 0x111111); chipStack(0.24, 0.18, 0.985, 3, 0x2a4ab0);   /* v297: a narrower rack and sign, so the dealers' inner hands rest beside them, not inside */
+            box(0x151515, 1.5, 0.99, 0.17, 0.3, 0.1, 0.2); box(0xb070ff, 1.5, 0.99, 0.274, 0.2, 0.012, 0.006, 0, true); box(0x1a1a1a, -1.5, 0.972, 0.17, 0.3, 0.03, 0.34); box(0xb070ff, -1.5, 0.99, 0.345, 0.26, 0.01, 0.006, 0, true); box(0xf4f0e6, -1.5, 1.003, 0.17, 0.2, 0.034, 0.28);   /* v297: the left dealer's own pack */
+            plaque(2, 0, 0.03, 0.64, 0.955); box(0xb070ff, 0, 0.962, 0.296, 0.72, 0.012, 0.01, 0, true); ledRing(0, 0.5, 2.6, 1.35, 0xb070ff, 3.3); bacBoard(0, -0.82, 1.3);
             for (var i = 0; i < 7; i++) { var t = -1.2 + i * 0.4, sx = Math.sin(t) * 3.05, sz = Math.cos(t) * 1.95; stool(sx, sz, 0x1a3a6a); if (R() < 0.8) seatAt(sx, sz, sx * 0.3, 0.3); }
             solidLocal(-2.9, 2.9, -0.9, 1.7); dealerAt(-0.9, -0.5); dealerAt(0.9, -0.5);   /* v249w: a little closer, so their hands reach the table */ var c = BW(0, 0.8); pool(c[0], z0 - c[1], 4.6, 0x1a4a4a);
             STS.push({ g: "baccarat", tbl: tableId, label: "🎴 באקרה", x: c[0], u: z0 - c[1], r: 4.0 }); clearBase();
@@ -12344,7 +12344,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     ["arm", "armL", "arm1", "armL1", "arm2", "armL2"].forEach(function (k) { if (ud[k]) { ud[k].visible = false; DH.hidden.push(ud[k]); } });
     // the felt in the table's own units: blackjack / hi-lo tables are built 1.15x (felt at 0.955 there, not 0.985 / s); the rest of the hands sits
     // on the felt's edge just behind the chip rack there
-    var big = s > 1.01, felt = big ? 0.96 : 0.985 / s, restF = big ? 0.78 : 0.66, restR = big ? 0.39 : 0.58;   /* small tables: beside the end of the chip rack, not on the chips */   // big tables: the hands rest on the felt just in front of the chip rack, arms almost straight (not folded)
+    var big = s > 1.01, felt = big ? 0.96 : 0.985 / s, bac = S.g === "baccarat", restF = big ? 0.78 : bac ? 0.6 : 0.66, restR = big ? 0.39 : bac ? 0.29 : 0.58;   /* v297: two dealers share the baccarat table: each keeps both hands in front of himself */   /* small tables: beside the end of the chip rack, not on the chips */   // big tables: the hands rest on the felt just in front of the chip rack, arms almost straight (not folded)
     // those big tables reach the dealer's chest, so the arms had to fold down into a V: while you sit, the dealer stands 20 cm higher (the feet are hidden
     // behind the table), like at the other card tables
     var rise = big ? 0.2 : 0; DEA.y += rise; DH.rise = rise; DEA.dhOn = true; var shY = (1.13 + rise) / s;
@@ -12857,7 +12857,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     return guard(S, async function () {
       var tg = S.tg, tb = S.tb, ZN = window.BAC_ZN, seats = S.seats.filter(function (s) { return s.bot || s.me; }), me = seats.filter(function (s) { return s.me; })[0];
       var EX = 2.62, EZ = 1.52, CS = 3.2, YC = 0.974, D2R = Math.PI / 180, BCOL = { P: "#2f6fe8", B: "#d8283f", T: "#17a05a" };
-      var SHOE = { x: 1.5, y: 1.06, z: 0.17 }, MUCK = { x: -1.5, y: 0.996, z: 0.17 }, TRAY = { x: 0, z: 0.18 };
+      var SHOE = { x: 1.5, y: 1.06, z: 0.17 }, MUCK = { x: -1.5, y: 1.026, z: 0.17 }, TRAY = { x: 0, z: 0.18 };
       var SLOT = { P: [{ x: -0.62, z: 0.48, ry: 0 }, { x: -0.9, z: 0.48, ry: 0 }, { x: -1.26, z: 0.48, ry: Math.PI / 2 }], B: [{ x: 0.62, z: 0.48, ry: 0 }, { x: 0.9, z: 0.48, ry: 0 }, { x: 1.26, z: 0.48, ry: Math.PI / 2 }] };
       var phase = "bet", mine = { P: 0, B: 0, T: 0 }, undo = [], lastBets = null, shoe = mkShoe(8), rd = null, pshow = null, bshow = null, sp = {}, botTask = Promise.resolve(), glowT = 0;
       // ---------- the two dealers: the left one pitches the PLAYER hand, the right one the BANKER hand ----------
@@ -12946,7 +12946,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         pt = bacTot(P); bt = bacTot(B); return { P: P, B: B, pt: pt, bt: bt, nat: nat, res: pt > bt ? "P" : bt > pt ? "B" : "T" };
       }
       async function put(c, to, di, up) {
-        var m = getCard(c[0], c[1], tg); m.scale.setScalar(CS); m.position.set(SHOE.x, SHOE.y, SHOE.z); m.rotation.set(0, 0, Math.PI);
+        var m = getCard(c[0], c[1], tg); m.scale.setScalar(CS); var from = di === 0 ? MUCK : SHOE; m.position.set(from.x, from.y, from.z); m.rotation.set(0, 0, Math.PI);   // v297: each dealer deals with his outer hand from his own side (the left one reached across, through the sign)
         useDealer(di); sfx("card"); dSwing(S, to); await flyCard(S, m, { x: to.x, y: YC, z: to.z, ry: to.ry }, 340, up); chk(); return m;
       }
       // ================= the rounds =================
@@ -12960,7 +12960,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             q = Math.random(); s.bz = q < 0.46 ? "P" : q < 0.92 ? "B" : "T"; s.bamt = rpick([500, 1000, 1000, 2000, 2000, 5000, 5000, 10000, 25000]); setSpot(spotFor(s, s.bz), s.bamt); sfx("chip");
           }
         })(); botTask.catch(function () { });
-        while (!S.dealNow) { await sleep(90); chk(); }
+        while (!S.dealNow) { await sleep(90); chk(); if (S.dhAll && S.dhAll.length === 1) { useDealer(1); useDealer(0); } }   // v297: both dealers get their real arms right away (the right one's popped in at his first card)
         lastBets = { P: mine.P, B: mine.B, T: mine.T }; S.msg = "NO MORE BETS"; info(); sfx("chip"); await botTask; chk(); await sleep(350); chk();
         if (shoe.length < 16) { shoe = mkShoe(8); S.msg = "NEW SHOE"; info(); dcue(0, "shuffle"); dcue(1, "shuffle"); sfx("shuffle"); for (var sh = 0; sh < 5; sh++) { await sleep(340); chk(); } }
         // ---------- the hand is decided now; settle amounts per chip spot ----------
