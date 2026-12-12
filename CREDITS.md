@@ -24,6 +24,7 @@
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | נוצרו לפרויקט מהלוגו | מקורי, של הפרויקט |
 | `og-image.png` (התמונה שמופיעה בשיתוף בוואטסאפ ובפייסבוק) | נוצרה לפרויקט מהלוגו ומגופן Fredoka | מקורי, של הפרויקט (הגופן ב-OFL, שמתיר זאת) |
 | צלילי הקלפים והקוביות בקזינו (`sounds/*.ogg`) | Casino Audio של Kenney (www.kenney.nl), הורד מ-opengameart.org | Creative Commons Zero (CC0). לא חייבים קרדיט. הרישיון נמצא ב-`sounds/LICENSE-kenney.txt` |
+| צליל המים במשתנה (`sounds/urinal.wav`, קטע של 5 שניות) | "Pouring water in mug in sink" של earthcalling (PDSounds), מ-Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Pouring_water_in_mug_in_sink.ogg | נחלת הכלל (Public domain) |
 | שאר האפקטים הקוליים ושמונת שירי הרקע | נוצרים בזמן אמת בדפדפן בקוד (Web Audio). | מקורי, של הפרויקט |
 | אמוג'י (כמו 🏆 👥 🎩) | מוצגים בגופן האמוג'י של המכשיר של השחקן. האתר לא כולל קבצי אמוג'י. | שייכים ליצרן המכשיר |
 
