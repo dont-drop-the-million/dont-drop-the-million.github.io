@@ -9313,22 +9313,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       buildHair(st, av, q, hat, add); if (hat) buildHat(st, av, q, add);
       buildFaceExtras(st, av, q, add);
     }
-    // hair stays a soft cartoon shape (the user: cute, NOT realistic): one piece per hairstyle, wide rounded locks, no ink lines inside, only round it
     function hairMat(col, q) {
-      var m = clam(col); if (q) return m; m.vertexColors = true; var base = m.onBeforeCompile;
+      var m = clam(col); if (q) return m; m.vertexColors = true; m.map = cachedTex("locks", 512, 512, paintLocks); var base = m.onBeforeCompile;
       m.onBeforeCompile = function (sh) { base(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "float hLit = clamp(vColor.r - 1.0, 0.0, 1.0); diffuseColor.rgb *= min(vColor, vec3(1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.15, 0.13, 0.14), hLit);"); };
       return m;
-    }
-    function crestGeo(q) {   // the mohawk: one soft fin with rounded flame tips that lean back
-      var NU = q ? 40 : 130, NV = q ? 8 : 18, NT = 5;
-      function tipAt(k) { var sc = k * NT, fr = sc - Math.floor(sc); if (k >= 1) fr = 0.999; return fr < 0.62 ? sst(0, 0.62, fr) : 1 - sst(0.62, 1, fr); }
-      var G = gridGeo(NU, NV * 2, function (k, v) {
-        var w = v * 2 - 1, f = 1 - Math.abs(w), sd = w < 0 ? -1 : 1, end = Math.pow(Math.max(0.0001, Math.sin(Math.PI * (0.01 + k * 0.98))), 0.45), tp = tipAt(k), a = -1.0 + 2.6 * k;
-        var H = (0.085 + 0.08 * Math.sin(Math.min(1, k * 0.95 + 0.12) * Math.PI) + 0.1 * tp) * end, b = Math.sin(f * Math.PI / 2), x = sd * (0.066 * end + 0.004) * Math.pow(Math.cos(f * Math.PI / 2), 0.75) * (0.8 + 0.3 * tp) * (1 - 0.25 * f);
-        var l = headR(0, Math.cos(a), Math.sin(a)) - 0.02 + (H + 0.02) * b, a2 = a + 0.26 * b * b * end; return [x, Math.cos(a2) * l, Math.sin(a2) * l];
-      }, { closed: false });
-      if (!q) { var C = [], U = G.attributes.uv, i; for (i = 0; i < U.count; i++) { var f = 1 - Math.abs(U.getY(i) * 2 - 1), g = tipAt(U.getX(i)), s = 0.78 + 0.22 * sst(0, 0.45, f) - 0.2 * (1 - g) * sst(0.05, 0.5, f); s += 0.4 * Math.exp(-Math.pow((f - 0.62) / 0.13, 2)) * sst(0.55, 1, g); C.push(s, s, s); } G.setAttribute("color", new T.Float32BufferAttribute(C, 3)); }
-      return G;
     }
     function afB(x, y, z) { return Math.sin(x * 17 + Math.sin(y * 11) * 1.3) * Math.sin(y * 16 + Math.sin(z * 12) * 1.2) * Math.sin(z * 17 + Math.sin(x * 13)); }   // the soft bumps of the afro
     var HAIR = {
@@ -9347,30 +9335,136 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         line: function (p) { return lineAt(HLINE, p) + 0.02; }, th: function (x, y, z) { return 0.125 + 0.03 * sst(-0.2, 0.8, y) + 0.016 * afB(x, y, z); } },
       stubble: { crown: [0, 0.96, 0.1], locks: 20, swirl: 0, groove: 0, tip: 0, rag: 0, line: function (p) { return lineAt(HLINE, p); }, th: function () { return 0.004; } }
     };
-    function buildHair(st, av, q, hat, add) {
-      var hs = st.hs, Q = q ? "q" : ""; if (hs === "bald" || (st.gl === "box" && hs !== "long")) return;
-      function sheet(name, hatOn, mat, t) {
-        var o = HAIR[name]; if (hatOn) { var b = o; o = {}; for (var k in b) o[k] = b[k];
-          // under a hat the hair lies flat up to the hat's rim and is full only below it, so nothing pokes through and nothing is missing
-          o.th = function (x, y, z, tt, c) { return b.th(x, y, z, tt, c) * (1 - sst(-0.02, 0.2, y)) + 0.004; }; var bl = b.line; o.line = function (p, s) { return p < 1.12 ? 0.56 : bl(p, s); }; }
-        var m = add(geoc("hair-" + name + (hatOn ? "-hat" : "") + Q, function () { return hairGeo(o, q); }), mat, 0);
-        if (t) m.add(new T.Mesh(geoc("hairink-" + name + (hatOn ? "-hat" : "") + Q, function () {   // the outline has no grooves, so there is never a line between two locks
-          var p = {}, k; for (k in o) p[k] = o[k]; p.groove = 0; p.grow = t * 0.9; return hairGeo(p, q); }), inkMat));
-        return m;
-      }
-      if (hs === "mohawk") {
-        sheet("stubble", hat, av.stubM); if (hat) return;
-        add(geoc("crest" + Q, function () { return crestGeo(q); }), av.hairM, 0.009);
-        return;
-      }
-      sheet(hs, hat, av.hairM, 0.01); if (hat) return;
-      var T1 = hs === "bedhead" ? [[[0.1, 0.9, 0.35], [0.45, 1, 0.3], [0.5, -0.1, 0.1], 0.16, 0.042, 0.03], [[-0.3, 0.88, 0.1], [-0.7, 0.9, 0.1], [-0.4, -0.2, 0], 0.15, 0.045, 0.03], [[-0.1, 0.85, -0.4], [-0.35, 0.9, -0.5], [-0.5, -0.2, -0.1], 0.15, 0.05, 0.032], [[0.4, 0.8, -0.25], [0.8, 0.75, -0.25], [0.3, -0.35, 0], 0.14, 0.045, 0.03], [[0.2, 0.6, 0.75], [0.3, 0.7, 1], [0.3, -0.3, 0.1], 0.13, 0.045, 0.03], [[-0.4, 0.55, 0.7], [-0.6, 0.5, 0.9], [-0.2, -0.4, 0], 0.12, 0.045, 0.03]]
-        : hs === "short" ? [[[0.1, 0.88, 0.42], [0.25, 1, 0.45], [0.5, -0.3, 0.1], 0.085, 0.022, 0.016], [[0.02, 0.86, 0.48], [-0.1, 1, 0.65], [-0.35, -0.3, 0.1], 0.07, 0.02, 0.015]] : [];
-      T1.forEach(function (l, i) { add(geoc("tuft-" + hs + i + Q, function () { return lockGeo(l[0], l[1], l[2], l[3], l[4], l[5], q); }), av.hairM, 0.008); });
+    // ---------- v301: drawn locks. Every hairstyle = a plain base sheet + 25-50 locks, no two alike (width, length, curve, tilt, tone), laid in layers like
+    // roof tiles, each with its own black line that starts thin at the root and grows toward the tip, like a pen line. The user WANTS the black lines,
+    // a cute cartoon look and a lot of hair; not equal (robotic) locks, not one smooth shape, not realistic strands.
+    function rng(seed) { var s = seed * 7919 + 17; return function () { s = (s * 16807) % 2147483647; return (s & 0xfffffff) / 0x10000000; }; }
+    function hDir(psi, y) { var k = Math.sqrt(Math.max(0, 1 - y * y)); return new T.Vector3(Math.sin(psi) * k, y, -Math.cos(psi) * k); }   // psi 0 = face, PI = back, + = right
+    function slerpV(a, b, t) { var w = Math.acos(Math.min(1, Math.max(-1, a.dot(b)))), s = Math.sin(w); if (s < 1e-3) return a.clone().lerp(b, t).normalize(); return a.clone().multiplyScalar(Math.sin((1 - t) * w) / s).addScaledVector(b, Math.sin(t * w) / s); }
+    function hl(p) { p = Math.abs(p); if (p > Math.PI) p = 2 * Math.PI - p; return lineAt(HLINE, p); }
+    function paintLocks(g, w, h) {   // column 0 plain (base sheet), columns 1-3: two or three soft tapered strokes along the lock
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); var cw = w / 4, S = [[[0.36, 0.1, 0.78, 0.05], [0.64, 0.3, 0.92, -0.04]], [[0.3, 0.25, 0.9, 0.06], [0.52, 0.05, 0.6, 0.02], [0.72, 0.4, 0.95, -0.05]], [[0.42, 0.18, 0.95, -0.05], [0.68, 0.08, 0.55, 0.03]]];
+      S.forEach(function (L, c) { L.forEach(function (s) { var x = (c + 1 + s[0]) * cw, y0 = (1 - s[1]) * h, y1 = (1 - s[2]) * h, b = s[3] * cw * 3; g.fillStyle = "rgba(24,8,30,0.34)"; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + b + 3.4, (y0 + y1) / 2, x + b * 0.4, y1); g.quadraticCurveTo(x + b - 3.4, (y0 + y1) / 2, x, y0); g.fill(); }); });
     }
-    // ---------- the body and the clothes ----------
-    // Heights are metres above the floor; the torso group sits at y 1.0. Torso parts live in av.torso (scaled from outside: width, 0.78 x depth), in a
-    // child group that undoes the 0.78, so every number here is a real size for the normal body.
+    function lockSet(q) {
+      var P = [], U = [], C = [], K = [], I = [], n = 0, r = rng(7);
+      return {
+        // path(t) -> {p, n, f}: a point, "up" there, and how full (0-1, flat under a hat). o: w half width, h thickness, pt pointiness, root width at the root, roll tilt, tone
+        add: function (path, o) {
+          var NS = q ? 6 : 17, M = o.pen ? 4 : q ? 6 : 12, i, j, e = [], col = 1 + Math.floor(r() * 3), tone = (o.tone || 1) * (0.93 + 0.1 * r()), band = 0.74 + (r() - 0.5) * 0.07, start = n;
+          for (i = 0; i <= NS; i++) { var t = 1 - Math.pow(1 - i / NS, 1.7); e.push(path(t)); }   /* closer rings toward the tip, so it is round */
+          for (i = 0; i <= NS; i++) {
+            t = 1 - Math.pow(1 - i / NS, 1.7); var T0 = e[Math.min(NS, i + 1)].p.clone().sub(e[Math.max(0, i - 1)].p).normalize(), N = e[i].n.clone().addScaledVector(T0, -e[i].n.dot(T0)).normalize(), S = new T.Vector3().crossVectors(T0, N), ro = (o.roll || 0);
+            var N2 = N.clone().multiplyScalar(Math.cos(ro)).addScaledVector(S, Math.sin(ro)), S2 = S.clone().multiplyScalar(Math.cos(ro)).addScaledVector(N, -Math.sin(ro)), rt = o.root == null ? 0.45 : o.root, f = e[i].f == null ? 1 : e[i].f;
+            var w = Math.max(0.0004, o.w * (rt + (1 - rt) * sst(0, 0.45, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, (o.pt || 2.6) * 1.35)), 0.66)), hh = Math.max(0.0003, o.h * f * (0.3 + 0.7 * sst(0, 0.4, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 3)), 0.6));
+            for (j = 0; j <= M; j++) {
+              var an = j / M * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an), top = Math.max(0, sa), v = e[i].p.clone().addScaledVector(S2, ca * w).addScaledVector(N2, sa > 0 ? Math.pow(sa, 0.85) * hh : sa * hh * 0.5);
+              P.push(v.x, v.y, v.z); U.push((col + 0.06 + 0.88 * (0.5 - ca * 0.5)) / 4, t); K.push(0.35 + 0.65 * sst(0.04, 0.45, t));
+              var l = v.length() || 1, c = tone * (0.8 + 0.2 * sst(0, 0.4, t)) * (0.84 + 0.16 * Math.pow(top, 0.6)), li = Math.exp(-Math.pow((v.y / l - band) / 0.06, 2)) * Math.pow(top, 1.5) * sst(0.08, 0.25, t) * (o.lit == null ? 0.75 : o.lit); c = Math.min(1, c) + li; C.push(c, c, c);
+            }
+          }
+          var W = M + 1, m = (Math.floor(NS / 2) * W + Math.round(M / 4) + start) * 3, a = [P[m + W * 3] - P[m], P[m + W * 3 + 1] - P[m + 1], P[m + W * 3 + 2] - P[m + 2]], d = [P[m + 3] - P[m], P[m + 4] - P[m + 1], P[m + 5] - P[m + 2]], up = e[Math.floor(NS / 2)].n, out = (a[1] * d[2] - a[2] * d[1]) * up.x + (a[2] * d[0] - a[0] * d[2]) * up.y + (a[0] * d[1] - a[1] * d[0]) * up.z > 0;
+          for (i = 0; i < NS; i++) for (j = 0; j < M; j++) { var A = start + i * W + j; if (out) I.push(A, A + W, A + 1, A + 1, A + W, A + W + 1); else I.push(A, A + 1, A + W, A + 1, A + W + 1, A + W); } n += (NS + 1) * W;
+        },
+        done: function () { var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); if (!q) g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.setIndex(I); smoothN(g); g.userData.k = K; return g; }
+      };
+    }
+    function penHull(g, t) {   // the pen line: thin at the root of a lock, full at the tip
+      var P = g.attributes.position, N = g.attributes.normal, K = g.userData.k, o = new Float32Array(P.count * 3), i, h = new T.BufferGeometry(); for (i = 0; i < P.count; i++) { var k = t * K[i]; o[i * 3] = P.getX(i) + N.getX(i) * k; o[i * 3 + 1] = P.getY(i) + N.getY(i) * k; o[i * 3 + 2] = P.getZ(i) + N.getZ(i) * k; }
+      h.setAttribute("position", new T.BufferAttribute(o, 3)); h.setAttribute("normal", N); h.setIndex(g.index); return h;
+    }
+    // a path over the head from direction a to b, then (hang) straight down. up: height over the base sheet · bend: sideways curve · s: S-curve · lift: how far the tip stands off
+    function overHead(th, H, a, b, o) {
+      var ang = Math.acos(Math.min(1, Math.max(-1, a.dot(b)))), Lh = Math.max(0.03, ang * 0.32), L = Lh + (o.hang || 0), ax = new T.Vector3().crossVectors(a, b); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize();
+      return function (t) {
+        var s = t * L, k = Math.min(1, s / Lh), d = slerpV(a, b, k).addScaledVector(ax, (o.bend || 0) * Math.sin(k * Math.PI) + (o.s || 0) * Math.sin(k * Math.PI * 2)).normalize(), f = H ? 1 - sst(-0.02, 0.2, d.y) : 1, full = th(d.x, d.y, d.z, 0.5, { sz: 1 }) + (o.up || 0), e = o.hang ? 0 : Math.pow(k, 3);
+        var r = headR(d.x, d.y, d.z) + 0.002 + f * (full * (1 - e) + (0.014 + (o.lift || 0)) * e), p = d.clone().multiplyScalar(r), n = d;
+        if (s > Lh) { var dn = s - Lh, q0 = dn / o.hang, h = Math.hypot(p.x, p.z) || 1, hr = h + (o.flare || 0) * q0 * (2 - q0) - (o.curl || 0) * q0 * q0 * q0, sw = (o.wave || 0) * Math.sin(q0 * 4.4 + (o.ph || 0)) * q0, ux = p.x / h, uz = p.z / h; n = new T.Vector3(ux, 0.05, uz).normalize(); p = new T.Vector3(ux * hr - uz * sw, p.y - dn, uz * hr + ux * sw); }
+        return { p: p, n: n, f: f };
+      };
+    }
+    function ringOf(r, n, p0, p1, fn) { var i, w = [], s = 0, p = p0; for (i = 0; i < n; i++) { w.push(0.62 + 0.85 * r()); s += w[i]; } for (i = 0; i < n; i++) { var d = w[i] / s * (p1 - p0); fn(p + d / 2, d, i); p += d; } }   // n uneven shares of a turn round the head
+    var PI2 = Math.PI * 2, LOCKS = {
+      short: function (B, q, H, th) {
+        var r = rng(12), C = new T.Vector3(0.16, 0.86, 0.36).normalize();
+        [[16, 0, 0.0, 0.02], [13, 0.2, 0.007, 0.022], [11, 0.4, 0.014, 0.022], [7, 0.6, 0.02, 0.02]].forEach(function (R, k) {
+          ringOf(r, R[0], 0.98, PI2 - 0.98, function (p, d, i) {
+            var y = hl(p) - 0.05 + R[1] + (r() - 0.5) * 0.1, e = hDir(p + 0.1, y); if (H && e.y > 0.16) return;
+            B.add(overHead(th, H, slerpV(C, e, 0.08 + 0.3 * r()), e, { up: R[2] + (i % 2) * 0.006, bend: 0.1 + 0.16 * r(), s: (r() - 0.5) * 0.1, lift: 0.006 + 0.02 * r() }), { w: Math.min(0.074, 0.15 * d * (1.1 + 0.4 * r())), h: R[3] + 0.006 + 0.01 * r(), pt: 2 + 1.4 * r(), roll: 0.16 + 0.16 * r() });
+          });
+        });
+        if (H) return;
+        // the fringe, drawn by hand: [end turn, end height, root turn, half width, curve, layer]
+        [[-1.0, 0.16, 0.05, 0.048, 0.12, 0.006], [0.98, 0.22, 0.34, 0.048, -0.08, 0.006], [-0.8, 0.32, 0.1, 0.066, 0.2, 0.012], [0.82, 0.43, 0.4, 0.05, -0.04, 0.012], [-0.5, 0.31, 0.2, 0.078, 0.26, 0.019], [0.56, 0.47, 0.42, 0.056, 0.08, 0.017], [-0.17, 0.37, 0.3, 0.056, 0.28, 0.027], [0.22, 0.43, 0.4, 0.074, 0.24, 0.026], [-0.66, 0.46, 0.26, 0.036, 0.3, 0.035], [-0.02, 0.52, 0.42, 0.044, 0.32, 0.039], [-0.34, 0.55, 0.36, 0.05, 0.34, 0.045]].forEach(function (F) {
+          var e = hDir(F[0], F[1]), a = hDir(F[2] * 2.2, 0.86 - 0.06 * r()); B.add(overHead(th, H, slerpV(C, a, 0.75), e, { up: F[5], bend: F[4], s: (r() - 0.5) * 0.08, lift: 0.014 + 0.012 * r() }), { w: F[3], h: 0.028 + 0.008 * r(), pt: 2.2 + r(), roll: F[0] < 0.2 ? 0.16 : -0.14, root: 0.5 });
+        });
+        [[0.5, 0.62, 0.032, 0.05], [2.3, 0.66, 0.036, 0.06], [-2.4, 0.6, 0.03, 0.045]].forEach(function (F) { B.add(overHead(th, H, C, hDir(F[0], F[1]), { up: 0.03, bend: 0.2, lift: F[3] + 0.03 }), { w: F[2], h: 0.02, pt: 2, roll: 0.2 }); });   // a cowlick at the crown
+      },
+      long: function (B, q, H, th) {
+        var r = rng(21), C = new T.Vector3(0.1, 0.94, 0.04).normalize();
+        [[17, 1, 0.0], [14, 0.84, 0.01], [11, 0.6, 0.02]].forEach(function (R, k) {
+          ringOf(r, R[0], 0.94, PI2 - 0.94, function (p, d, i) { var pp = p > Math.PI ? PI2 - p : p, hang = (0.34 + 0.2 * sst(1.5, 2.3, pp)) * R[1] * (0.86 + 0.26 * r()), e = hDir(p, 0.06); B.add(overHead(th, H, slerpV(C, e, 0.06 + 0.3 * r()), e, { hang: hang, up: R[2] + (i % 2) * 0.007, s: (r() - 0.5) * 0.08, flare: 0.03 + 0.03 * r(), curl: 0.02 + 0.05 * r(), wave: 0.03 + 0.03 * r(), ph: r() * 5 }), { w: Math.min(0.07, 0.17 * d * (1.1 + 0.4 * r())), h: 0.026 + 0.008 * r(), pt: 4 + 3 * r(), roll: (p > Math.PI ? -1 : 1) * (0.06 + 0.12 * r()), root: 0.3 }); });
+        });
+        if (H) return;
+        [[-0.9, 0.24, 0.055, 0.1, 0.004], [0.92, 0.2, 0.055, -0.1, 0.004], [-0.62, 0.36, 0.068, 0.14, 0.01], [0.66, 0.32, 0.066, -0.14, 0.01], [0.36, 0.4, 0.052, -0.1, 0.016], [-0.3, 0.41, 0.07, 0.1, 0.016], [0.04, 0.37, 0.058, 0.06, 0.024], [0.2, 0.5, 0.036, -0.1, 0.032], [-0.48, 0.5, 0.04, 0.16, 0.03]].forEach(function (F) {
+          var e = hDir(F[0], F[1]); B.add(overHead(th, H, slerpV(C, e, 0.1 + 0.12 * r()), e, { up: F[4], bend: F[3], s: (r() - 0.5) * 0.06, lift: 0.01 }), { w: F[2], h: 0.026 + 0.006 * r(), pt: 2.8 + 1.4 * r(), roll: F[0] < 0 ? 0.12 : -0.12, root: 0.34 });
+        });
+      },
+      bob: function (B, q, H, th) {
+        var r = rng(33), C = new T.Vector3(0.02, 0.96, 0.06).normalize();
+        [[18, 1, 0.0], [14, 0.8, 0.01], [10, 0.52, 0.02]].forEach(function (R) {
+          ringOf(r, R[0], 0.86, PI2 - 0.86, function (p, d, i) { var e = hDir(p, 0.05); B.add(overHead(th, H, slerpV(C, e, 0.06 + 0.25 * r()), e, { hang: 0.3 * R[1] * (0.9 + 0.2 * r()), up: R[2] + (i % 2) * 0.007, s: (r() - 0.5) * 0.06, flare: 0.06 + 0.02 * r(), curl: 0.08 + 0.04 * r() }), { w: Math.min(0.072, 0.17 * d * (1.1 + 0.4 * r())), h: 0.027 + 0.008 * r(), pt: 5 + 3 * r(), roll: (p > Math.PI ? -1 : 1) * (0.05 + 0.12 * r()), root: 0.3 }); });
+        });
+        if (H) return;
+        [[-0.86, 0.24, 0.05, 0.004], [0.86, 0.27, 0.05, 0.004], [-0.62, 0.33, 0.07, 0.01], [0.66, 0.31, 0.06, 0.01], [-0.24, 0.38, 0.05, 0.017], [0.36, 0.37, 0.076, 0.02], [0.02, 0.33, 0.06, 0.026], [-0.42, 0.43, 0.056, 0.028], [0.2, 0.46, 0.038, 0.036], [-0.1, 0.52, 0.04, 0.038]].forEach(function (F) {
+          var e = hDir(F[0], F[1]); B.add(overHead(th, H, slerpV(C, e, 0.08 + 0.1 * r()), e, { up: F[3], bend: (r() - 0.5) * 0.08, s: (r() - 0.5) * 0.05, lift: 0.01 }), { w: F[2], h: 0.026 + 0.006 * r(), pt: 4 + 2 * r(), roll: F[0] < 0 ? 0.1 : -0.1, root: 0.32 });
+        });
+      },
+      bedhead: function (B, q, H, th) {
+        var r = rng(45), C = new T.Vector3(-0.16, 0.9, 0.22).normalize();
+        [[17, 0, 0, 0.026], [14, 0.2, 0.007, 0.04], [11, 0.42, 0.014, 0.06]].forEach(function (R, k) {
+          ringOf(r, R[0], 0.96, PI2 - 0.96, function (p, d, i) { var y = hl(p) - 0.06 + R[1] + (r() - 0.5) * 0.12, e = hDir(p - 0.08 + (r() - 0.5) * 0.2, y); if (H && e.y > 0.16) return; B.add(overHead(th, H, slerpV(C, e, 0.1 + 0.35 * r()), e, { up: R[2] + (i % 2) * 0.006, bend: (i % 3 ? -0.16 : 0.12) * (0.6 + 0.8 * r()), s: (r() - 0.5) * 0.14, lift: R[3] * (0.5 + r()) }), { w: Math.min(0.068, 0.16 * d * (1.1 + 0.4 * r())), h: 0.024 + 0.01 * r(), pt: 1.7 + r(), roll: (r() - 0.4) * 0.34 }); });
+        });
+        if (H) return;
+        [[-0.92, 0.24, 0.05, -0.1, 0.004, 0.02], [0.94, 0.27, 0.05, 0.14, 0.004, 0.02], [-0.64, 0.3, 0.062, -0.22, 0.01, 0.03], [0.62, 0.38, 0.058, 0.16, 0.012, 0.03], [-0.2, 0.35, 0.066, -0.2, 0.016, 0.035], [0.32, 0.36, 0.05, -0.26, 0.02, 0.03], [0.06, 0.46, 0.046, 0.22, 0.028, 0.05], [-0.46, 0.5, 0.042, 0.1, 0.032, 0.06]].forEach(function (F) {
+          var e = hDir(F[0], F[1]); B.add(overHead(th, H, slerpV(C, e, 0.1 + 0.2 * r()), e, { up: F[4], bend: F[3], s: (r() - 0.5) * 0.1, lift: F[5] }), { w: F[2], h: 0.028 + 0.008 * r(), pt: 1.9 + 0.8 * r(), roll: (r() - 0.5) * 0.3, root: 0.45 });
+        });
+        for (var i = 0; i < 9; i++) { var p = i / 9 * PI2 + r() * 0.5, y0 = 0.72 + 0.2 * r(); B.add(overHead(th, H, hDir(p, y0), hDir(p + (r() - 0.5) * 0.9, y0 - 0.34), { up: 0.01, bend: (r() - 0.5) * 0.4, lift: 0.1 + 0.08 * r() }), { w: 0.03 + 0.018 * r(), h: 0.022, pt: 1.8, roll: (r() - 0.5) * 0.4, root: 0.7 }); }   // tufts that stand up
+      },
+      mohawk: function (B, q, H) {
+        if (H) return; var r = rng(52), i;
+        function flame(a, side, len, w, lean, up) { var root = new T.Vector3(side * 0.16, Math.cos(a), Math.sin(a)).normalize(), p0 = new T.Vector3().fromArray(onHead(root.x, root.y, root.z, -0.05)), dr = new T.Vector3(side * 0.22, Math.cos(a * 0.82), Math.sin(a * 0.82)).normalize(), nn = new T.Vector3(side < 0 ? -1 : 1, 0, 0), j = (r() - 0.5) * 0.03; B.add(function (t) { var p = p0.clone().addScaledVector(dr, (len + 0.03) * t); p.z += lean * t * t; p.y -= 0.03 * t * t; p.x += j * Math.sin(t * 3) + up * side * Math.sin(t * Math.PI) * 0.03; return { p: p, n: nn }; }, { w: w, h: 0.042, pt: 1.9 + 0.7 * r(), root: 0.75, lit: 0, tone: 1.02 }); }
+        for (i = 0; i < 9; i++) { var k = i / 8, a = -0.98 + 2.5 * k; flame(a, (i % 2 ? 1 : -1) * 0.1, (0.2 + 0.1 * Math.sin((0.12 + k * 0.85) * Math.PI)) * (0.88 + 0.26 * r()), 0.062 + 0.026 * r(), 0.1 + 0.06 * r(), 0); }
+        [-1, 1].forEach(function (s) { for (var i = 0; i < 7; i++) { var a = -0.62 + 2.1 * i / 6 + (r() - 0.5) * 0.14; flame(a, s * 0.42, (0.15 + 0.09 * r()) * (0.85 + 0.4 * Math.sin(i / 6 * Math.PI)), 0.04 + 0.022 * r(), 0.08 + 0.05 * r(), 0.3); } });
+      },
+      afro: function (B, q, H, th) {   // one soft cloud (the base sheet) with little curls drawn on it in ink: hooks, C's and small spirals, no two alike
+        var r = rng(64), n = q ? 46 : 100, i;
+        for (i = 0; i < n; i++) (function (i) {
+          var d = hDir(i * 2.39996 + (r() - 0.5) * 0.55, 0.975 - (i + 0.5) / n * 1.46 + (r() - 0.5) * 0.04), ps = Math.atan2(d.x, -d.z), room = d.y - hl(ps), R = 0.021 + 0.023 * r(), a0 = r() * 6.28, w = r() < 0.5 ? 1 : -1, turn = 2.6 + 3.4 * r() * r() + r(), shr = 0.35 + 0.3 * r();
+          if (room < 0.1 || (H && (d.y > 0 || Math.abs(ps) < 1.3))) return;
+          var t1 = new T.Vector3(0.2, 1, 0.1).cross(d).normalize(), t2 = new T.Vector3().crossVectors(d, t1), c = d.clone();
+          B.add(function (t) {
+            var a = a0 + w * t * turn, rad = R * (1 - shr * t) / 0.42, v = c.clone().addScaledVector(t1, Math.cos(a) * rad).addScaledVector(t2, Math.sin(a) * rad).normalize(), l = B.rad(v) + 0.0015; return { p: v.clone().multiplyScalar(l), n: v, f: 1 };
+          }, { pen: 1, w: 0.0058 + 0.0026 * r(), h: 0.004, pt: 3.5, root: 0.35, lit: 0 });
+        })(i);
+      }
+    };
+    function buildHair(st, av, q, hat, add) {
+      var hs = st.hs, Q = (hat ? "h" : "") + (q ? "q" : ""), H = !!hat; if (hs === "bald" || (st.gl === "box" && hs !== "long")) return; if (!LOCKS[hs]) hs = "short"; var name = hs === "mohawk" ? "stubble" : hs, b = HAIR[name];
+      function base(grow) {
+        var o = {}, k; for (k in b) o[k] = b[k]; if (name === "afro") { o.grow = grow || 0; if (H) { o.th = function (x, y, z) { return 0.5 * b.th(x, y, z) * (1 - sst(-0.02, 0.2, y)) + 0.004; }; o.line = function (p, s) { return p < 1.12 ? 0.56 : b.line(p, s); }; } var ga = hairGeo(o, q), ua = ga.attributes.uv; for (k = 0; k < ua.count; k++) ua.setXY(k, 0.12, 0.5); return ga; } o.groove = 0; o.rag = 0; o.tip = 0; o.deep = 0; o.shine = 0;
+        if (name !== "stubble") { o.th = function (x, y, z) { return b.th(x, y, z, 0.5, { sz: 1 }) * (H ? 1 - sst(-0.02, 0.2, y) : 1) * 0.92 + 0.003; }; o.line = function (p, s) { return H && p < 1.12 ? 0.56 : p < 0.9 ? 0.66 : name === "long" || name === "bob" ? b.line(p, s) : b.line(p, s) + 0.07; }; if (b.drop) o.drop = function (p, s) { return b.drop(p, s) * 0.78; }; }
+        else if (H) o.line = function (p, s) { return p < 1.12 ? 0.56 : b.line(p, s); };
+        o.grow = grow || 0; var g = hairGeo(o, q), U = g.attributes.uv, i, C = g.attributes.color; for (i = 0; i < U.count; i++) { U.setXY(i, 0.12, 0.5); if (C) C.setXYZ(i, 0.66, 0.66, 0.66); } return g;
+      }
+      var sheet = add(geoc("hbase-" + hs + Q, function () { return base(0); }), hs === "mohawk" ? av.stubM : av.hairM, 0); if (hs === "mohawk" && hat) return;
+      if (hs !== "mohawk") sheet.add(new T.Mesh(geoc("hbaseink-" + hs + Q, function () { return base(0.008); }), inkMat));
+      var m = add(geoc("hlocks-" + hs + Q, function () { var B = lockSet(q); if (hs === "afro") {   // how far out the cloud's real surface is in direction v (from its nearest points)
+        var P = sheet.geometry.attributes.position, n0 = Math.floor(P.count * (q ? 13 / 16 : 23 / 26)), D = [], i; for (i = 0; i < n0; i++) { var x = P.getX(i), y = P.getY(i), z = P.getZ(i), l = Math.hypot(x, y, z); D.push(x / l, y / l, z / l, l); }
+        B.rad = function (v) { var s = 0, w = 0, i; for (i = 0; i < D.length; i += 4) { var a = D[i] - v.x, b = D[i + 1] - v.y, c = D[i + 2] - v.z, e = a * a + b * b + c * c; if (e < 0.012) { e = 1 / (e * e + 1e-7); s += e * D[i + 3]; w += e; } } return w ? s / w : 0.3; };
+      } LOCKS[hs](B, q, H, b.th); return B.done(); }), hs === "afro" ? av.penM || (av.penM = new T.MeshBasicMaterial({ color: mixHex(st.hair, 0x06040f, 0.82) })) : av.hairM, 0);
+      if (hs !== "afro") m.add(new T.Mesh(geoc("hlocksink-" + hs + Q, function () { return penHull(m.geometry, 0.0092); }), inkMat));
+    }
     // ---------- the body and the clothes ----------
     // Heights are metres above the floor; the torso group sits at y 1.0. Torso parts live in av.torso (scaled from outside: width, 0.78 x depth), in a
     // child group that undoes the 0.78, so every number here is a real size for the normal body.
