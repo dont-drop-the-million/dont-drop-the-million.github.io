@@ -3793,10 +3793,10 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (ramp) { o.g.gain.setTargetAtTime(gv, t, 0.08); o.lp.frequency.setTargetAtTime(fq, t, 0.08); if (o.p) o.p.pan.setTargetAtTime(pn, t, 0.08); }
     else { o.g.gain.value = gv; o.lp.frequency.value = fq; if (o.p) o.p.pan.value = pn; }
   }
-  function spatAt(key, x, z) {
+  function spatAt(key, x, z, out) {   // out: another bus instead of sfxBus (v293 water)
     if (!audioCtx || !sfxBus || !me) return null;
     var o = SPATS[key];
-    if (!o) { o = SPATS[key] = { g: audioCtx.createGain(), lp: audioCtx.createBiquadFilter(), p: audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null }; o.lp.type = "lowpass"; o.g.connect(o.lp); if (o.p) { o.lp.connect(o.p); o.p.connect(sfxBus); } else o.lp.connect(sfxBus); }
+    if (!o) { o = SPATS[key] = { g: audioCtx.createGain(), lp: audioCtx.createBiquadFilter(), p: audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null }; o.lp.type = "lowpass"; o.g.connect(o.lp); if (o.p) { o.lp.connect(o.p); o.p.connect(out || sfxBus); } else o.lp.connect(out || sfxBus); }
     o.x = x; o.z = z; o.used = performance.now(); spatSet(o, false); return o.g;
   }
   function spatWith(key, x, z, fn) { var prev = SPAT; try { if (ensureAudio()) SPAT = spatAt(key, x, z) || prev; return fn(); } finally { SPAT = prev; } }
@@ -3822,7 +3822,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   function applyVolumes() {
     if (!audioCtx) return;
-    sfxBus.gain.value = muted ? 0 : settings.sfx;
+    sfxBus.gain.value = muted ? 0 : settings.sfx; if (WAT && WAT.bus) WAT.bus.gain.value = sfxBus.gain.value;
     musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.55;   // v203: a bit softer
     musicSync();
   }
@@ -14617,12 +14617,61 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   // v280: the restrooms, used in the normal first-person view (no camera change, no dark screen; the user asked). WCST = the stalls' doors.
   var WCU = { busy: false }, WCST = [];
+  // v293: the urinal's real water sounds (the old ones were short beeps). Built once from what water is made of: thousands of tiny drops tapping
+  // the porcelain (sparse random clicks through a few resonances: a patter, NOT a steady noise bed, which sounds like wind) and air bubbles
+  // (a short ring whose pitch rises a little; big bubble = low and long, small = high and short). WAT.pee = stream + last drips, WAT.fl = flush.
+  var WAT = { pee: null, fl: null, job: null, bus: null };
+  function watBand(x, sr, f, q, g, out) {   // add a band-passed copy of x (gain g) to out
+    var w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, i, y;
+    for (i = 0; i < x.length; i++) { y = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; out[i] += y * g; }
+  }
+  function watBub(d, sr, t, f, a) {   // one bubble of pitch f at time t
+    var r = 3 / f, dk = 0.13 / r + 0.0072 * Math.pow(r, -1.5), n = Math.min(d.length, Math.floor((t + 5 / dk) * sr)), i0 = Math.floor(t * sr), ph = 0, i, u;
+    for (i = i0; i < n; i++) { u = (i - i0) / sr; ph += 2 * Math.PI * f * (1 + 0.12 * dk * u) / sr; d[i] += Math.sin(ph) * a * Math.exp(-dk * u) * Math.min(1, u * 1500); }
+  }
+  function watLow(d, sr, f) { var k = 1 - Math.exp(-2 * Math.PI * f / sr), y = 0, z = 0, i; for (i = 0; i < d.length; i++) { y += (d[i] - y) * k; z += (y - z) * k; d[i] = z; } }   // takes the hiss off the top
+  function watWob(sec, rate) {   // a smooth random wobble between -1 and 1
+    var p = [], k; for (k = 0; k < sec * rate + 3; k++) p.push(Math.random() * 2 - 1);
+    return function (t) { var v = t * rate, j = Math.floor(v), f = v - j; f = f * f * (3 - 2 * f); return p[j] + (p[j + 1] - p[j]) * f; };
+  }
+  function watLevel(d, sr, a, b, rms) { var s = 0, i, i0 = Math.floor(a * sr), i1 = Math.floor(b * sr), m = 0, k; for (i = i0; i < i1; i++) s += d[i] * d[i]; k = rms / Math.sqrt(s / (i1 - i0) || 1); for (i = 0; i < d.length; i++) { d[i] = Math.tanh(d[i] * k * 1.4) / 1.4; } }
+  function watSteps() {   // the work in small steps, so nothing freezes
+    var sr = audioCtx.sampleRate, st = [];
+    (function () {
+      var D = 5.0, n = Math.floor(D * sr), x = new Float32Array(n), d = new Float32Array(n), bb = new Float32Array(n), w1 = watWob(D, 3), w2 = watWob(D, 11);
+      // how strong the stream is: starts soft, steady with small changes, weakens, two little last spurts
+      function e(t) { var v = t < 0.15 ? 0 : t < 0.6 ? (t - 0.15) / 0.45 : t < 3.1 ? 1 : t < 3.75 ? 1 - (t - 3.1) / 0.65 * 0.85 : t < 4.2 ? 0.42 * Math.pow(Math.sin((t - 3.75) / 0.45 * Math.PI * 2), 2) : 0; return v * (1 + 0.16 * w1(t) + 0.12 * w2(t)); }
+      st.push(function () { for (var i = 0; i < n; i++) { var v = e(i / sr); if (v > 0 && Math.random() < (250 + 1000 * v) / sr) x[i] = (Math.random() < 0.5 ? -1 : 1) * Math.pow(Math.random(), 3) * (0.35 + 0.65 * v); } });
+      [[560, 3.5, 1.0], [980, 3, 1.0], [1750, 2.4, 0.8], [2900, 2, 0.4]].forEach(function (b) { st.push(function () { watBand(x, sr, b[0], b[1], b[2], d); }); });
+      for (var q = 0; q < 5; q++) (function (q) { st.push(function () { for (var t = q; t < q + 1;) { var v = e(t); t += -Math.log(1 - Math.random()) / (30 + 190 * v); if (t < D - 0.05 && v > 0.04) watBub(bb, sr, t, 480 * Math.pow(5, Math.random()), Math.pow(Math.random(), 2.4) * (0.4 + 0.6 * v)); } }); })(q);
+      st.push(function () { watLow(d, sr, 2600); watLevel(d, sr, 1, 3, 0.026); watLevel(bb, sr, 1, 3, 0.046); for (var i = 0; i < n; i++) d[i] += bb[i]; [4.3, 4.47, 4.74].forEach(function (t, j) { var f = 900 + Math.random() * 500; watBub(d, sr, t, f, 0.11 - j * 0.025); watBub(d, sr, t + 0.018, f * 1.5, 0.05 - j * 0.01); }); var b = audioCtx.createBuffer(1, n, sr); b.getChannelData(0).set(d); WAT.pee = b; });
+    })();
+    (function () {
+      var D = 4.2, n = Math.floor(D * sr), x = new Float32Array(n), d = new Float32Array(n), bb = new Float32Array(n), w1 = watWob(D, 7), w2 = watWob(D, 19), w3 = watWob(D, 9);
+      function e(t) { var v = t < 0.06 ? 0 : t < 0.28 ? (t - 0.06) / 0.22 : t < 1.5 ? 1 : Math.exp(-(t - 1.5) * 1.9); return v * Math.min(1, (D - t) * 2) * (1 + 0.2 * w1(t) + 0.16 * w2(t)); }   // the rush of water
+      function gg(t) { return t < 1.2 || t > 3.5 ? 0 : Math.sin((t - 1.2) / 2.3 * Math.PI) * Math.max(0, 0.55 + 0.9 * w3(t)); }   // the drain gurgling, in gulps
+      st.push(function () { for (var i = 0; i < n; i++) { var v = e(i / sr); if (Math.random() < (300 + 8000 * v) / sr) x[i] = (Math.random() * 2 - 1) * (0.15 + 0.85 * v); } });
+      [[240, 1.2, 0.9], [520, 1.3, 1.0], [1050, 1.2, 0.7], [2000, 1.2, 0.35]].forEach(function (b) { st.push(function () { watBand(x, sr, b[0], b[1], b[2], d); }); });
+      for (var q = 0; q < 4; q++) (function (q) { st.push(function () { for (var t = q; t < q + 1;) { var v = e(t), g = gg(t); t += -Math.log(1 - Math.random()) / (22 + 130 * v + 60 * g); if (t > D - 0.25) break; watBub(bb, sr, t, 330 * Math.pow(5, Math.random()), 0.9 * Math.pow(Math.random(), 2) * Math.min(1, v + 0.1)); if (g > 0 && Math.random() < 0.5) watBub(bb, sr, t, 210 * Math.pow(2.8, Math.random()), 0.75 * g * Math.random()); } }); })(q);
+      st.push(function () { watLow(d, sr, 1700); watLevel(d, sr, 0.4, 1.4, 0.062); watLevel(bb, sr, 0.4, 1.4, 0.06); for (var i = 0; i < n; i++) d[i] += bb[i]; watBub(d, sr, 0.015, 210, 0.16); watBub(d, sr, 0.03, 480, 0.06); var b = audioCtx.createBuffer(1, n, sr); b.getChannelData(0).set(d); WAT.fl = b; });   // a soft clunk of the valve first
+    })();
+    return st;
+  }
+  function watReady(now) { if (WAT.fl && WAT.pee) return true; if (!WAT.job) WAT.job = watSteps(); do { var f = WAT.job.shift(); if (f) f(); } while (now && WAT.job.length); return !!WAT.fl; }
+  setInterval(function () {   // made ahead of time, one small step at a time, when you come near the urinals
+    if (WAT.fl || !audioCtx || !me || me.inLobby || -me.x < XEND + 0.5) return; var q = nearestStation("wc"); if (q && Math.hypot(q.x - me.x, q.z - me.z) < 22) { try { watReady(false); } catch (e) { } }
+  }, 60);
+  function watPlay(k, x, z) {   // its own way out: the shared effects filter cuts everything above 2.8 kHz, and water without highs sounds like it is behind a wall
+    if (muted || settings.sfx <= 0 || !ensureAudio()) return; watReady(true);
+    if (!WAT.bus) { var lp = audioCtx.createBiquadFilter(); WAT.bus = audioCtx.createGain(); lp.type = "lowpass"; lp.frequency.value = 6500; lp.Q.value = 0.3; WAT.bus.connect(lp); lp.connect(audioCtx.destination); applyVolumes(); }
+    var s = audioCtx.createBufferSource(); s.buffer = WAT[k]; s.playbackRate.value = 0.97 + Math.random() * 0.06; s.connect(spatAt("wc:" + k, x, z, WAT.bus) || WAT.bus); s.start();
+  }
   // a urinal: you step up to it facing the wall and look down a little: you see the stream (friends see it too, presence "pe"); a trickle, a flush
   function urinalUse(a) {
     if (WCU.busy || !me || !world) return; WCU.busy = true; var st = hallPt(a.ux, a.uu); me.x = st.x; me.z = st.z; me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.yaw = Math.PI / 2; me.pitch = -0.72; keys = {};
     me.peUntil = performance.now() + 4200;
-    try { if (ensureAudio() && !muted) { var t0 = audioCtx.currentTime; for (var i = 0; i < 26; i++) softTone(t0 + 0.3 + i * 0.13 + Math.random() * 0.05, 1500 + Math.random() * 900, 1100 + Math.random() * 400, 0.018, 0.09, "sine"); } } catch (e) { }
-    setTimeout(function () { try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; for (var j = 0; j < 10; j++) softTone(t1 + j * 0.09, 700 - j * 55, 400 - j * 30, 0.035, 0.16, "sine"); } } catch (e) { } }, 4300);
+    var wq = hallPt(a.ux, a.uu + 0.8); try { watPlay("pee", wq.x, wq.z); } catch (e) { }
+    setTimeout(function () { try { watPlay("fl", wq.x, wq.z); } catch (e) { } }, 4850);
     setTimeout(function () { WCU.busy = false; btoast(L("😌 אהה, הרבה יותר טוב!", "😌 Ahh, much better!"), true); }, 4900);
   }
   // a stall: you step inside facing the door, it swings shut (the sign turns red), a flush, it swings open and you step back out
