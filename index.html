@@ -3822,7 +3822,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   function applyVolumes() {
     if (!audioCtx) return;
-    sfxBus.gain.value = muted ? 0 : settings.sfx; if (WAT && WAT.bus) WAT.bus.gain.value = sfxBus.gain.value;
+    sfxBus.gain.value = muted ? 0 : settings.sfx; if (WAT && WAT.bus) WAT.bus.gain.value = sfxBus.gain.value; if (REC && REC.bus) REC.bus.gain.value = sfxBus.gain.value;
     musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.55;   // v203: a bit softer
     musicSync();
   }
@@ -4110,7 +4110,36 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
     out.connect(dest || sfxOut()); s.start(when, Math.random() * 1.5, dur + 0.03);
   }
-  function sndChip() { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime; nburst(t, 2500, 2.4, 0.045, 0.12); nburst(t + 0.05, 2100, 2.4, 0.045, 0.08); tone(1500, 0.04, 0.002, "sine", 0.03); }   // v247: a softer clack of chips
+  // v295: real recordings for the tables (sounds/*.ogg, Kenney "Casino Audio", CC0): cards sliding out of the shoe, cards laid down, a shuffle, chips laid
+  // and swept, dice rolling. Loaded quietly when you enter the casino; until they are there (or if the browser can't read them) the old made sounds play.
+  // Each group: file names, then its loudness (every clip is first levelled to the same strength, so one number per group is enough).
+  var REC = { bus: null, on: false, b: {}, last: {}, at: {}, g: {
+    slide: [["card-slide-1", "card-slide-2", "card-slide-3", "card-slide-4", "card-slide-5", "card-slide-6"], 0.0075], place: [["card-place-1", "card-place-2", "card-place-3"], 0.0065], shuffle: [["card-shuffle"], 0.0075],
+    lay: [["chip-lay-1", "chip-lay-2", "chip-lay-3"], 0.0065], sweep: [["chips-handle-1", "chips-handle-3", "chips-handle-4"], 0.0065], dice: [["dice-throw-1", "dice-throw-2", "dice-throw-3"], 0.0085], die: [["die-throw-1", "die-throw-2"], 0.005] } };
+  function recLoad() {
+    if (REC.on || !audioCtx) return; REC.on = true;
+    var all = []; Object.keys(REC.g).forEach(function (k) { all = all.concat(REC.g[k][0]); });
+    (function next() {
+      var n = all.shift(); if (!n) return;
+      fetch("sounds/" + n + ".ogg").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, no) { audioCtx.decodeAudioData(a, ok, no); }); }).then(function (b) {
+        var d = b.getChannelData(0), w = Math.floor(b.sampleRate * 0.04), m = 0, i, j, s, st = -1, pk = 0;   // the loudest 40 ms = its strength; where it really starts = no lag
+        for (i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); for (i = 0; i < d.length && st < 0; i++) if (Math.abs(d[i]) > pk * 0.03) st = i;
+        for (i = 0; i + w < d.length; i += w >> 1) { for (s = 0, j = i; j < i + w; j++) s += d[j] * d[j]; m = Math.max(m, s / w); }
+        REC.b[n] = { b: b, k: 1 / Math.max(0.01, Math.sqrt(m)), st: Math.max(0, st / b.sampleRate - 0.004) };
+      }).catch(function () { }).then(function () { setTimeout(next, 30); });
+    })();
+  }
+  setInterval(function () { if (!REC.on && audioCtx && me && !me.inLobby && -me.x > XEND - 8) recLoad(); }, 700);
+  function rec(k, vol) {   // plays one clip of the group; false = not there, use the made sound
+    if (muted || settings.sfx <= 0 || !ensureAudio()) return true;
+    var G = REC.g[k], have = G[0].filter(function (n) { return REC.b[n]; }); if (!have.length) return false;
+    var now = performance.now(); if (now - (REC.at[k] || 0) < (k === "sweep" ? 150 : 45)) return true; REC.at[k] = now;   // many piles moving at once = one sound
+    if (have.length > 1) have = have.filter(function (n) { return n !== REC.last[k]; });
+    var n = have[Math.floor(Math.random() * have.length)], c = REC.b[n], s = audioCtx.createBufferSource(), g = audioCtx.createGain(); REC.last[k] = n;
+    if (!REC.bus) { var lp = audioCtx.createBiquadFilter(); REC.bus = audioCtx.createGain(); lp.type = "lowpass"; lp.frequency.value = 7000; lp.Q.value = 0.4; REC.bus.connect(lp); lp.connect(audioCtx.destination); applyVolumes(); }
+    s.buffer = c.b; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = c.k * G[1] * (vol || 1) * (0.88 + Math.random() * 0.12); s.connect(g); g.connect(SPAT || REC.bus); s.start(0, c.st); return true;
+  }
+  function sndChip() { if (rec("lay")) return; var t = audioCtx.currentTime; nburst(t, 2500, 2.4, 0.045, 0.12); nburst(t + 0.05, 2100, 2.4, 0.045, 0.08); tone(1500, 0.04, 0.002, "sine", 0.03); }   // v247: a softer clack of chips
   // movement sounds: soft footsteps (carpet in the hall, harder floor elsewhere), a cloth swish on take-off and a thud on landing
   // v119: a footstep is a soft, rounded pat: a low heel thump (8-12 ms attack, so no click) plus a whisper of carpet/cloth noise that is band-limited and low-passed, so nothing sounds papery or sharp. Every step differs a little in pitch and level and the feet alternate between the left and right ear, so it never sounds like a machine. Clearly quieter than before.
   var stepFoot = 0;
@@ -4165,7 +4194,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   function sndJump(carpet) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; stepNoise(audioCtx.currentTime, 520, 1500, 0.6, 2400, 0.22, 0.032, 0); }
   function sndLand(carpet, imp) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; var k = Math.min(1, (imp || 4) / 9), t = audioCtx.currentTime; stepNoise(t, carpet ? 330 : 800, carpet ? 160 : 380, 0.6, carpet ? 1300 : 2400, 0.16, 0.024 + 0.055 * k, 0); thump(t, carpet ? 110 : 140, 56, 0.2, 0.02 + 0.05 * k, 0); }
-  function sndCard() { if (muted || settings.sfx <= 0 || !ensureAudio()) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
+  function sndCard() { if (rec("slide")) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
   // is the player inside the casino hall? (decides which songs the automatic playlist plays)
   // v246: brightness of the 3D picture: the player's setting (Picture tab, 50-150%) times a darker casino (78%, like a real casino at night); the studio keeps its own light
   var brightK = -1;
@@ -11771,7 +11800,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function sfx(k) {
     // v247: softer, rounder sounds: a gentle wooden tick, bell-like win notes, and a soft low "womp" for a loss (no buzz)
     var sok = !muted && settings.sfx > 0 && ensureAudio() && audioCtx.state === "running", t0 = sok ? audioCtx.currentTime + 0.003 : 0;
-    if (k === "chip") sndChip(); else if (k === "card") sndCard(); else if (k === "tick") { if (sok) { softTone(t0, 1250 + Math.random() * 150, 900, 0.035, 0.03, "sine"); softTone(t0, 320, 280, 0.025, 0.04, "sine"); } }
+    if (k === "chip") sndChip(); else if (k === "card") sndCard(); else if (k === "flip") { if (!rec("place")) sndCard(); } else if (k === "shuffle") { if (!rec("shuffle")) { sndCard(); setTimeout(sndCard, 340); } } else if (k === "sweep") rec("sweep"); else if (k === "dice") { if (!rec("dice")) sndChip(); } else if (k === "die") { if (!rec("die")) sndChip(); } else if (k === "tick") { if (sok) { softTone(t0, 1250 + Math.random() * 150, 900, 0.035, 0.03, "sine"); softTone(t0, 320, 280, 0.025, 0.04, "sine"); } }
     else if (k === "win") { if (sok) [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { softTone(t0 + i * 0.085, f, f, 0.09, 0.3, "sine"); softTone(t0 + i * 0.085, f * 2, f * 2, 0.02, 0.15, "sine"); }); }
     else if (k === "big") { if (sok) [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { softTone(t0 + i * 0.075, f, f, 0.1, 0.34, "sine"); softTone(t0 + i * 0.075, f * 2, f * 2, 0.022, 0.16, "sine"); }); if (TS && TS.alive) dealerCheer(TS); }
     else if (k === "lose") { if (sok) { softTone(t0, 330, 220, 0.08, 0.32, "sine"); softTone(t0 + 0.16, 247, 165, 0.07, 0.4, "sine"); } }
@@ -12169,7 +12198,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     });
   }
   function flyChips(sp, toX, toZ, ms) {
-    var list = sp.chips.slice(); sp.chips = []; sp.amount = 0; if (!list.length) return Promise.resolve();
+    var list = sp.chips.slice(); sp.chips = []; sp.amount = 0; if (!list.length) return Promise.resolve(); sfx("sweep");
     if (TS && TS.alive && TS.dealer) dealerAim(TS, { x: sp.x, z: sp.z }, "reach", { dur: 0.85 }); // the dealer reaches out to the chips he is moving
     var from = list.map(function (m) { return m.position.clone(); });
     return tween(ms || 500, function (k) { var e = ease(k); list.forEach(function (m, i) { m.position.set(from[i].x + (toX - from[i].x) * e, from[i].y + Math.sin(k * Math.PI) * 0.12, from[i].z + (toZ - from[i].z) * e); if (k >= 1) freeChip(m); }); });
@@ -12526,7 +12555,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     await tween(150, function (k) { var e = smooth(k); card.position.x = sx + (to.x - sx) * e; card.position.z = sz + (to.z - sz) * e; card.position.y = to.y; });   // a soft settle back into place
     card.position.set(to.x, to.y, to.z); card.rotation.set(0, ry1, rzT);
   }
-  function flipCard(S, card) { var y0 = card.position.y; return tween(300, function (k) { card.rotation.z = Math.PI * (1 - ease(k)); card.position.y = y0 + Math.sin(k * Math.PI) * 0.06; }); }
+  function flipCard(S, card) { var y0 = card.position.y; return tween(300, function (k) { card.rotation.z = Math.PI * (1 - ease(k)); card.position.y = y0 + Math.sin(k * Math.PI) * 0.06; }).then(function (v) { sfx("flip"); return v; }); }
 
   var STOP = { stop: 1 };
   function chk() { if (!TS || !TS.alive) throw STOP; }
@@ -12568,7 +12597,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         });
       }
       var badges = {};
-      async function draw() { if (window.__bjForce && window.__bjForce.length) return window.__bjForce.shift(); if (shoe.length < 60) { S.msg = "SHUFFLING"; info(); shoe = mkShoe(6); await sleep(700); chk(); } return shoe.pop(); }
+      async function draw() { if (window.__bjForce && window.__bjForce.length) return window.__bjForce.shift(); if (shoe.length < 60) { S.msg = "SHUFFLING"; info(); shoe = mkShoe(6); sfx("shuffle"); await sleep(700); chk(); } return shoe.pop(); }
       async function dealCard(owner, hd, faceUp) {
         var c = await draw(), m = getCard(c[0], c[1], tg); m.scale.setScalar(csc(owner)); m.position.set(SHOE.x, SHOE.y, SHOE.z); m.rotation.z = Math.PI; var list = hd ? hd.cards : dealer.cards, objs = hd ? hd.objs : dealer.objs;
         list.push(c); objs.push(m); var n = list.length; sfx("card");
@@ -12933,7 +12962,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         })(); botTask.catch(function () { });
         while (!S.dealNow) { await sleep(90); chk(); }
         lastBets = { P: mine.P, B: mine.B, T: mine.T }; S.msg = "NO MORE BETS"; info(); sfx("chip"); await botTask; chk(); await sleep(350); chk();
-        if (shoe.length < 16) { shoe = mkShoe(8); S.msg = "NEW SHOE"; info(); dcue(0, "shuffle"); dcue(1, "shuffle"); for (var sh = 0; sh < 5; sh++) { sfx("card"); await sleep(340); chk(); } }
+        if (shoe.length < 16) { shoe = mkShoe(8); S.msg = "NEW SHOE"; info(); dcue(0, "shuffle"); dcue(1, "shuffle"); sfx("shuffle"); for (var sh = 0; sh < 5; sh++) { await sleep(340); chk(); } }
         // ---------- the hand is decided now; settle amounts per chip spot ----------
         rd = playRound(); rd.items = []; rd.myBet = 0; rd.myRet = 0; rd.paid = false;
         seats.forEach(function (s) {
@@ -12946,8 +12975,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var oP = [], oB = [];
         oP.push(await put(rd.P[0], SLOT.P[0], 0, false)); await sleep(130); chk(); oB.push(await put(rd.B[0], SLOT.B[0], 1, false)); await sleep(130); chk();
         oP.push(await put(rd.P[1], SLOT.P[1], 0, false)); await sleep(130); chk(); oB.push(await put(rd.B[1], SLOT.B[1], 1, false)); await sleep(550); chk();
-        S.msg = "PLAYER HAND"; info(); await flipCard(S, oP[0]); chk(); sfx("card"); await sleep(240); chk(); await flipCard(S, oP[1]); chk(); sfx("card"); pshow = bacTot(rd.P.slice(0, 2)); badge("P", pshow); info(); await sleep(700); chk();
-        S.msg = "BANKER HAND"; info(); await flipCard(S, oB[0]); chk(); sfx("card"); await sleep(240); chk(); await flipCard(S, oB[1]); chk(); sfx("card"); bshow = bacTot(rd.B.slice(0, 2)); badge("B", bshow); info(); await sleep(800); chk();
+        S.msg = "PLAYER HAND"; info(); await flipCard(S, oP[0]); chk(); await sleep(240); chk(); await flipCard(S, oP[1]); chk(); pshow = bacTot(rd.P.slice(0, 2)); badge("P", pshow); info(); await sleep(700); chk();
+        S.msg = "BANKER HAND"; info(); await flipCard(S, oB[0]); chk(); await sleep(240); chk(); await flipCard(S, oB[1]); chk(); bshow = bacTot(rd.B.slice(0, 2)); badge("B", bshow); info(); await sleep(800); chk();
         if (rd.nat) { S.msg = "NATURAL " + Math.max(pshow, bshow); info(); sfx("win"); await sleep(1200); chk(); }
         else {
           if (rd.P.length === 3) { S.msg = "PLAYER DRAWS"; info(); await sleep(650); chk(); oP.push(await put(rd.P[2], SLOT.P[2], 0, true)); pshow = rd.pt; badge("P", pshow); info(); await sleep(750); chk(); } else { S.msg = "PLAYER STANDS"; info(); await sleep(750); chk(); }
@@ -15681,14 +15710,14 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (casBal < K.bet) { K.hud("אין מספיק כסף להימור הזה – הורידו הימור.", "lose"); tone(200, 0.2, 0, "sawtooth", 0.08); return; }
     casApply(-K.bet); K.pending = true; K.busy = true; K.phase = 1; K.deck = newDeck(); K.hand = [K.deck.pop(), K.deck.pop(), K.deck.pop(), K.deck.pop(), K.deck.pop()];
     K.flash = 0; st.cards = K.hand; st.down = [1, 1, 1, 1, 1]; st.held = [0, 0, 0, 0, 0]; st.hit = -1; st.win = 0; st.blink = false; st.bal = casBal; st.msg = "DEALING..."; K.hud(""); K.looks(); K.paint();
-    for (i = 0; i < 5; i++) (function (c) { K.later(200 + c * 200, function () { st.down[c] = 0; sfx("card"); K.paint(); if (c === 4) { K.busy = false; st.msg = "HOLD CARDS, THEN DRAW"; K.looks(); K.paint(); K.hud("בחרו קלפים לשמירה (HOLD או לחיצה על הקלף) ואז DRAW"); } }); })(i);
+    for (i = 0; i < 5; i++) (function (c) { K.later(200 + c * 200, function () { st.down[c] = 0; sfx("flip"); K.paint(); if (c === 4) { K.busy = false; st.msg = "HOLD CARDS, THEN DRAW"; K.looks(); K.paint(); K.hud("בחרו קלפים לשמירה (HOLD או לחיצה על הקלף) ואז DRAW"); } }); })(i);
   }
   function vpDrawHand(K) {
     var st = K.st, idx = [], i;
     K.busy = true; for (i = 0; i < 5; i++) if (!st.held[i]) { K.hand[i] = K.deck.pop(); st.down[i] = 1; idx.push(i); }
     st.msg = "DRAWING..."; K.looks(); K.paint();
     if (!idx.length) { K.later(380, function () { vpFinish(K); }); return; }
-    idx.forEach(function (c, n) { K.later(280 + n * 230, function () { st.down[c] = 0; sfx("card"); K.paint(); if (n === idx.length - 1) K.later(300, function () { vpFinish(K); }); }); });
+    idx.forEach(function (c, n) { K.later(280 + n * 230, function () { st.down[c] = 0; sfx("flip"); K.paint(); if (n === idx.length - 1) K.later(300, function () { vpFinish(K); }); }); });
   }
   function vpFinish(K) {
     var st = K.st, r = K.settle(); if (!r) return;
@@ -16009,7 +16038,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         await tween(1500, function (k) {
           var e = 1 - Math.pow(1 - k, 2);
           dice.forEach(function (m, i) { m.position.set(from[i][0] + (tgt[i][0] - from[i][0]) * e, ground + 0.5 * Math.pow(1 - k, 2) * Math.abs(Math.cos(k * Math.PI * 2.5)), from[i][1] + (tgt[i][1] - from[i][1]) * e); var tum = new T.Quaternion().setFromAxisAngle(axes[i], 9 * Math.PI * Math.pow(1 - k, 2)); m.quaternion.copy(tum.multiply(fin[i])); });
-          [0.2, 0.6, 0.98].forEach(function (kk, q) { if (k >= kk && ticks[0] <= q) { ticks[0] = q + 1; tone(300 + q * 60, 0.05, 0, "triangle", 0.1); } });
+          [0.2, 0.6, 0.98].forEach(function (kk, q) { if (k >= kk && ticks[0] <= q) { ticks[0] = q + 1; if (q === 0) sfx("dice"); else if (q === 1) sfx("die"); } });
         }); chk(); dice.forEach(function (m, i) { m.position.set(tgt[i][0], ground, tgt[i][1]); m.quaternion.copy(fin[i]); });
         var t = d1 + d2; lastDice = [d1, d2]; last.unshift(t); last.length = 10; phase = "result"; hl = t === 7 ? "seven" : t < 7 ? "low" : "high"; paint(); S.big(t);
         var staked = tot(), win = 0; Object.keys(bets).forEach(function (k) { var a = bets[k]; if (k === "seven") win += t === 7 ? a * 3 : 0; else if (t === 7) win += a; else if (k === "low") win += t < 7 ? a * 2 : 0; else win += t > 7 ? a * 2 : 0; });
