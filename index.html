@@ -9216,42 +9216,50 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function lineAt(L, a) { for (var i = 1; i < L.length; i++) if (a <= L[i][0]) { var k = (a - L[i - 1][0]) / (L[i][0] - L[i - 1][0]); k = k * k * (3 - 2 * k); return L[i - 1][1] + (L[i][1] - L[i - 1][1]) * k; } return L[L.length - 1][1]; }
     function hairGeo(o, q) {
       // o: crown [x, y, z] · locks · th(x, y, z, t) thickness · line(psi, side) hairline · drop(psi) how far it hangs below the hairline · swirl · tip (how pointed) · groove · edge (roundness of the rim) · rnd (seed)
-      var C = new T.Vector3(o.crown[0], o.crown[1], o.crown[2]).normalize(), E1 = new T.Vector3(0, 0, -1).addScaledVector(C, C.z).normalize(), E2 = new T.Vector3().crossVectors(C, E1), K = o.locks, per = Math.max(4, Math.round((q ? 5 : 9) * 20 / Math.max(14, K))), NU = K * per, NH = q ? 12 : 22, ND = o.drop ? (q ? 6 : 12) : 0, cols = [], i, j;
+      var C = new T.Vector3(o.crown[0], o.crown[1], o.crown[2]).normalize(), E1 = new T.Vector3(0, 0, -1).addScaledVector(C, C.z).normalize(), E2 = new T.Vector3().crossVectors(C, E1), K = o.locks, per = Math.max(4, Math.round((q ? 5 : 9) * 20 / Math.max(14, K))), NU = K * per, gw = o.grow || 0, NH = q ? 12 : 22, ND = o.drop ? (q ? 6 : 12) : 0, cols = [], i, j;
       function rnd(n) { var s = Math.sin(n * 127.1 + (o.rnd || 1) * 311.7) * 43758.5453; return s - Math.floor(s); }
       function dirAt(az, th) { var s = Math.sin(th), c = Math.cos(th), a = Math.cos(az) * s, b = Math.sin(az) * s; return [C.x * c + E1.x * a + E2.x * b, C.y * c + E1.y * a + E2.y * b, C.z * c + E1.z * a + E2.z * b]; }
       for (i = 0; i < NU; i++) {
         var lk = i / per, li = Math.floor(lk), u = (lk - li) * 2 - 1, w = 0.28 * (rnd(li) - 0.5) * (1 - u * u), az = (lk + w * 0.5) / K * Math.PI * 2, sw = o.swirl || 0, th, d, psi, lim = 0.2;
         for (th = 0.2; th < 2.75; th += 0.02) { d = dirAt(az + sw * th * th * 0.2, th); psi = Math.atan2(d[0], -d[2]); if (d[1] < o.line(Math.abs(psi), psi < 0 ? -1 : 1)) break; lim = th; }
         lim *= 1 - (o.tip == null ? 0.07 : o.tip) * Math.pow(Math.abs(u), 1.7) - 0.05 * rnd(li + 40) * (o.rag == null ? 1 : o.rag);
-        d = dirAt(az + sw * lim * lim * 0.2, lim); psi = Math.atan2(d[0], -d[2]);
-        cols.push({ az: az, lim: lim, u: u, li: li, psi: psi, rid: 1 - Math.pow(Math.abs(u), 2.2), dr: o.drop ? o.drop(Math.abs(psi), psi < 0 ? -1 : 1) * (1 - 0.16 * Math.pow(Math.abs(u), 2) - 0.12 * rnd(li + 9)) : 0, sz: 0.8 + 0.4 * rnd(li + 77) });
+        lim += gw * 2.7; d = dirAt(az + sw * lim * lim * 0.2, lim); psi = Math.atan2(d[0], -d[2]);
+        cols.push({ az: az, lim: lim, u: u, li: li, psi: psi, rid: 0.5 + 0.5 * Math.cos(u * Math.PI), dr: o.drop ? o.drop(Math.abs(psi) + gw * 0.5, psi < 0 ? -1 : 1) * (1 + gw * 2) * (1 - 0.16 * Math.pow(Math.abs(u), 2) - 0.12 * rnd(li + 9)) : 0, sz: 0.8 + 0.4 * rnd(li + 77) });
       }
       var rows = NH + 1 + ND * 2 + 3;
-      return gridGeo(NU, rows - 1, function (uu, v) {
+      var G = gridGeo(NU, rows - 1, function (uu, v) {
         var c = cols[Math.round(uu * NU) % NU], r = Math.round(v * (rows - 1)), gr = o.groove == null ? 0.42 : o.groove, t, d, l, k, x, y, z, th0;
         function head(t, kk) {
-          d = dirAt(c.az + (o.swirl || 0) * t * c.lim * t * c.lim * 0.2, t * c.lim); th0 = o.th(d[0], d[1], d[2], t, c) * (1 - gr * (1 - c.rid) * sst(0.05, 0.4, t)) * (1 + (c.sz - 1) * 0.5 * t);
+          d = dirAt(c.az + (o.swirl || 0) * t * c.lim * t * c.lim * 0.2, t * c.lim); th0 = o.th(d[0], d[1], d[2], t, c) * (1 - gr * (1 - c.rid) * sst(0.05, 0.4, t)) * (1 + (c.sz - 1) * 0.5 * t) + gw;
           l = headR(d[0], d[1], d[2]) + 0.003 + th0 * kk; return [d[0] * l, d[1] * l, d[2] * l];
         }
         var ed = o.edge || 7;
         if (r <= NH) { t = r / NH; k = c.dr > 0.01 ? 1 : Math.pow(1 - Math.pow(t, ed) * 0.95, 0.5); return head(t, k); }
         var e = head(1, c.dr > 0.01 ? 1 : 0.22), dn = r - NH, hx = e[0], hz = e[2], hl = Math.hypot(hx, hz) || 1, inT = Math.max(0.012, th0 * 0.9);
-        function hang(s, inn) { var y1 = e[1] - c.dr * s, out = (o.flare || 0) * s * (2 - s) - (o.curl || 0) * Math.pow(s, 3), rr = hl + out * sst(0, 0.12, c.dr) - (inn ? inT * (1 - 0.35 * s) : 0) - (inn ? 0 : th0 * gr * 0.5 * (1 - c.rid) * s); return [hx / hl * rr, y1, hz / hl * rr]; }
+        function hang(s, inn) { var y1 = e[1] - c.dr * s, out = (o.flare || 0) * s * (2 - s) - (o.curl || 0) * Math.pow(s, 3), rr = hl + out * sst(0, 0.12, c.dr) - (inn ? inT * (1 - 0.35 * s) + gw : 0) - (inn ? 0 : th0 * gr * 0.5 * (1 - c.rid) * s); return [hx / hl * rr, y1, hz / hl * rr]; }
         if (ND && dn <= ND) return c.dr > 0.01 ? hang(dn / ND, false) : e;
         if (ND && dn <= ND * 2) return c.dr > 0.01 ? hang(1 - (dn - ND - 1) / ND, true) : head(1, 0.12);
         dn -= ND * 2; if (c.dr > 0.01) { var p = hang(0, true); return dn === 1 ? p : [p[0] * 0.9, p[1] + 0.02, p[2] * 0.9]; }
         l = dn === 1 ? head(0.996, 0) : head(Math.max(0.5, 1 - 0.025 * dn), -0.3); if (dn > 1) { k = (Math.hypot(l[0], l[1], l[2]) - 0.014) / Math.hypot(l[0], l[1], l[2]); return [l[0] * k, l[1] * k, l[2] * k]; } return l;   // the rim rolls under, into the skin
       });
+      if (q) return G;   // the crowds keep one plain colour
+      // painted softly: a little deeper between the locks and at the roots, and one calm ring of light round the crown (value over 1 = light)
+      if (o.grow) return G; var K2 = [], P = G.attributes.position; for (j = 0; j < rows; j++) for (i = 0; i <= NU; i++) {
+        var c = cols[i % NU], n = j * (NU + 1) + i, t = Math.min(1, j / NH), s = j > NH ? Math.min(1, (j - NH) / Math.max(1, ND)) : 0, yy = P.getY(n) / Math.hypot(P.getX(n), P.getY(n), P.getZ(n));
+        var sh = 1 - (o.deep == null ? 0.2 : o.deep) * (1 - c.rid) * sst(0.12, 0.5, t) - 0.1 * sst(0.3, 0, t) - 0.05 * rnd(c.li + 21) + (o.spot ? o.spot(P.getX(n), P.getY(n), P.getZ(n)) : 0), li = o.shine === 0 ? 0 : Math.exp(-Math.pow((yy - 0.76 - 0.05 * c.rid) / 0.075, 2)) * (0.35 + 0.65 * c.rid) * (o.shine || 0.8);
+        sh = Math.min(1, sh) * (1 - 0.12 * s); sh += li * (1 - s) * (j > NH ? 0 : 1) * 1.0; K2.push(sh, sh, sh); }
+      G.setAttribute("color", new T.Float32BufferAttribute(K2, 3)); return G;
     }
     // one thick lock standing on the head: from direction a, rising along b, curved by c, length L, half width w, half thickness h
     function lockGeo(a, b, c, L, w, h, q) {
       var p0 = new T.Vector3().fromArray(onHead(a[0], a[1], a[2], -0.02)), up = new T.Vector3().fromArray(b).normalize(), cv = new T.Vector3().fromArray(c), nn = new T.Vector3().fromArray(a).normalize();
       function at(t) { return p0.clone().addScaledVector(up, L * t).addScaledVector(cv, L * t * t); }
-      return gridGeo(q ? 9 : 16, q ? 7 : 13, function (u, v) {
+      var G = gridGeo(q ? 9 : 16, q ? 7 : 13, function (u, v) {
         var t = Math.min(1, v), p = at(t), tg = at(Math.min(1, t + 0.02)).sub(at(Math.max(0, t - 0.02))).normalize(), sd = new T.Vector3().crossVectors(tg, nn), an = u * Math.PI * 2; if (sd.lengthSq() < 1e-4) sd.set(1, 0, 0); sd.normalize(); var bn = new T.Vector3().crossVectors(sd, tg).normalize();
         var k = v >= 1 ? 0.0001 : Math.pow(1 - Math.pow(t, 2.1), 0.75) * (0.82 + 0.35 * Math.sin(Math.min(1, t * 1.6) * Math.PI)), ca = Math.cos(an), sa = Math.sin(an);
         p.addScaledVector(sd, ca * w * k).addScaledVector(bn, sa * h * k * (1 + 0.12 * Math.cos(an * 3))); return [p.x, p.y, p.z];
       });
+      if (!q) { var K2 = [], U = G.attributes.uv, i; for (i = 0; i < U.count; i++) { var s = 0.86 + 0.14 * U.getY(i); K2.push(s, s, s); } G.setAttribute("color", new T.Float32BufferAttribute(K2, 3)); } return G;
     }
     var BLUSHT = null;
     function blushMat(st) {   // a soft fade on the cheeks (the baked crowds get a small plain spot in a blend of their skin)
@@ -9305,21 +9313,38 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       buildHair(st, av, q, hat, add); if (hat) buildHat(st, av, q, add);
       buildFaceExtras(st, av, q, add);
     }
-    function fTop(y, a, b) { return sst(a, b, y); }
+    // hair stays a soft cartoon shape (the user: cute, NOT realistic): one piece per hairstyle, wide rounded locks, no ink lines inside, only round it
+    function hairMat(col, q) {
+      var m = clam(col); if (q) return m; m.vertexColors = true; var base = m.onBeforeCompile;
+      m.onBeforeCompile = function (sh) { base(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "float hLit = clamp(vColor.r - 1.0, 0.0, 1.0); diffuseColor.rgb *= min(vColor, vec3(1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.15, 0.13, 0.14), hLit);"); };
+      return m;
+    }
+    function crestGeo(q) {   // the mohawk: one soft fin with rounded flame tips that lean back
+      var NU = q ? 40 : 130, NV = q ? 8 : 18, NT = 5;
+      function tipAt(k) { var sc = k * NT, fr = sc - Math.floor(sc); if (k >= 1) fr = 0.999; return fr < 0.62 ? sst(0, 0.62, fr) : 1 - sst(0.62, 1, fr); }
+      var G = gridGeo(NU, NV * 2, function (k, v) {
+        var w = v * 2 - 1, f = 1 - Math.abs(w), sd = w < 0 ? -1 : 1, end = Math.pow(Math.max(0.0001, Math.sin(Math.PI * (0.01 + k * 0.98))), 0.45), tp = tipAt(k), a = -1.0 + 2.6 * k;
+        var H = (0.085 + 0.08 * Math.sin(Math.min(1, k * 0.95 + 0.12) * Math.PI) + 0.1 * tp) * end, b = Math.sin(f * Math.PI / 2), x = sd * (0.066 * end + 0.004) * Math.pow(Math.cos(f * Math.PI / 2), 0.75) * (0.8 + 0.3 * tp) * (1 - 0.25 * f);
+        var l = headR(0, Math.cos(a), Math.sin(a)) - 0.02 + (H + 0.02) * b, a2 = a + 0.26 * b * b * end; return [x, Math.cos(a2) * l, Math.sin(a2) * l];
+      }, { closed: false });
+      if (!q) { var C = [], U = G.attributes.uv, i; for (i = 0; i < U.count; i++) { var f = 1 - Math.abs(U.getY(i) * 2 - 1), g = tipAt(U.getX(i)), s = 0.78 + 0.22 * sst(0, 0.45, f) - 0.2 * (1 - g) * sst(0.05, 0.5, f); s += 0.4 * Math.exp(-Math.pow((f - 0.62) / 0.13, 2)) * sst(0.55, 1, g); C.push(s, s, s); } G.setAttribute("color", new T.Float32BufferAttribute(C, 3)); }
+      return G;
+    }
+    function afB(x, y, z) { return Math.sin(x * 17 + Math.sin(y * 11) * 1.3) * Math.sin(y * 16 + Math.sin(z * 12) * 1.2) * Math.sin(z * 17 + Math.sin(x * 13)); }   // the soft bumps of the afro
     var HAIR = {
-      short: { crown: [0.1, 0.86, 0.34], locks: 17, swirl: 1.15, groove: 0.5, tip: 0.1, rnd: 3,
+      short: { crown: [0.1, 0.86, 0.34], locks: 13, swirl: 1.15, groove: 0.3, tip: 0.13, deep: 0.2, rnd: 3,
         line: function (p, s) { return p < 0.95 ? 0.44 - 0.1 * Math.sin(Math.min(1, p / 0.95) * Math.PI) * (s > 0 ? 0.35 : 1) + 0.04 * sst(0.5, 0.95, p) * 0 : lineAt(HLINE, p); },
         th: function (x, y, z, t) { var f = sst(0.1, -0.75, z) * sst(0.1, 0.55, y); return 0.026 + 0.05 * f + 0.014 * sst(0.2, 0.8, y) - 0.012 * sst(-0.1, -0.5, y); } },
-      long: { crown: [0.12, 0.93, 0.05], locks: 22, swirl: 0.25, groove: 0.4, tip: 0.04, rnd: 8, flare: 0.035, curl: 0.05,
+      long: { crown: [0.12, 0.93, 0.05], locks: 18, swirl: 0.25, groove: 0.26, tip: 0.04, deep: 0.18, rnd: 8, flare: 0.035, curl: 0.05,
         line: function (p, s) { return p < 0.9 ? 0.5 - 0.17 * sst(0.1, 0.85, p) * (s > 0 ? 1 : 0.9) : 0.03; },
         drop: function (p) { return 0.37 * sst(0.86, 1.0, p) + 0.2 * sst(1.6, 2.3, p); }, th: function (x, y, z) { return 0.034 + 0.02 * sst(0.3, 0.9, y) + 0.014 * sst(-0.2, 0.7, z); } },
-      bob: { crown: [0, 0.95, 0.08], locks: 24, swirl: 0, groove: 0.34, tip: 0.03, rag: 0.4, rnd: 5, flare: 0.045, curl: 0.06,
+      bob: { crown: [0, 0.95, 0.08], locks: 20, swirl: 0, groove: 0.22, tip: 0.03, rag: 0.4, deep: 0.16, rnd: 5, flare: 0.045, curl: 0.06,
         line: function (p) { return p < 0.82 ? 0.33 + 0.03 * Math.cos(p * 2) : 0.02; },
         drop: function (p) { return 0.29 * sst(0.8, 0.92, p) + 0.03 * sst(1.5, 2.4, p); }, th: function (x, y, z) { return 0.042 + 0.018 * sst(0.2, 0.9, y); } },
-      bedhead: { crown: [-0.18, 0.9, 0.25], locks: 15, swirl: -1.3, groove: 0.6, tip: 0.2, rag: 1.6, rnd: 11,
+      bedhead: { crown: [-0.18, 0.9, 0.25], locks: 13, swirl: -1.3, groove: 0.34, tip: 0.22, rag: 1.5, deep: 0.2, rnd: 11,
         line: function (p) { return p < 0.95 ? 0.42 - 0.07 * Math.sin(p * 4) : lineAt(HLINE, p) - 0.05; }, th: function (x, y, z, t, c) { return 0.04 + 0.03 * sst(0.1, 0.8, y) + 0.03 * t * (c.sz - 0.8); } },
-      afro: { crown: [0, 1, 0.12], locks: 22, swirl: 0, groove: 0, tip: 0, rag: 0, edge: 2.6,
-        line: function (p) { return lineAt(HLINE, p) + 0.02; }, th: function (x, y, z) { var b = Math.sin(x * 17 + Math.sin(y * 11) * 1.3) * Math.sin(y * 16 + Math.sin(z * 12) * 1.2) * Math.sin(z * 17 + Math.sin(x * 13)); return 0.125 + 0.03 * sst(-0.2, 0.8, y) + 0.016 * b; } },
+      afro: { crown: [0, 1, 0.12], locks: 22, swirl: 0, groove: 0, tip: 0, rag: 0, edge: 2.6, deep: 0, shine: 0.3, spot: function (x, y, z) { var l = Math.hypot(x, y, z); return afB(x / l, y / l, z / l) * 0.16 - 0.06; },
+        line: function (p) { return lineAt(HLINE, p) + 0.02; }, th: function (x, y, z) { return 0.125 + 0.03 * sst(-0.2, 0.8, y) + 0.016 * afB(x, y, z); } },
       stubble: { crown: [0, 0.96, 0.1], locks: 20, swirl: 0, groove: 0, tip: 0, rag: 0, line: function (p) { return lineAt(HLINE, p); }, th: function () { return 0.004; } }
     };
     function buildHair(st, av, q, hat, add) {
@@ -9328,12 +9353,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var o = HAIR[name]; if (hatOn) { var b = o; o = {}; for (var k in b) o[k] = b[k];
           // under a hat the hair lies flat up to the hat's rim and is full only below it, so nothing pokes through and nothing is missing
           o.th = function (x, y, z, tt, c) { return b.th(x, y, z, tt, c) * (1 - sst(-0.02, 0.2, y)) + 0.004; }; var bl = b.line; o.line = function (p, s) { return p < 1.12 ? 0.56 : bl(p, s); }; }
-        return add(geoc("hair-" + name + (hatOn ? "-hat" : "") + Q, function () { return hairGeo(o, q); }), mat, t);
+        var m = add(geoc("hair-" + name + (hatOn ? "-hat" : "") + Q, function () { return hairGeo(o, q); }), mat, 0);
+        if (t) m.add(new T.Mesh(geoc("hairink-" + name + (hatOn ? "-hat" : "") + Q, function () {   // the outline has no grooves, so there is never a line between two locks
+          var p = {}, k; for (k in o) p[k] = o[k]; p.groove = 0; p.grow = t * 0.9; return hairGeo(p, q); }), inkMat));
+        return m;
       }
       if (hs === "mohawk") {
         sheet("stubble", hat, av.stubM); if (hat) return;
-        for (var i = 0; i < 8; i++) { var a = -0.95 + i * 0.36, hgt = 0.2 + 0.07 * Math.sin((i + 1) / 9 * Math.PI) - i * 0.008, d = [0, Math.cos(a), Math.sin(a)];
-          (function (i, d, a, hgt) { add(geoc("moh" + i + Q, function () { return lockGeo(d, [((i % 2) - 0.5) * 0.1, Math.cos(a * 0.75), Math.sin(a * 0.75)], [0, 0.02, 0.28], hgt, 0.05, 0.088, q); }), av.hairM, 0.009); })(i, d, a, hgt); }
+        add(geoc("crest" + Q, function () { return crestGeo(q); }), av.hairM, 0.009);
         return;
       }
       sheet(hs, hat, av.hairM, 0.01); if (hat) return;
@@ -9341,6 +9368,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         : hs === "short" ? [[[0.1, 0.88, 0.42], [0.25, 1, 0.45], [0.5, -0.3, 0.1], 0.085, 0.022, 0.016], [[0.02, 0.86, 0.48], [-0.1, 1, 0.65], [-0.35, -0.3, 0.1], 0.07, 0.02, 0.015]] : [];
       T1.forEach(function (l, i) { add(geoc("tuft-" + hs + i + Q, function () { return lockGeo(l[0], l[1], l[2], l[3], l[4], l[5], q); }), av.hairM, 0.008); });
     }
+    // ---------- the body and the clothes ----------
+    // Heights are metres above the floor; the torso group sits at y 1.0. Torso parts live in av.torso (scaled from outside: width, 0.78 x depth), in a
+    // child group that undoes the 0.78, so every number here is a real size for the normal body.
     // ---------- the body and the clothes ----------
     // Heights are metres above the floor; the torso group sits at y 1.0. Torso parts live in av.torso (scaled from outside: width, 0.78 x depth), in a
     // child group that undoes the 0.78, so every number here is a real size for the normal body.
@@ -9732,7 +9762,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var S = SHIRT_DEFS[av.sh] || SHIRT_DEFS[0], P = PANT_DEFS[st.pn | 0] || PANT_DEFS[0], base = S.base != null ? S.base : st.jacket, pb = P.color != null ? P.color : st.pants;
       function painted(m, tint, tex) { m.map = tex; m.color.setHex(0xffffff); m.userData.base = tint; return m; }   // a fully painted fabric (its plain colour is kept for the crowds)
       av.skin = clam(st.skin); av.skinD = clam(mixHex(st.skin, 0xb8483c, 0.4)); av.noseM = clam(mixHex(st.skin, 0xe86a5a, 0.16)); av.blushM = blushMat(st);
-      av.hairM = clam(st.hair); av.browM = new T.MeshBasicMaterial({ color: mixHex(st.hair, 0x1a0e0c, 0.35) }); av.stubM = clam(mixHex(st.skin, st.hair, 0.38));
+      av.hairM = hairMat(st.hair, q); av.browM = new T.MeshBasicMaterial({ color: mixHex(st.hair, 0x1a0e0c, 0.35) }); av.stubM = clam(mixHex(st.skin, st.hair, 0.38));
       av.torsoM = clam(base); if (S.paint) painted(av.torsoM, S.tint, cachedTex("sh" + av.sh, 1024, 344, S.paint)); else if (!q) av.torsoM.map = cachedTex("cl-" + S.weave, 1024, 344, shirtBase("#fff", S.weave));
       av.sleeveM = clam(base); if (S.sleevePaint) painted(av.sleeveM, S.tint, cachedTex("sl" + av.sh, 320, 200, S.sleevePaint)); else if (!q) av.sleeveM.map = cachedTex("slv-" + S.weave, 256, 128, function (g, w, h) { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); cloth(g, w, h, S.weave); });
       av.trimM = clam(S.suit ? mixHex(base, 0x000000, 0.22) : S.base != null ? mixHex(base, 0x202030, 0.14) : mixHex(base, 0xffffff, 0.8)); av.cuffM = S.cuff != null ? clam(S.cuff) : av.trimM; av.sockM = clam(0xf4f2ec);
