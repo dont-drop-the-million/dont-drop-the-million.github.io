@@ -10114,28 +10114,66 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     // ---------- man / woman (v304): the same clothes on two builds (s = how strong; the user: almost no change for the man, a big one for the woman). Every part of the body is reshaped by height: w = width, d = depth, f = depth of the front half (a woman's front is flat: the user saw a belly when the hem stood out) ----------
     var FORMS = {
-      1: { w: [[0.56, 0.97], [0.74, 0.98], [0.92, 1.0], [1.1, 1.07], [1.2, 1.12], [1.28, 1.12], [1.35, 1.1], [1.6, 1.1]], d: [[0.6, 1], [0.95, 1.02], [1.15, 1.1], [1.3, 1.06], [1.6, 1.08]], arm: 1.14, leg: 1.05, brow: 1.3, s: 0.45 },
-      2: { w: [[0.56, 0.97], [0.7, 0.96], [0.79, 0.93], [0.97, 0.85], [1.1, 0.88], [1.25, 0.87], [1.32, 0.9], [1.6, 0.9]], d: [[0.6, 0.93], [0.74, 0.89], [0.96, 0.89], [1.15, 0.93], [1.6, 0.93]], f: [[0.56, 0.8], [0.7, 0.8], [0.8, 0.83], [0.98, 0.89], [1.15, 0.93], [1.6, 0.93]], arm: 0.86, leg: 0.95, brow: 0.72, s: 1.45 }
+      1: { w: [[0.56, 0.97], [0.74, 0.98], [0.92, 1.0], [1.1, 1.07], [1.2, 1.12], [1.28, 1.12], [1.35, 1.1], [1.6, 1.1]], d: [[0.6, 1], [0.95, 1.02], [1.15, 1.1], [1.3, 1.06], [1.6, 1.08]], arm: 1.14, leg: 1.05, brow: 1.3, s: 0.45, long: 1.2, head: 0.91 },
+      2: { w: [[0.56, 0.97], [0.7, 0.96], [0.79, 0.93], [0.97, 0.85], [1.1, 0.88], [1.25, 0.87], [1.32, 0.9], [1.6, 0.9]], d: [[0.6, 0.93], [0.74, 0.89], [0.96, 0.89], [1.15, 0.93], [1.6, 0.93]], f: [[0.56, 0.8], [0.7, 0.8], [0.8, 0.83], [0.98, 0.89], [1.15, 0.93], [1.6, 0.93]], arm: 0.86, leg: 0.95, brow: 0.72, s: 1.45, long: 1.25, head: 0.87 }
     }, FGEO = {};
     function formAt(L, y, s) { return 1 + ((y <= L[0][0] ? L[0][1] : lineAt(L, y)) - 1) * s; }
-    function reform(av, g) {
-      var F = FORMS[g]; if (!F) return; var FS = Math.round(F.s / (1 + 1.6 * Math.max(0, av.bwW - 1)) * 10) / 10;   // a bigger body: a softer change, or the shirt swallows the hands
+    // grown-up proportions (man and woman): longer legs, the body higher, a smaller head. av.tall(false) gives the short legs back: sitting (the chairs have one
+    // height) and your own body in first person (the eyes stay where they are, so the body must not rise into them)
+    function tallBuild(av, F) {
+      var up = 0.68 * (F.long - 1), parts = [av.torso, av.hips, av.collar, av.belt, av.bundle].concat(av.arms.map(function (p) { return p.userData.hang || p; }), av.legs), y0 = parts.map(function (o) { return o.position.y; }), hy = av.head.position.y - 0.36 * (1 - F.head), J = [], S = [], on = null;
+      av.head.scale.multiplyScalar(F.head);
+      av.legs.forEach(function (p) { var k = p.userData.knee, a = p.userData.ankle; J.push([k, k.position.y], [a, a.position.y]); [p, k].forEach(function (q) { q.children.forEach(function (m) { if (m.isMesh) S.push(m); }); }); });
+      av.up = up; av.legK = F.long;
+      av.tall = function (v) { if (v === on) return; on = v; parts.forEach(function (o, i) { o.position.y = y0[i] + (v ? up : 0); }); av.head.position.y = hy + (v ? up : 0); J.forEach(function (j) { j[0].position.y = j[1] * (v ? F.long : 1); }); S.forEach(function (m) { m.scale.y = v ? F.long : 1; }); };
+      av.tall(true);
+    }
+    // ---------- weight (v305): not a stretched box. Extra weight goes to the belly, the waist and the thighs; shoulders, wrists, ankles, hands and feet
+    // change very little, the arms hang further out so they clear the belly, the neck and the cheeks get fuller. Factors by height for the two ends of the slider
+    var WGT = {
+      thin: { w: [[0.56, 0.9], [0.72, 0.89], [0.92, 0.84], [1.1, 0.9], [1.25, 0.94], [1.34, 0.95], [1.6, 0.92]], f: [[0.56, 0.9], [0.72, 0.86], [0.9, 0.8], [1.1, 0.87], [1.25, 0.94], [1.6, 0.94]], b: [[0.56, 0.92], [0.72, 0.88], [0.95, 0.86], [1.15, 0.92], [1.6, 0.95]] },
+      big: { w: [[0.56, 1.3], [0.7, 1.42], [0.86, 1.52], [0.98, 1.46], [1.12, 1.28], [1.25, 1.15], [1.34, 1.14], [1.6, 1.2]], f: [[0.56, 1.15], [0.66, 1.5], [0.76, 1.86], [0.88, 2.08], [0.98, 1.98], [1.12, 1.55], [1.25, 1.22], [1.34, 1.16], [1.6, 1.2]], b: [[0.56, 1.2], [0.7, 1.36], [0.9, 1.36], [1.1, 1.28], [1.25, 1.16], [1.6, 1.2]] }
+    };
+    function bodyShape(av, g, bw) {
+      bw = Math.round(bw * 20) / 20; var F = FORMS[g], kb = Math.max(0, (bw - 1) / 3), kt = Math.max(0, 1 - bw), WP = kb > 0 ? WGT.big : WGT.thin, kk = kb > 0 ? kb : kt; av.girth = 1 + 0.45 * kb - 0.1 * kt;
+      if (!F && !kk) return; var FS = F ? Math.round(F.s / (1 + 1.1 * kb) * 100) / 100 : 0, names = Object.keys(FGEO);
+      if (names.length > 700) { names.forEach(function (n) { FGEO[n].dispose(); }); FGEO = {}; }   // dragging the slider makes many shapes
+      function mix(L, y) { return 1 + (at(L, y) - 1) * kk; } function at(L, y) { return y <= L[0][0] ? L[0][1] : lineAt(L, y); }
+      function KX(y) { return (F ? formAt(F.w, y, FS) : 1) * mix(WP.w, y); }
+      function KZ(y, front) { return (F ? formAt(front && F.f || F.d, y, FS) : 1) * mix(front ? WP.f : WP.b, y); }
       av.root.updateMatrixWorld(true);
-      function part(top, frame) {   // frame: the group whose numbers are real sizes, 1 m above the floor
-        var inv = new T.Matrix4().copy(frame.matrixWorld).invert(), L = []; top.traverse(function (o) { if (o.isMesh) L.push(o); });
-        L.forEach(function (o) {
-          var G = o.geometry, M = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), sh = G.userData.shared, key = G.uuid + "|" + g + "|" + FS + "|" + M.elements.map(function (e) { return Math.round(e * 1e4); }).join(","), H = sh ? FGEO[key] : null;
+      function part(list, frame, kx, kz, y0, id) {   // frame: the group whose numbers are real sizes; y0 = its height above the profile's zero
+        var inv = new T.Matrix4().copy(frame.matrixWorld).invert();
+        list.forEach(function (o) {
+          var G = o.geometry, M = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), sh = G.userData.shared, key = G.uuid + "|" + g + "|" + bw + "|" + id + "|" + M.elements.map(function (e) { return Math.round(e * 1e4); }).join(","), H = sh ? FGEO[key] : null;
           if (!H) {
             H = new T.BufferGeometry(); var N; for (N in G.attributes) H.setAttribute(N, G.attributes[N]); if (G.index) H.setIndex(G.index); G.groups.forEach(function (q) { H.addGroup(q.start, q.count, q.materialIndex); });
-            var P = G.attributes.position, A = new Float32Array(P.count * 3), B = new T.Matrix4().copy(M).invert(), v = new T.Vector3(), i; for (i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); v.x *= formAt(F.w, v.y + 1, FS); v.z *= formAt(v.z < 0 && F.f || F.d, v.y + 1, FS); v.applyMatrix4(B); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z; }
-            H.setAttribute("position", new T.BufferAttribute(A, 3)); if (sh) { H.userData.shared = 1; FGEO[key] = H; }
+            var P = G.attributes.position, Q = G.attributes.normal, A = new Float32Array(P.count * 3), C = new Float32Array(P.count * 3), B = new T.Matrix4().copy(M).invert(), nm = new T.Matrix3().getNormalMatrix(M), nb = new T.Matrix3().getNormalMatrix(B), v = new T.Vector3(), n = new T.Vector3(), i, e = 0.004;
+            for (i = 0; i < P.count; i++) {
+              v.fromBufferAttribute(P, i).applyMatrix4(M); var y = v.y + y0, fr = v.z < 0, a = kx(y), c = kz(y, fr), da = (kx(y + e) - kx(y - e)) / (2 * e), dc = (kz(y + e, fr) - kz(y - e, fr)) / (2 * e);
+              if (Q) { n.fromBufferAttribute(Q, i).applyMatrix3(nm); n.set(n.x / a, n.y - v.x * da / a * n.x - v.z * dc / c * n.z, n.z / c).applyMatrix3(nb).normalize(); C[i * 3] = n.x; C[i * 3 + 1] = n.y; C[i * 3 + 2] = n.z; }   // the light follows the new shape
+              v.x *= a; v.z *= c; v.applyMatrix4(B); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z;
+            }
+            H.setAttribute("position", new T.BufferAttribute(A, 3)); if (Q) H.setAttribute("normal", new T.BufferAttribute(C, 3)); if (sh) { H.userData.shared = 1; FGEO[key] = H; }
           }
           o.geometry = H;
         });
       }
-      part(av.torso, av.torso.getObjectByName("td") || av.torso); part(av.hips, av.hips.children[0]); part(av.collar, av.collar); if (av.belt) part(av.belt, av.belt);
-      av.arms.forEach(function (p) { p.position.x *= formAt(F.w, 1.21, FS) + (g === 2 ? 0.07 + 0.06 * (av.bwW - 1) : 0); p.scale.x *= (1 + (F.arm - 1) * FS); p.scale.z *= (1 + (F.arm - 1) * FS); });
-      av.legs.forEach(function (p) { p.position.x *= formAt(F.w, 0.66, FS); p.scale.x *= (1 + (F.leg - 1) * FS); p.scale.z *= (1 + (F.leg - 1) * FS); });
+      function meshes(top) { var L = []; top.traverse(function (o) { if (o.isMesh) L.push(o); }); return L; }
+      function own(grp, skip) { var L = []; grp.children.forEach(function (c) { if (c.isMesh && c !== skip) L = L.concat(meshes(c)); }); return L; }
+      part(meshes(av.torso), av.torso.getObjectByName("td") || av.torso, KX, KZ, 1, "b"); part(meshes(av.hips), av.hips.children[0], KX, KZ, 1, "b"); part(meshes(av.collar), av.collar, KX, KZ, 1, "b"); if (av.belt) part(meshes(av.belt), av.belt, KX, KZ, 0, "b");
+      function limb(a, b, y1, y2, t1, t2) { return function (y) { var u = Math.max(0, Math.min(1, (y - y1) / (y2 - y1))); return kb > 0 ? 1 + (a + (b - a) * u - 1) * kb : 1 + (t1 + (t2 - t1) * u - 1) * kt; }; }
+      var up = limb(1.5, 1.26, 0, -0.28, 0.86, 0.9), lo = limb(1.26, 1.1, 0, -0.24, 0.9, 0.94), th = limb(1.42, 1.24, 0, -0.3, 0.86, 0.9), sn = limb(1.24, 1.08, 0, -0.27, 0.9, 0.95), sw = KX(1.21);
+      av.arms.forEach(function (p, i) {
+        var s = i ? 1 : -1, U = p.userData, hang = new T.Group(); if (kk) { part(own(p), p, up, up, 0, "u"); part(own(U.elbow), U.elbow, lo, lo, 0, "l"); }
+        hang.position.copy(p.position); hang.position.x = hang.position.x * sw + s * (g === 2 ? 0.03 : 0); p.position.set(0, 0, 0); hang.rotation.z = s * 0.34 * kb; av.root.add(hang); hang.add(p); U.hang = hang;
+        if (F) { p.scale.x *= 1 + (F.arm - 1) * FS; p.scale.z *= 1 + (F.arm - 1) * FS; }
+      });
+      av.legs.forEach(function (p) {
+        var U = p.userData; if (kk) { part(own(p), p, th, th, 0, "t"); part(own(U.knee), U.knee, sn, sn, 0, "s"); U.ankle.scale.x *= sn(-0.3); U.ankle.scale.z *= 1 + (sn(-0.3) - 1) * 0.6; }
+        p.position.x *= (F ? formAt(F.w, 0.66, FS) : 1) * (1 + 0.36 * kb - 0.06 * kt); if (F) { p.scale.x *= 1 + (F.leg - 1) * FS; p.scale.z *= 1 + (F.leg - 1) * FS; }
+      });
+      av.head.scale.x *= 1 + 0.07 * kb - 0.02 * kt;
     }
     // ---------- putting a person together ----------
     function cachedTex(key, w, h, fn) { var t = TXC[key]; if (!t) { t = TXC[key] = cvTex(w, h, fn); t.userData = {}; t.anisotropy = 8; } return t; }   // shared, never disposed
@@ -10143,6 +10181,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var q = !!st.plain, root = new T.Group(), av = { root: root, head: new T.Group(), eyes: [], pupils: [], arms: [], legs: [], sh: st.sh | 0, bundleCount: 0, band: st.band }, BWI = st.bw == null ? 1 : Math.max(0, Math.min(4, +st.bw || 0));
       function bwAt(a) { var i = Math.min(3, Math.floor(BWI)), f = BWI - i; return a[i] + (a[i + 1] - a[i]) * f; }
       av.bwW = bwAt([0.88, 1, 1.18, 1.38, 1.62]); av.bwD = bwAt([0.86, 1, 1.28, 1.58, 1.9]); av.bwL = bwAt([0.9, 1, 1.1, 1.2, 1.32]); av.bwA = bwAt([0.92, 1, 1.1, 1.2, 1.3]);   // body shape: slim .. very big
+      if (!q) av.bwW = av.bwD = av.bwL = av.bwA = 1;   // people you look at closely get a real body shape (bodyShape); the baked crowds keep the simple stretch
       var S = SHIRT_DEFS[av.sh] || SHIRT_DEFS[0], P = PANT_DEFS[st.pn | 0] || PANT_DEFS[0], base = S.base != null ? S.base : st.jacket, pb = P.color != null ? P.color : st.pants;
       function painted(m, tint, tex) { m.map = tex; m.color.setHex(0xffffff); m.userData.base = tint; return m; }   // a fully painted fabric (its plain colour is kept for the crowds)
       av.skin = clam(st.skin); av.skinD = clam(mixHex(st.skin, 0xb8483c, 0.4)); av.noseM = clam(mixHex(st.skin, 0xe86a5a, 0.16)); av.blushM = blushMat(st);
@@ -10168,7 +10207,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         av.tor(geoc("chain", function () { return new T.TubeGeometry(new T.CatmullRomCurve3([-1, -0.8, -0.4, 0, 0.4, 0.8, 1].map(function (k) { var y = 1.36 - 0.2 * Math.cos(k * Math.PI / 2), x = k * 0.135; return new T.Vector3(x, y - 1, frontZ(x, Math.min(1.34, y), 0.04)); })), 40, 0.0085, 8, false); }), gm, 0);
         var md = av.tor(geoc("medal", function () { return new T.CylinderGeometry(0.042, 0.042, 0.012, 24); }), gm, 0); md.rotation.x = Math.PI / 2; md.position.set(0, 0.125, frontZ(0, 1.125, 0.045));
       }
-      if (st.g) reform(av, st.g);
+      if (!q) bodyShape(av, st.g | 0, BWI); if (FORMS[st.g] && !q) tallBuild(av, FORMS[st.g]);
       return av;
     }
     return { make: makeAvatar, shirts: SHIRT_DEFS, torsoAt: torsoAt, frontZ: frontZ, faceZ: faceZ, shirtGeo: shirtGeo, gridGeo: gridGeo, geoc: geoc, inkN: inkN };
@@ -11345,6 +11384,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp0 = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0 && !WCMIR.fp, fp = fp0 && !lobbyOn,   /* v280: in the restroom your full body is drawn for the mirror (on a layer the main camera skips) */ shOnly = fp0 && lobbyOn, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
+        if (av.tall) av.tall(!fp && !c.sit);
         av.head.visible = !fp; if (isMe && av.root.userData.l1 !== shOnly) { av.root.userData.l1 = shOnly; av.root.traverse(function (o) { if (!o.isMesh) return; if (shOnly) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = SHONLY_M; } else if (o.userData.m0) { o.material = o.userData.m0; o.userData.m0 = null; } }); }   /* v249g: in the lobby in first person your whole normal body is kept for the shadow only (the camera skips layer 1), so your shadow looks like a real person, the same as in third person */
         av.carryS.sp.visible = !fp; if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
         var fall = c.fall || 0, wa = Math.min(1, c.spd / 3.2);
@@ -11364,11 +11404,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         root.rotation.order = "YXZ";
         // v184: a game-style ready crouch (not a deep squat): knees half bent, one foot a step ahead, the back one on its toes, back a little forward, hands up and ready
         var CRL = 0.2 * cr;
-        root.position.set(c.x + Math.sin(c.yaw) * 0.07 * cr, c.y + jy - fall * fall * 7 + bob - 0.22 * cr - 0.06 * landK, c.z + Math.cos(c.yaw) * 0.07 * cr);
+        root.position.set(c.x + Math.sin(c.yaw) * 0.07 * cr, c.y + jy - fall * fall * 7 + bob - 0.22 * cr * (av.legK && !fp ? av.legK : 1) - 0.06 * landK, c.z + Math.cos(c.yaw) * 0.07 * cr);
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
         root.rotation.y = c.yaw + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
         root.visible = fall < 0.98;
-        var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible && !lobbyOn; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.bwW || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
+        var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible && !lobbyOn; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.girth || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
         if (fp) { root.position.x += Math.sin(c.yaw) * 0.26; root.position.z += Math.cos(c.yaw) * 0.26; root.position.y -= 0.26 * cr + 0.14 + bob; root.rotation.x = fall * 0.8; root.rotation.z = 0; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
         var kdA = c.kd || 0; if (kdA > 0.01 && !fp) { root.rotation.x -= kdA * 1.45; root.position.y += kdA * 0.14; root.rotation.z += Math.sin(t / 90) * 0.06 * kdA; }   // v197: a prank knocked them down: flat on the back, legs kicking a little
         // legs: swing along the direction of travel (forward/back for walking, apart/together for side steps), longer strides when running
@@ -11788,6 +11828,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         TH.c.position.set(0, cam[0] + 0.05, cam[1]); TH.c.lookAt(0, cam[0], 0);
         var lk = {}; for (var q in look) lk[q] = look[q]; lk[field] = i; if (field === "hs") lk.gl = 0;
         var av = makeAvatar(lookStyle(role, lk)); av.nameS.visible = false; av.carryS.visible = false;
+        if (av.up && (field === "hs" || field === "gl")) { TH.c.position.y += 0.125; TH.c.lookAt(0, cam[0] + 0.125, 0); }   // the taller build: the head is higher
         av.root.rotation.y = Math.PI + 0.4; TH.s.add(av.root);
         TH.r.render(TH.s, TH.c); var url = TH.r.domElement.toDataURL("image/png");
         TH.s.remove(av.root); av.root.traverse(function (o) { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.userData && o.material.map.userData.mine) o.material.map.dispose(); });
