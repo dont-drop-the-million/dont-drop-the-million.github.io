@@ -1610,7 +1610,11 @@ html.en #paths > #solo::after { transform:scaleX(-1) }
 .mm-keys { margin:0; justify-content:center }
 }
 @media(min-width:860px) and (min-height:511px) {
-  .mm { grid-template-columns:minmax(0,1fr) minmax(0,1.07fr) }
+  .mm { max-width:none; margin:0; padding-inline:clamp(4px,1.2vw,32px); gap:2vw; grid-template-columns:minmax(0,min(46vw,820px)) minmax(0,1fr) }   /* v313: the menu hugs the right edge on every width */
+  .mm-main { width:100% }
+  .mm-story { font-size:clamp(14px,1.45vh,20px) }
+  .mm-main .acct-who small { font-size:clamp(13px,1.4vh,19px) }
+  .mm-main .acct-card { max-width:clamp(480px,26vw,680px) }
   .mm-main { justify-self:start; padding-block:clamp(8px,1.5vh,18px); gap:clamp(5px,.95vh,11px) }
   .mm { padding-block:4px }
   .mm-stack { width:clamp(64px,7.4vh,100px) }
@@ -2261,7 +2265,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
               <path fill="#146754" d="M0 0H190L246 -68V-21L190 47H0Z"/>
               <path fill="#87c193" d="M190 0L246 -68V-30L190 38Z"/>
               <path fill="#e4e6b8" d="M0 0H190V38H0Z"/>
-              <path stroke="#749879" stroke-width="2" d="M2 11H92M122 11H188L243 -55M3 21H60M78 21H188L244 -45M20 30H162"/>
+              <path fill="none" stroke="#749879" stroke-width="2" d="M2 11H92M122 11H188L243 -55M3 21H60M78 21H188L244 -45M20 30H162"/>
               <path fill="url(#showMint)" d="M0 0L56 -68H246L190 0Z"/>
               <g transform="matrix(1 0 -.82 1 56 -68)" stroke="#197353" stroke-width="3">
                 <path fill="none" d="M22 8H168Q168 18 179 18V50Q168 50 168 60H22Q22 50 11 50V18Q22 18 22 8Z"/>
@@ -11211,6 +11215,40 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // ===================== v247: THE LOBBY: a terrace by the sea at sunset (far from the studio and the casino) =====================
     // a basketball half court with a real ball, benches, palms, lamps, a dressing booth (opens the customizer), an invite board and the ready circle
     var LOB3 = null, lobbyOn = false, BALL = null, LB_SCORE = 0;
+    // Static park fittings. Bake colour and placement once, then instance the complete model.
+    function parkBatch() {
+      var P = [], N = [], U = [], C = [], I = [], tint = new T.Color();
+      function add(geo, color, x, y, z) {
+        var a = geo.attributes, p = a.position, n = a.normal, uv = a.uv, ix = geo.index, off = P.length / 3;
+        tint.setHex(color);
+        for (var i = 0; i < p.count; i++) {
+          P.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z);
+          N.push(n.getX(i), n.getY(i), n.getZ(i)); U.push(uv.getX(i), uv.getY(i));
+          C.push(tint.r, tint.g, tint.b);
+        }
+        for (i = 0; i < (ix ? ix.count : p.count); i++) I.push(off + (ix ? ix.getX(i) : i));
+      }
+      function finish() {
+        var geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(N, 3));
+        geo.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); geo.setAttribute("color", new T.Float32BufferAttribute(C, 3));
+        geo.setIndex(I); return geo;
+      }
+      return { add: add, finish: finish };
+    }
+    // Long flat faces, with the outer strip rolled around each edge. UVs follow the actual dimensions.
+    function parkBox(w, h, d, r) {
+      var geo = new T.BoxGeometry(1, 1, 1, 3, 3, 3), a = geo.attributes, p = a.position, n = a.normal;
+      var v = new T.Vector3(), b = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
+      for (var i = 0; i < p.count; i++) {
+        var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        v.set(Math.abs(x) > 0.4 ? x : 0, Math.abs(y) > 0.4 ? y : 0, Math.abs(z) > 0.4 ? z : 0).normalize();
+        var X = Math.sign(x) * b.x + r * v.x, Y = Math.sign(y) * b.y + r * v.y, Z = Math.sign(z) * b.z + r * v.z;
+        a.uv.setXY(i, 0.5 + (n.getX(i) ? Z / d : X / w), 0.5 + (n.getY(i) ? Z / d : Y / h));
+        p.setXYZ(i, X, Y, Z); n.setXYZ(i, v.x, v.y, v.z);
+      }
+      return geo;
+    }
     function lobbyBuild() {
       var g = new T.Group(), LX = 300, LZ = 0; g.visible = false; scene.add(g);
       function cvT(w, h, fn) { var c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h); var t = new T.CanvasTexture(c); t.anisotropy = 4; return t; }
@@ -11301,10 +11339,50 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       });
       var court = mesh(new T.PlaneGeometry(14, 12), new T.MeshPhongMaterial({ color: 0xb0b0b8, map: courtT, specular: 0x141418, shininess: 12 }), LX - 9, 0.006, LZ - 7); court.rotation.x = -Math.PI / 2;
       var hx = LX - 15.6, hz = LZ - 7;
-      mesh(new T.CylinderGeometry(0.1, 0.12, 3.5, 12), lm(0x2a2e3a), hx - 0.9, 1.75, hz); mesh(new T.BoxGeometry(0.9, 0.12, 0.12), lm(0x2a2e3a), hx - 0.45, 3.35, hz);
-      var bbT = cvT(256, 150, function (c, w, h) { c.fillStyle = "#f6f6f8"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c4122e"; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.strokeRect(w / 2 - 38, h - 70, 76, 56); });
-      var bb = mesh(new T.BoxGeometry(0.05, 1.05, 1.8), [lm(0xf6f6f8, { map: bbT }), lm(0xf6f6f8, { map: bbT }), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd)], hx, 3.35, hz); bb.rotation.y = 0;
-      var rim = mesh(new T.TorusGeometry(0.25, 0.018, 8, 32), new T.MeshPhongMaterial({ color: 0xff5a1a, shininess: 60 }), hx + 0.32, 3.05, hz); rim.rotation.x = Math.PI / 2;   /* v251: a slightly wider hoop for the bigger ball */
+      (function parkHoop() {
+        var steel = parkBatch(), navy = 0x29354c, blue = 0x435572, alloy = 0x97a4af, rubber = 0x182237;
+        function box(x, y, z, w, h, d, r, col) { steel.add(parkBox(w, h, d, r), col, x, y, z); }
+        function collar(y, h, top, bottom, col) { steel.add(new T.CylinderGeometry(top, bottom, h, 24), col, -0.9, y, 0); }
+        // Anchored shoe, padded sleeve with bound edges, tapered upright and socket.
+        collar(0.027, 0.054, 0.274, 0.293, rubber); collar(0.072, 0.04, 0.244, 0.274, blue);
+        for (var i = 0; i < 8; i++) {
+          var a = (i + 0.5) * Math.PI / 4;
+          steel.add(new T.CylinderGeometry(0.018, 0.021, 0.022, 6), alloy, -0.9 + 0.215 * Math.cos(a), 0.103, 0.215 * Math.sin(a));
+        }
+        collar(0.123, 0.062, 0.166, 0.182, rubber);
+        collar(0.89, 1.48, 0.163, 0.17, navy);
+        [0.19, 1.58].forEach(function (y) { collar(y, 0.067, 0.174, 0.174, rubber); });
+        collar(1.51, 0.035, 0.166, 0.166, 0xee562f); collar(1.647, 0.04, 0.13, 0.163, blue);
+        collar(2.51, 1.7, 0.092, 0.116, blue);
+        collar(3.28, 0.24, 0.113, 0.113, navy); collar(3.415, 0.03, 0.096, 0.114, alloy);
+        collar(3.444, 0.028, 0.079, 0.096, navy);
+        box(-0.45, 3.35, 0, 0.87, 0.12, 0.12, 0.015, navy);
+        box(-0.771, 3.35, 0, 0.098, 0.144, 0.146, 0.012, blue);
+        box(-0.115, 3.35, 0, 0.106, 0.15, 0.15, 0.012, blue);
+        box(-0.049, 3.35, 0, 0.05, 0.326, 0.292, 0.012, navy);
+        [-1, 1].forEach(function (side) {
+          steel.add(parkBox(0.218, 0.054, 0.038, 0.009).rotateZ(0.71), blue, -0.762, 3.234, side * 0.037);
+          [-0.1, 0.1].forEach(function (dy) {
+            steel.add(new T.CylinderGeometry(0.016, 0.016, 0.012, 6).rotateZ(Math.PI / 2), alloy, -0.08, 3.35 + dy, side * 0.105);
+          });
+        });
+        // v313: the board keeps its classic look (the user asked for it): bright white, a thick red border and square, no grey frame.
+        // Same drawing as before at four times the size, so the lines are crisp.
+        var bbT = cvT(1024, 600, function (c, w, h) { c.scale(4, 4); w /= 4; h /= 4; c.fillStyle = "#f6f6f8"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c4122e"; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.strokeRect(w / 2 - 38, h - 70, 76, 56); });
+        mesh(new T.BoxGeometry(0.05, 1.05, 1.8), [lm(0xf6f6f8, { map: bbT }), lm(0xf6f6f8, { map: bbT }), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd), lm(0xdddddd)], hx, 3.35, hz);
+        // The shoe bridges just the gap to the outside of the ring.
+        box(0.036, 3.006, 0, 0.018, 0.136, 0.172, 0.006, 0x9e281d);
+        box(0.056, 3.045, 0, 0.03, 0.03, 0.135, 0.006, 0xe44b15);
+        [-1, 1].forEach(function (side) {
+          steel.add(new T.CylinderGeometry(0.009, 0.009, 0.007, 6).rotateZ(-Math.PI / 2), alloy, 0.048, 2.969, side * 0.059);
+        });
+        steel.add(new T.TorusGeometry(0.25, 0.018, 10, 56).rotateX(Math.PI / 2), 0xf25410, 0.32, 3.05, 0);
+        for (i = 0; i < 12; i++) {
+          a = i * Math.PI / 6;
+          steel.add(new T.TorusGeometry(0.012, 0.004, 5, 10).rotateY(-a), 0xc63a0e, 0.32 + 0.246 * Math.cos(a), 3.03, 0.246 * Math.sin(a));
+        }
+        mesh(steel.finish(), new T.MeshPhongMaterial({ vertexColors: true, specular: 0x25252b, shininess: 36 }), hx, 0, hz);
+      })();
       /* v263: the net: diamond rows of knots (each row turned half a step), every rope drawn as a thin lit cord (instanced cylinders), the top
          row tied to the rim. Motion: no cloth waves (they looked like jelly): each knot keeps its place in the net's shape; the ball pushes
          the knots it touches out of its way and drags them down a little, they follow fast and come back with one small bounce, then rest */
@@ -11320,8 +11398,69 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           draw: function () { var N = this, ps = N.pos; for (var k = 0; k < N.links.length / 2; k++) { var a = N.links[k * 2] * 3, b = N.links[k * 2 + 1] * 3; V.set(ps[b] - ps[a], ps[b + 1] - ps[a + 1], ps[b + 2] - ps[a + 2]); var len = V.length() || 1e-4; V.multiplyScalar(1 / len); Q.setFromUnitVectors(UPn, V); M.compose(PM.set(ps[a], ps[a + 1], ps[a + 2]), Q, S.set(0.0055, len, 0.0055)); ropes.setMatrixAt(k, M); } ropes.instanceMatrix.needsUpdate = true; } };
         LB_NET.draw();
       })();
-      function bench(x, z, ry) { var b = new T.Group(); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); for (var i = 0; i < 3; i++) { var s = new T.Mesh(new T.BoxGeometry(1.8, 0.05, 0.12), lm(0x8a5a32)); s.position.set(0, 0.46, -0.16 + i * 0.16); b.add(s); } for (i = 0; i < 2; i++) { var bk = new T.Mesh(new T.BoxGeometry(1.8, 0.1, 0.04), lm(0x8a5a32)); bk.position.set(0, 0.7 + i * 0.16, -0.26); b.add(bk); } [-0.8, 0.8].forEach(function (q) { var l = new T.Mesh(new T.BoxGeometry(0.06, 0.46, 0.5), lm(0x2a2a30)); l.position.set(q, 0.23, -0.05); b.add(l); }); }
-      bench(LX + 2, LZ - 15.5, 0); bench(LX + 6.5, LZ - 15.5, 0); bench(LX - 3, LZ + 15.5, Math.PI); bench(LX + 12, LZ + 15.5, Math.PI);
+      (function parkBenches() {
+        var boards = parkBatch(), frame = parkBatch(), iron = 0x303b46, brass = 0xc59859;
+        // Eight cuts of the same timber, each with its own flowing grain and small knots.
+        var grain = cvT(512, 512, function (c, w, h) {
+          c.fillStyle = "#d89858"; c.fillRect(0, 0, w, h);
+          for (var j = 0; j < 8; j++) {
+            var kx = 66 + (j * 259.7) % 384, ky = 18 + j * 64 + j * 17 % 26;
+            for (var i = 0; i < 30; i++) {
+              var y = j * 64 + 2.13 * i, phase = i * 0.36 + j;
+              c.strokeStyle = i % 3 ? "rgba(97,40,12,.23)" : "rgba(255,213,146,.36)";
+              c.lineWidth = 0.6 + i % 5 * 0.34; c.beginPath();
+              for (var x = 0; x <= 512; x += 4) {
+                var dx = (x - kx) / 34, dy = (y - ky) / 9;
+                c.lineTo(x, y + 1.8 * Math.sin(x * 0.027 + phase) + 0.55 * Math.sin(x * 0.118 + i) + 11 * dy * Math.exp(-dx * dx - dy * dy));
+              }
+              c.stroke();
+            }
+            c.fillStyle = "rgba(98,42,15,.45)"; c.beginPath(); c.ellipse(kx, ky, 8, 1.9, 0, 0, 6.284); c.fill();
+          }
+        });
+        function slat(i, y, z, back) {
+          var geo = parkBox(1.8, 0.051, back ? 0.107 : 0.098, 0.012), uv = geo.attributes.uv;
+          for (var k = 0; k < uv.count; k++) uv.setY(k, (i + 0.06 + uv.getY(k) * 0.88) / 8);
+          var angle = back ? Math.PI / 2 - 0.118 : 0;
+          boards.add(geo.rotateX(angle), [0x847166, 0x978072, 0x8d7668, 0x90796e, 0xb39b8a, 0xc8ac91, 0xbca28b][i], 0, y, z);
+          if (i === 2 || i === 5) return; // Covered by the arm sockets.
+          [-0.744, 0.744].forEach(function (x) {
+            frame.add(new T.SphereGeometry(1, 10, 6).scale(0.012, 0.005, 0.012).rotateX(angle), brass,
+              x, y + 0.025 * Math.cos(angle), z + 0.025 * Math.sin(angle));
+          });
+        }
+        for (var i = 0; i < 4; i++) slat(i, 0.46, -0.166 + 0.112 * i, false);
+        for (i = 0; i < 3; i++) slat(4 + i, 0.602 + i * 0.124, -0.214 - 0.0147 * i, true);
+        frame.add(parkBox(1.49, 0.056, 0.046, 0.01), iron, 0, 0.38, -0.07);
+        [-0.744, 0.744].forEach(function (x) {
+          function bend(points, r) {
+            var path = new T.CatmullRomCurve3(points.map(function (p) { return new T.Vector3(x, p[0], p[1]); }));
+            frame.add(new T.TubeGeometry(path, 16, r, 10, false), iron, 0, 0, 0);
+          }
+          // Cast trestle, swept back support and continuous curved arm.
+          bend([[0.032,-0.222],[0.25,-0.156],[0.38,-0.104],[0.392,0.025],[0.26,0.102],[0.032,0.144]], 0.037);
+          bend([[0.39,-0.105],[0.416,-0.202],[0.57,-0.244],[0.857,-0.275]], 0.025);
+          frame.add(new T.SphereGeometry(0.025, 10, 6), iron, x, 0.857, -0.275);
+          frame.add(parkBox(0.084, 0.058, 0.45, 0.012), iron, x, 0.406, -0.015);
+          [-0.222, 0.144].forEach(function (z) {
+            frame.add(parkBox(0.107, 0.044, 0.13, 0.012), iron, x, 0.022, z);
+          });
+          bend([[0.72,-0.215],[0.722,-0.05],[0.696,0.12],[0.609,0.152],[0.494,0.063]], 0.023);
+          frame.add(new T.CylinderGeometry(0.029, 0.038, 0.022, 14), iron, x, 0.496, 0.063);
+          frame.add(parkBox(0.073, 0.048, 0.225, 0.022).rotateX(-0.045), iron, x, 0.723, -0.039);
+          frame.add(new T.CylinderGeometry(0.018, 0.018, 0.089, 8).rotateZ(Math.PI / 2), brass, x, 0.401, -0.132);
+        });
+        function set(geo, map) {
+          var im = new T.InstancedMesh(geo, new T.MeshPhongMaterial({ vertexColors: true, map: map, specular: map ? 0x150e09 : 0x2a2a2a, shininess: 26 }), 4);
+          im.frustumCulled = false; g.add(im); return im;
+        }
+        var wood = set(boards.finish(), grain), metal = set(frame.finish(), null), count = 0;
+        function bench(x, z, ry) {
+          var m = new T.Matrix4().makeRotationY(ry).setPosition(x, 0, z);
+          wood.setMatrixAt(count, m); metal.setMatrixAt(count++, m);
+        }
+        bench(LX + 2, LZ - 15.5, 0); bench(LX + 6.5, LZ - 15.5, 0); bench(LX - 3, LZ + 15.5, Math.PI); bench(LX + 12, LZ + 15.5, Math.PI);
+      })();
       function palm(x, z, s) { var px = x, py = 0, tr = lm(0x7a5a3a); for (var i = 0; i < 7; i++) { var seg = new T.Mesh(new T.CylinderGeometry(0.14 * s, 0.17 * s, 0.9 * s, 8), tr); px += 0.08 * s; seg.position.set(px, py + 0.45 * s, z); seg.rotation.z = -0.1; g.add(seg); py += 0.88 * s; } for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2, lf = new T.Mesh(new T.BoxGeometry(2.4 * s, 0.04, 0.42 * s), lm(k % 2 ? 0x2f7a3a : 0x3f8a42)); lf.position.set(px + Math.cos(a) * 1.0 * s, py - 0.2 * s, z + Math.sin(a) * 1.0 * s); lf.rotation.y = -a; lf.rotation.z = -0.45; g.add(lf); } }
 
       // v251: warm lanterns instead of the plain poles: a black iron post with a ring, a lantern of warm glass under a little roof and a finial,
@@ -11434,14 +11573,94 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function fenceLine(x0, z0, x1, z1) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 0.2), q; for (q = 0; q <= n; q++) { var f = q / n, fx = x0 + (x1 - x0) * f, fz = z0 + (z1 - z0) * f; put(pkIM, fx, 0.62, fz, 1, 1, 1); put(tipIM, fx, 1.27, fz, 1, 1, 1); } [0.16, 1.12].forEach(function (y) { mesh(new T.BoxGeometry(Math.abs(x1 - x0) + 0.07, 0.05, Math.abs(z1 - z0) + 0.07), ironM, (x0 + x1) / 2, y, (z0 + z1) / 2); }); var np = Math.round(L / 2.4); for (q = 0; q <= np; q++) { var f2 = q / np, px = x0 + (x1 - x0) * f2, pz = z0 + (z1 - z0) * f2; put(poIM, px, 0.75, pz, 1, 1, 1); put(capIM, px, 1.56, pz, 1, 1, 1); } }
       fenceLine(LX - 17, LZ - 17, LX - 17, LZ + 17); fenceLine(LX - 17, LZ - 17, LX + 16.9, LZ - 17); fenceLine(LX - 17, LZ + 17, LX + 16.9, LZ + 17);
       fin(pkIM); fin(tipIM); fin(poIM); fin(capIM);
-      var bushIM = inst(new T.SphereGeometry(1, 10, 7), lm(0xffffff), 300), GR = [0x2f5e2a, 0x3a6e30, 0x2a5426, 0x46783a];
-      function hedge(x0, z0, x1, z1, ox, oz, step, rmin, rmax, seed) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / step); for (var q = 0; q <= n; q++) { var f = q / n, r = rmin + (rmax - rmin) * rnd(seed + q); put(bushIM, x0 + (x1 - x0) * f + ox, r * 0.62, z0 + (z1 - z0) * f + oz, r, r * 0.8, r, GR[(q + seed) % 4]); } }
+      // Collect placements here and instance them with the existing tree builders below.
+      var shrubs = [];
+      function hedge(x0, z0, x1, z1, ox, oz, step, rmin, rmax, seed) {
+        var n = Math.round(Math.hypot(x1 - x0, z1 - z0) / step);
+        for (var q = 0; q <= n; q++) {
+          var f = q / n, r = rmin + (rmax - rmin) * rnd(seed + q);
+          shrubs.push([x0 + (x1 - x0) * f + ox, r * 0.62, z0 + (z1 - z0) * f + oz, r, r * 0.8]);
+        }
+      }
       hedge(LX - 17, LZ - 17.6, LX - 17, LZ + 17.6, -0.9, 0, 1.0, 0.55, 0.85, 1); hedge(LX - 17.6, LZ - 17, LX + 16.6, LZ - 17, 0, -0.9, 1.0, 0.55, 0.85, 50); hedge(LX - 17.6, LZ + 17, LX + 16.6, LZ + 17, 0, 0.9, 1.0, 0.55, 0.85, 99);
       hedge(LX - 19.2, LZ - 19, LX - 19.2, LZ + 19, 0, 0, 1.5, 0.9, 1.3, 150); hedge(LX - 19, LZ - 19.2, LX + 16, LZ - 19.2, 0, 0, 1.5, 0.9, 1.3, 200); hedge(LX - 19, LZ + 19.2, LX + 16, LZ + 19.2, 0, 0, 1.5, 0.9, 1.3, 250);
-      // flower beds along the fence
-      var stemIM = inst(new T.CylinderGeometry(0.012, 0.012, 0.3, 4), lm(0x3a7a32), 160), headIM = inst(new T.SphereGeometry(0.07, 8, 6), lm(0xffffff, { emissive: 0x1c1c1c }), 160), FLC = [0xffd23f, 0xff5a6a, 0xff9ad0, 0xfff6ea, 0xb06aff, 0xff9a3a];
-      [[-16.15, -2], [-16.15, 6], [-3, 16.35], [9, 16.35], [-3, -16.35], [10, -16.35]].forEach(function (p, n) { var bx = LX + p[0], bz = LZ + p[1], al = Math.abs(p[0]) > 15, W = al ? 0.9 : 3.2, D = al ? 3.2 : 0.9, q; mesh(new T.BoxGeometry(W, 0.28, D), lm(0xb8a888), bx, 0.14, bz); mesh(new T.BoxGeometry(W - 0.12, 0.04, D - 0.12), lm(0x3a2a1a), bx, 0.29, bz); for (q = 0; q < 3; q++) { var t = (q + 0.5) / 3 - 0.5; put(bushIM, bx + (al ? 0 : t * (W - 0.6)), 0.38, bz + (al ? t * (D - 0.6) : 0), 0.26, 0.2, 0.26, GR[(q + n) % 4]); } for (q = 0; q < 22; q++) { var ox = (rnd(n * 40 + q) - 0.5) * (W - 0.25), oz = (rnd(n * 40 + q + 17) - 0.5) * (D - 0.25), hh = 0.85 + rnd(q + n) * 0.4; put(stemIM, bx + ox, 0.31 + 0.15 * hh, bz + oz, 1, hh, 1); put(headIM, bx + ox, 0.34 + 0.3 * hh, bz + oz, 1, 1, 1, FLC[(q + n * 2) % 6]); } });
-      fin(bushIM); fin(stemIM); fin(headIM);
+      // Flower beds along the fence. One stone surround, a planted soil surface and three flower varieties.
+      (function parkBeds() {
+        var stone = parkBatch(), plants = parkBatch(), beds = [[-16.15, -2], [-16.15, 6], [-3, 16.35], [9, 16.35], [-3, -16.35], [10, -16.35]];
+        function block(x, y, z, w, h, d, r, color) { stone.add(parkBox(w, h, d, r), color, x, y, z); }
+        block(0, 0.031, 0, 3.07, 0.062, 0.78, 0.01, 0x80604b);
+        block(0, 0.144, 0, 3.14, 0.174, 0.84, 0.019, 0xc69c79);
+        block(0, 0.235, 0, 3.13, 0.028, 0.83, 0.007, 0x966447);
+        block(0, 0.258, 0, 3.18, 0.029, 0.88, 0.006, 0xbda183);
+        [-1, 1].forEach(function (s) {
+          for (var i = 0; i < 5; i++) block((i - 2) * 0.64, 0.29, s * 0.397, 0.638, 0.061, 0.106, 0.009, i % 2 ? 0xe1cba5 : 0xead6b5);
+          block(s * 1.547, 0.29, 0, 0.106, 0.061, 0.69, 0.009, 0xe1cba5);
+        });
+        var surround = inst(stone.finish(), lm(0xffffff, { vertexColors: true }), 6);
+        var soilT = cvT(512, 128, function (c, w, h) {
+          c.fillStyle = "#483025"; c.fillRect(0, 0, w, h);
+          for (var i = 0; i < 2500; i++) {
+            c.fillStyle = ["#39241c", "#53372c", "#714937", "#36221e"][i % 4];
+            c.fillRect(w * rnd(i), h * rnd(3301 + i), 1 + rnd(i + 27) * 4, 2);
+          }
+        });
+        var soil = inst(new T.BoxGeometry(3.005, 0.047, 0.7), lm(0xffffff, { map: soilT }), 6);
+        // A shallow midrib and a cupped tip make the leaves and petals read from above and in profile.
+        function blade(length, width, rise, curl, petal) {
+          var geo = new T.PlaneGeometry(1, 1, 2, 4), p = geo.attributes.position;
+          var profile = petal ? [0.06, 0.285, 0.64, 1, 0.49] : [0.09, 0.75, 1, 0.65, 0.018];
+          for (var i = 0; i < p.count; i++) {
+            var j = Math.floor(i / 3), t = j / 4, s = i % 3 - 1;
+            p.setXYZ(i, s * width * profile[j], rise * t + curl * t * t + Math.abs(s) * width * profile[j] * 0.22,
+              length * t - (petal && j === 4 && s ? length * 0.07 : 0));
+          }
+          geo.computeVertexNormals(); return geo;
+        }
+        plants.add(new T.CylinderGeometry(0.006, 0.009, 0.32, 5, 1, true), 0x467832, 0, 0.16, 0);
+        for (var k = 0; k < 6; k++) {
+          var len = 0.148 - k * 0.014;
+          plants.add(blade(len, 0.041 - k * 0.003, len * 1.44, -len, false).rotateY(k * 2.4), [0x387333, 0x639b36, 0x458439][k % 3], 0, 0.017 + k * 0.042, 0);
+        }
+        var stems = inst(plants.finish(), lm(0xffffff, { side: T.DoubleSide, vertexColors: true }), 144);
+        function blossom(count, width, rise, hue, center) {
+          var batch = parkBatch();
+          for (var i = 0; i < count; i++) {
+            var a = 2 * Math.PI * i / count;
+            batch.add(blade(0.087, width, 0.047, rise - 0.047, true).rotateY(a), hue[i % 2], 0, -0.008, 0);
+          }
+          batch.add(new T.SphereGeometry(1, 10, 6).scale(0.027, 0.018, 0.027), center, 0, 0.008, 0);
+          batch.add(new T.ConeGeometry(0.022, 0.024, 7).rotateX(Math.PI), 0x558736, 0, -0.014, 0);
+          var geo = batch.finish(), colors = geo.attributes.color, gradient = [0.42, 0.64, 0.8, 0.93, 1];
+          for (i = 0; i < count * 15; i++) {
+            var shade = gradient[Math.floor(i % 15 / 3)];
+            colors.setXYZ(i, colors.getX(i) * (0.5 + 0.5 * shade), colors.getY(i) * shade, colors.getZ(i) * shade);
+          }
+          var head = inst(geo, lm(0xffffff, { side: T.DoubleSide, vertexColors: true, emissive: 0x120807 }), 48);
+          head.userData.ns = 1; return head;
+        }
+        var heads = [blossom(10, 0.02, 0.012, [0xf2ebda, 0xeadcd6], 0xec8e10),
+          blossom(6, 0.036, 0.029, [0xff4464, 0xfc6087], 0xf2b522), blossom(8, 0.026, 0.021, [0xffa716, 0xf88716], 0x813119)];
+        var obj = new T.Object3D();
+        function place(im, x, y, z, yaw, tilt, spin, scale, height) {
+          obj.rotation.set(tilt, yaw, spin, "YXZ"); obj.position.set(x, y, z); obj.scale.set(scale, height, scale); obj.updateMatrix();
+          im.setMatrixAt(im.userData.n++, obj.matrix);
+        }
+        beds.forEach(function (p, n) {
+          var x = LX + p[0], z = LZ + p[1], ry = n < 2 ? Math.PI / 2 : p[1] > 0 ? Math.PI : 0;
+          var cs = Math.cos(ry), sn = Math.sin(ry);
+          place(surround, x, 0, z, ry, 0, 0, 1, 1); place(soil, x, 0.272, z, ry, 0, 0, 1, 1);
+          for (var i = -1; i <= 1; i++) shrubs.push([x + cs * i * 0.91, 0.366, z - sn * i * 0.91, 0.264, 0.167]);
+          for (var q = 0; q < 24; q++) {
+            var seed = 215 * n + q, front = q % 2, u = (q - 11.5) * 0.117 + 0.053 * (rnd(seed) - 0.5);
+            var v = (front ? 1 : -1) * (0.14 + 0.063 * rnd(seed + 40)), fx = x + cs * u + sn * v, fz = z - sn * u + cs * v;
+            var h = (front ? 0.214 : 0.33) + rnd(seed + 68) * 0.119, s = 0.81 + 0.36 * rnd(seed + 101);
+            place(stems, fx, 0.291, fz, seed * 2.4, 0, 0, s, h / 0.32);
+            var kind = (Math.floor(q / 4) + n + (q % 4 === 1 ? 1 : 0)) % 3;
+            place(heads[kind], fx, 0.291 + h, fz, ry + (rnd(seed + 142) - 0.5) * 1.9, 0.35 + 0.73 * rnd(seed + 81), (rnd(seed + 180) - 0.5) * 0.65, s, s);
+          }
+        });
+        [surround, soil, stems].concat(heads).forEach(fin);
+      })();
       // v249d: a clean, simple sports car (the detailed one looked messy, parts poked through each other): one smooth glossy body with wheel
       // arches that narrows toward the nose, the tail and the roof, a dark glass canopy, slim white headlights, a red light bar, and four
       // wheels with five-spoke rims. Nothing else.
@@ -11722,9 +11941,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         plT.wrapS = plT.wrapT = T.RepeatWrapping;
         var rfT = cvT(128, 128, function (c, w, h) { c.fillStyle = "#a84a2a"; c.fillRect(0, 0, w, h); for (var row = 0; row < 4; row++) { var y0 = row * 32, off = (row % 2) * 8; for (var col = -1; col < 9; col++) { var x0 = col * 16 + off, gr = c.createLinearGradient(x0, 0, x0 + 16, 0); gr.addColorStop(0, "#8a3a20"); gr.addColorStop(0.45, "#d0703e"); gr.addColorStop(0.7, "#c05e34"); gr.addColorStop(1, "#7a321c"); c.fillStyle = gr; c.fillRect(x0 + 1, y0, 14, 30); } c.fillStyle = "rgba(40,15,5,.45)"; c.fillRect(0, y0 + 28, w, 4); } for (var q = 0; q < 300; q++) { c.fillStyle = q % 2 ? "rgba(60,40,20,.12)" : "rgba(255,210,160,.08)"; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
         rfT.wrapS = rfT.wrapT = T.RepeatWrapping;
-        var VL = { wallA: [], wallB: [], roof: [], trim: [], glass: [], lit: [], shutG: [], shutB: [], door: [], stone: [], pool: [] };
+        var VL = { wallA: [], wallB: [], roof: [], trim: [], glass: [], lit: [], shutG: [], shutB: [], door: [], stone: [], pool: [], base: [] };
         function wuv(geo) { var p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (var q = 0; q < p.count; q++) { var nx = n.getX(q), nz = n.getZ(q), up = Math.abs(n.getY(q)) > 0.5; u.setXY(q, (up ? p.getX(q) : p.getX(q) * -nz + p.getZ(q) * nx) * 0.5, (up ? p.getZ(q) : p.getY(q)) * 0.5); } return geo; }
-        function B(list, w, h, d, lx, ly, lz, V) { var bg = new T.BoxGeometry(w, h, d); bg.translate(lx, ly + h / 2, lz); bg.rotateY(V.ry); bg.translate(V.x, V.y, V.z); if (list === VL.wallA || list === VL.wallB || list === VL.stone) wuv(bg); list.push(bg); }
+        function B(list, w, h, d, lx, ly, lz, V) { var bg = new T.BoxGeometry(w, h, d); bg.translate(lx, ly + h / 2, lz); bg.rotateY(V.ry); bg.translate(V.x, V.y, V.z); if (list === VL.wallA || list === VL.wallB || list === VL.stone || list === VL.base) wuv(bg); list.push(bg); }
         function hipRoof(V, cx, cz, W, D, y0, rh, o) {
           var hw = W / 2 + o, hd = D / 2 + o, P = [], e = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]], R1, R2, tri;
           if (hw >= hd) { R1 = [-(hw - hd), 0]; R2 = [hw - hd, 0]; tri = [[0, 1, "b"], [0, "b", "a"], [2, 3, "a"], [2, "a", "b"], [1, 2, "b"], [3, 0, "a"]]; }
@@ -11752,24 +11971,24 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         function villa(px, pz, seed, pool) {
           var W = 9 + rnd(seed) * 4, D = 7 + rnd(seed + 1) * 2.5, nf = rnd(seed + 2) > 0.4 ? 2 : 1, FH = 3.1, H = nf * FH + 0.3, wl = rnd(seed + 3) > 0.45 ? VL.wallA : VL.wallB, sh = rnd(seed + 4) > 0.5 ? VL.shutG : VL.shutB;
           var ry = -Math.PI / 2 + (rnd(seed + 8) - 0.5) * 0.5, hs = [], q; for (q = 0; q < 9; q++) { var ox = ((q % 3) - 1) * 7, oz = (Math.floor(q / 3) - 1) * 7; hs.push(TH(LX + px + ox, LZ + pz + oz)); }
-          var top = Math.max(0, Math.max.apply(null, hs)), V = { x: LX + px, y: top, z: LZ + pz, ry: ry }, found = top - Math.min(0, Math.min.apply(null, hs)) + 0.3;
-          B(VL.stone, W + 0.4, 0.45 + found, D + 0.4, 0, -found, 0, V);
+          var top = Math.max(0, Math.max.apply(null, hs)) - 0.3, V = { x: LX + px, y: top, z: LZ + pz, ry: ry }, found = top - Math.min(0, Math.min.apply(null, hs)) + 0.3;
+          B(VL.base, W + 0.3, 0.45 + found, D + 0.3, 0, -found, 0, V);   /* v313: the house sits 0.3 m into the ground on a dark stone base (a pale base looked like a strip of sky under the house) */
           B(wl, W, H, D, 0, 0.45, 0, V);
           if (nf === 2) B(VL.trim, W + 0.08, 0.12, D + 0.08, 0, 0.45 + FH, 0, V);
           hipRoof(V, 0, 0, W, D, 0.45 + H, Math.min(W, D) * 0.34, 0.5);
           windows(V, 0, 0, W, D, nf, FH, 0.45, sh, true, seed, -1);
           if (rnd(seed + 5) > 0.3) {
             var ww = 4.6 + rnd(seed + 6) * 2, wd = D * 0.72, side = rnd(seed + 7) > 0.5 ? 1 : -1, wx = side * (W / 2 + ww / 2 - 0.05), wz = (D - wd) / 2;
-            B(wl, ww, FH + 0.2, wd, wx, 0.45, wz, V); hipRoof(V, wx, wz, ww, wd, 0.45 + FH + 0.2, Math.min(ww, wd) * 0.34, 0.45);
+            B(VL.base, ww + 0.2, 0.45 + found, wd + 0.3, wx, -found, wz, V); B(wl, ww, FH + 0.2, wd, wx, 0.45, wz, V); hipRoof(V, wx, wz, ww, wd, 0.45 + FH + 0.2, Math.min(ww, wd) * 0.34, 0.45);
             windows(V, wx, wz, ww, wd, 1, FH, 0.45, sh, false, seed + 9, side > 0 ? 3 : 1);
           }
           var cxh = W * 0.22 * (rnd(seed + 10) > 0.5 ? 1 : -1), czh = D * 0.18; B(wl, 0.75, 3.0, 0.75, cxh, 0.45 + H, czh, V); B(VL.trim, 0.95, 0.16, 0.95, cxh, 0.45 + H + 3.0, czh, V);
-          if (pool) { B(VL.stone, 8.2, 0.3, 4.6, 0, -0.15, -(D / 2 + 4.8), V); B(VL.pool, 7.2, 0.05, 3.6, 0, 0.11, -(D / 2 + 4.8), V); }
+          if (pool) { B(VL.stone, 8.2, 0.3, 4.6, 0, 0.15, -(D / 2 + 4.8), V); B(VL.pool, 7.2, 0.05, 3.6, 0, 0.41, -(D / 2 + 4.8), V); }
           VILLAS.push({ x: V.x, z: V.z, r: Math.max(W, D) * 0.75 + (pool ? 4 : 2), V: V, W: W, D: D });
         }
         [[-60, -18, 1], [-62, 18, 0], [-58, 50, 1], [-58, -54, 0], [-90, 0, 0], [-96, -40, 0], [-98, 40, 1], [-128, -12, 0], [-132, 30, 0], [-122, -72, 0], [-22, 70, 1], [-26, -74, 0]].forEach(function (p, n) { villa(p[0], p[1], 40 + n * 11, p[2]); });
         var vm = {
-          wallA: lm(0xfbf3e8, { map: plT }), wallB: lm(0xf2d6b2, { map: plT }), roof: lm(0xffffff, { map: rfT, side: T.DoubleSide }), trim: lm(0xfffaf2), stone: lm(0xc9b79c, { map: plT }),
+          wallA: lm(0xfbf3e8, { map: plT }), wallB: lm(0xf2d6b2, { map: plT }), roof: lm(0xffffff, { map: rfT, side: T.DoubleSide }), trim: lm(0xfffaf2), stone: lm(0xc9b79c, { map: plT }), base: lm(0x6b5f50, { map: plT }),
           glass: new T.MeshPhongMaterial({ color: 0x1a2230, specular: 0xffffff, shininess: 90, envMap: ENVC, reflectivity: 0.55, combine: T.MixOperation }), lit: new T.MeshBasicMaterial({ color: 0xffc27a }),
           shutG: lm(0x5f7d5a), shutB: lm(0x4f7096), door: lm(0x6a4028), pool: new T.MeshPhongMaterial({ color: 0x3ab4c8, specular: 0xffffff, shininess: 100, envMap: ENVC, reflectivity: 0.35, combine: T.MixOperation })
         };
@@ -11823,6 +12042,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var q4 = new T.Quaternion(), e4 = new T.Euler(), s4 = new T.Vector3(), p4 = new T.Vector3(), M4 = new T.Matrix4(), C4 = new T.Color();
         function putR(im, x, y, z, ry, sx, sy, sz, col) { var n = im.userData.n; if (n >= im.count) return false; q4.setFromEuler(e4.set(0, ry, 0)); M4.compose(p4.set(x, y, z), q4, s4.set(sx, sy, sz)); im.setMatrixAt(n, M4); if (col != null) im.setColorAt(n, C4.setHex(col)); im.userData.n = n + 1; return true; }
         function gy(x, z) { return Math.max(-0.04, TH(x, z)); }
+        // v313: soft shade on the ground round every house, following the slope, so the house is clearly standing on it
+        (function () {
+          var shT = cvT(128, 128, function (c, w, h) { c.clearRect(0, 0, w, h); c.filter = "blur(11px)"; c.fillStyle = "rgba(16,26,12,1)"; c.fillRect(26, 26, w - 52, h - 52); c.filter = "none"; }), L = [];
+          VILLAS.forEach(function (v) {
+            var ws = v.W * 1.75 + 9, ds = v.D * 1.6 + 8, sg = new T.PlaneGeometry(ws, ds, 18, 14); sg.rotateX(-Math.PI / 2); sg.rotateY(v.V.ry); sg.translate(v.x, 0, v.z);
+            var sp = sg.attributes.position; for (var q = 0; q < sp.count; q++) sp.setY(q, gy(sp.getX(q), sp.getZ(q)) + 0.07); L.push(sg);
+          });
+          var sm = far(mergeG(L), new T.MeshBasicMaterial({ map: shT, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); sm.renderOrder = 1;
+        })();
         var TINT = [0xffffff, 0xeef4dc, 0xf6ffe6, 0xe0eacc], CORE = [0x4a6e34, 0x3e6230];
         var TREEPOS = [];   // v276: where every far tree stands (for the shade patch on the ground below)
         function tree3(K, x, z, s, n, tint, ctint) { if (K.g.userData.n >= K.g.count) return; var y = gy(x, z) - 0.05, ry = hsh(n, 5) * 6.28; putR(K.g, x, y, z, ry, s, s, s, tint); putR(K.c, x, y, z, ry, s, s, s, ctint); putR(K.t, x, y, z, ry, s, s, s); TREEPOS.push(x, z, s); }
@@ -11840,6 +12068,41 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (hgt > 5 ? kind < 0.4 : kind < 0.2) pine(x, z, s, i); else if (kind < 0.6) cypress(x, z, s, i); else leafy(x, z, s, i);
         }
         [KA, KB, KC, KP].forEach(function (K) { fin(K.g); fin(K.c); fin(K.t); });
+        // Same volume normals and dark core as the groves. Larger, folded leaves for eye-level views.
+        (function parkShrubs() {
+          var leaf = cvT(256, 256, function (c) {
+            var colors = ["#447638", "#598641", "#3e703a", "#709644", "#47844a"];
+            for (var i = 0; i < 118; i++) {
+              var a = rnd(i + 560) * 6.283, r = 103 * Math.sqrt(rnd(i + 811)), l = 12 + rnd(i + 410) * 12;
+              c.save(); c.translate(128 + r * Math.cos(a), 128 + r * Math.sin(a)); c.rotate(a + rnd(i + 736) * 1.8 - 0.9);
+              c.scale(l, l * (0.43 + 0.17 * rnd(i)));
+              c.fillStyle = colors[i % colors.length]; c.beginPath(); c.moveTo(-1, 0);
+              c.bezierCurveTo(-0.45, -1.36, 0.65, -1.02, 1, -0.18); c.bezierCurveTo(0.44, 1.26, -0.68, 0.95, -1, 0); c.fill();
+              c.fillStyle = "rgba(255,247,157,.19)"; c.beginPath(); c.moveTo(-1, 0);
+              c.bezierCurveTo(-0.45, -1.36, 0.65, -1.02, 1, -0.18); c.quadraticCurveTo(0.14, -0.31, -1, 0); c.fill(); c.restore();
+            }
+          });
+          var clump = [[0, 0, 0, 1, 1, 1]], cloud = cardCloud(clump, 150, 0.73, 0.32), p = cloud.attributes.position;
+          // Keep even the outer card corners inside the old ellipsoid.
+          for (var j = 0; j < p.count; j++) {
+            var x = p.getX(j), y = p.getY(j), z = p.getZ(j), s = 1 / Math.max(1, Math.hypot(x, y, z));
+            p.setXYZ(j, x * s, y * s, z * s);
+          }
+          // A continuous underlayer in the gaps between leaf sprays.
+          var lining = cvT(256, 256, function (c) {
+            c.fillStyle = "#315931"; c.fillRect(0, 0, 256, 256);
+            for (var x = -1; x < 2; x++) for (var y = -1; y < 2; y++) c.drawImage(leaf.image, x * 128 - 32, y * 128 - 32, 192, 192);
+          });
+          lining.wrapS = lining.wrapT = T.RepeatWrapping; lining.repeat.set(4, 2);
+          var bushIM = im2(cloud, cardM(leaf), shrubs.length);
+          var cores = im2(coreG(clump, 0.68), lm(0xffffff, { vertexColors: true, map: lining }), shrubs.length);
+          shrubs.forEach(function (b, i) {
+            var ry = rnd(i + 923) * 6.283;
+            putR(cores, b[0], b[1], b[2], ry, b[3], b[4], b[3]);
+            putR(bushIM, b[0], b[1], b[2], ry, b[3], b[4], b[3], [0xf2ffec, 0xd1eddd, 0xffefbf, 0xc2ddce][i % 4]);
+          });
+          fin(bushIM); fin(cores);
+        })();
         /* v276 (the user: "trees standing in the air"): far away the hills are pale (sun + haze) like the mountains behind them, so a tree on a
            crest had no visible ground under it. Every tree now darkens a soft round patch of the terrain under it (shade), greener and
            darker toward the trunk; groves get darker where patches overlap. Terrain grid: 151 x 315 vertices, x from LX-20-TW, z from LZ-TD/2 */
@@ -11896,6 +12159,20 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       }
       else { scene.fog.color.setHex(0x04050a); scene.background.setHex(0x04050a); hallFlag = null; }
       return LOB3;
+    }
+    // v313: the backboard used to stop the ball only from the front (a throw from behind went through it). Now the board and its arm are real
+    // boxes: the ball is pushed out of the nearest side and bounces, from the front, the back, the edges and the top
+    var HOOPBOX = [[0, 3.35, 0, 0.025, 0.525, 0.9, 0.55], [-0.45, 3.35, 0, 0.45, 0.06, 0.06, 0.45]];
+    function hoopSolid(b, H, BR) {
+      if (Math.abs(b.x - H.bx) > 1.6 || b.y < 2.4 || b.y > 4.3 || Math.abs(b.z - H.z) > 1.4) return;
+      for (var q = 0; q < HOOPBOX.length; q++) {
+        var o = HOOPBOX[q], rx = b.x - H.bx - o[0], ry = b.y - o[1], rz = b.z - H.z - o[2], cx = Math.max(-o[3], Math.min(o[3], rx)), cy = Math.max(-o[4], Math.min(o[4], ry)), cz = Math.max(-o[5], Math.min(o[5], rz));
+        var nx = rx - cx, ny = ry - cy, nz = rz - cz, d = Math.sqrt(nx * nx + ny * ny + nz * nz), push;
+        if (d >= BR) continue;
+        if (d > 1e-5) { nx /= d; ny /= d; nz /= d; push = BR - d; } else { nx = b.vx > 0 ? -1 : 1; ny = nz = 0; push = o[3] - nx * rx + BR; }   /* the middle of the ball is inside: back out the way it came */
+        b.x += nx * push; b.y += ny * push; b.z += nz * push;
+        var vn = b.vx * nx + b.vy * ny + b.vz * nz; if (vn < 0) { b.vx -= (1 + o[6]) * vn * nx; b.vy -= (1 + o[6]) * vn * ny; b.vz -= (1 + o[6]) * vn * nz; if (b.spin) b.spin *= 0.5; }
+      }
     }
     function lobbyTick(dt) {
       if (!lobbyOn || !BALL || !me) return; var B = BALL, H = LOB3.hoop;
@@ -11965,7 +12242,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         for (var ci = 0; ci < LOB3.cols.length; ci++) { var cc = LOB3.cols[ci]; if (B.y - BR > (cc.h || 1.2)) continue; var cdx = B.x - cc.x, cdz = B.z - cc.z, cdd = Math.hypot(cdx, cdz), cr2 = cc.r + 0.1; if (cdd < cr2 && cdd > 1e-4) { var nx3 = cdx / cdd, nz3 = cdz / cdd, vn3 = B.vx * nx3 + B.vz * nz3; B.x = cc.x + nx3 * cr2; B.z = cc.z + nz3 * cr2; if (vn3 < 0) { B.vx -= 1.6 * vn3 * nx3; B.vz -= 1.6 * vn3 * nz3; } } }   /* v249b: the ball bounces off everything (it went through) */
         lbHitBodies(B, B.relT && nowB - B.relT < 250 ? me : null, lbBonk);   /* v272: people */
         if (LB_TRAMP && Math.hypot(B.x - LB_TRAMP.x, B.z - LB_TRAMP.z) < LB_TRAMP.r && B.y < LB_TRAMP.y + BR && py >= LB_TRAMP.y + 0.08 && B.vy < 0) { B.y = LB_TRAMP.y + BR; B.vy = Math.min(9, -B.vy * 1.05 + 1); LB_TRAMP.dip = Math.max(LB_TRAMP.dip, 0.3); }
-        if (B.x < H.bx + BR + 0.03 && B.x > H.bx - 0.2 && Math.abs(B.z - H.z) < 0.95 && B.y > 2.8 && B.y < 3.9 && B.vx < 0) { B.x = H.bx + BR + 0.03; B.vx = -B.vx * 0.55; B.spin *= 0.5; }
+        hoopSolid(B, H, BR);
         var dxr = B.x - H.x, dzr = B.z - H.z, rr = Math.hypot(dxr, dzr), ry = B.y - H.y, dRing = Math.hypot(rr - RIM, ry);
         if (dRing < BR + 0.018 && rr > 0.0001) { var nx2 = (rr - RIM) / dRing, ny2 = ry / dRing, vn = (B.vx * dxr / rr) * nx2 + B.vy * ny2 + (B.vz * dzr / rr) * nx2; if (vn < 0) { B.vx -= 1.6 * vn * nx2 * dxr / rr; B.vz -= 1.6 * vn * nx2 * dzr / rr; B.vy -= 1.6 * vn * ny2; if (LB_NET) LB_NET.hit = { x: B.x, z: B.z, s: Math.min(6, -vn) }; } }   /* v268: a rim hit shakes the net */
         if (py > H.y && B.y <= H.y && rr < RIM - 0.04 && B.vy < 0) { LB_SCORE++; try { lobbyScored(LB_SCORE); } catch (e) { } }
@@ -12322,7 +12599,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (av.ballG) { av.ballG.visible = showB; av.ballG.material = c === me && shOnly ? SHONLY_M : BALL.m.material;   /* v267: in first person in the lobby your own body is shadow-only: its ball too (it showed as a second ball next to the one in your hands) */ if (showB && wr0 && wr1) { av.root.updateMatrixWorld(true); var bw0 = wr0.getWorldPosition(new T.Vector3()), bw1 = wr1.getWorldPosition(new T.Vector3()), bo = av.root.localToWorld(new T.Vector3(0, 0, -0.12)).sub(av.root.localToWorld(new T.Vector3(0, 0, 0))); av.ballG.position.set((bw0.x + bw1.x) / 2 + bo.x, (bw0.y + bw1.y) / 2 + 0.05, (bw0.z + bw1.z) / 2 + bo.z); if (ba1 > 0 && av.head) { var hw = av.head.getWorldPosition(new T.Vector3()), up2 = -0.06 + 0.24 * ba2; av.ballG.position.lerp(new T.Vector3(hw.x + bo.x * 4.3, hw.y + up2, hw.z + bo.z * 4.3), ba1); }   /* the set point: in front of the (big) head */ av.ballG.scale.setScalar(clamp((bw0.distanceTo(bw1) / 2 - 0.02) / 0.15, 1, 1.5));   /* the ball fills the space between the hands */ if (drA) { var fy0 = av.root.getWorldPosition(new T.Vector3()).y + 0.17, hy0 = bw1.y - 0.12; av.ballG.position.set(bw1.x + bo.x * 0.8, hy0 - (hy0 - fy0) * dS, bw1.z + bo.z * 0.8); av.ballG.scale.setScalar(1.15); } av.ballG.rotation.set(t / 3000, 0.4, 0); if (c === me) BALL.avPos = av.ballG.position; } }
         } else if (av.ballG) av.ballG.visible = false;
         if (c !== me && c.bl && c.bl.id && c.bl.id !== c.blSeen) { c.blSeen = c.bl.id; c.gh = { x: +c.bl.x, y: +c.bl.y, z: +c.bl.z, vx: +c.bl.vx, vy: +c.bl.vy, vz: +c.bl.vz, t0: t, lt: t }; }   /* a friend's shot: their ball flies on this screen too */
-        if (c.gh && BALL) { if (!av.ghostG) { av.ghostG = new T.Mesh(BALL.m.geometry, BALL.m.material); av.ghostG.castShadow = true; av.ghostG.frustumCulled = false; scene.add(av.ghostG); } var gb = c.gh, gdt = Math.min(0.05, (t - gb.lt) / 1000); gb.lt = t; gb.vy -= 9.8 * gdt; gb.x += gb.vx * gdt; gb.y += gb.vy * gdt; gb.z += gb.vz * gdt; if (gb.y < 0.15) { gb.y = 0.15; gb.vy = Math.abs(gb.vy) * 0.6; gb.vx *= 0.8; gb.vz *= 0.8; } if (lobbyOn) lbHitBodies(gb, t - gb.t0 < 250 ? c : null, lbBonk);   /* v272: a friend's ball bounces off people (you included: a small bonk) */ av.ghostG.position.set(gb.x, gb.y, gb.z); av.ghostG.rotation.x -= gdt * 9; av.ghostG.visible = lobbyOn; if (t - gb.t0 > 3500) { c.gh = null; av.ghostG.visible = false; } }
+        if (c.gh && BALL) { if (!av.ghostG) { av.ghostG = new T.Mesh(BALL.m.geometry, BALL.m.material); av.ghostG.castShadow = true; av.ghostG.frustumCulled = false; scene.add(av.ghostG); } var gb = c.gh, gdt = Math.min(0.05, (t - gb.lt) / 1000); gb.lt = t; gb.vy -= 9.8 * gdt; gb.x += gb.vx * gdt; gb.y += gb.vy * gdt; gb.z += gb.vz * gdt; if (gb.y < 0.15) { gb.y = 0.15; gb.vy = Math.abs(gb.vy) * 0.6; gb.vx *= 0.8; gb.vz *= 0.8; } if (lobbyOn && LOB3) hoopSolid(gb, LOB3.hoop, 0.15); if (lobbyOn) lbHitBodies(gb, t - gb.t0 < 250 ? c : null, lbBonk);   /* v272: a friend's ball bounces off people (you included: a small bonk) */ av.ghostG.position.set(gb.x, gb.y, gb.z); av.ghostG.rotation.x -= gdt * 9; av.ghostG.visible = lobbyOn; if (t - gb.t0 > 3500) { c.gh = null; av.ghostG.visible = false; } }
         // at a urinal: the stream (v294: peeMake / peeDraw)
         var peOn = c === me ? !!(me.peUntil && performance.now() < me.peUntil) : !!c.pe;
         if (peOn && !av.peeG) { av.peeG = peeMake(); av.root.add(av.peeG); }
@@ -18498,12 +18775,14 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       ctx.strokeStyle = "rgba(13,69,39,.8)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(-w * 0.3, 0, h * 0.22, 0, 6.28); ctx.stroke(); ctx.beginPath(); ctx.arc(w * 0.3, 0, h * 0.22, 0, 6.28); ctx.stroke();
       ctx.restore();
     }
+    var prizeN = 0, prizeX = 0;
     function frame(t) {
       anim = 0; if (!on || !ctx) return;
       var dt = Math.min(0.05, lastF ? (t - lastF) / 1000 : 0.016); lastF = t;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       // The two beams meet over the prize. Mirror the set for English.
-      var aim = W < 860 ? W / 2 : W / 2 + (window.DD_LANG === "en" ? 1 : -1) * Math.min(W * .235, 390);
+      if (!(prizeN++ % 20)) { var pr = document.querySelector(".show-prize"), pb = pr && pr.getBoundingClientRect(); prizeX = pb && pb.width ? pb.left + pb.width / 2 : W / 2; }   // v313: follow the prize wherever the layout puts it
+      var aim = prizeX;
       var spread = Math.min(W * .19, 330);
       [-1, 1].forEach(function (side) {
         var x = aim + side * spread, g = ctx.createLinearGradient(x, 0, x, H * .84);
