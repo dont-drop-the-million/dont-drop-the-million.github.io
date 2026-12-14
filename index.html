@@ -10277,7 +10277,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // ---------- man / woman (v304): the same clothes on two builds (s = how strong; the user: almost no change for the man, a big one for the woman). Every part of the body is reshaped by height: w = width, d = depth, f = depth of the front half (a woman's front is flat: the user saw a belly when the hem stood out) ----------
     var FORMS = {
       1: { w: [[0.56, 0.98], [0.74, 0.98], [0.92, 1], [1.06, 1.055], [1.18, 1.09], [1.28, 1.09], [1.35, 1.08], [1.6, 1.07]], d: [[0.6, 1], [0.92, 1], [1.12, 1.055], [1.3, 1.027], [1.6, 1.07]], arm: 1.11, leg: 1.04, hand: 1.06, foot: 1.03, out: 0.025, stance: 1.03, brow: 1.14, s: 1, long: 1.22, head: 0.91 },
-      2: { w: [[0.56, 0.97], [0.7, 0.96], [0.79, 0.93], [0.97, 0.85], [1.1, 0.88], [1.25, 0.87], [1.32, 0.9], [1.6, 0.9]], d: [[0.6, 0.93], [0.74, 0.89], [0.96, 0.89], [1.15, 0.93], [1.6, 0.93]], f: [[0.56, 0.8], [0.7, 0.8], [0.8, 0.83], [0.98, 0.89], [1.15, 0.93], [1.6, 0.93]], arm: 0.86, leg: 0.95, brow: 0.72, s: 1.45, long: 1.25, head: 0.87 }
+      2: { w: [[0.56, 0.89], [0.7, 0.88], [0.79, 0.808], [0.97, 0.585], [1.1, 0.651], [1.22, 0.7], [1.32, 0.7], [1.6, 0.7]], d: [[0.6, 0.9], [0.74, 0.84], [0.96, 0.82], [1.15, 0.86], [1.6, 0.7]], f: [[0.56, 0.71], [0.7, 0.71], [0.8, 0.74], [0.98, 0.8], [1.15, 0.86], [1.6, 0.7]], arm: 0.63, leg: 0.81, hand: 0.79, foot: 0.82, out: 0.03, stance: 0.95, brow: 0.6, s: 1, long: 1.28, head: 0.86 }
     }, FGEO = {};
     function formAt(L, y, s) { return 1 + ((y <= L[0][0] ? L[0][1] : lineAt(L, y)) - 1) * s; }
     // grown-up proportions (man and woman): longer legs, the body higher, a smaller head. av.tall(false) gives the short legs back: sitting (the chairs have one
