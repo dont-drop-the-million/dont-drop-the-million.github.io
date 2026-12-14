@@ -259,22 +259,21 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 #lbBtn[hidden], #pzLb[hidden], #lbBtn2[hidden], .mm-panel[hidden] { display: none !important; }
 /* v205: ONE yellow pill slides smoothly (with a little bounce) to whatever menu item you point at, instead of jumping */
 .mm-menu { position: relative; }
-.mm-pill {
-  position:absolute; left:0; top:0; z-index:0; pointer-events:none; opacity:0;
-  width:100%; height:48px; transform-origin:0 0; border-radius:20px; overflow:hidden;
-  background:var(--show-gold); box-shadow:inset 0 0 0 1px #ffeeb2,0 3px #966023;
-  transform:translate(var(--x,0px),calc(var(--y,0px) + var(--py,0px))) scale(var(--sx,1),var(--sy,1));
-  transition:transform .34s cubic-bezier(.25,1.12,.4,1),opacity .2s;
-}
-.mm-pill.on { opacity:1 }
-.mm-pill.press { --py:3px }
-.mm-pill.nofx { transition:none }
-.mm-pill.moved::after {
-  content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 35%,#fff7,transparent 65%);
-  opacity:0; animation:mmShine .43s ease-out;
-}
-@keyframes mmShine { from { opacity:1; transform:translateX(-75%) } to { opacity:0; transform:translateX(75%) } }
+.mm-pill { position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0; border-radius: 18px; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, #ffe89a, #f3c24f 60%, #e3a92c); box-shadow: 0 5px 0 #9b7424, 0 0 30px rgba(243, 194, 79, .4);
+  transform: translate(var(--x, 0px), calc(var(--y, 0px) + var(--py, 0px))) scale(var(--s, 1));
+  transition: transform .34s cubic-bezier(.25, 1.12, .4, 1), width .3s cubic-bezier(.3, .8, .3, 1), height .25s ease, opacity .25s ease, box-shadow .15s;   /* v208: a softer bounce, the width never overshoots */ }
+.mm-pill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.55) 48%, transparent 66%); background-size: 260% 100%; background-position: 130% 0; opacity: 0; }
+.mm-pill.on { opacity: 1; }
+.mm-pill.moved::after { animation: mmShine .6s ease-out; }
+.mm-pill.press { --py: 3px; box-shadow: 0 2px 0 #9b7424, 0 0 24px rgba(243, 194, 79, .35); }
+.mm-pill.nofx, .mm-pill.nofx::after { transition: none; animation: none; }
+@keyframes mmShine { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 0; background-position: -30% 0; } }
 .mm-menu > .mmi { z-index: 1; }
+.mm-menu.haspill > .mmi { transition: color .26s ease .06s; }
+.mm-menu.haspill > .mmi.sel { background: none; box-shadow: none; transform: none; transition: color .2s ease .12s; }   /* v208: the text turns dark only once the pill is under it */
+.mm-menu.haspill > .mmi.sel:active { transform: none; box-shadow: none; }
+.mm-menu.haspill > .mmi::after { transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .mm-pill.moved::after { animation: none; } }   /* v207: the pill keeps sliding with its bounce (the user asked for it; their Windows has reduced animations on), only the shine is skipped */
 /* v204: the settings screen looks like a real game settings screen: tabs on top, one dark row per setting, a footer with hints and reset */
 #settings.setfull { padding: 0; place-items: stretch; }
@@ -1186,6 +1185,9 @@ body.inlobby { padding-block: 0; }
 .mm-menu > .mmi::before { content: none; }
 .mm-menu > .mmi:hover, .mm-menu > .mmi:focus-visible, .mm-menu > .mmi[aria-expanded="true"] { transform: none; }
 .mm-menu > .mmi[aria-expanded="true"]:not(.sel) { color: #ffe27a; }
+.mm-menu > .mmi.sel { background: linear-gradient(180deg, #ffe89a, #f3c24f 60%, #e3a92c); color: #2b1b00; text-shadow: none; box-shadow: 0 5px 0 #9b7424, 0 0 30px rgba(243, 194, 79, .4); transform: scale(1.05); transform-origin: right center; }
+.mm-menu > .mmi.sel::after { content: "◀"; font-size: .55em; margin-inline-start: .45em; }
+.mm-menu > .mmi.sel:active { transform: scale(1.02) translateY(3px); box-shadow: 0 2px 0 #9b7424; }
 .mm-menu > .mmi:disabled { opacity: .55; }
 .mm-menu > .mmi.small.sel { font-family: var(--font-body); }
 
@@ -1537,11 +1539,22 @@ body.ingame :is(.lbov,#settings) { background:#06061770 }
 body.inlobby::before { background:radial-gradient(ellipse at 27% 52%,#483253,#1b1936 37%,#090a1a 75%) }
 html.en body.inlobby::before { transform:scaleX(-1) }
 /* Keep the legacy fit calculation from shrinking the targets when a room expands. */
-body.inlobby #app { zoom:1!important; max-width:none }
+@media(max-width:859px),(max-height:510px) {
+  body.inlobby #app { zoom:1!important }
+}
+body.inlobby #app { max-width:none }
 .mm {
   grid-template-columns:minmax(0, .93fr) minmax(0,1.07fr); align-items:center;
   max-width:1960px; margin:auto; gap:4vw; padding:10px 3vw; min-height:calc(100dvh - 58px);
 }
+.ld-title,.splash h2,#endAmount {
+  font-family:var(--font-display); font-weight:700; letter-spacing:0;
+  background:linear-gradient(#fff9da 8%,#ffe186 48%,#efb039 87%);
+  background-clip:text; -webkit-background-clip:text; color:transparent;
+  filter:drop-shadow(0 3px #72401d) drop-shadow(0 3px #100b1e);
+}
+/* v312: the wide home screen keeps the classic text menu with the sliding gold pill (the user asked for it back); these cards are only for small screens. */
+@media(max-width:859px),(max-height:510px) {
 .mm-main {
   min-width:0; width:min(100%,clamp(500px,36vw,760px)); justify-self:center; align-items:stretch;
   padding:0; gap:clamp(8px,1.3vh,16px); background:none; border:none; box-shadow:none;
@@ -1549,7 +1562,7 @@ body.inlobby #app { zoom:1!important; max-width:none }
 .mm-logo { align-items:center; padding:3px 0 6px; text-align:center }
 .mm-stack { display:none }
 .mm-logo h1,html.en .mm-logo h1 { transform:none; line-height:1.04; align-items:center }
-.mm-logo h1 span,.ld-title,.splash h2,#endAmount {
+.mm-logo h1 span {
   font-family:var(--font-display); font-weight:700; letter-spacing:0;
   background:linear-gradient(#fff9da 8%,#ffe186 48%,#efb039 87%);
   background-clip:text; -webkit-background-clip:text; color:transparent;
@@ -1571,7 +1584,7 @@ body.inlobby #app { zoom:1!important; max-width:none }
   color:#fff6ea; background:linear-gradient(#403653ea,#2b243ef0); border:1px solid #ffffff26; box-shadow:0 3px #0d0a1b;
   transform:none; transform-origin:center; transition:transform .16s,opacity .18s;
 }
-#paths > :is(#solo,#mmFriends,#mmRoom,#lbBtn) { grid-column:1/-1 }
+#paths > :is(#solo,#mmFriends,#lbBtn) { grid-column:1/-1 }
 #paths > #solo { text-shadow:none; min-height:clamp(56px,7.6vh,78px); font-size:clamp(24px,3.4vh,34px); font-weight:700 }
 #paths > .mmi.sel:enabled {
   background:var(--show-gold); color:#251606; border-color:#ffeab1; box-shadow:0 3px #965f1d; text-shadow:none;
@@ -1595,6 +1608,20 @@ html.en #paths > #solo::after { transform:scaleX(-1) }
 .mm-room { max-width:none; margin:4px 0; animation:var(--show-in) }
 .mm-rcard { background:var(--show-panel); border:var(--show-edge); padding:14px 12px 18px }
 .mm-keys { margin:0; justify-content:center }
+}
+@media(min-width:860px) and (min-height:511px) {
+  .mm { grid-template-columns:minmax(0,1fr) minmax(0,1.07fr) }
+  .mm-main { justify-self:start; padding-block:clamp(8px,1.5vh,18px); gap:clamp(5px,.95vh,11px) }
+  .mm { padding-block:4px }
+  .mm-stack { width:clamp(64px,7.4vh,100px) }
+  .mm-menu:not([hidden]) { gap:clamp(0px,.3vh,4px) }
+  #paths > .mmi.small { margin-top:0; padding-block:2px 3px }
+  #paths > .mmi { min-height:0; min-width:0 }
+  #paths > .mmi:enabled:hover,#paths > .mmi:enabled:active { transform:none }
+  #paths > .mmi:disabled { background:none; color:var(--cash); opacity:.55 }
+  #paths > .mmi:focus-visible { outline-offset:0 }
+  html.en #paths > .mmi.sel::after { display:inline-block; transform:scaleX(-1) }
+}
 .mm-side { justify-self:center; width:100%; max-width:880px; align-items:center; gap:clamp(18px,5vh,64px); min-width:0 }
 .show-prize { width:100%; max-height:65vh; pointer-events:none; animation:showIn .36s .08s backwards }
 .mm-side .priv { width:min(100%,320px); text-align:center }
@@ -1604,36 +1631,16 @@ body.inlobby .sitefoot { margin:0; padding:4px 1vw; justify-content:space-betwee
 .sitefoot a { display:inline-flex; align-items:center; min-height:44px }
 .sitefoot small,.mm-keys kbd,.pz-keys kbd,.sethint kbd,.setclose kbd { font-size:clamp(13px,1.55vh,18px) }
 .mm-keys,.mm-side .priv > summary,.acct-who small,.mm-rcard small { font-size:clamp(14px,1.75vh,20px) }
+@media(max-width:859px),(max-height:510px) {
 .mm-main .acct-who b { font-size:clamp(21px,2.55vh,30px) }
 .mm-main .acct-card :is(.ghost,.acct-hint,label),.mm-rcard .field label { font-size:clamp(14px,1.7vh,20px) }
+}
 @media(min-width:860px) {
-  .mm-main .acct-card,.mm-rcard .primary,.sitefoot a { font-size:clamp(16px,1.95vh,22px) }
-  .mm-main .acct-card.ready { padding:clamp(7px,1vh,14px) clamp(14px,1.1vw,24px) }
-  .mm-main .acct-ava { width:clamp(46px,5.5vh,68px); height:auto; aspect-ratio:1 }
+  .mm-rcard .primary,.sitefoot a { font-size:clamp(16px,1.95vh,22px) }
   .mm-side .priv { width:min(100%,clamp(320px,23vw,460px)) }
   .mm-rcard b { font-size:clamp(18px,2.2vh,26px) }
 }
 /* Keep the room editor in the menu. On laptops the badge shares the title row. */
-@media(min-width:860px) and (min-height:511px) {
-  .mm:has(#mmRoom:not([hidden])) { padding-block:8px }
-  .mm-main:has(#mmRoom:not([hidden])) {
-    display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(5px,calc(3vh - 17px),12px);
-  }
-  .mm-main:has(#mmRoom:not([hidden])) > :not(.mm-logo,.mm-badge) { grid-column:1/-1 }
-  .mm-main:has(#mmRoom:not([hidden])) .mm-logo { padding:0; min-width:0 }
-  .mm-main:has(#mmRoom:not([hidden])) h1 span:first-child { font-size:clamp(26px,min(3.1vw,4.1vh),56px) }
-  .mm-main:has(#mmRoom:not([hidden])) h1 span:last-child { font-size:clamp(31px,min(4vw,5vh),68px) }
-  .mm-main:has(#mmRoom:not([hidden])) .mm-badge { justify-self:center; flex-direction:column; gap:5px; padding:8px 12px; border-radius:16px }
-  .mm-main:has(#mmRoom:not([hidden])) :is(.gate,.mm-story) { padding-block:3px; line-height:1.25 }
-  .mm-main:has(#mmRoom:not([hidden])) .acct-card.ready { padding-block:5px }
-  #paths:has(#mmRoom:not([hidden])) { gap:clamp(7px,1vh,10px) }
-  #paths:has(#mmRoom:not([hidden])) > .mmi { min-height:clamp(44px,5.6vh,54px); padding-block:4px }
-  #paths:has(#mmRoom:not([hidden])) > #solo { min-height:clamp(48px,6.4vh,64px) }
-  .mm-room { margin:0 }
-  .mm-rcard { padding:7px 10px 10px; gap:5px; line-height:1.2 }
-  .mm-rcard .field.code { grid-template-columns:auto minmax(0,1fr); align-items:center }
-  .mm-rcard .primary { padding:6px 10px }
-}
 @media(max-width:859px) {
   .mm { grid-template-columns:minmax(0,1fr); gap:14px; padding:18px 0; min-height:0 }
   .mm-main { gap:9px; width:min(100%,520px) }
@@ -1684,10 +1691,6 @@ body.inlobby .sitefoot { margin:0; padding:4px 1vw; justify-content:space-betwee
 }
 
 @media(min-width:800px) and (max-height:510px) {
-  .mm:has(#mmRoom:not([hidden])) { padding-block:6px; row-gap:4px }
-  #paths:has(#mmRoom:not([hidden])) { gap:6px }
-  #paths:has(#mmRoom:not([hidden])) > .mmi { min-height:44px; padding:4px; font-size:16px }
-  #paths:has(#mmRoom:not([hidden])) > #solo { font-size:21px }
   .mm-room { margin:0; gap:6px }
   .mm-rcard { line-height:1.1; padding:5px 7px 7px; gap:4px }
   .mm-rcard small { line-height:1.2 }
@@ -2057,6 +2060,22 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
   #splash { --curtain-width:1.015 }
 }
 
+/* v312: "play with friends" is a screen of its own */
+#mmRoom { background:var(--show-night); backdrop-filter:none; -webkit-backdrop-filter:none; padding:24px }
+.mrbox { width:min(100%,clamp(880px,66vw,1280px)); margin:auto; display:flex; flex-direction:column; align-items:center; gap:clamp(14px,3vh,30px); text-align:center }
+#mmRoom:not([hidden]) .mrbox { animation:var(--show-in) }
+.mrbox h2 { margin:0; font:700 clamp(34px,6.4vh,64px)/1.1 var(--font-display); background:linear-gradient(#fff9da 8%,#ffe186 48%,#efb039 87%); background-clip:text; -webkit-background-clip:text; color:transparent; filter:drop-shadow(0 3px #72401d) }
+.mrcards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:clamp(14px,2.4vw,30px); width:100% }
+.mrcard { min-height:clamp(250px,40vh,430px); display:flex; flex-direction:column; align-items:center; gap:12px; padding:clamp(18px,3.4vh,34px) clamp(16px,2vw,30px); border-radius:26px; border:var(--show-edge); background:var(--show-panel); box-shadow:var(--show-shadow) }
+.mrcard i { font-style:normal; font-size:clamp(34px,6vh,54px); line-height:1 }
+.mrcard b { font:600 clamp(22px,3.3vh,36px)/1.2 var(--font-display); color:#ffdd8e }
+.mrcard small { color:#e6ddec; font-size:clamp(15px,2.1vh,22px); line-height:1.5 }
+.mrcard .field { width:100%; text-align:center }
+.mrcard .field input { width:100%; text-align:center; font-size:clamp(26px,4.4vh,38px); letter-spacing:.3em; padding:6px }
+.mrcard .primary { width:100%; margin-top:auto; padding:13px; font-size:clamp(18px,2.5vh,23px) }
+.mrmsg { margin:0; min-height:1.5em; color:#ffe7ae; font-size:17px }
+.mrbox > .ghost { padding:10px 26px; font-size:17px }
+.mrbox kbd { margin-inline-start:6px; padding:1px 8px; border-radius:6px; background:#ffffff1a; border:1px solid #ffffff2e; font:700 13px var(--font-body); direction:ltr }
 /* v311: nothing covers the answers, the music button or the chat. The chip sits in the mission column; phones keep its old place. */
 .storytl .fschip { pointer-events:auto; top:0; left:206px; white-space:nowrap }
 @media(max-width:520px) { .storytl .fschip { left:178px } }
@@ -2212,19 +2231,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
         <p class="mm-story" id="mmStory"></p>
         <nav class="mm-menu" id="paths" aria-label="תפריט ראשי">
           <button id="solo" class="mmi sel" type="button" disabled>משחקים לבד</button>
-          <button id="mmFriends" class="mmi" type="button" aria-expanded="false" aria-controls="mmRoom">משחק עם חברים</button>
-          <div class="mm-room" id="mmRoom" hidden>
-            <div class="mm-rcard">
-              <b>פותחים חדר חדש</b>
-              <small>מקבלים קוד בן ארבע ספרות ושולחים אותו לחבר.</small>
-              <button id="create" class="primary" type="button" disabled>פתיחת חדר</button>
-            </div>
-            <div class="mm-rcard">
-              <b>מצטרפים לחדר</b>
-              <div class="field code"><label for="codeIn">קוד החדר</label><input id="codeIn" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"></div>
-              <button id="join" class="primary" type="button" disabled>הצטרפות</button>
-            </div>
-          </div>
+          <button id="mmFriends" class="mmi" type="button" aria-haspopup="dialog" aria-controls="mmRoom">משחק עם חברים</button>
           <button id="charBtn" class="mmi" type="button">התאמת דמות</button>
           <button id="frBtn" class="mmi" type="button">חברים<span class="frbadge" id="frBadge" hidden>0</span></button>
           <button id="lbBtn" class="mmi" type="button" hidden>טבלת מובילים</button>
@@ -2502,6 +2509,27 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
     <div class="lbhead"><b>🏆 מי הכי עשיר?</b><button id="lbClose" type="button" aria-label="סגירה">✕</button></div>
     <div class="lbme" id="lbme"></div>
     <ol class="lblist" id="lblist"></ol>
+  </div>
+</div>
+<div class="lbov mrscreen" id="mmRoom" hidden>
+  <div class="mrbox" role="dialog" aria-modal="true" aria-labelledby="mrT">
+    <h2 id="mrT">משחק עם חברים</h2>
+    <div class="mrcards">
+      <div class="mrcard">
+        <i aria-hidden="true">🎬</i>
+        <b>פותחים חדר חדש</b>
+        <small>מקבלים קוד בן ארבע ספרות ושולחים אותו לחבר.</small>
+        <button id="create" class="primary" type="button" disabled>פתיחת חדר</button>
+      </div>
+      <div class="mrcard">
+        <i aria-hidden="true">🔑</i>
+        <b>מצטרפים לחדר</b>
+        <div class="field code"><label for="codeIn">קוד החדר</label><input id="codeIn" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"></div>
+        <button id="join" class="primary" type="button" disabled>הצטרפות</button>
+      </div>
+    </div>
+    <p class="mrmsg" id="mrMsg" role="status" aria-live="polite"></p>
+    <button id="mrClose" class="ghost" type="button">חזרה <kbd>Esc</kbd></button>
   </div>
 </div>
 <div class="lbov" id="frov" hidden>
@@ -18288,7 +18316,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   $("charBtn").addEventListener("click", function () { openSettings("char"); });
   window.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || e.repeat) return;
-    if (!$("lbov").hidden || !$("frov").hidden || !$("rulesov").hidden) return;   // the overlay closes itself first
+    if (!$("lbov").hidden || !$("frov").hidden || !$("rulesov").hidden || !$("mmRoom").hidden) return;   // the overlay closes itself first
     if (!$("settings").hidden && performance.now() - (window.__plOff || 0) < 250) return;   // v248: the same Esc that just freed the mouse (and opened the menu) must not close it again
     if ($("settings").hidden) openSettings(); else closeSettings();
   });
@@ -18374,7 +18402,13 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
 
     // --- menu actions
     var fr = $("mmFriends"), room = $("mmRoom");
-    fr.addEventListener("click", function () { var open = room.hidden; room.hidden = !open; fr.setAttribute("aria-expanded", String(open)); if (open) { try { $("create").focus(); } catch (e) { /* no focus */ } } });
+    // v312: playing with friends has a screen of its own (open a room / join a room); messages of the room show there too
+    var mrMsg = $("mrMsg"), gateEl = $("gate");
+    function roomMsg() { mrMsg.textContent = els.note.textContent || (gateEl.hidden ? "" : gateEl.textContent); }
+    var roomMO = new MutationObserver(function () { if (!room.hidden) roomMsg(); }); [gateEl, els.note].forEach(function (x) { roomMO.observe(x, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }); });
+    function roomClose() { room.hidden = true; }
+    fr.addEventListener("click", function () { els.note.textContent = ""; roomMsg(); room.hidden = false; try { ($("create").disabled ? $("mrClose") : $("create")).focus(); } catch (e) { /* no focus */ } });
+    $("mrClose").addEventListener("click", roomClose);
     $("mmRules").addEventListener("click", function () { $("rulesov").hidden = false; $("rulesClose").focus(); });
     $("rulesClose").addEventListener("click", function () { $("rulesov").hidden = true; });
     $("rulesov").addEventListener("click", function (e) { if (e.target === $("rulesov")) $("rulesov").hidden = true; });
@@ -18386,7 +18420,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     // Esc closes the topmost small overlay (rules, friends, leaderboard) before anything else
     window.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || e.repeat) return;
-      var o = ["rulesov", "frov", "lbov"].filter(function (id) { return !$(id).hidden; })[0];
+      var o = ["rulesov", "frov", "lbov", "mmRoom"].filter(function (id) { return !$(id).hidden; })[0];
       if (o) { $(o).hidden = true; e.stopImmediatePropagation(); }
     }, true);
     // arrow keys walk the menu
@@ -18411,9 +18445,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var first = !pillPlaced || instant; pillPlaced = true;
       if (first) pill.classList.add("nofx");
       pill.style.setProperty("--x", b.offsetLeft + "px"); pill.style.setProperty("--y", b.offsetTop + "px");
-      // Scale a fixed layer so crossing between full and half rows never reflows the menu.
-      pill.style.setProperty("--sx", b.offsetWidth / nav.clientWidth);
-      pill.style.setProperty("--sy", b.offsetHeight / pill.offsetHeight); pill.classList.add("on");
+      pill.style.width = b.offsetWidth + "px"; pill.style.height = b.offsetHeight + "px"; pill.classList.add("on");
       if (first) { void pill.offsetWidth; pill.classList.remove("nofx"); }
       else if (pillAt !== b) { pill.classList.remove("moved"); void pill.offsetWidth; pill.classList.add("moved"); }
       pillAt = b;
@@ -18498,8 +18530,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
 
     function onShow(lobby) {
       on = lobby;
-      if (lobby) { start(); board(); syncMute(); room.hidden = true; fr.setAttribute("aria-expanded", "false"); selItem($("solo")); }
-      else { stop(); sleepOutput(); }
+      if (lobby) { start(); board(); syncMute(); room.hidden = true; selItem($("solo")); }
+      else { room.hidden = true; stop(); sleepOutput(); }
     }
     // --- entry screen: only when the browser is still blocking sound (no click or key on the page yet)
     var splash = $("splash");
@@ -18812,7 +18844,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
    stays inside; when it closes (Esc or the close button), focus goes back to the button that opened it. Inside the 3D game
    focus is not put back on a button, so Space (jump) never presses it by accident. */
 (function () {
-  var IDS = ["settings", "rulesov", "lbov", "frov"], stack = [], lastOut = null;
+  var IDS = ["settings", "rulesov", "lbov", "frov", "mmRoom"], stack = [], lastOut = null;
   var SEL = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
   function shown(el) { return !el.hidden && !el.closest("[hidden]") && el.getClientRects().length > 0; }
   function items(box) { return Array.prototype.filter.call(box.querySelectorAll(SEL), shown); }
