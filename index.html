@@ -10276,8 +10276,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     // ---------- man / woman (v304): the same clothes on two builds (s = how strong; the user: almost no change for the man, a big one for the woman). Every part of the body is reshaped by height: w = width, d = depth, f = depth of the front half (a woman's front is flat: the user saw a belly when the hem stood out) ----------
     var FORMS = {
-      1: { w: [[0.56, 0.97], [0.74, 0.98], [0.92, 1.0], [1.1, 1.07], [1.2, 1.12], [1.28, 1.12], [1.35, 1.1], [1.6, 1.1]], d: [[0.6, 1], [0.95, 1.02], [1.15, 1.1], [1.3, 1.06], [1.6, 1.08]], arm: 1.14, leg: 1.05, brow: 1.3, s: 0.45, long: 1.2, head: 0.91 },
-      2: { w: [[0.56, 0.97], [0.7, 0.96], [0.79, 0.93], [0.97, 0.85], [1.1, 0.88], [1.25, 0.87], [1.32, 0.9], [1.6, 0.9]], d: [[0.6, 0.93], [0.74, 0.89], [0.96, 0.89], [1.15, 0.93], [1.6, 0.93]], f: [[0.56, 0.8], [0.7, 0.8], [0.8, 0.83], [0.98, 0.89], [1.15, 0.93], [1.6, 0.93]], arm: 0.86, leg: 0.95, brow: 0.72, s: 1.45, long: 1.25, head: 0.87 }
+      1: { w: [[0.56, 0.98], [0.74, 0.98], [0.92, 1], [1.06, 1.055], [1.18, 1.09], [1.28, 1.09], [1.35, 1.08], [1.6, 1.07]], d: [[0.6, 1], [0.92, 1], [1.12, 1.055], [1.3, 1.027], [1.6, 1.07]], arm: 1.11, leg: 1.04, hand: 1.06, foot: 1.03, out: 0.025, stance: 1.03, brow: 1.14, s: 1, long: 1.22, head: 0.91 },
+      2: { w: [[0.56, 0.89], [0.7, 0.88], [0.79, 0.82], [0.97, 0.64], [1.1, 0.673], [1.22, 0.7], [1.32, 0.7], [1.6, 0.7]], d: [[0.6, 0.9], [0.74, 0.84], [0.96, 0.82], [1.15, 0.86], [1.6, 0.7]], f: [[0.56, 0.71], [0.7, 0.71], [0.8, 0.74], [0.98, 0.8], [1.15, 0.86], [1.6, 0.7]], arm: 0.63, leg: 0.81, hand: 0.79, foot: 0.82, out: 0.03, stance: 0.95, brow: 0.6, s: 1, long: 1.28, head: 0.86 }
     }, FGEO = {};
     function formAt(L, y, s) { return 1 + ((y <= L[0][0] ? L[0][1] : lineAt(L, y)) - 1) * s; }
     // grown-up proportions (man and woman): longer legs, the body higher, a smaller head. av.tall(false) gives the short legs back: sitting (the chairs have one
@@ -10328,12 +10328,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var up = limb(1.5, 1.26, 0, -0.28, 0.86, 0.9), lo = limb(1.26, 1.1, 0, -0.24, 0.9, 0.94), th = limb(1.42, 1.24, 0, -0.3, 0.86, 0.9), sn = limb(1.24, 1.08, 0, -0.27, 0.9, 0.95), sw = KX(1.21);
       av.arms.forEach(function (p, i) {
         var s = i ? 1 : -1, U = p.userData, hang = new T.Group(); if (kk) { part(own(p), p, up, up, 0, "u"); part(own(U.elbow), U.elbow, lo, lo, 0, "l"); }
-        hang.position.copy(p.position); hang.position.x = hang.position.x * sw + s * (g === 2 ? 0.03 : 0); p.position.set(0, 0, 0); hang.rotation.z = s * 0.34 * kb; av.root.add(hang); hang.add(p); U.hang = hang;
-        if (F) { p.scale.x *= 1 + (F.arm - 1) * FS; p.scale.z *= 1 + (F.arm - 1) * FS; }
+        hang.position.copy(p.position); hang.position.x = hang.position.x * sw + s * (g === 2 ? 0.03 : 0); p.position.set(0, 0, 0); hang.rotation.z = s * (0.34 * kb + (F && F.out || 0)); av.root.add(hang); hang.add(p); U.hang = hang;
+        if (F) { var ak = 1 + (F.arm - 1) * FS; p.scale.x *= ak; p.scale.z *= ak; if (F.hand) { U.wrist.scale.x *= F.hand / ak; U.wrist.scale.y *= F.hand; U.wrist.scale.z *= F.hand / ak; } }
       });
       av.legs.forEach(function (p) {
         var U = p.userData; if (kk) { part(own(p), p, th, th, 0, "t"); part(own(U.knee), U.knee, sn, sn, 0, "s"); U.ankle.scale.x *= sn(-0.3); U.ankle.scale.z *= 1 + (sn(-0.3) - 1) * 0.6; }
-        p.position.x *= (F ? formAt(F.w, 0.66, FS) : 1) * (1 + 0.36 * kb - 0.06 * kt); if (F) { p.scale.x *= 1 + (F.leg - 1) * FS; p.scale.z *= 1 + (F.leg - 1) * FS; }
+        p.position.x *= (F ? formAt(F.w, 0.66, FS) : 1) * (F && F.stance || 1) * (1 + 0.36 * kb - 0.06 * kt); if (F) { var lk2 = 1 + (F.leg - 1) * FS; p.scale.x *= lk2; p.scale.z *= lk2; if (F.foot) { U.ankle.scale.x *= F.foot / lk2; U.ankle.scale.z *= F.foot / lk2; } }
       });
       av.head.scale.x *= 1 + 0.07 * kb - 0.02 * kt;
     }
