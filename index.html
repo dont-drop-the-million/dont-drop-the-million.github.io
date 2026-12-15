@@ -2078,6 +2078,8 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
 #pz :is(.pz-go,.pzb) { position:relative; transition:color .2s ease .1s, transform .16s }
 #pz .pzt { position:relative; z-index:2; pointer-events:none; display:inline-block; transition:transform .16s }
 #pz :is(.pz-go,.pzb).ink:not(.armed) { color:#291808; transition:transform .16s }
+/* v317: no focus frame here: the gold pill already shows where you are (keyboard too), and the frame jumped ahead of the sliding pill */
+#pz :is(.pz-go,.pzb):is(:focus,:focus-visible) { outline:none!important; box-shadow:none }
 /* a moving button would become its own layer and push its words under the gold: the button stays put, its words and the gold move */
 #pz :is(.pz-go,.pzb), #pz :is(.pz-go,.pzb):is(:hover,:active,:focus-visible) { transform:none!important; filter:none }
 #pz :is(.pz-go,.pzb):active .pzt { transform:translateY(3px) }
