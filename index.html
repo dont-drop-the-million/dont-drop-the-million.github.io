@@ -2075,7 +2075,13 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
 #pz :is(.pz-go,.pzb).sel:not(.armed) { background:var(--show-gold); color:#291808; border:1px solid #ffeeb2; box-shadow:0 4px #966023,0 8px 14px #09051355 }
 /* v315: the gold is one pill that slides under the items; the chosen item itself is see-through and its text turns dark once the pill is there */
 #pz { position:relative; z-index:0 }
-#pz :is(.pz-go,.pzb) { position:relative; z-index:2; transition:color .2s ease .1s, transform .16s }
+#pz :is(.pz-go,.pzb) { position:relative; transition:color .2s ease .1s, transform .16s }
+#pz .pzt { position:relative; z-index:2; pointer-events:none; display:inline-block; transition:transform .16s }
+#pz :is(.pz-go,.pzb).ink:not(.armed) { color:#291808; transition:transform .16s }
+/* a moving button would become its own layer and push its words under the gold: the button stays put, its words and the gold move */
+#pz :is(.pz-go,.pzb), #pz :is(.pz-go,.pzb):is(:hover,:active,:focus-visible) { transform:none!important; filter:none }
+#pz :is(.pz-go,.pzb):active .pzt { transform:translateY(3px) }
+#pz:has(:is(.pz-go,.pzb).sel:active) .pz-pill { --py:3px }
 #pz:has(.pz-pill.on) :is(.pz-go,.pzb).sel:not(.armed) { background:transparent; border-color:transparent; box-shadow:none }
 .pz-pill { position:absolute; left:0; top:0; z-index:1; width:0; height:0; border-radius:999px; pointer-events:none; opacity:0; overflow:hidden;
   background:var(--show-gold); box-shadow:inset 0 0 0 1px #ffeeb2,0 4px #966023,0 8px 14px #09051355;
@@ -2084,7 +2090,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
 .pz-pill.on { opacity:1 }
 .pz-pill.nofx { transition:none }
 .pz-pill.moved::after { content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 66%); background-size:260% 100%; background-position:130% 0; opacity:0; animation:mmShine .43s ease-out }
-#pz :is(.pz-go,.pzb).sel:active ~ .pz-pill, #pz:has(:is(.pz-go,.pzb).sel:active) .pz-pill { --py:3px }
+
 #setFoot #setClose2 { margin-inline-start:auto; padding:10px 26px }
 #settings:has(#setFoot:not([hidden])) .sheet-head #setClose { display:none }
 /* v312: "play with friends" is a screen of its own */
@@ -18621,14 +18627,19 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       room.appendChild(c); room.appendChild(t);
     } else room.textContent = "אתם משחקים לבד. רוצים חבר איתכם? לחצו על \"הזמנת חבר למשחק\" ושלחו לו את הקישור: הוא יצטרף למשחק הזה.";
     pm.classList.remove("armed"); pm.textContent = "תפריט ראשי"; clearTimeout(pm._t);
-    kickAudio(); pzPill.classList.remove("on"); pzSel($("pzResume"), true); setTimeout(function () { if (pzAt) pzPillTo(pzAt, true); }, 320); $("pzResume").focus();   /* again once the cards have finished coming in */
+    kickAudio(); pzPill.classList.remove("on"); pzHold = true; pzSel($("pzResume"), true); setTimeout(function () { pzHold = false; if (pzAt) pzPillTo(pzAt, true); }, 340); $("pzResume").focus();   /* again once the cards have finished coming in */
   }
   // v314: like the main menu, the gold follows the item the mouse (or the keyboard) is on; it stays on the last one
   // v315: one gold pill slides between the items (like the main menu), with the same soft bounce
   var pzPill = document.createElement("i"); pzPill.className = "pz-pill nofx"; pzPill.setAttribute("aria-hidden", "true"); $("pz").insertBefore(pzPill, $("pz").firstChild);
-  var pzAt = null;
+  var pzAt = null, pzHold = false;
+  // v316: the gold has to pass OVER the dark buttons and UNDER their words, or it hides behind them on the way (it looked jumpy).
+  // So every item's words sit in their own layer (span.pzt) above the pill; a label set later is wrapped again by itself.
+  function pzWrap(b) { if (b.childNodes.length === 1 && b.firstChild.className === "pzt") return; var sp = document.createElement("span"); sp.className = "pzt"; while (b.firstChild) sp.appendChild(b.firstChild); b.appendChild(sp); }
+  Array.prototype.forEach.call(document.querySelectorAll("#pz .pz-go, #pz .pzb"), function (b) { pzWrap(b); new MutationObserver(function () { pzWrap(b); }).observe(b, { childList: true }); });
   function pzPillTo(b, instant) {
     var box = $("pz"); if (!b || box.hidden || !b.offsetParent) return;
+    if (pzHold) { pzAt = b; return; }   /* while the cards are still flying in, the item itself is gold */
     var r = b.getBoundingClientRect(), o = box.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.getElementById("app") || document.body).zoom) || 1;
     if (!r.width) return;
     var first = instant || !pzPill.classList.contains("on");
@@ -18636,8 +18647,18 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     pzPill.style.setProperty("--x", ((r.left - o.left) / z) + "px"); pzPill.style.setProperty("--y", ((r.top - o.top) / z) + "px");
     pzPill.style.width = (r.width / z) + "px"; pzPill.style.height = (r.height / z) + "px"; pzPill.classList.add("on");
     if (first) { void pzPill.offsetWidth; pzPill.classList.remove("nofx"); }
-    else if (pzAt !== b) { pzPill.classList.remove("moved"); void pzPill.offsetWidth; pzPill.classList.add("moved"); }
+    else if (pzAt !== b) { pzPill.classList.remove("moved"); void pzPill.offsetWidth; pzPill.classList.add("moved"); pzInk(); }
     pzAt = b;
+  }
+  // while the gold passes over an item, that item's words turn dark (light words vanished on the gold for a moment)
+  var pzInkT = 0;
+  function pzInk() {
+    var t0 = performance.now(), items = Array.prototype.slice.call(document.querySelectorAll("#pz .pz-go, #pz .pzb"));
+    if (pzInkT) return; (function f() {
+      var pr = pzPill.getBoundingClientRect(), done = performance.now() - t0 > 520;
+      items.forEach(function (x) { var r = x.getBoundingClientRect(), ov = Math.min(r.bottom, pr.bottom) - Math.max(r.top, pr.top), ox = Math.min(r.right, pr.right) - Math.max(r.left, pr.left); x.classList.toggle("ink", !done && ov > r.height * 0.12 && ox > r.width * 0.2); });
+      if (done) { pzInkT = 0; return; } pzInkT = requestAnimationFrame(f);
+    })();
   }
   function pzSel(b, instant) { if (!b) return; Array.prototype.forEach.call(document.querySelectorAll("#pz .pz-go, #pz .pzb"), function (x) { x.classList.toggle("sel", x === b); }); pzPillTo(b, instant); }
   window.addEventListener("resize", function () { if (pzAt && !$("pz").hidden) pzPillTo(pzAt, true); });
