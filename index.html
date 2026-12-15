@@ -2064,6 +2064,21 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
   #splash { --curtain-width:1.015 }
 }
 
+/* v314: reset asks first */
+#setReset.ask { background:#7a2632; border-color:#ff8f8f; color:#fff }
+#setFoot { flex-wrap:wrap; gap:8px }
+#setFoot #setResetNo { margin-inline-start:0 }
+/* v314: close sits bottom left, reset bottom right; the top close only stays for the character window */
+#setFoot #setReset { margin-inline-start:0 }
+/* v314: no view button any more: the music button and the money move up one place */
+#viewBtn[hidden] { display:none!important }
+/* v314: pause menu: only the item you are on is gold */
+#pz :is(.pz-go,.pzb):not(.sel):not(.armed) { background:var(--show-button); color:#fff4de; box-shadow:0 3px #100d1e; border:1px solid #ffffff1f; filter:none }
+#pz :is(.pz-go,.pzb).sel:not(.armed) { background:var(--show-gold); color:#291808; border:1px solid #ffeeb2; box-shadow:0 4px #966023,0 8px 14px #09051355 }
+#game .musbtn { left:56px }
+#game .pot { left:106px }
+#setFoot #setClose2 { margin-inline-start:auto; padding:10px 26px }
+#settings:has(#setFoot:not([hidden])) .sheet-head #setClose { display:none }
 /* v312: "play with friends" is a screen of its own */
 #mmRoom { background:var(--show-night); backdrop-filter:none; -webkit-backdrop-filter:none; padding:24px }
 .mrbox { width:min(100%,clamp(880px,66vw,1280px)); margin:auto; display:flex; flex-direction:column; align-items:center; gap:clamp(14px,3vh,30px); text-align:center }
@@ -2077,6 +2092,8 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
 .mrcard .field { width:100%; text-align:center }
 .mrcard .field input { width:100%; text-align:center; font-size:clamp(26px,4.4vh,38px); letter-spacing:.3em; padding:6px }
 .mrcard .primary { width:100%; margin-top:auto; padding:13px; font-size:clamp(18px,2.5vh,23px) }
+.mrlink { padding:14px 30px; border-radius:18px; font:700 clamp(17px,2.2vh,21px) var(--font-display); background:var(--show-button); color:#ffe2a0; border:var(--show-edge); box-shadow:0 3px #100d1f }
+.mrlink:enabled:hover { background:#4a3c5e }
 .mrmsg { margin:0; min-height:1.5em; color:#ffe7ae; font-size:17px }
 .mrbox > .ghost { padding:10px 26px; font-size:17px }
 .mrbox kbd { margin-inline-start:6px; padding:1px 8px; border-radius:6px; background:#ffffff1a; border:1px solid #ffffff2e; font:700 13px var(--font-body); direction:ltr }
@@ -2085,7 +2102,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
 @media(max-width:520px) { .storytl .fschip { left:178px } }
 @media(min-width:861px) {
   .storytl .fschip { position:static; align-self:flex-start }
-  @media(min-width:1180px) { #game .pot { left:156px } }
+  @media(min-width:1180px) { #game .pot { left:110px } }
   .tpick { width:min(720px,calc(100% - 572px)); left:max(50%,calc(404px + min(720px,100% - 572px) / 2)) }
 }
 </style>
@@ -2109,7 +2126,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
         <button id="pzResume" class="pz-go" type="button">המשך משחק</button>
         <button id="pzSet" class="pzb" type="button">⚙ הגדרות</button>
         <button id="pzChar" class="pzb" type="button">🎨 התאמת דמות</button>
-        <button id="pzFr" class="pzb" type="button">👥 הזמנת חבר למשחק</button>
+        <button id="pzFr" class="pzb" type="button">🔗 הזמנת חבר למשחק (העתקת קישור)</button>
         <button id="pzLb" class="pzb" type="button" hidden>🏆 טבלת מובילים</button>
         <button id="pzRules" class="pzb" type="button">❔ איך משחקים</button>
         <button id="pzMenu" class="pzb gap" type="button">תפריט ראשי</button>
@@ -2167,7 +2184,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
         <p class="sub">זה בדיוק איך שהדמות נראית במשחק, ושאר השחקנים יראו אותה כך. הידיים שאתה רואה בגוף ראשון מקבלות את צבע העור והבגדים.</p>
       </div>
       <div class="tabpane setpane" id="tab-game">
-        <div class="setrow"><span class="sl">מבט</span><div class="sc"><div class="sw cyc" id="opt-view"></div></div><span class="sv"></span></div>
+        <div class="setrow" hidden><span class="sl">מבט</span><div class="sc"><div class="sw cyc" id="opt-view"></div></div><span class="sv"></span></div>
         <div class="setrow"><label class="sl" for="sShake">עוצמת רעידת המסך</label><div class="sc"><input type="range" id="sShake" min="0" max="100" step="5"></div><output class="sv" id="oShake"></output></div>
         <label class="setrow chkrow"><span class="sl">בזקי צבע על המסך (אדום, ירוק)</span><span class="sc"><input type="checkbox" id="sFlash"><i class="cbox" aria-hidden="true"></i></span><span class="sv onoff"></span></label>
         <p class="sub">אם הרעידות או הבזקים לא נעימים, אפשר להוריד לאפס או לכבות.</p>
@@ -2190,7 +2207,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
         <div class="setrow"><label class="sl" for="sMusic">עוצמת מוזיקה</label><div class="sc"><input type="range" id="sMusic" min="0" max="100" step="1"></div><output class="sv" id="oMusic"></output></div>
         <p class="sub">המוזיקה נוצרת בדפדפן, ומתחזקת בעשר השניות האחרונות של כל שאלה.</p>
       </div>
-      <div class="setfoot" id="setFoot"><span class="sethint"><kbd>Esc</kbd> סגירה</span><span class="sethint">השינויים נשמרים אוטומטית</span><button type="button" class="setreset" id="setReset">איפוס לברירת מחדל</button></div>
+      <div class="setfoot" id="setFoot"><button type="button" class="setreset" id="setReset">איפוס לברירת מחדל</button><span class="sethint">השינויים נשמרים אוטומטית</span><button type="button" class="ghost setclose" id="setClose2">סגירה</button></div>
     </div>
   </div>
 
@@ -2425,7 +2442,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
       <div class="joy" id="joy" aria-hidden="true"><i id="joyKnob"></i></div>
       <button class="gear" id="gear" type="button" aria-label="הגדרות (Esc)">⚙</button>
       <button class="act jump" id="jumpBtn" type="button">קפיצה</button>
-      <button class="gear viewbtn" id="viewBtn" type="button" aria-label="החלפת מבט (V)">👁</button>
+      <button class="gear viewbtn" id="viewBtn" type="button" aria-label="החלפת מבט (V)" hidden>👁</button>
       <button class="gear viewbtn musbtn" id="musBtn" type="button" aria-label="מוזיקה (N לשיר הבא)">♪</button>
       <div class="mpanel" id="musPanel" hidden>
         <div class="mphd"><b id="mpName">—</b><small id="mpTag"></small></div>
@@ -2532,6 +2549,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
         <button id="join" class="primary" type="button" disabled>הצטרפות</button>
       </div>
     </div>
+    <button id="mrLink" class="mrlink" type="button">🔗 פתיחת חדר והעתקת קישור הזמנה</button>
     <p class="mrmsg" id="mrMsg" role="status" aria-live="polite"></p>
     <button id="mrClose" class="ghost" type="button">חזרה <kbd>Esc</kbd></button>
   </div>
@@ -2567,6 +2585,8 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   Object.assign(D, {"אל תפיל את המיליון – משחק טריוויה וקזינו לעד 4 שחקנים": "Don't Drop the Million – a trivia and casino game for up to 4 players", "דלג לתוכן": "Skip to content", "קישורים באתר": "Site links", "הצהרת נגישות": "Accessibility statement", "מדיניות פרטיות": "Privacy policy", "הכסף במשחק וירטואלי בלבד. אין כסף אמיתי ואין קניות.": "The money in the game is virtual only. No real money and no purchases.", "למדיניות הפרטיות המלאה": "Full privacy policy"});
   Object.assign(D, {"מטבע הזהב": "Gold Coin", "כל זכייה בקזינו נותנת עוד 25% בונוס על הרווח.": "Every casino win gives another 25% bonus on the profit.", "קוביית המזל": "Lucky Die", "בכל זכייה בקזינו יש 20% סיכוי שהרווח יוכפל.": "Every casino win has a 20% chance to double the profit.", "יהלום הג׳קפוט": "Jackpot Diamond", "זכייה ענקית (פי 12 מההימור ומעלה) מקבלת עוד פעם את כל הרווח.": "A huge win (12x the bet or more) pays the whole profit once more.", "מגנט הכסף": "Money Magnet", "ניצחון במשחק אל תפיל את המיליון מכניס לכם עוד 50%.": "Winning Don't Drop the Million pays you 50% more.", "קופת החיסכון": "Piggy Bank", "בכל פעם שעוברים דרגה מקבלים מתנה של 10% מהכסף שיש לכם.": "Every time you pass a level you get a gift of 10% of your money.", "מגן החיים": "Life Shield", "מציל אתכם פעם אחת מהמוות: במקום למות מקבלים 10% מהיעד.": "Saves you from death once: instead of dying you get 10% of the goal.", "שלב 3 · דרגה": "Stage 3 · Level", "שלב 1": "Stage 1", "שלב 2": "Stage 2", "שלב 3": "Stage 3", "נצחו פעם אחת במשחק": "Win the game once", "הגיעו ל־": "Reach ", "נצחו פעם אחת כדי לקבל את הקוד לקזינו": "Win once to get the casino code", "מצב סיפור": "Story mode", "יש לכם": "You have", "(יש לכם": "(you have", "שלב 2 הושלם!": "Stage 2 complete!", "הגעתם ל־": "You reached ", "עכשיו מתחיל שלב 3: בכל דרגה צריך להגיע ליותר כסף. אם נגמר לכם הכסף בקזינו – אתם מתים וחוזרים להתחלה של שלב 3. בשלב 3 אין הלוואות.": "Now stage 3 begins: every level needs more money. If you run out of money in the casino, you die and go back to the start of stage 3. There are no loans in stage 3.", "עברתם לדרגה": "You reached level", "היעד הבא:": "Next goal:", "קופת החיסכון נתנה לכם": "The piggy bank gave you", "שלב 1 הושלם!": "Stage 1 complete!", "ניצחתם במשחק! זה הקוד האישי שלכם לדלת הקזינו:": "You won the game! This is your personal code for the casino door:", "הדלת לקזינו נמצאת בקצה האולפן. הקוד מופיע תמיד גם בכפתור 📖 שלמעלה.": "The casino door is at the end of the studio. The code is always shown in the 📖 button at the top too.", "השלב הבא: להגיע ל־": "Next stage: reach ", "קוביית המזל הכפילה את הרווח!": "The lucky die doubled the profit!", "יהלום הג׳קפוט: עוד": "Jackpot diamond: another", "מגן החיים הציל אתכם!": "The life shield saved you!", "הכסף נגמר, אבל המגן נשבר במקומכם. קיבלתם": "Your money ran out, but the shield broke instead of you. You got", "תיזהרו!": "Careful!", "מתתם!": "You died!", "נגמר לכם הכסף בשלב 3. חוזרים להתחלה של שלב 3 עם": "You ran out of money in stage 3. Back to the start of stage 3 with", ", והחפצים שקניתם אבדו.": ", and the items you bought are lost.", "שלב 1: לנצח פעם אחת במשחק ולקבל את הקוד לקזינו. שלב 2: להגיע ל־": "Stage 1: win the game once and get the casino code. Stage 2: reach ", "שלב 3: דרגות עם יעדים גדולים יותר ויותר – ואם נגמר הכסף, מתים! במשאית המזל שבלובי קונים חפצים שעוזרים בהימורים.": "Stage 3: levels with bigger and bigger goals, and if your money runs out, you die! At the Lucky Truck in the lobby you buy items that help with the bets.", "כבר ניצחתם בעבר, אז שלב 1 מאחוריכם. זה הקוד האישי החדש שלכם לדלת הקזינו.": "You already won before, so stage 1 is behind you. This is your new personal code for the casino door.", "את ההתקדמות רואים תמיד בכפתור 📖 שלמעלה.": "You can always see your progress in the 📖 button at the top.", "יש לכם את המקסימום": "You have the maximum", "קנייה ·": "Buy ·", "אין מספיק כסף (צריך להישאר עם לפחות": "Not enough money (you must keep at least", "קניתם": "You bought", "הקוד:": "The code:", "החנות בין הדרגות: אפשר לקנות עכשיו אחד או יותר מהחפצים האלה.": "The shop between levels: you can buy one or more of these items now.", "מנסים שוב": "Try again", "ממשיכים": "Continue", "לנצח פעם אחת במשחק אל תפיל את המיליון ולקבל קוד לקזינו.": "Win Don't Drop the Million once and get a casino code.", "להגיע ל־": "Reach ", "(בקזינו או במשחק).": "(in the casino or in the game).", "דרגות עם יעדים גדולים יותר ויותר. נגמר הכסף בקזינו? מתים וחוזרים להתחלה של שלב 3.": "Levels with bigger and bigger goals. Out of money in the casino? You die and go back to the start of stage 3.", "עכשיו:": "Now:", "המשחק צריך להיגמר כשיש עוד כסף בקופה.": "The game has to end with money still in the pot.", "הקוד שלכם לדלת הקזינו:": "Your casino door code:", "החפצים שלכם": "Your items", "עוד אין לכם חפצים. קונים אותם במשאית המזל שבלובי.": "You have no items yet. Buy them at the Lucky Truck in the lobby.", "מספר המיתות:": "Deaths:", "הדרגה הכי גבוהה:": "Best level:", "המחירים עולים עם הדרגה": "prices go up with the level", "המוכר: ברוכים הבאים לחנות המזל! מה תרצו לקנות?": "Shopkeeper: Welcome to the Lucky Shop! What would you like to buy?", "חנות המזל": "Lucky Shop", "החפצים עובדים עד שמתים בשלב 3. אחרי קנייה צריך להישאר עם לפחות ₪1,000.": "Items work until you die in stage 3. After buying you must keep at least ₪1,000.", "📖 מצב סיפור:": "📖 Story mode:", "שלב 1 – לנצח פעם אחת במשחק ולקבל קוד אישי לדלת הקזינו. שלב 2 – להגיע ל־₪10,000,000. שלב 3 – דרגות עם יעדים גדולים יותר ויותר, ואם נגמר הכסף בקזינו מתים וחוזרים להתחלה של שלב 3. על כל שלב ודרגה מקבלים 🎟️ כרטיסי מזל, ובמשאית המזל שבלובי (מגיעים אליו אחרי כל שלב ודרגה) קונים בהם חפצים: רובם למשחק מסוים (מכונות מזל, רולטה, בלאק ג׳ק, פלינקו, מוקשים ועוד). במשחק עם חברים ההתקדמות משותפת לכל החדר: עושים הכול ביחד, הכסף של כולם נספר ביחד והיעדים גדלים לפי מספר השחקנים.": "Stage 1: win the game once and get a personal code for the casino door. Stage 2: reach ₪10,000,000. Stage 3: levels with bigger and bigger goals, and if you run out of money in the casino you die and go back to the start of stage 3. Every stage and level pays 🎟️ lucky tickets, and at the Lucky Truck in the lobby (you come there after every stage and level) you spend them on items: most are made for one game (slots, roulette, blackjack, plinko, mines and more). With friends the progress is shared by the whole room: you do everything together, everyone's money counts together and the goals grow with the number of players.", "🔒 עוד אין לכם את הקוד לקזינו. נצחו פעם אחת במשחק (סיימו עם כסף בקופה) ותקבלו אותו.": "🔒 You don't have the casino code yet. Win the game once (finish with money in the pot) and you'll get it.", "נעול": "Locked", "המגנט הוסיף": "The magnet added", "שלב 3, אה? אצלי אין יותר הלוואות. אם נגמר לך הכסף, אף אחד לא יציל אותך. אפשר רק להחזיר חוב.": "Stage 3, huh? No more loans from me. If your money runs out, nobody will save you. You can only pay back debt.", "בשלב 3 אני לא מלווה לאף אחד. פה, מי שנגמר לו הכסף – נגמר.": "In stage 3 I don't lend to anyone. Here, when your money's gone, you're gone.", "בשלב 3 אין הלוואות. מי שנגמר לו הכסף – מת!": "No loans in stage 3. Run out of money and you die!"});
   // v197: friends fun
+  Object.assign(D, {"🔗 הזמנת חבר למשחק (העתקת קישור)": "🔗 Invite a friend (copy link)", "🔗 פתיחת חדר והעתקת קישור הזמנה": "🔗 Open a room and copy an invite link", "אתם משחקים לבד. רוצים חבר איתכם? לחצו על \"הזמנת חבר למשחק\" ושלחו לו את הקישור: הוא יצטרף למשחק הזה.": "You are playing solo. Want a friend with you? Click \"Invite a friend\" and send the link: they will join this game."});
+  Object.assign(D, {"בטוחים? כן, לאפס הכול": "Sure? Yes, reset everything", "ביטול": "Cancel"});
   Object.assign(D, {"📊 מי הרוויח לנו כמה?": "📊 Who earned us what?", "מי הרוויח לנו כמה": "Who earned us what", "מי הרוויח?": "Who earned?", "התעלולים שלכם": "Your pranks", "כמה כל אחד הכניס לקופה המשותפת (או הוציא ממנה) מאז שנכנסתם לחדר.": "How much each player brought into the shared pot (or took out of it) since you entered the room.", "😈 מכונת התעלולים": "😈 Prank Machine", "מכונת התעלולים": "Prank Machine", "משלמים מהקופה המשותפת – וכולם רואים מי בזבז! התעלולים נשמרים אצלכם בכיס ומפעילים אותם מתי שרוצים.": "You pay from the shared pot – and everyone sees who spent it! Pranks stay in your pocket and you use them whenever you like.", "על מי?": "On who?", "🎮 משחק": "🎮 Gameplay", "⌨️ מקלדת ועכבר": "⌨️ Keyboard & mouse", "🖥️ תמונה": "🖥️ Video", "🔊 סאונד": "🔊 Audio", "איכות גרפיקה": "Graphics quality", "גרפיקה נמוכה ומרחק ראייה קרוב = המשחק רץ מהר יותר במחשבים ובטלפונים חלשים.": "Low graphics and a near view distance = the game runs faster on weak computers and phones.", "השינויים נשמרים אוטומטית": "Changes are saved automatically", "איפוס לברירת מחדל": "Reset to defaults", "ההגדרות חזרו לברירת המחדל.": "Settings are back to the defaults.", "פעיל": "ON", "כבוי": "OFF", "הקודם": "Previous", "הבא": "Next", "🔗 קישור הזמנה לחברים": "🔗 Invite link for friends", "🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר לחדר.": "🔗 Link copied! Send it to your friends – whoever opens it joins the room right away.", "העתיקו את הקישור ושלחו לחברים:": "Copy the link and send it to your friends:", "מרחק ראייה": "View distance", "קרוב": "Near", "רחוק": "Far", "נמכר ל־": "Sold to ", "יש בחנות המזל חפץ שאפשר לקנות עכשיו (🎟️": "The Lucky Shop has something you can buy now (🎟️", ") – מהרו לפני שהסחורה מתחלפת!": ") – hurry before the goods change!", "(ההתקדמות האישית שלך)": "(your personal progress)", "👥 הצוות ·": "👥 Team ·", "שלח/ה לך בקשת חברות! פתחו את 👥 החברים שלי כדי לאשר.": "sent you a friend request! Open 👥 My friends to accept.", "אישר/ה – אתם עכשיו חברים!": "accepted – you are friends now!", "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.": "Walk up to a friend and push – they fly and fall on their back.", "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.": "Throw it on the floor. Whoever steps on it slips and falls.", "המסך של החבר מתהפך לכמה שניות.": "Your friend's screen turns upside down for a few seconds.", "המסך של החבר מתנדנד ומיטשטש לכמה שניות.": "Your friend's screen wobbles and blurs for a few seconds.", "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.": "For your friend, forward goes back and right goes left, for a few seconds."});
   Object.assign(D, { "מתנה נדירה מהחנות: 3 כרטיסי מזל בחינם. מופיעה רק לפעמים – מי שמגיע ראשון לוקח!": "A rare gift from the shop: 3 free lucky tickets. It only shows up now and then – first come, first served!",
     "מכונות מזל: כל זכייה במכונות המזל מקבלת עוד 15% מהרווח.": "Slots: every slot machine win gets 15% more.", "רולטה: כל זכייה ברולטה מקבלת עוד 15% מהרווח.": "Roulette: every roulette win gets 15% more.", "בלאק ג׳ק: כל יד שאתם מנצחים משלמת עוד 15% מהרווח.": "Blackjack: every hand you win pays 15% more.", "גבוה-נמוך: כל זכייה מקבלת עוד 15% מהרווח.": "Hi-Lo: every win gets 15% more.", "שולחן הקוביות: כל זכייה מקבלת עוד 15% מהרווח.": "Dice: every win gets 15% more.", "בקרה: כל זכייה מקבלת עוד 15% מהרווח.": "Baccarat: every win gets 15% more.", "מרוץ סוסים: זכייה במרוץ משלמת עוד 15% מהרווח.": "Horse racing: a winning race pays 15% more.", "וידאו פוקר: כל יד מנצחת משלמת עוד 15% מהרווח.": "Video poker: every winning hand pays 15% more.",
@@ -4441,6 +4461,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   function lookKey(lk) { return [lk.sk, lk.hr, lk.jk, lk.hs, (lk.gl | 0), (lk.sh | 0), (lk.pn | 0), (lk.sz | 0), (lk.bw == null ? 1 : Math.round(+lk.bw * 100) / 100), (lk.x | 0) | [0, 64, 128][lk.g | 0] | (lk.fc | 0) << 8].join(","); }   // v247: x = the secret-shop extras you wear
   loadSettings();
+  settings.view = "third";   // v314: always third person, like Fortnite (the user removed the first-person choice)
 
   // ---------- sound ----------
   var sfxBus = null, musicBus = null, musicTension = false;
@@ -6266,7 +6287,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     var r = null, c = null;
     for (var t = 0; t < 6 && !r; t++) { c = randCode(); var cand = db.doc("games/" + c); var sn = await cand.get(); if (!sn.exists) r = cand; }
     if (!r) return null;
-    var d = JSON.parse(JSON.stringify(doc)); d.code = c; d.solo = true; d.createdAt = Date.now();
+    var d = JSON.parse(JSON.stringify(doc)); d.code = c; d.solo = true; d.createdAt = Date.now(); d.fromSolo = 1;   /* v314: a game already running: nobody is sent to the starting lobby */
     ["guest", "p3", "p4"].forEach(function (r) { d[r + "Id"] = ""; d[r + "Name"] = ""; d["gone_" + r] = 0; d[SEAT[r].a] = [0, 0, 0, 0]; d[SEAT[r].r] = ""; });
     await r.set(d);
     if (unsub) unsub();
@@ -6373,6 +6394,23 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   $("frInvBtn").addEventListener("click", frOpen);
   // ---------- v203: invite friends with a link: ...?join=1234 opens the game and joins that room by itself ----------
   function invLink() { var u = new URL(location.href); u.search = ""; u.hash = ""; var ns = null; try { ns = new URLSearchParams(location.search).get("ns"); } catch (e) { } if (ns) u.searchParams.set("ns", ns); u.searchParams.set("join", String(code || "")); return u.toString(); }
+  // v314: one click copies an invite link from the main menu (opens a room first) and from the pause menu (a solo game becomes a room,
+  // so a friend who opens the link joins this very game)
+  var invBusy = false;
+  async function copyInvite(where) {
+    if (invBusy) return; invBusy = true;
+    try {
+      if (!db) { btoast(L("אין כרגע חיבור לשרת המשחק המשותף, אז אי אפשר להזמין. נסו לרענן את הדף.", "No connection to the shared game server right now, so you can't invite. Try reloading."), false); return; }
+      if (where === "menu" && !code) { await createRoom(); if (!code || code === "solo") return; }
+      else if (code === "solo") { btoast(L("פותחים את המשחק לחברים…", "Opening the game to friends…"), true); var sc = null; try { sc = await soloToRoom(); } catch (e) { } if (!sc) { btoast(L("לא הצלחנו לפתוח את המשחק לחברים. נסו שוב.", "Couldn't open the game to friends. Try again."), false); return; } }
+      if (!code || code === "solo") return;
+      var url = invLink();
+      try { await navigator.clipboard.writeText(url); btoast(L("🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר למשחק שלכם.", "🔗 Link copied! Send it to your friends – whoever opens it joins your game."), true); }
+      catch (e) { btoast(L("שלחו לחברים את הקישור: ", "Send your friends this link: ") + url, true); }
+      if (where === "pause") { var rm = $("pzRoom"); if (rm) { rm.textContent = ""; var c = document.createElement("span"); c.className = "code"; c.textContent = code; var t = document.createElement("span"); t.textContent = L("החדר פתוח לחברים. כשחבר נכנס דרך הקישור, הוא מצטרף למשחק הזה.", "The room is open to friends. A friend who opens the link joins this game."); rm.appendChild(c); rm.appendChild(t); } }
+    } finally { invBusy = false; }
+  }
+  window.ddCopyInvite = copyInvite;
   $("invLinkBtn").addEventListener("click", async function () {
     if (!code || code === "solo") return; var url = invLink(), msg = $("frInvNote");
     try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "אל תפיל את המיליון", text: "בואו לשחק איתי! חדר " + code, url: url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
@@ -6998,7 +7036,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var RED = new T.Color(0xff3a3a), GOLD = new T.Color(0xffd27a), WHITE = new T.Color(0xfff6e6), tmpC = new T.Color(), lastT = 0, flashT = -1e9, lastRev = -1;
       var lastCrowd = 0;
       return {
-        setLow: function (v) { decoLow = !!v; extras.forEach(function (m) { m.visible = !decoLow; }); confetti.visible = !decoLow; [tI, hI, sI].forEach(function (m) { m.visible = !decoLow; }); bulbs.forEach(function (b) { b.m.color.setRGB(0.6, 0.53, 0.37); }); },
+        setLow: function (v) { decoLow = !!v; extras.forEach(function (m) { m.visible = !decoLow; }); confetti.visible = !decoLow; [sI].concat(audI).forEach(function (m) { m.visible = !decoLow; });   /* v314: tI / hI were the old audience meshes (now audI): the missing names threw an error, so low and medium graphics stopped half way */ bulbs.forEach(function (b) { b.m.color.setRGB(0.6, 0.53, 0.37); }); },
         update: function (t, d, rt) {
           if (decoLow) return;   // low graphics: the studio stands still (no light show), which also saves the phone's battery
           var s = t / 1000, dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016; lastT = t;
@@ -13398,7 +13436,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
   // Keys are read by physical position, so W A S D and E work on a Hebrew keyboard layout too.
   var CODE_KEYS_OLD = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", KeyQ: "q", Space: " ", KeyC: "c", KeyV: "v", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight" };
-  var KB_ACTS = [["fwd", "קדימה", "w"], ["back", "אחורה", "s"], ["left", "שמאלה", "a"], ["right", "ימינה", "d"], ["act", "קחו / אשרו", "e"], ["drop", "הניחו", "q"], ["jump", "קפיצה", "jump"], ["crouch", "התכופפות", "c"], ["view", "החלפת מבט", "v"]];
+  var KB_ACTS = [["fwd", "קדימה", "w"], ["back", "אחורה", "s"], ["left", "שמאלה", "a"], ["right", "ימינה", "d"], ["act", "קחו / אשרו", "e"], ["drop", "הניחו", "q"], ["jump", "קפיצה", "jump"], ["crouch", "התכופפות", "c"]];
   var KB_DEF = { fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", act: "KeyE", drop: "KeyQ", jump: "Space", crouch: "KeyC", view: "KeyV" };
   var FIXED = { ShiftLeft: "Shift", ShiftRight: "Shift", ControlLeft: "c", ControlRight: "c", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight" };
   var INTERNAL = { fwd: "w", back: "s", left: "a", right: "d", act: "e", drop: "q", jump: " ", crouch: "c", view: "v" };
@@ -15430,7 +15468,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       else if (!els.game.hidden && STORY.tk2 && !storyPopOn && (!ld || ld.hidden)) { delete STORY.tk2; storyPop({ icon: "🎟️", title: "חדש: כרטיסי מזל!", text: "עכשיו כל שלב ודרגה שעוברים נותנים כרטיסי מזל, ואת החפצים קונים בכרטיסים. יש גם הרבה חפצים חדשים, כל אחד למשחק אחר בקזינו.", reward: "על השלבים שכבר עברתם קיבלתם " + tkText(STORY.tk || 0) + ".", shop: true }); }
       if (TEAM) teamTick();
       try { debtTick(); } catch (e) { }   // v247: Tony's clock
-      try { if (code && code !== "solo" && doc && doc.status === "play" && doc.q === 0 && me && !me.inLobby && !els.game.hidden && store("session", "dd-lob-" + code) !== "1") { store("session", "dd-lob-" + code, "1"); enterLobby("start"); } } catch (e) { }   // v247: a game with friends starts in the lobby
+      try { if (code && code !== "solo" && doc && doc.status === "play" && doc.q === 0 && !doc.fromSolo && me && !me.inLobby && !els.game.hidden && store("session", "dd-lob-" + code) !== "1") { store("session", "dd-lob-" + code, "1"); enterLobby("start"); } } catch (e) { }   // v247: a game with friends starts in the lobby
       if (STORY.st < 2 || els.game.hidden || !els.game.classList.contains("offstage") || storyPopOn || (TEAM && !TEAM.got)) { storyDeadN = 0; return; }
       if (localTotal() >= STORY_MIN || myBusy() || teamBusy()) { storyDeadN = 0; return; }
       if (++storyDeadN >= 3) { storyDeadN = 0; storyDie("m"); }
@@ -16178,9 +16216,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   async function vcDevices() {
     var ins = $("vcIn"), outs = $("vcOut"); if (!ins || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     var list = []; try { list = await navigator.mediaDevices.enumerateDevices(); } catch (e) { }
-    function fill(sel, kind, cur, def) { sel.innerHTML = ""; var o0 = document.createElement("option"); o0.value = ""; o0.textContent = def; sel.appendChild(o0); list.filter(function (d) { return d.kind === kind && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications"; }).forEach(function (d, i) { var o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || (kind === "audioinput" ? "מיקרופון " : "רמקול ") + (i + 1); if (d.deviceId === cur) o.selected = true; sel.appendChild(o); }); }
+    // v314: until the browser has allowed the microphone once, it hides the names of the devices (empty ids), so the lists had only "Default".
+    // Then the list offers a line that asks for permission; once allowed, every microphone and headphone shows by name.
+    var hidden = list.some(function (d) { return (d.kind === "audioinput" || d.kind === "audiooutput") && !d.label; });
+    function fill(sel, kind, cur, def) { sel.innerHTML = ""; var o0 = document.createElement("option"); o0.value = ""; o0.textContent = def; sel.appendChild(o0); if (hidden) { var oa = document.createElement("option"); oa.value = "__ask"; oa.textContent = L("🔓 להציג את כל המכשירים (הדפדפן יבקש רשות)", "🔓 Show all my devices (the browser will ask)"); sel.appendChild(oa); } list.filter(function (d) { return d.kind === kind && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications"; }).forEach(function (d, i) { var o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || (kind === "audioinput" ? "מיקרופון " : "רמקול ") + (i + 1); if (d.deviceId === cur) o.selected = true; sel.appendChild(o); }); }
     fill(ins, "audioinput", settings.inDev || "", L("ברירת המחדל", "Default")); fill(outs, "audiooutput", settings.outDev || "", L("ברירת המחדל", "Default"));
     outs.disabled = !(audioCtx && audioCtx.setSinkId);
+    if (!vcDevices.watch && navigator.mediaDevices.addEventListener) { vcDevices.watch = 1; navigator.mediaDevices.addEventListener("devicechange", function () { vcDevices(); }); }   // headphones plugged in or out
+  }
+  async function vcAskDevices(sel) {
+    try { var st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach(function (t) { t.stop(); }); await vcDevices(); btoast(L("✅ עכשיו אפשר לבחור מיקרופון ואוזניות", "✅ Now you can choose your microphone and headphones"), true); try { sel.focus(); } catch (e) { } }
+    catch (e) { await vcDevices(); btoast(L("הדפדפן לא אישר. לחצו על סמל המנעול ליד כתובת האתר, אפשרו מיקרופון ונסו שוב.", "The browser said no. Click the lock icon next to the address, allow the microphone and try again."), false); }
   }
   function vcUi() {
     var box = $("vcBox"), pane = $("tab-snd"); if (!pane) return;
@@ -16197,8 +16243,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       $("vcMicB").onclick = function () { vcMicToggle(); };
       $("vcMicVol").oninput = function () { settings.micVol = +this.value / 100; saveSettings(); };
       $("vcVol").oninput = function () { settings.vcVol = +this.value / 100; saveSettings(); };
-      $("vcIn").onchange = function () { settings.inDev = this.value; saveSettings(); try { if (VC.stream) VC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } VC.stream = null; VC.sendTrack = null; VC.denied = false; vcCloseAll(); };
-      $("vcOut").onchange = function () { settings.outDev = this.value; saveSettings(); try { if (audioCtx && audioCtx.setSinkId) audioCtx.setSinkId(this.value || ""); } catch (e) { } };
+      $("vcIn").onchange = function () { if (this.value === "__ask") { this.value = settings.inDev || ""; vcAskDevices(this); return; } settings.inDev = this.value; saveSettings(); try { if (VC.stream) VC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } VC.stream = null; VC.sendTrack = null; VC.denied = false; vcCloseAll(); };
+      $("vcOut").onchange = function () { if (this.value === "__ask") { this.value = settings.outDev || ""; vcAskDevices(this); return; } settings.outDev = this.value; saveSettings(); try { if (audioCtx && audioCtx.setSinkId) audioCtx.setSinkId(this.value || ""); } catch (e) { } };
       vcDevices();
     }
     $("vcOn").textContent = settings.vc ? L("פועל", "On") : L("כבוי", "Off"); $("vcOn").className = settings.vc ? "on" : "";
@@ -18278,8 +18324,9 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (me.dn && settings.view !== "third") { me.dnView = true; settings.view = "third"; refreshViewUi(); }
     if (!me.dn) danceStop(); else setHint(DANCES[me.dn] + " · " + L("B לריקוד הבא", "B for the next dance"));
   }
-  function danceStop() { if (!me) return; me.dn = 0; if (me.dnView) { me.dnView = false; settings.view = "first"; refreshViewUi(); } }
+  function danceStop() { if (!me) return; me.dn = 0; if (me.dnView) { me.dnView = false; } }
   function toggleView() {
+    if (settings.view !== "third") { settings.view = "third"; refreshViewUi(); } return;   // v314: third person only
     settings.view = settings.view === "third" ? "first" : "third"; saveSettings();
     setHint(settings.view === "third" ? "מבט מגוף שלישי (" + keyLabel(settings.keys.view) + " לחזרה)" : "מבט מגוף ראשון (" + keyLabel(settings.keys.view) + " להחלפה)");
     refreshViewUi();
@@ -18487,7 +18534,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     slider("sShake", "oShake", function () { return settings.shake * 100; }, function (v) { settings.shake = v / 100; }, function (v) { return v === 0 ? "כבוי" : v + "%"; }, function () { if (world && settings.shake > 0) world.shake(0.16, 0.5); });
     ["גוף ראשון", "גוף שלישי (כמו בפורטנייט)"].forEach(function (lb, i) {
       var b = document.createElement("button"); b.type = "button"; b.className = "txt"; b.textContent = lb;
-      b.addEventListener("click", function () { settings.view = i ? "third" : "first"; saveSettings(); refreshViewUi(); }); $("opt-view").appendChild(b);
+      b.addEventListener("click", function () { settings.view = "third"; saveSettings(); refreshViewUi(); }); $("opt-view").appendChild(b);
     });
     [["low", "נמוכה"], ["medium", "בינונית"], ["high", "גבוהה"]].forEach(function (q) {   // graphics: low = fastest (no glow, fewer effects), medium = no glow, high = everything
       var b = document.createElement("button"); b.type = "button"; b.className = "txt"; b.textContent = q[1]; b.setAttribute("data-g", q[0]);
@@ -18535,6 +18582,16 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     Array.prototype.forEach.call(document.querySelectorAll(".setrow input[type=range]"), function (el) { rangeFill(el); el.addEventListener("input", function () { rangeFill(el); }); });
     function onoff() { Array.prototype.forEach.call(document.querySelectorAll(".chkrow"), function (r) { var c = r.querySelector("input"), v = r.querySelector(".onoff"); if (c && v) v.textContent = c.checked ? "פעיל" : "כבוי"; }); }
     Array.prototype.forEach.call(document.querySelectorAll(".chkrow input"), function (c) { c.addEventListener("change", onoff); }); onoff();
+    // v314: reset asks first: the first click turns the button into "Sure? Reset" with a Cancel next to it (back by itself after 5 s)
+    var rsB = $("setReset"), rsNo = document.createElement("button"), rsT = 0, rsTxt = rsB.textContent;
+    rsNo.type = "button"; rsNo.className = "setreset"; rsNo.id = "setResetNo"; rsNo.textContent = "ביטול"; rsNo.hidden = true; rsB.parentNode.insertBefore(rsNo, rsB.nextSibling);
+    function rsBack() { clearTimeout(rsT); rsB.classList.remove("ask"); rsB.textContent = rsTxt; rsNo.hidden = true; }
+    rsNo.addEventListener("click", function () { rsBack(); rsB.focus(); });
+    rsB.addEventListener("click", function (e) {
+      if (!rsB.classList.contains("ask")) { e.stopImmediatePropagation(); rsB.classList.add("ask"); rsB.textContent = "בטוחים? כן, לאפס הכול"; rsNo.hidden = false; clearTimeout(rsT); rsT = setTimeout(rsBack, 5000); return; }
+      rsBack();
+    });
+    $("settings").addEventListener("click", function (e) { if (rsB.classList.contains("ask") && e.target !== rsB && e.target !== rsNo) rsBack(); }, true);
     $("setReset").addEventListener("click", function () {
       [["sSfx", 80], ["sMusic", 50], ["sSens", 100], ["sShake", 40], ["sBright", 100]].forEach(function (p) { var el = $(p[0]); el.value = String(p[1]); el.dispatchEvent(new Event("input")); });
       [["sMusicOn", true], ["sFlash", true]].forEach(function (p) { var el = $(p[0]); if (el.checked !== p[1]) { el.checked = p[1]; el.dispatchEvent(new Event("change")); } });
@@ -18556,10 +18613,13 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var c = document.createElement("span"); c.className = "code"; c.textContent = code;
       var t = document.createElement("span"); t.textContent = "משחקים עכשיו: " + namesList(players(doc).map(function (r) { return nameOf(doc, r); })) + ".";
       room.appendChild(c); room.appendChild(t);
-    } else room.textContent = "אתם משחקים לבד. במשחק הבא אפשר לפתוח חדר מהתפריט הראשי ולהזמין חבר.";
+    } else room.textContent = "אתם משחקים לבד. רוצים חבר איתכם? לחצו על \"הזמנת חבר למשחק\" ושלחו לו את הקישור: הוא יצטרף למשחק הזה.";
     pm.classList.remove("armed"); pm.textContent = "תפריט ראשי"; clearTimeout(pm._t);
-    kickAudio(); $("pzResume").focus();
+    kickAudio(); pzSel($("pzResume")); $("pzResume").focus();
   }
+  // v314: like the main menu, the gold follows the item the mouse (or the keyboard) is on; it stays on the last one
+  function pzSel(b) { if (!b) return; Array.prototype.forEach.call(document.querySelectorAll("#pz .pz-go, #pz .pzb"), function (x) { x.classList.toggle("sel", x === b); }); }
+  ["pointerover", "focusin"].forEach(function (ev) { $("pz").addEventListener(ev, function (e) { var b = e.target.closest && e.target.closest("#pz .pz-go, #pz .pzb"); if (b && !b.disabled) { pzSel(b); if (e.type === "pointerover" && document.activeElement !== b) try { b.focus({ preventScroll: true }); } catch (x) { } } }); });
   function openSettings(mode) {
     if (!$("storyPop").hidden || !$("storyOv").hidden || !$("shopOv").hidden) return;   // v192: a story / shop window is open (Esc closes it, not the game)
     if (!mode && inPlay()) { openPause(); return; }
@@ -18578,7 +18638,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     });
     Array.prototype.forEach.call(tbs, function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === cur)); });
     ["char", "game", "kb", "vid", "snd"].forEach(function (n) { $("tab-" + n).hidden = charMode ? n !== "char" : n !== cur; }); $("setFoot").hidden = charMode;
-    $("setLeave").hidden = !role || charMode; keys = {}; $("settings").hidden = false; kickAudio(); $("setClose").focus();
+    $("setLeave").hidden = true;   /* v314: the user wants only "close" here; you leave a game from the pause menu */ keys = {}; $("settings").hidden = false; kickAudio(); $("setClose").focus();
     $("sheet").classList.toggle("charmode", charMode);
     if (charMode) setCtab(curTab);
     if (charMode && world && world.previewStart) world.previewStart($("prev"), role || "host", curLook()); else if (world && world.previewStop) world.previewStop();
@@ -18597,15 +18657,21 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (!$("settings").hidden && performance.now() - (window.__plOff || 0) < 250) return;   // v248: the same Esc that just freed the mouse (and opened the menu) must not close it again
     if ($("settings").hidden) openSettings(); else closeSettings();
   });
+  $("setClose2").addEventListener("click", function () { $("setClose").click(); });
   $("setLeave").addEventListener("click", function () { closeSettings(true); leaveRoom(""); });
   // pause menu buttons
   $("pzResume").addEventListener("click", function () { closeSettings(true); if (window.tryLock) tryLock(); });
   $("pzSet").addEventListener("click", function () { openSettings("full"); pzFrom = true; });
   $("pzChar").addEventListener("click", function () { openSettings("char"); pzFrom = true; });
   $("pzLb").addEventListener("click", function () { openLeaderboard(); });
-  $("pzFr").addEventListener("click", function () { $("pz").hidden = true; frOpen(); });
+  // v314: friends opened from the pause menu: closing them (X, Esc or a click outside) goes back to the pause menu. It used to leave the
+  // dark pause background with nothing on it, and the game only came back after one more click.
+  var frFromPz = false;
+  function pzFriends() { frFromPz = true; $("pz").hidden = true; frOpen(); }
+  new MutationObserver(function () { if (!$("frov").hidden || !frFromPz) return; frFromPz = false; if (inPlay() && !$("settings").hidden) openPause(); else if ($("sheet").hidden) closeSettings(true); }).observe($("frov"), { attributes: true, attributeFilter: ["hidden"] });
+  $("pzFr").addEventListener("click", function () { copyInvite("pause"); });   // v314: copies an invite link (friends list: "my friends" next to it)
   $("pzRules").addEventListener("click", function () { $("rulesov").hidden = false; $("rulesClose").focus(); });
-  $("pzFr2").addEventListener("click", function () { $("pz").hidden = true; frOpen(); });
+  $("pzFr2").addEventListener("click", pzFriends);
   // v220: in a solo game, leaving asks whether to save: "save and exit" keeps the game (question, pot, answers, your spot in the world)
   // and "play solo" continues it next time; "exit without saving" throws it away. Rooms with friends keep the old double-click exit.
   function pzSaveAsk(on) { $("pzMenu").hidden = !!on; $("pzSave").hidden = !on; $("pzNoSave").hidden = !on; if (on) { clearTimeout(pzSaveAsk._t); pzSaveAsk._t = setTimeout(function () { pzSaveAsk(false); }, 8000); try { $("pzSave").focus(); } catch (e) { } } }
@@ -18686,6 +18752,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     function roomClose() { room.hidden = true; }
     fr.addEventListener("click", function () { els.note.textContent = ""; roomMsg(); room.hidden = false; try { ($("create").disabled ? $("mrClose") : $("create")).focus(); } catch (e) { /* no focus */ } });
     $("mrClose").addEventListener("click", roomClose);
+    $("mrLink").addEventListener("click", function () { if (window.ddCopyInvite) window.ddCopyInvite("menu"); });
+    function mrLinkSync() { $("mrLink").disabled = $("create").disabled; } new MutationObserver(mrLinkSync).observe($("create"), { attributes: true, attributeFilter: ["disabled"] }); mrLinkSync();
     $("mmRules").addEventListener("click", function () { $("rulesov").hidden = false; $("rulesClose").focus(); });
     $("rulesClose").addEventListener("click", function () { $("rulesov").hidden = true; });
     $("rulesov").addEventListener("click", function (e) { if (e.target === $("rulesov")) $("rulesov").hidden = true; });
