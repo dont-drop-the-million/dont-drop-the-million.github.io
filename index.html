@@ -10630,7 +10630,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function shirtFold(ph, y, loose) {
       var lo = sst(1.12, 0.72, y), s = Math.sin(ph * 5 + 0.8 + y * 3) * 0.55 + Math.sin(ph * 9 - 1.1 - y * 5) * 0.3 + Math.sin(ph * 3 + 2) * 0.35;
       var pull = Math.sin((y * 34) + Math.abs(Math.sin(ph)) * 9) * 0.0035 * sst(0.45, 0.95, Math.abs(Math.sin(ph))) * gauss(y, 0, 0, 1.06, 0, 0, 0.14);
-      return (s * 0.0085 * lo + pull + Math.sin(y * 40 + Math.cos(ph) * 5) * 0.0022 * gauss(y, 0, 0, 0.84, 0, 0, 0.09)) * loose;
+      return (s * 0.012 * lo + 1.65 * pull + Math.sin(y * 40 + Math.cos(ph) * 5) * 0.0045 * gauss(y, 0, 0, 0.84, 0, 0, 0.09)) * loose;
     }
     function shirtGeo(o, q) {   // o: hem height, loose (folds), flare (hem), neck (opening height), wide (neck width)
       var R = [], hem = o.hem, fl = o.flare, g = o.grow || 0;
@@ -10640,7 +10640,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var GG = tube(R, q ? 30 : 72, q ? 2 : 5, function (ph, y) { return shirtFold(ph, y, o.loose); }), P = GG.attributes.position, U = GG.attributes.uv, i; for (i = 0; i < P.count; i++) { U.setY(i, (P.getY(i) - 0.7) / 0.67); P.setY(i, P.getY(i) - 1.0); } return GG;   // the picture on a shirt is laid by height: 0 = hem, 1 = neck
     }
     // a sleeve half: loose cloth with a bend crease; y from the joint down. A short sleeve or a cuff ends in an open rim
-    function sleeveGeo(R, q, amp, seed) { return tube(R, q ? 14 : 30, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 62 + Math.sin(ph + seed) * 1.6) * 0.0045 * gauss(y, 0, 0, amp[1], 0, 0, 0.07) + Math.sin(ph * 4 + seed + y * 14) * 0.0028) * amp[0]; }); }
+    function sleeveGeo(R, q, amp, seed) { return tube(R, q ? 14 : 30, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 62 + Math.sin(ph + seed) * 1.6) * 0.0068 * gauss(y, 0, 0, amp[1], 0, 0, 0.07) + Math.sin(ph * 4 + seed + y * 14) * 0.0037) * amp[0]; }); }
     function buildBody(st, av, q) {
       var root = av.root, Q = q ? "q" : "", W = av.bwW, D = av.bwD, SH = st.sh | 0, C = av.C, skin = av.skin, TD = new T.Group(); TD.scale.z = 1 / 0.78; TD.name = "td";
       var torso = av.torso = new T.Group(); torso.scale.set(W, 1, 0.78 * D); torso.position.y = 1.0; root.add(torso); torso.add(TD);
@@ -10653,21 +10653,32 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       tor(geoc("shirt" + (S.geo || "a") + Q, function () { return shirtGeo(SHAPES[S.geo || "a"], q); }), av.torsoM, 0.0105);
       // trousers: hips with a fly and a waistband under the shirt, loose legs with a crease behind the knee and a turned hem
       var PN = PANT_DEFS[st.pn | 0] || PANT_DEFS[0], hip = av.hips = new T.Group(); hip.scale.copy(torso.scale); hip.position.y = 1.0; root.add(hip); var HD = new T.Group(); HD.scale.z = 1 / 0.78; hip.add(HD);
-      tor(geoc("hip" + PN.fit + Q, function () { var f = PN.fit; var g = tube([[0.545, 0.05, 0.04, 0, 0, 2], [0.552, 0.16, 0.1, 0, 0, 2.2], [0.6, 0.262 + f, 0.175 + f * 0.5, 0, 0.004, 2.3], [0.67, 0.288 + f, 0.2 + f * 0.5, 0, 0.006, 2.3], [0.76, 0.284, 0.198, 0, 0.003, 2.3], [0.86, 0.27, 0.188, 0, 0, 2.3], [0.87, 0.2, 0.12, 0, 0, 2.2]], q ? 24 : 48, q ? 2 : 4); g.translate(0, -1, 0); var U = g.attributes.uv, i; for (i = 0; i < U.count; i++) U.setX(i, U.getX(i) * 2); return g; }), av.pantsM, 0.009, HD);
+      tor(geoc("hip" + PN.fit + Q, function () { var f = PN.fit; var g = tube([[0.545, 0.05, 0.04, 0, 0, 2], [0.552, 0.16, 0.1, 0, 0, 2.2], [0.6, 0.262 + f, 0.175 + f * 0.5, 0, 0.004, 2.3], [0.67, 0.288 + f, 0.2 + f * 0.5, 0, 0.006, 2.3], [0.76, 0.284, 0.198, 0, 0.003, 2.3], [0.86, 0.27, 0.188, 0, 0, 2.3], [0.87, 0.2, 0.12, 0, 0, 2.2]], q ? 24 : 48, q ? 2 : 4); g.translate(0, -1, 0); var U = g.attributes.uv, i; for (i = 0; i < U.count; i++) U.setX(i, U.getX(i) * 2); return g; }), av.hipM, 0.009, HD);
       av.belt = new T.Group(); root.add(av.belt);
       var lw = av.bwL;
       [-1, 1].forEach(function (s) {
         var piv = new T.Group(); piv.position.set(s * 0.148 * (0.55 + 0.45 * W), 0.68, 0); piv.scale.set(lw, 1, lw); root.add(piv); av.legs.push(piv);
         var knee = new T.Group(); knee.position.y = -0.27; piv.add(knee); piv.userData.knee = knee; var ankle = new T.Group(); ankle.position.y = -0.3; knee.add(ankle); piv.userData.ankle = ankle;
-        function lm(geo, mat, par, t) { var m = new T.Mesh(geo, mat); if (t) inkN(m, t); par.add(m); return m; }
+        function lm(geo, mat, par, t) {
+          // Vary the crease heights between legs while keeping the side seams and hems aligned.
+          if (!q && s < 0 && (mat === av.pantsM || mat === av.shinM) && !geo.userData.cut) {
+            var uv = geo.attributes.uv;
+            for (var i = 0; i < uv.count; i++) {
+              var u = uv.getX(i), v = uv.getY(i);
+              uv.setXY(i, 1 - u, v + 0.045 * Math.sin(v * Math.PI * 2) * Math.cos(u * Math.PI * 2));
+            }
+            geo.userData.cut = true;
+          }
+          var m = new T.Mesh(geo, mat); if (t) inkN(m, t); par.add(m); return m;
+        }
         if (PN.shorts) {
           lm(geoc("legU" + Q, function () { return tube([[-0.3, 0.02, 0.02], [-0.29, 0.07, 0.072], [-0.2, 0.082, 0.085], [-0.05, 0.09, 0.09]], q ? 14 : 26, q ? 2 : 4); }), skin, piv, 0.008);
           lm(geoc("legD" + Q, function () { return tube([[-0.31, 0.056, 0.058], [-0.24, 0.058, 0.06], [-0.14, 0.074, 0.08, 0, 0.006], [-0.04, 0.072, 0.074], [0.03, 0.068, 0.07], [0.06, 0.02, 0.02]], q ? 14 : 26, q ? 2 : 4); }), skin, knee, 0.008);
           lm(geoc("shortL" + s + Q, function () { return tube([[-0.12, 0.08, 0.08, 0, 0], [-0.212, 0.128, 0.13, s * 0.006, 0], [-0.222, 0.142, 0.144, s * 0.008, 0], [-0.21, 0.148, 0.15, s * 0.008, 0], [-0.1, 0.139, 0.143, s * 0.002, 0], [0.0, 0.125, 0.135, 0, 0], [0.05, 0.08, 0.1, 0, 0]], q ? 18 : 40, q ? 2 : 5, function (ph, y) { return Math.sin(ph * 6 + s) * 0.004 * sst(-0.05, -0.2, y); }); }), av.legTopM || av.pantsM, piv, 0.009);
         } else {
           var boot = (SHOE_DEFS[st.sz | 0] || {}).boot, f = boot ? Math.min(1, PN.leg) : PN.leg, hm = boot ? 0.076 : PN.hem;   // trousers are tucked into boots
-          lm(geoc("thigh" + s + f + Q, function () { return tube([[-0.325, 0.03, 0.03], [-0.31, 0.085 * f, 0.085 * f], [-0.27, 0.108 * f, 0.108 * f], [-0.2, 0.113 * f, 0.114 * f], [-0.1, 0.121 * f, 0.126 * f, s * 0.002, 0.004], [0, 0.124 * f, 0.136 * f, 0, 0.004], [0.055, 0.08, 0.1]], q ? 16 : 36, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 70 + Math.cos(ph) * 2.2) * 0.0045 * gauss(y, 0, 0, -0.26, 0, 0, 0.055) + Math.sin(ph * 5 + y * 11 + s) * 0.0026) * PN.fold; }); }), av.pantsM, piv, 0.0095);
-          lm(geoc("shin" + s + f + hm + Q, function () { return tube(boot ? [[-0.29, 0.05, 0.05], [-0.27, 0.066, 0.068], [-0.2, 0.072, 0.074], [-0.14, 0.08, 0.083], [-0.1, 0.099 * f, 0.103 * f, 0, 0.003], [0, 0.106 * f, 0.107 * f], [0.05, 0.086 * f, 0.086 * f], [0.062, 0.03, 0.03]] : [[-0.2, 0.07, 0.07, 0, -0.004], [-0.27, (hm - 0.014), (hm - 0.014), 0, -0.004], [-0.283, hm - 0.004, hm - 0.002, 0, -0.004], [-0.272, hm, hm + 0.003, 0, -0.004], [-0.2, 0.5 * (hm + 0.104 * f), 0.5 * (hm + 0.106 * f), 0, 0], [-0.1, 0.106 * f, 0.111 * f, 0, 0.004], [0, 0.108 * f, 0.108 * f], [0.05, 0.086 * f, 0.086 * f], [0.062, 0.03, 0.03]], q ? 16 : 36, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 60 + Math.sin(ph * 1 + s) * 1.8) * 0.0052 * gauss(y, 0, 0, -0.21, 0, 0, 0.05) + Math.sin(ph * 4 + y * 13) * 0.0026) * PN.fold; }); }), av.pantsM, knee, 0.0095);
+          lm(geoc("thigh" + s + f + ":" + PN.fold + Q, function () { return tube([[-0.325, 0.03, 0.03], [-0.31, 0.085 * f, 0.085 * f], [-0.27, 0.108 * f, 0.108 * f], [-0.2, 0.113 * f, 0.114 * f], [-0.1, 0.121 * f, 0.126 * f, s * 0.002, 0.004], [0, 0.124 * f, 0.136 * f, 0, 0.004], [0.055, 0.08, 0.1]], q ? 16 : 36, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 70 + Math.cos(ph) * 2.2) * 0.0075 * gauss(y, 0, 0, -0.26, 0, 0, 0.055) + Math.sin(ph * 5 + y * 11 + s) * 0.0026) * PN.fold; }); }), av.pantsM, piv, 0.0095);
+          lm(geoc("shin" + s + f + hm + ":" + PN.fold + Q, function () { return tube(boot ? [[-0.29, 0.05, 0.05], [-0.27, 0.066, 0.068], [-0.2, 0.072, 0.074], [-0.14, 0.071, 0.072], [-0.1, 0.099 * f, 0.103 * f, 0, 0.003], [0, 0.106 * f, 0.107 * f], [0.05, 0.086 * f, 0.086 * f], [0.062, 0.03, 0.03]] : [[-0.2, 0.07, 0.07, 0, -0.004], [-0.27, (hm - 0.014), (hm - 0.014), 0, -0.004], [-0.283, hm - 0.004, hm - 0.002, 0, -0.004], [-0.272, hm, hm + 0.003, 0, -0.004], [-0.2, 0.5 * (hm + 0.104 * f), 0.5 * (hm + 0.106 * f), 0, 0], [-0.1, 0.106 * f, 0.111 * f, 0, 0.004], [0, 0.108 * f, 0.108 * f], [0.05, 0.086 * f, 0.086 * f], [0.062, 0.03, 0.03]], q ? 16 : 36, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 60 + Math.sin(ph * 1 + s) * 1.8) * (boot ? 0.001 : 0.009) * gauss(y, 0, 0, -0.21, 0, 0, 0.05) + Math.sin(ph * 4 + y * 13) * 0.0026) * PN.fold; }); }), av.shinM, knee, 0.0095);
         }
         buildShoe(st, av, q, ankle, s, PN.shorts);
       });
@@ -10716,10 +10727,32 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         m(geoc("foot" + Q, function () { return tube([[-0.082, 0.05, 0.12, 0, -0.07, 2.4], [-0.078, 0.076, 0.15, 0, -0.07, 2.4], [-0.055, 0.084, 0.156, 0, -0.068, 2.4], [-0.03, 0.074, 0.13, 0, -0.045, 2.3], [0.0, 0.06, 0.086, 0, -0.005, 2], [0.04, 0.056, 0.062, 0, 0.008, 2], [0.07, 0.055, 0.058, 0, 0.004, 2]], nu, sb, function (ph) { return soleAt(ph); }); }), av.skin, 0.008);
         for (var t = 0; t < 5; t++) { var te = m(geoc("toes" + t + Q, function () { return new T.SphereGeometry([0.021, 0.0165, 0.016, 0.015, 0.014][t], q ? 8 : 14, q ? 6 : 10); }), av.skin, 0); te.position.set(-s * (0.05 - t * 0.0245), -0.069, -0.212 + [0, 0, 0.006, 0.016, 0.03][t]); }
         m(geoc("flip" + Q, function () { return tube([[-0.107, 0.06, 0.13, 0, -0.072, 2.5], [-0.105, 0.086, 0.17, 0, -0.072, 2.5], [-0.094, 0.092, 0.176, 0, -0.072, 2.5], [-0.084, 0.09, 0.174, 0, -0.072, 2.5], [-0.082, 0.06, 0.14, 0, -0.072, 2.5]], nu, sb, function (ph) { return soleAt(ph); }); }), clam(Z.color), 0.008);
-        [-1, 1].forEach(function (e) { m(geoc("strap" + e + Q, function () { return new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.004, -0.06, -0.168), new T.Vector3(e * 0.03, -0.028, -0.13), new T.Vector3(e * 0.068, -0.034, -0.075), new T.Vector3(e * 0.084, -0.08, -0.035)]), q ? 8 : 16, 0.0095, q ? 5 : 8, false); }), clam(mixHex(Z.color, 0x0a3a10, 0.35)), q ? 0 : 0.005); });
+        [-1, 1].forEach(function (e) { m(geoc("strap" + e + Q, function () { return new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.004, -0.03, -0.176), new T.Vector3(e * 0.032, -0.004, -0.13), new T.Vector3(e * 0.071, -0.006, -0.075), new T.Vector3(e * 0.09, -0.08, -0.035)]), q ? 8 : 16, 0.0125, q ? 5 : 8, false); }), clam(mixHex(Z.color, 0x0a3a10, 0.35)), q ? 0 : 0.005); });
         return;
       }
       var up = av.shoeM || (av.shoeM = clam(Z.color)), so = av.soleM || (av.soleM = clam(Z.sole != null ? Z.sole : 0xf2f0ea));
+      if (!q && !so.map) {
+        so.map = cachedTex("rubber", 512, 64, function (g, w, h) {
+          g.fillStyle = "#fafafa"; g.fillRect(0, 0, w, h);
+          g.fillStyle = "#8d8596"; g.fillRect(0, 9, w, 5);
+          g.fillStyle = "#b5b1bc"; g.fillRect(0, 41, w, 23);
+          for (var j = 0; j < w; j += 16) line2(g, [[j, 43], [j+4, 60]], "#746e80", 3);
+          stitch(g, [[0,22],[w,22]], "#b5afbb");
+        });
+        up.map = cachedTex(Z.boot ? "bootLeather" : "canvasShoe", 512, 256, function (g, w, h) {
+          g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+          var gr = g.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, "rgba(20,10,33,.38)"); gr.addColorStop(.55, "rgba(20,10,33,0)"); gr.addColorStop(1, "rgba(20,10,33,.28)");
+          g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          if (Z.boot) {
+            [42, 470].forEach(function (x) { line2(g, [[x,26],[x,232]], "#978d8c", 5); stitch(g, [[x+6,26],[x+6,232]], "#c6bcb4"); });
+            stitch(g, [[0,218],[512,218]], "#978780");
+          } else {
+            line2(g, [[143,207],[180,160],[207,108],[256,91],[305,108],[332,160],[369,207]], "#c1bbc8", 5);
+            for (var j = 0; j < 7; j++) { g.fillStyle = "#a098a9"; g.beginPath(); g.arc(223 + j*11, 201 + Math.abs(j-3)*2, 2.6, 0, 6.29); g.fill(); }
+          }
+        });
+      }
       m(geoc(k + "sole" + Q, function () { return tube(shoeRings(o, [[-0.106, 0.05, 0.11, -0.07], [-0.104, 0.08, 0.158, -0.07], [-0.094, 0.09, 0.172, -0.072], [-0.07, 0.0915, 0.174, -0.072], [-0.06, 0.088, 0.17, -0.072], [-0.056, 0.06, 0.13, -0.07]]), nu, sb, function (ph) { return soleAt(ph); }); }), so, 0.0085);
       if (!Z.boot) m(geoc(k + "upper" + Q, function () { return tube(shoeRings(o, [[-0.07, 0.07, 0.14, -0.07], [-0.066, 0.083, 0.164, -0.072], [-0.04, 0.085, 0.16, -0.07], [-0.014, 0.077, 0.134, -0.05], [0.012, 0.067, 0.1, -0.02], [0.034, 0.063, 0.076, 0.004, 2.1], [0.047, 0.061, 0.068, 0.012, 2], [0.05, 0.053, 0.06, 0.012, 2], [0.03, 0.046, 0.05, 0.008, 2]]), nu, sb, function (ph, y) { return soleAt(ph) * sst(0.02, -0.04, y); }); }), up, 0.0085);
       if (!bare || true) m(geoc("sock" + Q, function () { return tube([[0.0, 0.045, 0.048, 0, 0.004], [0.06, 0.05, 0.052, 0, 0.004], [0.095, 0.054, 0.056, 0, 0.002], [0.106, 0.051, 0.053, 0, 0.002], [0.108, 0.03, 0.03, 0, 0.002]], q ? 12 : 22, q ? 1 : 2); }), av.sockM, bare ? 0.006 : 0);
@@ -10738,12 +10771,105 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       strip("heel", trim, function () { return -0.05; }, function () { return 0.026; }, -0.38, 0.38, 0.005, q ? 0 : 0.003);
       [-1, 1].forEach(function (e) { strip("swoop" + e, trim, function (u) { return -0.052 + 0.016 * u; }, function (u) { return -0.034 + 0.04 * u * u; }, e > 0 ? PI - 1.02 : PI + 1.02, e > 0 ? PI - 1.95 : PI + 1.95, 0.0035, 0); });
       var tg = m(geoc(k + "tong" + Q, function () { return gridGeo(q ? 8 : 16, q ? 4 : 8, function (u, v) { var a = u * PI * 2, w = 0.032 * (1 - 0.15 * v), y = -0.012 + v * 0.085, z = -0.142 + v * 0.086; return [Math.cos(a) * w * o.w * (v === 1 || v === 0 ? 0.6 : 1), (y * o.h) + Math.sin(a) * 0.008, z * o.l - Math.sin(a) * 0.006]; }); }), up, q ? 0 : 0.006);
+      if (!q) {
+        // Each pair runs diagonally over the instep, with the ends tucked into the upper.
+        if (!GEOC[k + "cross"]) {
+        var cords = [], sockets = [], rows = [[-0.028,-0.214],[-0.015,-0.186],[-0.003,-0.158],[0.008,-0.13]];
+        function atLace(side, row, lift) {
+          return new T.Vector3(side * 0.042 * o.w, (rows[row][0] + 0.002) * o.h - (1 - o.h) * 0.105 + lift, (rows[row][1] + 0.014) * o.l - (o.l - 1) * 0.1 - lift);
+        }
+        rows.forEach(function (row, i) {
+          [-1,1].forEach(function (side) {
+            var a = atLace(side, i, 0);
+            var rim = new T.TorusGeometry(0.008, 0.0025, 5, 14);
+            rim.rotateX(0.98); rim.translate(a.x, a.y, a.z); sockets.push(rim);
+            if (i === rows.length - 1) return;
+            var b = atLace(-side, i + 1, 0), mid = a.clone().lerp(b, 0.5), lift = side > 0 ? 0.016 : 0.009;
+            mid.y += lift; mid.z -= lift;
+            cords.push(new T.TubeGeometry(new T.CatmullRomCurve3([a, mid, b]), 12, 0.0053, 7, false));
+          });
+        });
+        geoc(k + "eyelets", function () { return joinGeo(sockets); });
+        geoc(k + "cross", function () { return joinGeo(cords); });
+        }
+        m(GEOC[k + "eyelets"], clam(mixHex(Z.color, 0x251929, 0.55)), 0);
+        m(GEOC[k + "cross"], lace, 0.002);
+        return;
+      }
       for (var i = 0; i < (q ? 2 : 4); i++) (function (i) { m(geoc(k + "lace" + i + Q, function () { var kk = q ? i * 1.6 : i, y = -0.014 + kk * 0.0155, z = -0.154 + kk * 0.02; return new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.044 * o.w, (y - 0.005) * o.h, (z + 0.014) * o.l), new T.Vector3(-0.016, (y + 0.0135) * o.h, z * o.l), new T.Vector3(0.016, (y + 0.0135) * o.h, z * o.l), new T.Vector3(0.044 * o.w, (y - 0.005) * o.h, (z + 0.014) * o.l)]), q ? 6 : 12, 0.0058, q ? 5 : 8, false); }), lace, 0); })(i);
     }
     // ---------- fabrics (painted once, shared) ----------
     // a shirt picture is the whole way round: 1024 px = 2 m, the middle is the front, the bottom the hem, the top the neck
     function px(x) { return 512 + x * 512; }
     function py(y) { return 344 * (1 - (y - 0.7) / 0.67); }
+    // Tailoring painted once over each fabric. Coordinates run from the top of the piece down.
+    function tailored(paint, part, denim) {
+      return function (g, w, h) {
+        paint(g, w, h); g.save(); g.setTransform(w / 512, 0, 0, h / 256, 0, 0);
+        var dark = "rgba(31,13,36,.32)", light = denim ? "rgba(255,207,130,.78)" : "rgba(255,247,221,.48)";
+        function seam(p, width) {
+          line2(g, p, dark, width || 3);
+          line2(g, p.map(function (a) { return [a[0], a[1] + 3]; }), light, 1.35, [4, 2.5]);
+        }
+        function shade(x, y, rx, ry, strength) {
+          g.save(); g.translate(x, y); g.scale(rx, ry);
+          var gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+          gr.addColorStop(0, "rgba(24,10,32," + strength + ")"); gr.addColorStop(1, "rgba(24,10,32,0)");
+          g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore();
+        }
+        // Tapered, curved valleys with a narrow ridge on the lit edge.
+        function fold(x, y, dx, dy, bend, size) {
+          g.save(); g.translate(x, y); g.rotate(Math.atan2(dy, dx)); g.scale(Math.hypot(dx, dy), size);
+          function leaf(off, width, color) {
+            g.beginPath(); g.moveTo(0, off); g.quadraticCurveTo(0.45, bend + off - width, 1, off);
+            g.quadraticCurveTo(0.4, bend + off + width, 0, off); g.fillStyle = color; g.fill();
+          }
+          leaf(0, 1.9, "rgba(31,12,46,.055)"); leaf(0, 0.84, "rgba(27,12,43,.14)");
+          leaf(-0.7, 0.68, "rgba(255,246,222,.13)"); g.restore();
+        }
+        if (part === "shirt") {
+          shade(256, 4, 72, 56, .32); shade(256, 260, 320, 34, .15);
+          [128,384].forEach(function (x) {
+            shade(x, 82, 57, 122, .35);
+            seam([[x - 33, 12], [x - 21, 53], [x, 89], [x + 21, 53], [x + 33, 12]], 1.8);
+            fold(x - 7, 77, -63, 51, 1.7, 5); fold(x + 6, 82, 62, 40, 1.8, 6);
+            fold(x, 101, 38, 26, 0.7, 3);
+          });
+          fold(148, 180, 97, 33, 1.4, 7); fold(148, 195, 56, 24, 1, 4);
+          fold(363, 167, -81, 42, -1.6, 6); fold(321, 241, 16, -62, -1, 5);
+          fold(14, 218, 102, -46, 2, 6); fold(483, 223, -86, -25, -2, 5);
+          if (!denim) seam([[0, 240],[512,240]], 1.7);
+        } else if (part === "sleeve") {
+          shade(256, 260, 400, 54, .27);
+          fold(118, 173, 201, 33, 2, 10); fold(172, 201, 102, -19, 1, 6);
+          fold(359, 187, -111, -52, -1, 9); fold(21, 141, 127, 55, 1, 10);
+          seam([[0,226],[512,226]]);
+        } else if (part === "hips") {
+          shade(256, 114, 460, 101, .55);
+        } else {
+          var upper = part !== "shin";
+          if (upper) {
+            shade(256, 0, 540, 110, .5);
+            // Slanted front pockets and a stitched back pocket, split at the UV seam.
+            [1,-1].forEach(function (s) {
+              function edge(x) { return 256 + s * x; }
+              seam([[edge(65),40],[edge(78),73],[edge(102),101],[edge(125),109]], 6);
+              var a = s === 1 ? 0 : 512;
+              seam([[a,69],[a+s*64,69],[a+s*57,131],[a,149]], 3);
+              seam([[a,82],[a+s*63,82]], 2);
+            });
+            fold(138, 115, 118, 26, 1, 8); fold(362, 123, -94, 38, -1, 6);
+            fold(154, 174, 148, 25, 2, 9); fold(375, 178, -116, 41, -1, 8);
+          } else {
+            fold(124, 93, 185, -34, -1, 8); fold(351, 61, -124, 24, 1, 6);
+            fold(151, 176, 167, 33, 1.5, 11); fold(394, 152, -164, 63, -1.3, 9);
+            fold(137, 220, 115, -21, 1.2, 6); fold(33, 213, 91, -48, 1, 7);
+          }
+          if (part !== "thigh") seam([[0,232],[512,232]], 3);
+        }
+        g.restore();
+      };
+    }
     function cloth(g, w, h, weave) {   // the life of a fabric: a fine weave and soft folds
       var i, gr;
       for (i = 0; i < 14; i++) {
@@ -10825,7 +10951,21 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function btn(av, q, tor, x, y, col, r) { var b = tor(geoc("btn" + r + (q ? "q" : ""), function () { var g = new T.SphereGeometry(r, q ? 8 : 14, q ? 5 : 8); g.scale(1, 1, 0.45); return g; }), clam(col), q ? 0 : 0.003); b.position.set(x, y - 1, frontZ(x, y, grown(av)(y) + 0.013)); b.userData.face = 1; return b; }
     function placket(av, q, tor, mat, y0, y1, n, col) { tor(panel(av, q, "plk" + y0 + y1, { x: 0, y: (y0 + y1) / 2, w: 0.052, h: y1 - y0, t: 0.004, sq: 16 }), mat, q ? 0 : 0.0035); for (var i = 0; i < n; i++) btn(av, q, tor, 0, y1 - 0.028 - i * (y1 - y0 - 0.05) / Math.max(1, n - 0.6), col || 0xfaf6ea, 0.0115); }
     function pocket(av, q, tor, mat, x, y, w, h, flap, col) {
-      tor(panel(av, q, "pk" + x + y + w, { x: x, y: y, w: w, h: h, t: 0.004, sq: 6 }), mat, q ? 0 : 0.0035);
+      if (!q && !flap) {
+        mat = clam(mixHex(mat.color.getHex(), 0x32182e, 0.19));
+        mat.map = cachedTex("pocket-seam", 128, 128, function (g, w, h) {
+          g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+          line2(g, [[0, 24],[128,24]], "#897b87", 4);
+          stitch(g, [[8,8],[8,112],[19,120],[108,120],[120,112],[120,8]], "#a69aa0");
+        });
+      }
+      var pocketGeo = panel(av, q, "pk" + x + y + w, { x: x, y: y, w: w, h: h, t: 0.004, sq: 6 });
+      if (!q && !flap && !pocketGeo.userData.stitched) {
+        var pos = pocketGeo.attributes.position, uv = pocketGeo.attributes.uv;
+        for (var i = 0; i < pos.count; i++) uv.setXY(i, 0.5 + (pos.getX(i) - x) / w, 0.5 + (pos.getY(i) + 1 - y) / h);
+        pocketGeo.userData.stitched = true;
+      }
+      tor(pocketGeo, mat, q ? 0 : 0.0035);
       if (flap) { tor(panel(av, q, "pf" + x + y + w, { x: x, y: y + h * 0.36, w: w * 1.08, h: h * 0.42, t: 0.009, sq: 7, fn: function (X, Y) { return [X, Y - (Y < y + h * 0.3 ? (1 - Math.abs(X - x) / (w * 0.54)) * 0.014 : 0)]; } }), mat, q ? 0 : 0.0035); btn(av, q, tor, x, y + h * 0.2, col, 0.0095).position.z -= 0.006; }
     }
     // a collar stands at the neck and folds down; u runs from the nape to the front on each side, v over the top and back underneath
@@ -11075,10 +11215,32 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function painted(m, tint, tex) { m.map = tex; m.color.setHex(0xffffff); m.userData.base = tint; return m; }   // a fully painted fabric (its plain colour is kept for the crowds)
       av.skin = clam(st.skin); av.skinD = clam(mixHex(st.skin, 0xb8483c, 0.4)); av.noseM = clam(mixHex(st.skin, 0xe86a5a, 0.16)); av.blushM = blushMat(st);
       av.hairM = clam(hairTone(st.hair)); av.browM = new T.MeshBasicMaterial({ color: mixHex(st.hair, 0x1a0e0c, 0.35) }); av.stubM = clam(mixHex(st.skin, st.hair, 0.38));
-      av.torsoM = clam(base); if (S.paint) painted(av.torsoM, S.tint, cachedTex("sh" + av.sh, 1024, 344, S.paint)); else if (!q) av.torsoM.map = cachedTex("cl-" + S.weave, 1024, 344, shirtBase("#fff", S.weave));
-      av.sleeveM = clam(base); if (S.sleevePaint) painted(av.sleeveM, S.tint, cachedTex("sl" + av.sh, 320, 200, S.sleevePaint)); else if (!q) av.sleeveM.map = cachedTex("slv-" + S.weave, 256, 128, function (g, w, h) { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); cloth(g, w, h, S.weave); });
+      av.torsoM = clam(base);
+      if (q) { if (S.paint) painted(av.torsoM, S.tint, cachedTex("sh" + av.sh, 1024, 344, S.paint)); }
+      else {
+        av.torsoM.map = cachedTex("tailor-" + av.sh, 1024, 344, tailored(S.paint || shirtBase("#fff", S.weave), "shirt", S.weave === "denim"));
+        if (S.paint) av.torsoM.color.setHex(0xffffff);
+      }
+      av.sleeveM = clam(base);
+      if (q) { if (S.sleevePaint) painted(av.sleeveM, S.tint, cachedTex("sl" + av.sh, 320, 200, S.sleevePaint)); }
+      else {
+        av.sleeveM.map = cachedTex("sleeve-" + av.sh, 384, 208, tailored(S.sleevePaint || function (g, w, h) { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); cloth(g, w, h, S.weave); }, "sleeve", S.weave === "denim"));
+        if (S.sleevePaint) av.sleeveM.color.setHex(0xffffff);
+      }
       av.trimM = clam(S.suit ? mixHex(base, 0x000000, 0.22) : S.base != null ? mixHex(base, 0x202030, 0.14) : mixHex(base, 0xffffff, 0.8)); av.cuffM = S.cuff != null ? clam(S.cuff) : av.trimM; av.sockM = clam(0xf4f2ec);
-      av.pantsM = clam(pb); if (P.paint) painted(av.pantsM, P.tint, cachedTex("pn" + (st.pn | 0), 512, 256, P.paint)); else if (!q) av.pantsM.map = cachedTex("pt-" + P.weave + (P.thread || ""), 512, 256, function (g, w, h) { legTex(g, w, h, "#fff", P.weave, P.thread); });
+      function trouserPart(part) {
+        var m = clam(0xffffff);
+        var paint = P.paint || function (g, w, h) { legTex(g, w, h, "#" + new T.Color(pb).getHexString(), P.weave, P.thread); };
+        m.map = cachedTex("pants-" + pb + part + (st.pn | 0), 512, 256, tailored(paint, part, P.weave === "denim"));
+        return m;
+      }
+      if (q) {
+        av.pantsM = clam(pb); if (P.paint) painted(av.pantsM, P.tint, cachedTex("pn" + (st.pn | 0), 512, 256, P.paint));
+        av.shinM = av.hipM = av.pantsM;
+      } else {
+        av.pantsM = trouserPart(P.shorts ? "shorts" : "thigh");
+        av.hipM = trouserPart("hips"); if (!P.shorts) av.shinM = trouserPart("shin");
+      }
       buildBody(st, av, q);
       av.head.position.y = 1.725; av.head.scale.setScalar(1.28); root.add(av.head); buildHead(st, av, q);
       // trouser hems: a rolled cuff on jeans, a knitted band on sweatpants
