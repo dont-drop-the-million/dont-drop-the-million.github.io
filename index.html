@@ -11699,10 +11699,80 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var pl = new T.PointLight(0xffb46a, 1.8, 12, 2); pl.position.set(x, 2.95, z); g.add(pl);
       });
       var bx = LX - 11.5, bz = LZ + 13.6;   /* v259: a bit farther from the truck */
-      mesh(new T.BoxGeometry(2.4, 2.7, 2.2), lm(0x3a2a22), bx, 1.35, bz); mesh(new T.BoxGeometry(2.6, 0.12, 2.4), lm(0xc9a96a), bx, 2.76, bz);
-      for (var ci = 0; ci < 7; ci++) mesh(new T.CylinderGeometry(0.09, 0.09, 2.3, 10), lm(ci % 2 ? 0x6a0e1c : 0x8a1426), bx - 0.9 + ci * 0.3, 1.2, bz - 1.13);
-      var bsT = cvT(512, 128, function (c, w, h) { c.fillStyle = "#1a1210"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c9a96a"; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = "#f3e2b8"; c.font = "700 58px Fredoka, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("👕 תא הלבשה", w / 2, h / 2 + 4); });
-      mesh(new T.PlaneGeometry(2.0, 0.5), new T.MeshBasicMaterial({ map: bsT }), bx, 2.45, bz - 1.12).rotation.y = Math.PI;
+      // Beach cabana: keep the original footprint and interaction point. Batch the fixed trim.
+      (function dressingCabana() {
+        var frame = parkBatch(), wood = 0x794330, honey = 0xb26a41, gold = 0xe6b65e, teal = 0x185055;
+        function block(w, h, d, r, color, x, y, z) { frame.add(parkBox(w, h, d, r), color, x, y, z); }
+        block(2.35, 2.58, 2.02, 0.18, wood, 0, 1.37, 0.08);
+        block(2.44, 0.15, 2.29, 0.065, 0x512f28, 0, 0.075, 0);
+        block(2.43, 0.045, 2.28, 0.018, honey, 0, 0.145, 0);
+        block(2.06, 2.24, 0.09, 0.04, 0x390f20, 0, 1.27, -0.97);
+        for (var j = -4; j <= 4; j++) {
+          var plank = j % 2 ? 0x935437 : 0x9f5c39;
+          block(0.226, 2.39, 0.055, 0.018, plank, j * 0.23, 1.365, 1.09);
+          [-1, 1].forEach(function (s) { block(0.055, 2.39, 0.194, 0.018, plank, s * 1.17, 1.365, 0.08 + j * 0.198); });
+        }
+        [-1, 1].forEach(function (s) {
+          var x = s * 1.09;
+          frame.add(new T.CylinderGeometry(0.108, 0.116, 2.45, 20), honey, x, 1.37, -1.005);
+          [0.23, 2.46].forEach(function (y) {
+            frame.add(new T.CylinderGeometry(0.13, 0.13, 0.15, 20), wood, x, y, -1.005);
+            frame.add(new T.CylinderGeometry(0.133, 0.133, 0.033, 20), gold, x, y < 1 ? y + 0.07 : y - 0.07, -1.005);
+          });
+        });
+        block(2.48, 0.135, 2.31, 0.06, wood, 0, 2.59, 0);
+        // Round the canopy corners independently of its thin rolled lip.
+        function canopy(w, d, height, radius, bevel, color, y) {
+          var x = w / 2, z = d / 2, r = radius, path = new T.Shape();
+          path.moveTo(-x + r, -z); path.lineTo(x - r, -z); path.quadraticCurveTo(x, -z, x, -z + r);
+          path.lineTo(x, z - r); path.quadraticCurveTo(x, z, x - r, z);
+          path.lineTo(-x + r, z); path.quadraticCurveTo(-x, z, -x, z - r);
+          path.lineTo(-x, -z + r); path.quadraticCurveTo(-x, -z, -x + r, -z);
+          var cap = new T.ExtrudeGeometry(path, { depth: height, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 6 });
+          frame.add(cap.rotateX(-Math.PI / 2), color, 0, y, 0);
+        }
+        canopy(2.52, 2.32, 0.028, 0.29, 0.018, gold, 2.652);
+        canopy(2.50, 2.30, 0.043, 0.30, 0.048, teal, 2.729);
+        frame.add(new T.CylinderGeometry(0.023, 0.023, 2.08, 12).rotateZ(Math.PI / 2), gold, 0, 2.264, -1.088);
+        for (var i = 0; i < 10; i++) frame.add(new T.TorusGeometry(0.043, 0.009, 6, 14).rotateY(Math.PI / 2), gold, (i - 4.5) * 0.2, 2.247, -1.088);
+        mesh(frame.finish(), lm(0xffffff, { vertexColors: true }), bx, 0, bz);
+
+        // One pleated fabric surface. Gather at the rail, fan out at the scalloped hem.
+        var cloth = new T.PlaneGeometry(2, 2, 120, 16), p = cloth.attributes.position, uv = cloth.attributes.uv, colors = [];
+        for (var k = 0; k < p.count; k++) {
+          var u = uv.getX(k), v = uv.getY(k), drop = 1 - v, a = (u * 2 - 1), phase = 20 * Math.PI * u;
+          var fold = Math.cos(phase + drop * (0.8 * Math.sin(a * 7) + 0.25 * Math.sin(phase * 0.5)));
+          var gather = Math.sin(Math.PI * drop) * a * (1 - a * a);
+          var shade = (0.82 - 0.18 * fold) * (1 - 0.38 * Math.pow(v, 9)) * (1 - 0.38 * Math.exp(-a * a * 340));
+          colors.push(shade, shade, shade);
+          p.setXYZ(k, -a * (0.995 + 0.024 * drop) - 0.16 * gather, 0.207 + 2.018 * v + (0.012 + 0.004 * drop) * fold + 0.012 * drop * Math.sin(phase * 0.3),
+            -1.082 + (0.036 + 0.012 * drop) * fold - 0.058 * Math.sin(Math.PI * v));
+        }
+        cloth.setAttribute("color", new T.Float32BufferAttribute(colors, 3)); cloth.computeVertexNormals();
+        var velvet = cvT(8, 256, function (c) {
+          c.fillStyle = "#bd2343"; c.fillRect(0, 0, 8, 256);
+          c.fillStyle = "#891630"; c.fillRect(0, 243, 8, 13);
+          c.fillStyle = "#ffc577"; c.fillRect(0, 244, 8, 2); c.fillRect(0, 248, 8, 1);
+        });
+        mesh(cloth, lm(0xffffff, { map: velvet, vertexColors: true }), bx, 0, bz);
+        // Rounded enamel sign and a hand-drawn hanger, independent of platform emoji.
+        var sign = cvT(1024, 256, function (c, w, h) {
+          function pill(inset, color) {
+            var r = h / 2 - inset;
+            c.beginPath(); c.arc(w - h / 2, h / 2, r, -Math.PI / 2, Math.PI / 2);
+            c.arc(h / 2, h / 2, r, Math.PI / 2, Math.PI * 1.5); c.closePath();
+            c.fillStyle = color; c.fill();
+          }
+          pill(1, "#422421"); pill(9, "#edbd72"); pill(19, "#10363b"); pill(26, "#17494c");
+          c.strokeStyle = "#ffcf83"; c.lineWidth = 12; c.lineJoin = c.lineCap = "round";
+          c.beginPath(); c.arc(170, 94, 19, Math.PI, Math.PI * 2.5);
+          c.lineTo(170, 123); c.lineTo(96, 165); c.lineTo(244, 165); c.lineTo(170, 123); c.stroke();
+          c.fillStyle = "#fff2cc"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.font = "700 118px Fredoka, Arial"; c.fillText(L("תא הלבשה", "Dressing booth"), 579, 132, 550);
+          c.fillStyle = "#ffcf83"; c.beginPath(); c.arc(928, 128, 9, 0, Math.PI * 2); c.fill();
+        });
+        mesh(new T.PlaneGeometry(1.86, 0.465), new T.MeshBasicMaterial({ map: sign, alphaTest: 0.5 }), bx, 2.536, bz - 1.215).rotation.y = Math.PI;
+      })();
       var boardC = document.createElement("canvas"); boardC.width = 512; boardC.height = 320; var boardTex = new T.CanvasTexture(boardC);
       var ex = LX + 1, ez = LZ + 14.4;
       mesh(new T.BoxGeometry(2.6, 1.6, 0.08), new T.MeshBasicMaterial({ map: boardTex }), ex, 1.7, ez).rotation.y = Math.PI;
