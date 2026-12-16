@@ -10987,7 +10987,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       });
     }
     function campCollar(av, q, tor, mat) {   // an open shirt: a V of skin, two wide leaves lying on the chest and a band round the back of the neck
-      tor(geoc("campV" + (q ? "q" : ""), function () { return gridGeo(q ? 6 : 14, q ? 5 : 10, function (u, v) { var y = 1.2 + v * 0.165, w = 0.004 + 0.075 * Math.pow(v, 0.9), x = (u * 2 - 1) * w; return [x, y - 1, frontZ(x, y, 0.0215 * (1 - v) + 0.013)]; }, { closed: false }); }), av.skin, 0);
+      // Carry the exposed chest over the shirt's ink rim and tuck it into the neck under the collar.
+      tor(geoc("campV" + (q ? "q" : ""), function () {
+        return gridGeo(q ? 6 : 14, 20, function (u, v) {
+          var y = 1.2 + v * 0.2, k = Math.min(1, (y - 1.2) / 0.165);
+          var x = (u * 2 - 1) * (0.004 + 0.075 * Math.pow(k, 0.9));
+          var z = frontZ(x, y, 0.0215 * (1 - k) + 0.013 + 0.006 * sst(1.31, 1.36, y));
+          return [x, y - 1, z + 0.065 * sst(1.37, 1.4, y)];
+        }, { closed: false });
+      }), av.skin, 0);
       [-1, 1].forEach(function (s) {
         tor(geoc("campL" + s + (q ? "q" : ""), function () {
           return gridGeo(q ? 10 : 22, q ? 4 : 8, function (u, v) {
