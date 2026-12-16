@@ -6592,13 +6592,18 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       h.ta.rotation.set(0.45 - c * 0.15, 0, -h.s * (0.25 + c * 0.55)); h.tb.rotation.set(0, 0, -h.s * (0.15 + c * 0.4));
     }
     function fingerGeo(L, r0, r1, curl) {
-      var curve = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0.02), new T.Vector3(0, 0, -L * 0.4), new T.Vector3(0, -0.012 * curl, -L * 0.72), new T.Vector3(0, -0.05 * curl, -L)]);
+      var curve = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0.004), new T.Vector3(0, 0, -L * 0.4), new T.Vector3(0, -0.012 * curl, -L * 0.72), new T.Vector3(0, -0.05 * curl, -L)]);
       var N = 16, R = 24, C = 6, fr = curve.computeFrenetFrames(N, false), pos = [], idx = [], i, j, k;
       var rings = [];
       for (i = 0; i <= N; i++) { var t = i / N; rings.push({ p: curve.getPointAt(t), n: fr.normals[i], b: fr.binormals[i], r: r0 + (r1 - r0) * t }); }
       var tan = fr.tangents[N], endP = rings[N].p;
       for (j = 1; j <= C; j++) { var a = j / C * Math.PI / 2; rings.push({ p: endP.clone().add(tan.clone().multiplyScalar(r1 * Math.sin(a))), n: fr.normals[N], b: fr.binormals[N], r: Math.max(0.0001, r1 * Math.cos(a)) }); }
-      var s0 = fr.tangents[0], baseP = rings[0].p.clone();
+      // Cap the knuckle too: an open cylinder exposes its inside when a finger curls.
+      var s0 = fr.tangents[0], baseP = rings[0].p;
+      for (j = 1; j <= C; j++) {
+        var angle = j / C * Math.PI / 2;
+        rings.unshift({ p: baseP.clone().addScaledVector(s0, -r0 * Math.sin(angle)), n: fr.normals[0], b: fr.binormals[0], r: Math.max(0.0001, r0 * Math.cos(angle)) });
+      }
       for (k = 0; k < rings.length; k++) for (j = 0; j < R; j++) { var th = j / R * Math.PI * 2, rg = rings[k]; pos.push(rg.p.x + (rg.n.x * Math.cos(th) + rg.b.x * Math.sin(th)) * rg.r, rg.p.y + (rg.n.y * Math.cos(th) + rg.b.y * Math.sin(th)) * rg.r, rg.p.z + (rg.n.z * Math.cos(th) + rg.b.z * Math.sin(th)) * rg.r); }
       for (k = 0; k < rings.length - 1; k++) for (j = 0; j < R; j++) { var a0 = k * R + j, a1 = k * R + (j + 1) % R, b0 = (k + 1) * R + j, b1 = (k + 1) * R + (j + 1) % R; idx.push(a0, b0, a1, a1, b0, b1); }
       var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
@@ -11253,7 +11258,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!q) bodyShape(av, st.g | 0, BWI); if (FORMS[st.g] && !q) tallBuild(av, FORMS[st.g]);
       return av;
     }
-    return { make: makeAvatar, shirts: SHIRT_DEFS, torsoAt: torsoAt, frontZ: frontZ, faceZ: faceZ, shirtGeo: shirtGeo, gridGeo: gridGeo, geoc: geoc, inkN: inkN };
+    return { make: makeAvatar, shirts: SHIRT_DEFS, torsoAt: torsoAt, frontZ: frontZ, faceZ: faceZ, shirtGeo: shirtGeo, tube: tube, gridGeo: gridGeo, geoc: geoc, inkN: inkN };
     })();
     var makeAvatar = CHAR.make, SHIRT_DEFS = CHAR.shirts;
     var avatars = {}; ROLES.forEach(function (r) { avatars[r] = makeAvatar(lookStyle(r, DEFAULT_LOOK[r])); });
@@ -11267,9 +11272,24 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
     // first-person hands and carried cash
     var vm = new T.Group(); camera.add(vm);
-    var vmSkin = lam(0xe8b58c), vmJacket = lam(0x888888), vmNail = lam(0xffe6d8);
-    var setRoleLook = function (r) { var ls = lookStyle(r, curLook()); vmSkin.color.setHex(ls.skin); vmJacket.color.setHex((SHIRT_DEFS[ls.sh | 0] && SHIRT_DEFS[ls.sh | 0].base != null) ? SHIRT_DEFS[ls.sh | 0].base : ls.jacket); };
-    var vmHands = [], seatOn = false;
+    var vmHands = [], seatOn = false, vmRole = null;
+    // Reuse the local avatar's actual fabrics, including its print, cuff and skin tone.
+    function setRoleLook(r) {
+      vmRole = r;
+      var av = avatars[r]; if (!av) return;
+      var cut = (SHIRT_DEFS[av.sh] || SHIRT_DEFS[0]).slv, long = cut === "long";
+      vmHands.forEach(function (h) {
+        h.skinParts.forEach(function (part) { part.material = av.skin; });
+        h.arm.visible = !long;
+        h.fabric.visible = h.cuff.visible = long;
+        h.fabric.material = h.cap.material = av.sleeveM;
+        h.cuff.material = av.cuffM;
+        h.cap.visible = cut === "short";
+        h.upper.material = h.up.userData.eb.material = long ? av.sleeveM : av.skin;
+      });
+    }
+    // Both skin surfaces meet at z=0. Stretch only the elbow end for reaches and dribbling.
+    function vmLength(h, length) { h.sleeve.scale.y = length; }
     // pressing a real thing (a machine button, a spot on a table): the arm extends straight from the shoulder toward it, the index
     // finger points, pushes in and comes back. Works from the walking view and from every seated table view (camera matrices are fresh)
     // v186: a flowing press. The hand is never moved along a fixed path: it has its own position, turn and finger fold, and each frame they
@@ -11318,12 +11338,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var fo = clamp(P.fold, 0, 1);
       h.g.rotateZ(-h.s * (0.25 + 0.25 * fo)); h.g.rotateY(h.s * 0.1 * fo); h.g.rotateX(-0.15 * (1 - Math.min(1, k)) + 0.14 * P.push);
       h.g.position.copy(W); h.g.scale.setScalar(0.7);
-      var slL = (FA + 0.03) / 0.7; h.sleeve.scale.y = slL / 1.1; h.sleeve.position.z = -0.13 + slL / 2;
-      // the upper arm: a jacket sleeve from the shoulder to the elbow, slightly thicker than the forearm, with a round elbow
-      if (!h.up) {
-        h.up = new T.Group(); var um = ink(new T.Mesh(new T.CylinderGeometry(0.092, 0.074, 1, 24), vmJacket), 0.012); h.up.add(um);
-        var eb = ink(new T.Mesh(new T.SphereGeometry(0.078, 20, 14), vmJacket), 0.01); eb.position.y = -0.5; h.up.add(eb); h.up.userData.eb = eb; vm.add(h.up);
-      }
+      vmLength(h, (FA + 0.03) / 0.7);
       var ud = (h.ud || (h.ud = new T.Vector3())).copy(E).sub(pkSh); var ul = ud.length(); ud.normalize();
       h.up.position.copy(pkSh).addScaledVector(ud, ul / 2); h.up.quaternion.setFromUnitVectors(pkUpY, ud.negate()); h.up.scale.set(1, ul, 1); h.up.userData.eb.scale.set(1, 1 / ul, 1);
       // fingers fold into a pointing hand on the way out and relax again on the way back
@@ -11336,23 +11351,51 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (phase === "away" && el > 620 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; h.up.visible = false; P.live = false; pokeRest(h); }
     }
     var pkUpY = new T.Vector3(0, 1, 0);
-    function pokeRest(h) { if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); h.sleeve.scale.y = 0.82; h.sleeve.position.z = 0.32; }
+    function pokeRest(h) { if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); vmLength(h, 0.772); }
     [-1, 1].forEach(function (s) {
-      var g = new T.Group();
-      var sleeve = ink(new T.Mesh(new T.CylinderGeometry(0.1, 0.125, 1.1, 28), vmJacket), 0.014); sleeve.rotation.x = Math.PI / 2; sleeve.scale.y = 0.82; sleeve.position.set(0, 0, 0.32); g.add(sleeve);   // a slightly shorter forearm
-      var cuff = ink(new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.11, 28), M.white), 0.012); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, -0.07); g.add(cuff);
-      var palm = ink(new T.Mesh(new T.SphereGeometry(0.115, 32, 24), vmSkin), 0.014); palm.scale.set(1.2, 0.48, 1.05); palm.position.set(0, 0, -0.2); g.add(palm);
-      var heel = ink(new T.Mesh(new T.SphereGeometry(0.1, 32, 24), vmSkin), 0.012); heel.scale.set(0.95, 0.5, 1.1); heel.position.set(0, 0, -0.1); g.add(heel);
+      var g = new T.Group(), sleeve = new T.Group(), up = new T.Group(), skinParts = [];
+      sleeve.rotation.x = Math.PI / 2; g.add(sleeve); up.visible = false; vm.add(up);
+      function part(parent, geo, width) {
+        var m = CHAR.inkN(new T.Mesh(geo, avatars.host.skin), width);
+        parent.add(m); return m;
+      }
+      function skin(parent, geo, width) { var m = part(parent, geo, width); skinParts.push(m); return m; }
+      function shape(name, rings) { return CHAR.geoc("vm-" + name, function () { return CHAR.tube(rings, 32, 3); }); }
+      // One rounded palm through the heel of the hand. The last two rings match the arm.
+      var palm = skin(g, shape("palm", [
+        [-0.303, 0.0001, 0.0001], [-0.29, 0.098, 0.027], [-0.259, 0.131, 0.046, 0, 0, 2.7],
+        [-0.214, 0.134, 0.055, 0, 0, 2.4], [-0.165, 0.119, 0.061], [-0.113, 0.093, 0.063],
+        [-0.06, 0.078, 0.062], [-0.023, 0.074, 0.061], [0, 0.074, 0.061]
+      ]), 0.005);
+      palm.rotation.x = Math.PI / 2;
+      var arm = skin(sleeve, shape("arm", [[0, 0.074, 0.061], [0.04, 0.074, 0.061], [0.23, 0.083, 0.075],
+        [0.56, 0.097, 0.093], [0.86, 0.098, 0.096], [1, 0.087, 0.086], [1.06, 0.055, 0.055], [1.08, 0.0001, 0.0001]]), 0.005);
+      var fabric = part(sleeve, shape("long", [[0, 0.088, 0.088], [0.048, 0.112, 0.11], [0.13, 0.118, 0.116],
+        [0.45, 0.113, 0.112], [0.82, 0.12, 0.12], [1, 0.1, 0.1], [1.06, 0.01, 0.01]]), 0.007);
+      var cuff = part(g, shape("cuff", [[-0.041, 0.067, 0.054], [-0.066, 0.082, 0.073], [-0.064, 0.096, 0.09],
+        [-0.052, 0.1, 0.097], [0.02, 0.11, 0.106], [0.035, 0.106, 0.102], [0.038, 0.088, 0.088]]), 0.005);
+      cuff.rotation.x = Math.PI / 2;
+      var upper = part(up, shape("upper", [[-0.5, 0.069, 0.069], [-0.3, 0.074, 0.074], [0.5, 0.091, 0.091]]), 0.006);
+      var cap = part(up, shape("short", [[-0.04, 0.074, 0.074], [-0.06, 0.103, 0.103], [-0.035, 0.111, 0.111],
+        [0.26, 0.108, 0.108], [0.5, 0.1, 0.1]]), 0.007);
+      var eb = part(up, CHAR.geoc("vm-elbow", function () { return new T.SphereGeometry(0.074, 24, 16); }), 0.005);
+      eb.position.y = -0.5; up.userData.eb = eb;
       var fh = [0.115, 0.14, 0.13, 0.1], fgs = [];
       for (var k = 0; k < 4; k++) {
-        var fg = new T.Group(); fg.position.set(s * (k - 1.5) * 0.068, 0.004, -0.255); fg.rotation.set(0.02, s * (1.5 - k) * 0.06, 0);
-        var fm = ink(new T.Mesh(fingerGeo(fh[k] + 0.03, 0.032 - k * 0.0012, 0.022, 1), vmSkin), 0.006); fg.add(fm); fg.userData.rx = fg.rotation.x; fgs.push(fg);
-        g.add(fg);
+        var fg = new T.Group(); fg.position.set(s * (k - 1.5) * 0.062, 0.002, -0.255); fg.rotation.set(0.02, s * (1.5 - k) * 0.043, 0);
+        skin(fg, CHAR.geoc("vm-finger" + k, function () { return fingerGeo(fh[k] + 0.03, 0.033 - k * 0.0012, 0.023, 1); }), 0.003);
+        fg.userData.rx = fg.rotation.x; fgs.push(fg); g.add(fg);
       }
-      var tg = new T.Group(); tg.position.set(-s * 0.1, -0.02, -0.14); tg.rotation.set(0.1, s * 0.65, 0);
-      var th = ink(new T.Mesh(capsuleGeo(0.04, 0.03, 0.08, 24), vmSkin), 0.008); th.rotation.x = -Math.PI / 2; th.position.z = -0.07; tg.add(th); g.add(tg);
-      g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g); vmHands.push({ g: g, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone() });
+      var tg = new T.Group(); tg.position.set(-s * 0.055, -0.021, -0.18); tg.rotation.set(0.1, s * 0.69, 0);
+      var th = skin(tg, shape("thumb", [[-0.032, 0.0001, 0.0001], [-0.012, 0.029, 0.028], [0.024, 0.040, 0.038],
+        [0.068, 0.038, 0.036], [0.104, 0.033, 0.032], [0.13, 0.024, 0.022], [0.14, 0.0001, 0.0001]]), 0.0025);
+      th.rotation.x = -Math.PI / 2; g.add(tg);
+      g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g);
+      var hand = { g: g, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone(), up: up, upper: upper,
+        arm: arm, fabric: fabric, cap: cap, cuff: cuff, skinParts: skinParts };
+      vmLength(hand, 0.772); vmHands.push(hand);
     });
+    setRoleLook(role || "host");
     var cam = { wa: 0, yaw: 0, pitch: 0, turn: 0, pitchd: 0, roll: 0, rollV: 0, ba: 0, ls: 0, lsV: 0, vyS: 0, hx: 0, hxV: 0, hy: 0, hyV: 0, hz: 0, hzV: 0, tf: 0, landSeen: null };
     var vmBundle = new T.Group(); vmBundle.position.set(0, -0.42, -0.95); vmBundle.scale.setScalar(0.36); vmBundle.visible = false; vm.add(vmBundle);
     // hotbar held items: chip stack and a drink glass
@@ -12612,6 +12655,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       setLook: function (r, lk) {
         var old = avatars[r]; scene.remove(old.root);
         avatars[r] = makeAvatar(lookStyle(r, lk)); scene.add(avatars[r].root);
+        if (r === vmRole) setRoleLook(r);
       },
       setGfx: function (lv) { GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); REFL.set(GFX === "high"); keyL.castShadow = GFX !== "low"; var ms = GFX === "high" ? 2048 : 1024; if (keyL.shadow.mapSize.x !== ms) { keyL.shadow.mapSize.set(ms, ms); if (keyL.shadow.map) { keyL.shadow.map.dispose(); keyL.shadow.map = null; } } shadowFlags(); this.setScale(GSC); },
       setScale: function (k) { GSC = k; POST.set(k > 0.62 && GFX === "high"); renderer.setPixelRatio(PRC * k); if (RW) renderer.setSize(RW, RH, false); },
@@ -13003,11 +13047,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               h.g.position.set(pose[0], pose[1] - dk * 0.7, pose[2] + dk * 0.1); h.g.rotation.set(pose[3] - dk * 0.5, pose[4], pose[5]);
             }
             /* v270: while dribbling the forearm is longer, so its cut end stays out of view (on wide screens it showed at the bottom right) */
-            var slL2 = 0.902 + slX; h.sleeve.scale.y = slL2 / 1.1; h.sleeve.position.z = -0.13 + slL2 / 2;
+            vmLength(h, 0.772 + slX);
             var HB = { fc: pose[6] };
             var fcl = (HB.fc || 0.35) * (BALL.pickT ? 0.3 + 0.7 * clamp((t - BALL.pickT - 120) / 220, 0, 1) : 1); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - fcl * (0.75 + k * 0.15); });   /* fingers close round the ball as it arrives */ h.tg.rotation.x = h.tr.x - (HB.tc != null ? HB.tc : 0.2); if (HB.ty != null) h.tg.rotation.y = h.tr.y + h.s * HB.ty;
             return;
           }
+          vmLength(h, 0.772);
           if (me.carry > 0 || heldKind) {
             h.g.visible = true;
             h.g.position.set(h.s * 0.36 - lagX * 0.5 + Math.sin(ph) * 0.012 * wa + cam.hx * 0.6, -0.5 - bobY * 0.4 + lagY * 0.3 + idle + sl * 0.26 + cam.hy * 0.6 - me.cr * 0.02, -0.88 + sl * 0.38 + cam.hz * 0.6);
