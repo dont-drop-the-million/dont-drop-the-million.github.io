@@ -10758,13 +10758,38 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // ---------- shoes: a rubber sole, a shaped upper with an opening for the foot, laces, tongue, toe cap ----------
     function shoeRings(o, rows) { return rows.map(function (r) { return [r[0] * o.h - (1 - o.h) * 0.105, r[1] * o.w, r[2] * o.l, 0, r[3] * o.l - (o.l - 1) * 0.1, r[4] || 2.5]; }); }
     function soleAt(ph) { var c = Math.cos(ph); return c < 0 ? 0.006 * Math.abs(Math.sin(ph)) : -0.008 * Math.abs(Math.sin(ph)); }   // a little wider at the ball of the foot, slimmer at the heel
+    // Close both ends of the outsole before inkN builds its outline.
+    // Reuse the actual rim vertices, including the asymmetric toe and heel.
+    function soleGeometry(rings, nu, sb) {
+      var g = tube(rings, nu, sb, soleAt), a = g.attributes;
+      var count = a.position.count, indices = Array.from(g.index.array);
+      ["position","normal","uv"].forEach(function (key) {
+        var src = a[key], data = new Float32Array((count + 2) * src.itemSize);
+        data.set(src.array);
+        g.setAttribute(key, new T.BufferAttribute(data, src.itemSize));
+      });
+      for (var end = 0; end < 2; end++) {
+        var rim = end ? count - nu - 1 : 0, center = count + end;
+        var r = rings[end ? rings.length - 1 : 0], ny = end ? 1 : -1;
+        a.position.setXYZ(center, r[3], r[0], r[4]);
+        a.normal.setXYZ(center, 0, ny, 0);
+        a.uv.setXY(center, .5, end);
+        for (var i = rim; i <= rim + nu; i++) {
+          a.normal.setXYZ(i, 0, ny, 0);
+          a.uv.setY(i, end);
+          if (i < rim + nu) indices.push(center, i + 1 - end, i + end);
+        }
+      }
+      g.setIndex(indices);
+      return g;
+    }
     function buildShoe(st, av, q, ankle, s, bare) {
       var Z = SHOE_DEFS[st.sz | 0] || SHOE_DEFS[0], o = { w: Z.w || 1, l: Z.l || 1, h: Z.h || 1 }, Q = q ? "q" : "", k = "sh" + o.w + o.l + o.h, nu = q ? 20 : 44, sb = q ? 1 : 3;
       function m(geo, mat, t) { var x = new T.Mesh(geo, mat); if (t) inkN(x, t); ankle.add(x); return x; }
       if (Z.flip) {
         m(geoc("foot" + Q, function () { return tube([[-0.082, 0.05, 0.12, 0, -0.07, 2.4], [-0.078, 0.076, 0.15, 0, -0.07, 2.4], [-0.055, 0.084, 0.156, 0, -0.068, 2.4], [-0.03, 0.074, 0.13, 0, -0.045, 2.3], [0.0, 0.06, 0.086, 0, -0.005, 2], [0.04, 0.056, 0.062, 0, 0.008, 2], [0.07, 0.055, 0.058, 0, 0.004, 2]], nu, sb, function (ph) { return soleAt(ph); }); }), av.skin, 0.008);
         for (var t = 0; t < 5; t++) { var te = m(geoc("toes" + t + Q, function () { return new T.SphereGeometry([0.021, 0.0165, 0.016, 0.015, 0.014][t], q ? 8 : 14, q ? 6 : 10); }), av.skin, 0); te.position.set(-s * (0.05 - t * 0.0245), -0.069, -0.212 + [0, 0, 0.006, 0.016, 0.03][t]); }
-        var sandal = m(geoc("flip" + Q, function () { return tube([[-0.107, 0.06, 0.13, 0, -0.072, 2.5], [-0.105, 0.086, 0.17, 0, -0.072, 2.5], [-0.094, 0.092, 0.176, 0, -0.072, 2.5], [-0.084, 0.09, 0.174, 0, -0.072, 2.5], [-0.082, 0.06, 0.14, 0, -0.072, 2.5]], nu, sb, function (ph) { return soleAt(ph); }); }), clam(Z.color), 0.008);
+        var sandal = m(geoc("flip" + Q, function () { return soleGeometry([[-0.107, 0.06, 0.13, 0, -0.072, 2.5], [-0.105, 0.086, 0.17, 0, -0.072, 2.5], [-0.094, 0.092, 0.176, 0, -0.072, 2.5], [-0.084, 0.09, 0.174, 0, -0.072, 2.5], [-0.082, 0.06, 0.14, 0, -0.072, 2.5]], nu, sb); }), clam(Z.color), 0.008);
         if (!q) sandal.material.map = cachedTex("sandwichSole",256,64,function(g,w,h) {
           g.fillStyle="#fff"; g.fillRect(0,0,w,h); g.fillStyle="#8d839c"; g.fillRect(0,28,w,9);
           for(var i=0;i<w;i+=8) g.fillRect(i,43,2,21);
@@ -10804,7 +10829,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
         });
       }
-      m(geoc(k + "sole" + Q, function () { return tube(shoeRings(o, [[-0.106, 0.05, 0.11, -0.07], [-0.104, 0.08, 0.158, -0.07], [-0.094, 0.09, 0.172, -0.072], [-0.07, 0.0915, 0.174, -0.072], [-0.06, 0.088, 0.17, -0.072], [-0.056, 0.06, 0.13, -0.07]]), nu, sb, function (ph) { return soleAt(ph); }); }), so, 0.0085);
+      m(geoc(k + "sole" + Q, function () { return soleGeometry(shoeRings(o, [[-0.106, 0.05, 0.11, -0.07], [-0.104, 0.08, 0.158, -0.07], [-0.094, 0.09, 0.172, -0.072], [-0.07, 0.0915, 0.174, -0.072], [-0.06, 0.088, 0.17, -0.072], [-0.056, 0.06, 0.13, -0.07]]), nu, sb); }), so, 0.0085);
       if (!Z.boot) m(geoc(k + "upper" + Q, function () { return tube(shoeRings(o, [[-0.07, 0.07, 0.14, -0.07], [-0.066, 0.083, 0.164, -0.072], [-0.04, 0.085, 0.16, -0.07], [-0.014, 0.077, 0.134, -0.05], [0.012, 0.067, 0.1, -0.02], [0.034, 0.063, 0.076, 0.004, 2.1], [0.047, 0.061, 0.068, 0.012, 2], [0.05, 0.053, 0.06, 0.012, 2], [0.03, 0.046, 0.05, 0.008, 2]]), nu, sb, function (ph, y) { return soleAt(ph) * sst(0.02, -0.04, y); }); }), up, 0.0085);
       if (!bare || true) m(geoc("sock" + Q, function () { return tube([[0.0, 0.045, 0.048, 0, 0.004], [0.06, 0.05, 0.052, 0, 0.004], [0.095, 0.054, 0.056, 0, 0.002], [0.106, 0.051, 0.053, 0, 0.002], [0.108, 0.03, 0.03, 0, 0.002]], q ? 12 : 22, q ? 1 : 2); }), av.sockM, bare ? 0.006 : 0);
       function strip(key, mat, y0, y1, a0, a1, th, t) { return m(geoc(k + key + Q, function () { var R = shoeRings(o, [[-0.066, 0.083, 0.164, -0.072], [-0.04, 0.085, 0.16, -0.07], [-0.014, 0.077, 0.134, -0.05], [0.012, 0.067, 0.1, -0.02], [0.034, 0.063, 0.076, 0.004, 2.1]]); return gridGeo(q ? 8 : 18, q ? 3 : 6, function (u, v) {   // a patch that lies on the upper
