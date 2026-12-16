@@ -10227,7 +10227,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var tong = new T.Mesh(geoc("tong" + Q, function () { return facePatch(0, -0.146, oval(0.023, 0.017, 1), 0.002, 0.0055, q ? 10 : 20, 2); }), new T.MeshBasicMaterial({ color: 0xc8505a })); oh.add(tong);
       var xe = av.xeyes = new T.Group(); head.add(xe); xe.visible = false; var xm = new T.MeshBasicMaterial({ color: 0x14102a });
       [-1, 1].forEach(function (s) { [1, -1].forEach(function (d) { xe.add(new T.Mesh(geoc("xe" + s + d + Q, function () { return faceLine(function (t) { var k = t * 2 - 1; return [s * EYE_X + k * 0.042, EYE_Y + k * d * 0.042]; }, function () { return 0.0105; }, 6, 0.004, 0.6); }), xm)); }); });
-      buildHair(st, av, q, hat, add); if (hat) buildHat(st, av, q, add);
+      buildHair(st, av, q, hat, add); if (hat) wearHat(st, av, q, add);
       buildFaceExtras(st, av, q, add);
     }
     function afB(x, y, z) { return Math.sin(x * 17 + Math.sin(y * 11) * 1.3) * Math.sin(y * 16 + Math.sin(z * 12) * 1.2) * Math.sin(z * 17 + Math.sin(x * 13)); }   // the soft bumps of the afro
@@ -10599,30 +10599,73 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         put("htie", function () { return gridGeo(22, 12, function (u, v) { var a = u * PI2, t = v * Math.PI, r = 0.02 + 0.011 * Math.sin(t); r *= 1.35; return [Math.cos(a) * r, -0.704 - Math.cos(t) * 0.017, 0.294 + Math.sin(a) * r]; }); }, tone, 0.007);
       }
     }
+    // Keep the original locks and their roots. Only ease the outer ends into
+    // the crown. The same continuous fit is applied to the ink silhouette.
+    function crownFit(gl) {
+      if (gl === "box") return "box";
+      return gl === "cap" || gl === "prop" ? "cap" : "brim";
+    }
+    function tuckCrown(g, fit) {
+      var p = g.attributes.position;
+      function limit(v, start, room) {
+        return v <= start ? v : start + room * Math.tanh((v-start)/room);
+      }
+      for (var i=0; i<p.count; i++) {
+        var x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+        if (fit === "box") {
+          var t=sst(-.38,-.23,y);
+          x += t*(Math.sign(x)*limit(Math.abs(x),.285,.034)-x);
+          z += t*(Math.sign(z)*limit(Math.abs(z),.286,.024)-z);
+          p.setXYZ(i,x,limit(y,.285,.031),z);
+          continue;
+        }
+        if (y <= 0) continue;
+        var r=Math.hypot(x,y,z), u=y/r, cap=fit === "cap";
+        // The visor is higher in front. Keep the fringe and temples free.
+        var edge=cap ? .30-.105*z/r : .62;
+        var blend=sst(edge-.26,edge,u);
+        if (!blend) continue;
+        var room=cap ? .051+.037*sst(.3,1,u) : .088;
+        var scale=1+blend*(limit(r,.304,room)/r-1);
+        p.setXYZ(i,x*scale,y*scale,z*scale);
+      }
+      return g;
+    }
+    function wearHat(st, av, q, add) {
+      var fit=crownFit(st.gl), start=av.head.children.length;
+      buildHat(st,av,q,add);
+      if (fit === "box" || st.hs === "bald") return;
+      var cap=fit === "cap", tall=st.hs === "afro" || st.hs === "bedhead" || st.hs === "mohawk";
+      var width=cap ? 1.19 : 1.12, height=cap ? 1.16 : 1;
+      var lift=cap ? .041 : (tall ? .135 : .106);
+      // Move brim, badge, stitching and all moving parts as one accessory.
+      var holder=new T.Group();
+      av.head.children.slice(start).forEach(function(part){ holder.add(part); });
+      holder.scale.set(width,height,width); holder.position.y=lift; av.head.add(holder);
+    }
     function buildHair(st, av, q, hat, add) {
-      var hs = st.hs, Q = (hat ? "h" : "") + (q ? "q" : ""), H = !!hat; if (hs === "bald" || (st.gl === "box" && !LONGS[hs])) return; if (!LOCKS[hs] && hs !== "afro") hs = "short"; var b = {}, bk; for (bk in HAIR[hs === "mohawk" ? "stubble" : hs]) b[bk] = HAIR[hs === "mohawk" ? "stubble" : hs][bk]; b.th = function (x, y, z, t, c) { return HAIR[hs].th(x, y, z, t, c) + (hs === "long" || hs === "bob" ? (LONGS[hs] ? 0.04 * sst(0.2, 0.85, y) : 0.062 * sst(0.4, 1, y) + 0.034 * sst(0.8, 0.995, y)) : 0.03 * sst(0.4, 1, y)); };
+      // Generate the unflattened hairstyle first, then fit it once per cached geometry.
+      var hs = st.hs, fit = hat ? crownFit(st.gl) : "", Q = fit + (q ? "q" : ""); if (hs === "bald" || (st.gl === "box" && !LONGS[hs])) return; if (!LOCKS[hs] && hs !== "afro") hs = "short"; var b = {}, bk; for (bk in HAIR[hs === "mohawk" ? "stubble" : hs]) b[bk] = HAIR[hs === "mohawk" ? "stubble" : hs][bk]; b.th = function (x, y, z, t, c) { return HAIR[hs].th(x, y, z, t, c) + (hs === "long" || hs === "bob" ? (LONGS[hs] ? 0.04 * sst(0.2, 0.85, y) : 0.062 * sst(0.4, 1, y) + 0.034 * sst(0.8, 0.995, y)) : 0.03 * sst(0.4, 1, y)); };
       var U = { uSw: { value: new T.Vector3() }, uTw: { value: 0 } }, M = av.hairM = hairMat(st.hair, q, U), ink = q ? inkMat : hairInk(st.hair, U);
-      function swing(g) { if (!q) { var P = g.attributes.position, s = new Float32Array(P.count), i; for (i = 0; i < P.count; i++) s[i] = hairSway(hs, P.getX(i), P.getY(i), P.getZ(i)); g.setAttribute("sw", new T.BufferAttribute(s, 1)); } return g; }
+      function swing(g) { if (fit) tuckCrown(g,fit); if (!q) { var P = g.attributes.position, s = new Float32Array(P.count), i; for (i = 0; i < P.count; i++) s[i] = hairSway(hs, P.getX(i), P.getY(i), P.getZ(i)); g.setAttribute("sw", new T.BufferAttribute(s, 1)); } return g; }
       function base(grow) {   // the plain sheet under the locks: deep in colour, its edge kept back so only locks make the hairline
         var o = {}, k; for (k in b) o[k] = b[k]; o.groove = 0; o.rag = 0; o.tip = 0; o.deep = 0; o.shine = 0;
-        o.th = function (x, y, z) { return b.th(x, y, z, 0.5, { sz: 1 }) * (H ? (hs === "halfup" ? (1 - sst(-0.02, 0.2, y)) * 0.1 : hatF(y) * (LONGS[hs] ? 0.4 : 0.12)) : 1) * 0.92 + 0.003; }; o.line = function (p, s) { return H && p < 1.12 ? 0.56 : LONGS[hs] ? 0.97 + (lineAt(HLINE, p) + 0.2 - 0.97) * sst(0.9, 1.5, p) : hs === "bob" ? (p < 1.03 ? 0.75 : b.line(p, s)) : 0.9 + (b.line(p, s) + 0.24 - 0.9) * sst(1.0, 1.5, p); }; if (LONGS[hs]) o.drop = null; else if (b.drop) o.drop = function (p, s) { return b.drop(p, s) * (hs === "long" ? 0.6 : 0.72); };
-        if (H) o.flare = (o.flare || 0) * 0.1;   // the plain sheet stays well inside the locks
-        o.grow = grow || 0; var g = hairGeo(o, q), i, n = g.attributes.position.count, t = new Float32Array(n * 3), C = g.attributes.color, V = g.attributes.uv; if (q) { for (i = 0; i < t.length; i++) t[i] = H ? 0.75 : 0.6; if (!grow) g.setAttribute("color", new T.BufferAttribute(t, 3)); return g; }
-        for (i = 0; i < n; i++) { t[i * 3 + 1] = -1; if (C) { var gp = g.attributes.position, gy = gp.getY(i) / Math.hypot(gp.getX(i), gp.getY(i), gp.getZ(i)); C.setXYZ(i, H || hs !== "bob" ? 0.62 : 0.3 + 0.55 * sst(0.8, 0.95, gy), 0, 0); } V.setXY(i, 0.02, 0.02); } g.setAttribute("tang", new T.BufferAttribute(t, 3)); return g;
+        o.th = function (x, y, z) { return b.th(x, y, z, 0.5, { sz: 1 }) * 0.92 + 0.003; }; o.line = function (p, s) { return LONGS[hs] ? 0.97 + (lineAt(HLINE, p) + 0.2 - 0.97) * sst(0.9, 1.5, p) : hs === "bob" ? (p < 1.03 ? 0.75 : b.line(p, s)) : 0.9 + (b.line(p, s) + 0.24 - 0.9) * sst(1.0, 1.5, p); }; if (LONGS[hs]) o.drop = null; else if (b.drop) o.drop = function (p, s) { return b.drop(p, s) * (hs === "long" ? 0.6 : 0.72); };
+        o.grow = grow || 0; var g = hairGeo(o, q), i, n = g.attributes.position.count, t = new Float32Array(n * 3), C = g.attributes.color, V = g.attributes.uv; if (q) { for (i = 0; i < t.length; i++) t[i] = 0.6; if (!grow) g.setAttribute("color", new T.BufferAttribute(t, 3)); return g; }
+        for (i = 0; i < n; i++) { t[i * 3 + 1] = -1; if (C) { var gp = g.attributes.position, gy = gp.getY(i) / Math.hypot(gp.getX(i), gp.getY(i), gp.getZ(i)); C.setXYZ(i, hs !== "bob" ? 0.62 : 0.3 + 0.55 * sst(0.8, 0.95, gy), 0, 0); } V.setXY(i, 0.02, 0.02); } g.setAttribute("tang", new T.BufferAttribute(t, 3)); return g;
       }
       if (hs === "afro") {
-        var cl = add(geoc("afro" + Q, function () { return swing(afroGeo(q, H)); }), M, 0); if (!q) hairSwing(cl, U); cl.add(new T.Mesh(geoc("afroink" + Q, function () { return swing(afroGeo(q, H, 0.0105)); }), ink));
-        add(geoc("afrocurl" + Q, function () { return swing(curlGeo(q, H)); }), q ? new T.MeshBasicMaterial({ color: mixHex(st.hair, 0x07051a, 0.8) }) : curlMat(st.hair, U), 0); return;
+        var cl = add(geoc("afro" + Q, function () { return swing(afroGeo(q, false)); }), M, 0); if (!q) hairSwing(cl, U); cl.add(new T.Mesh(geoc("afroink" + Q, function () { return swing(afroGeo(q, false, 0.0105)); }), ink));
+        add(geoc("afrocurl" + Q, function () { return swing(curlGeo(q, false)); }), q ? new T.MeshBasicMaterial({ color: mixHex(st.hair, 0x07051a, 0.8) }) : curlMat(st.hair, U), 0); return;
       }
       if (hs === "mohawk") {
-        if (!q) { av.stubM.color.setHex(0xffffff); av.stubM.map = stubTex(st); } add(geoc("stub" + Q, function () { return hairGeo({ crown: [0, 0.97, 0.12], locks: 20, swirl: 0, groove: 0, tip: 0, rag: 0, deep: 0, shine: 0, line: function (p) { return H && p < 1.12 ? 0.56 : lineAt(HLINE, p) + 0.02; }, th: function () { return 0.0025; } }, q); }), av.stubM, 0); if (H) return;
+        if (!q) { av.stubM.color.setHex(0xffffff); av.stubM.map = stubTex(st); } add(geoc("stub" + Q, function () { return hairGeo({ crown: [0, 0.97, 0.12], locks: 20, swirl: 0, groove: 0, tip: 0, rag: 0, deep: 0, shine: 0, line: function (p) { return lineAt(HLINE, p) + 0.02; }, th: function () { return 0.0025; } }, q); }), av.stubM, 0);
       }
       if (hs !== "mohawk") { var sheet = add(geoc("hbase-" + hs + Q, function () { return swing(base(0)); }), M, 0);
       sheet.add(new T.Mesh(geoc("hbaseink-" + hs + Q, function () { return swing(base(0.008)); }), ink)); }
-      var shade = null, m = add(geoc("hlocks-" + hs + Q, function () { var B = hairSet(q, 5), g; LOCKS[hs](B, q, H, b.th); g = B.done(); g.userData.shade = B.shade; g.userData.deco = B.deco; return swing(g); }), M, 0); if (m.geometry.userData.deco && !q && (!H || m.geometry.userData.deco === "tie")) hairDeco(m.geometry.userData.deco, st, add, b.th, U);
-      if (st.gl === "box") { m.scale.set(0.84, 1, 0.88); sheet.scale.set(0.84, 1, 0.88); }   // under the cardboard box the hair is pressed in, so it never comes through the sides
-      if (!q) hairSwing(m, U); m.add(new T.Mesh(geoc("hlocksink-" + hs + Q, function () { var h = new T.BufferGeometry(); h.setAttribute("position", new T.BufferAttribute(m.geometry.userData.ink, 3)); h.setAttribute("normal", m.geometry.attributes.normal); if (!q) h.setAttribute("sw", m.geometry.attributes.sw); h.setIndex(m.geometry.index); return h; }), ink));
-      if (!q && !H && m.geometry.userData.shade.length) add(geoc("hshade-" + hs, function () { return shadeGeo(m.geometry.userData.shade); }), clam(mixHex(st.skin, 0x8a2f45, 0.3)), 0).userData.face = 1;
+      var shade = null, m = add(geoc("hlocks-" + hs + Q, function () { var B = hairSet(q, 5), g; LOCKS[hs](B, q, false, b.th); g = B.done(); g.userData.shade = B.shade; g.userData.deco = B.deco; return swing(g); }), M, 0); if (m.geometry.userData.deco && !q && (!hat || m.geometry.userData.deco === "tie")) hairDeco(m.geometry.userData.deco, st, add, b.th, U);
+      if (!q) hairSwing(m, U); m.add(new T.Mesh(geoc("hlocksink-" + hs + Q, function () { var h = new T.BufferGeometry(); h.setAttribute("position", new T.BufferAttribute(m.geometry.userData.ink, 3)); h.setAttribute("normal", m.geometry.attributes.normal); if (!q) h.setAttribute("sw", m.geometry.attributes.sw); h.setIndex(m.geometry.index); return fit ? tuckCrown(h,fit) : h; }), ink));
+      if (!q && m.geometry.userData.shade.length) add(geoc("hshade-" + hs, function () { return shadeGeo(m.geometry.userData.shade); }), clam(mixHex(st.skin, 0x8a2f45, 0.3)), 0).userData.face = 1;
     }
     function curlMat(hex, U) { var m = new T.MeshBasicMaterial({ color: mixHex(hairTone(hex), 0x07051a, 0.86) }); m.onBeforeCompile = function (sh) { sh.uniforms.uSw = U.uSw; sh.uniforms.uTw = U.uTw; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + SWING).replace("#include <begin_vertex>", "#include <begin_vertex>" + SWING2); }; return m; }
     // how much a point of the hair gives way when the head moves (0 = fixed to the skull)
