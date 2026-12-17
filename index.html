@@ -6598,8 +6598,12 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       for (var i = 0; i < 4; i++) { var k = 1 + i * 0.08, f = h.f[i]; f.a.rotation.set(f.a.userData.sx, 0, -h.s * (0.2 + c * 0.8) * k); f.b.rotation.set(0, 0, -h.s * (0.32 + c * 1.05) * k); }
       h.ta.rotation.set(0.45 - c * 0.15, 0, -h.s * (0.25 + c * 0.55)); h.tb.rotation.set(0, 0, -h.s * (0.15 + c * 0.4));
     }
-    function fingerGeo(L, r0, r1, curl) {
-      var curve = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0.004), new T.Vector3(0, 0, -L * 0.4), new T.Vector3(0, -0.012 * curl, -L * 0.72), new T.Vector3(0, -0.05 * curl, -L)]);
+    function fingerGeo(L, r0, r1, curl, folded) {
+      var curve = new T.CatmullRomCurve3(folded ? [
+        new T.Vector3(0,0,.004), new T.Vector3(0,0,-L*.31),
+        new T.Vector3(0,-L*.13,-L*.58), new T.Vector3(0,-L*.43,-L*.68),
+        new T.Vector3(0,-L*.73,-L*.57), new T.Vector3(0,-L*.89,-L*.34)
+      ] : [new T.Vector3(0, 0, 0.004), new T.Vector3(0, 0, -L * 0.4), new T.Vector3(0, -0.012 * curl, -L * 0.72), new T.Vector3(0, -0.05 * curl, -L)]);
       var N = 16, R = 24, C = 6, fr = curve.computeFrenetFrames(N, false), pos = [], idx = [], i, j, k;
       var rings = [];
       for (i = 0; i <= N; i++) { var t = i / N; rings.push({ p: curve.getPointAt(t), n: fr.normals[i], b: fr.binormals[i], r: r0 + (r1 - r0) * t }); }
@@ -11494,6 +11498,35 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     // Both skin surfaces meet at z=0. Stretch only the elbow end for reaches and dribbling.
     function vmLength(h, length) { h.sleeve.scale.y = length; }
+    // The knuckle turns separately from the two smaller joints. Blend matching
+    // rings on the finger and its ink together, without rebuilding meshes.
+    function fingerBend(mesh, closed) {
+      var geo = mesh.geometry, ink = mesh.children[0].geometry;
+      var pos = geo.attributes.position, norm = geo.attributes.normal, line = ink.attributes.position;
+      var p0 = pos.array.slice(), n0 = norm.array.slice();
+      var p1 = closed.attributes.position.array, n1 = closed.attributes.normal.array;
+      var last = 0;
+      return function (v) {
+        if (last === v) return;
+        last = v;
+        for (var i = 0; i < p0.length; i += 3) {
+          var x = n0[i] + v * (n1[i] - n0[i]), y = n0[i+1] + v * (n1[i+1] - n0[i+1]), z = n0[i+2] + v * (n1[i+2] - n0[i+2]);
+          var inv = 1 / Math.sqrt(x*x + y*y + z*z || 1);
+          norm.setXYZ(i/3, x*inv, y*inv, z*inv);
+          for (var j = i; j < i+3; j++) {
+            pos.array[j] = p0[j] + v * (p1[j] - p0[j]);
+            line.array[j] = pos.array[j] + .003 * norm.array[j];
+          }
+        }
+        pos.needsUpdate = norm.needsUpdate = line.needsUpdate = true;
+      };
+    }
+    function relaxWrist(h) {
+      if (!h.flexed) return;
+      h.wrist.rotation.set(0,0,0); h.tg.rotation.copy(h.tr); h.tg.position.x = -h.s * .055;
+      h.f.forEach(function (f) { f.userData.bend(0); f.rotation.x = f.userData.rx; });
+      h.flexed = false;
+    }
     // pressing a real thing (a machine button, a spot on a table): the arm extends straight from the shoulder toward it, the index
     // finger points, pushes in and comes back. Works from the walking view and from every seated table view (camera matrices are fresh)
     // v186: a flowing press. The hand is never moved along a fixed path: it has its own position, turn and finger fold, and each frame they
@@ -11506,6 +11539,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var x = st[key], v = st[key + "V"] || 0, a = w * w * (tgt - x) - 2 * w * v; v += a * dt; st[key] = x + v * dt; st[key + "V"] = v;
     }
     function pokeHand(h, now) {
+      relaxWrist(h);
       // v189: a real arm, not a stretching tube: an upper arm from the shoulder (just below and behind the view) and a forearm, both a fixed
       // length, joined at an elbow that bends down and out (two-bone IK). The wrist travels out along the line to the button (sprung, smooth);
       // a button out of reach is pointed at with the arm straight instead of the arm growing. The hand turns from the forearm toward the button
@@ -11555,9 +11589,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (phase === "away" && el > 620 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; h.up.visible = false; P.live = false; pokeRest(h); }
     }
     var pkUpY = new T.Vector3(0, 1, 0);
-    function pokeRest(h) { if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); vmLength(h, 0.772); }
+    function pokeRest(h) { relaxWrist(h); if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); h.g.scale.setScalar(0.82); vmLength(h, 0.772); }
     [-1, 1].forEach(function (s) {
       var g = new T.Group(), sleeve = new T.Group(), up = new T.Group(), skinParts = [];
+      var wrist = new T.Group(); g.add(wrist);
       sleeve.rotation.x = Math.PI / 2; g.add(sleeve); up.visible = false; vm.add(up);
       function part(parent, geo, width) {
         var m = CHAR.inkN(new T.Mesh(geo, avatars.host.skin), width);
@@ -11566,10 +11601,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function skin(parent, geo, width) { var m = part(parent, geo, width); skinParts.push(m); return m; }
       function shape(name, rings) { return CHAR.geoc("vm-" + name, function () { return CHAR.tube(rings, 32, 3); }); }
       // One rounded palm through the heel of the hand. The last two rings match the arm.
-      var palm = skin(g, shape("palm", [
+      var palm = skin(wrist, shape("palm", [
         [-0.303, 0.0001, 0.0001], [-0.29, 0.098, 0.027], [-0.259, 0.131, 0.046, 0, 0, 2.7],
         [-0.214, 0.134, 0.055, 0, 0, 2.4], [-0.165, 0.119, 0.061], [-0.113, 0.093, 0.063],
-        [-0.06, 0.078, 0.062], [-0.023, 0.074, 0.061], [0, 0.074, 0.061]
+        [-0.06, 0.078, 0.062], [-0.023, 0.074, 0.061], [0, 0.074, 0.061], [0.024, 0.069, 0.056], [0.04, 0.05, 0.041]
       ]), 0.005);
       palm.rotation.x = Math.PI / 2;
       var arm = skin(sleeve, shape("arm", [[0, 0.074, 0.061], [0.04, 0.074, 0.061], [0.23, 0.083, 0.075],
@@ -11587,15 +11622,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var fh = [0.115, 0.14, 0.13, 0.1], fgs = [];
       for (var k = 0; k < 4; k++) {
         var fg = new T.Group(); fg.position.set(s * (k - 1.5) * 0.062, 0.002, -0.255); fg.rotation.set(0.02, s * (1.5 - k) * 0.043, 0);
-        skin(fg, CHAR.geoc("vm-finger" + k, function () { return fingerGeo(fh[k] + 0.03, 0.033 - k * 0.0012, 0.023, 1); }), 0.003);
-        fg.userData.rx = fg.rotation.x; fgs.push(fg); g.add(fg);
+        var len = fh[k] + .03, radius = .033 - k * .0012;
+        var digit = skin(fg, fingerGeo(len, radius, .023, 1), .003);
+        fg.userData.bend = fingerBend(digit, fingerGeo(len, radius, .023, 1, true));
+        fg.userData.rx = fg.rotation.x; fgs.push(fg); wrist.add(fg);
       }
       var tg = new T.Group(); tg.position.set(-s * 0.055, -0.021, -0.18); tg.rotation.set(0.1, s * 0.69, 0);
       var th = skin(tg, shape("thumb", [[-0.032, 0.0001, 0.0001], [-0.012, 0.029, 0.028], [0.024, 0.040, 0.038],
         [0.068, 0.038, 0.036], [0.104, 0.033, 0.032], [0.13, 0.024, 0.022], [0.14, 0.0001, 0.0001]]), 0.0025);
-      th.rotation.x = -Math.PI / 2; g.add(tg);
+      th.rotation.x = -Math.PI / 2; wrist.add(tg);
       g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g);
-      var hand = { g: g, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone(), up: up, upper: upper,
+      var hand = { g: g, wrist: wrist, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone(), up: up, upper: upper,
         arm: arm, fabric: fabric, cap: cap, cuff: cuff, skinParts: skinParts };
       vmLength(hand, 0.772); vmHands.push(hand);
     });
@@ -13225,6 +13262,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // v251: the lobby basketball: both hands on its sides; a shot lifts it over the head; after the release the hands follow through
           var bHold = lobbyOn && BALL && BALL.held && settings.view !== "third", bFol = lobbyOn && BALL && !BALL.held && BALL.relT && t - BALL.relT < LB_HANDKF.FOL;
           if (bHold || bFol) {
+            relaxWrist(h);
             h.g.visible = true; var bp = vmBall ? vmBall.position : null, sk2 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0;
             /* v264: the hold and the shot as key poses per hand (x, y, z, rx, ry, rz, finger curl); H = hold (hands on the ball's sides,
                forearms in a V from the lower corners), S = set point (ball up in front of the forehead, the shooting hand under it, the guide
@@ -13258,6 +13296,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
           vmLength(h, 0.772);
           if (me.carry > 0 || heldKind) {
+            relaxWrist(h);
             h.g.visible = true;
             h.g.position.set(h.s * 0.36 - lagX * 0.5 + Math.sin(ph) * 0.012 * wa + cam.hx * 0.6, -0.5 - bobY * 0.4 + lagY * 0.3 + idle + sl * 0.26 + cam.hy * 0.6 - me.cr * 0.02, -0.88 + sl * 0.38 + cam.hz * 0.6);
             h.g.rotation.set(0.35, -h.s * 0.12, -h.s * 1.35);
@@ -13269,8 +13308,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             // the body, so standing still they hang at your sides out of view. Moving swings them: each hand travels a natural arc
             // (forward, up and in on the front swing; back, down and out on the back swing), opposite the legs. Walking only lets the
             // knuckles peek in at the front of the swing; running pumps the hands clearly into the bottom corners as loose fists.
-            // Angles are anatomical: palm facing in, thumb on top, wrist straight with the forearm, the forearm rising from below the
-            // screen toward the hand. Looking down hands over to your real body (arms at your sides).
+            // The wrist follows the forearm with a small delay. When looking down,
+            // the body model takes over.
             var pz = h.s === pokeS ? pa : 0, air = me.jy > 0.03 ? 1 : 0, cr = me.cr || 0, lookDn = -(me.pitch || 0);
             // v144: looking down, the hands slide smoothly down out of the view (instead of popping away at one angle), and your real body takes over
             var dnK = clamp((lookDn - 0.18) / 0.4, 0, 1); dnK = dnK * dnK * (3 - 2 * dnK);
@@ -13278,17 +13317,28 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             h.ax = (h.ax || 0) + ((air ? 1 : 0) - (h.ax || 0)) * (1 - Math.exp(-dtf * 7));
             var fr = (1 - Math.sin(ph2)) * 0.5, f2 = fr * fr * (3 - 2 * fr), amp = wa * (1 - 0.6 * cr), rk = rn * wa;   // fr: 0 = back of the swing, 1 = front
             var up = f2 * amp, br = Math.sin(t / 1300 + h.s);
-            var pY = -1.02 + up * (0.24 + 0.17 * rk) + h.ax * 0.14 + br * 0.004 + cam.hy * 0.8 + lagY * 0.1;
-            var pX = h.s * (0.62 - up * (0.05 + 0.07 * rk) + h.ax * 0.05) - lagX * 0.3 + cam.hx;
-            var pZ = -0.52 - up * (0.14 + 0.1 * rk) + (1 - fr) * 0.06 * amp + cam.hz;
-            var rX = 0.25 + up * (0.42 + 0.38 * rk) - (1 - fr) * 0.12 * amp + h.ax * 0.25, rY = h.s * (0.22 + up * (0.18 + 0.12 * rk)), rZ = -h.s * (1.32 - 0.12 * h.ax);
+            var beat = Math.cos(ph2) * amp, drive = (1 - Math.sin(ph2 - .28)) * .5 * amp;
+            var pY = -1.02 + up * (.326 + .076 * rk) + beat * (.024 + .025 * rk) + h.ax * .14 + br * .004 + cam.hy * .8 + lagY * .1;
+            var pX = h.s * (.62 - drive * (.072 + .094 * rk) + .026 * beat + h.ax * .05) - lagX * .3 + cam.hx;
+            var pZ = -.52 - up * (.17 + .095 * rk) + (1 - fr) * .06 * amp + cam.hz;
+            var rX = .25 + up * (.49 + .19 * rk) - (1 - fr) * .12 * amp + h.ax * .25;
+            var rY = h.s * (.22 + drive * (.175 + .05 * rk) + beat * .045);
+            var rZ = -h.s * (1.29 - .12 * h.ax + (.14 + .15 * rk) * drive + .08 * beat);
             if (pz > 0) {   // reach forward with an open hand (take / place money)
               var e = pz; pX += (h.s * 0.26 - pX) * e; pY += (-0.46 - pY) * e; pZ += (-0.92 - pZ) * e; rX += (0.72 - rX) * e;   // the forearm angles down out of view, so the sleeve never crosses the camera rY += (h.s * 0.12 - rY) * e; rZ += (-h.s * 0.55 - rZ) * e;
             }
             if (dnK > 0) { var dk2 = dnK * (1 - pz); pY -= dk2 * 0.55; pZ += dk2 * 0.12; }   // slide down and a little back as you look down (not while reaching)
             h.g.position.set(pX, pY, pZ); h.g.rotation.set(rX, rY, rZ);
-            var curl = 0.55 + 0.4 * rk + 0.05 * Math.sin(t / 1600 + h.s * 2) - pz * 0.5;   // relaxed curl walking, a loose fist running, opens to reach
-            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - curl * (0.75 + k * 0.15); }); h.tg.rotation.x = h.tr.x - curl * 0.45;
+            var free = amp * (1 - pz), grip = Math.round(clamp(free * (.51 + .46 * rk), 0, 1) * 128) / 128;
+            h.wrist.rotation.set(-free * (.11 + .08 * rk + .055 * beat), h.s * free * (.105 + .06 * beat), h.s * .065 * free * beat);
+            var curl = (.72 + .61 * rk + .06 * beat) * (1 - pz) + .05 * pz;
+            h.f.forEach(function (f, k) {
+              f.rotation.x = f.userData.rx - curl * (.97 + k * .065);
+              f.userData.bend(grip);
+            });
+            h.tg.position.x = -h.s * (.055 + .033 * grip + .007 * free * (1 - rk));
+            h.tg.rotation.set(h.tr.x - curl * (.99 - .17 * rk), h.tr.y - h.s * grip * .37, h.tr.z);
+            h.flexed = true;
           }
         });
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
@@ -13324,7 +13374,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // v131/v142: both hands lie straight and parallel on the felt, pointing at the table, pulled back so only the fingers peek in above the bet bar,
         // and they "breathe": a slow ~4.5 s rise and fall with a hair of forward drift, a tiny tilt and a soft finger curl
         var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6);
-        vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = SS.handDir.clone().addScaledVector(SS.handSide, -h.s * 0.1).normalize();
+        vmHands.forEach(function (h) { relaxWrist(h); var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = SS.handDir.clone().addScaledVector(SS.handSide, -h.s * 0.1).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * 0.28, -0.58), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0; wp = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0).addScaledVector(d, -0.26 * sc); wp.y = SS.handPts[0].y; }
           var b = h.s > 0 ? br2 : br; wp.y += (0.0025 + 0.0025 * b) * sc; wp.addScaledVector(d, 0.0025 * b * sc);   // v149: barely there
           h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), -0.06 + 0.009 * b)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(0.72); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx + 0.02 + 0.01 * b; }); h.tg.rotation.x = h.tr.x; }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); try { studioCull(); } catch (e) { } try { WCMIR.render(camera); } catch (e) { } REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
