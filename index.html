@@ -12078,15 +12078,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var SI = new T.Uint16BufferAttribute(J.si, 4), SW = new T.Float32BufferAttribute(J.sw.map(function (w) { return w / 255; }), 4);
         function geo(pos) { var G = new T.BufferGeometry(); G.setAttribute("position", new T.BufferAttribute(pos, 3)); G.setAttribute("normal", new T.BufferAttribute(Q, 3)); G.setAttribute("skinIndex", SI); G.setAttribute("skinWeight", SW); G.setIndex(I); return G; }
         // bind in the rest pose: the rig's groups are the bones
-        var rig = [h.g].concat(h.f, h.tg, h.tg.userData.w, h.tg.userData.j); h.f.forEach(function (f) { rig = rig.concat(f.userData.j); });
+        var rig = [h.g, h.sleeve].concat(h.f, h.tg, h.tg.userData.w, h.tg.userData.j); h.f.forEach(function (f) { rig = rig.concat(f.userData.j); });
         var now = rig.map(function (o) { return [o.position.clone(), o.quaternion.clone(), o.scale.clone()]; });
-        rig.forEach(function (o) { if (o.userData.rest) { o.position.copy(o.userData.rest[0]); o.quaternion.copy(o.userData.rest[1]); } });
+        rig.forEach(function (o) { if (o.userData.rest) { o.position.copy(o.userData.rest[0]); o.quaternion.copy(o.userData.rest[1]); if (o.userData.rest[2]) o.scale.copy(o.userData.rest[2]); } });
         h.g.updateMatrixWorld(true);
-        var bones = [h.g]; h.f.forEach(function (f) { bones = bones.concat(f.userData.j); }); bones.push(h.tg.userData.w, h.tg.userData.j);
+        var bones = [h.g]; h.f.forEach(function (f) { bones = bones.concat(f.userData.j); }); bones.push(h.tg.userData.w, h.tg.userData.j, h.sleeve);   // 15: the forearm stretches with the sleeve group
         var sk = new T.Skeleton(bones), m = new T.SkinnedMesh(geo(P), vmSkinS), mi = new T.SkinnedMesh(geo(H), vmInkS);
         [m, mi].forEach(function (x) { x.frustumCulled = false; h.g.add(x); }); m.renderOrder = 2; mi.renderOrder = 1; h.g.updateMatrixWorld(true); m.bind(sk, m.matrixWorld); mi.bind(sk, mi.matrixWorld);
         rig.forEach(function (o, k) { o.position.copy(now[k][0]); o.quaternion.copy(now[k][1]); o.scale.copy(now[k][2]); });
-        m.onBeforeRender = h.palm.onBeforeRender; h.hp.forEach(function (x) { x.visible = false; }); h.skin = m;
+        m.onBeforeRender = h.palm.onBeforeRender; h.hp.forEach(function (x) { x.visible = false; }); h.arm.scale.setScalar(1e-4); h.skin = m;   // the forearm is part of the one-piece hand now
       }).catch(function () { });
     }
     [-1, 1].forEach(function (s) {
@@ -12162,7 +12162,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       hand.hp = hp; hand.palm = palm;
       [g].concat(fgs, tg).forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; });
       fgs.forEach(function (f) { f.userData.j.forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; }); }); [tw, tj].forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; });
-      vmLength(hand, 0.772); vmHands.push(hand); vmHandMesh(hand);
+      vmLength(hand, 0.772); sleeve.userData.rest = [sleeve.position.clone(), sleeve.quaternion.clone(), sleeve.scale.clone()]; vmHands.push(hand); vmHandMesh(hand);
     });
     setRoleLook(role || "host");
     var cam = { wa: 0, yaw: 0, pitch: 0, turn: 0, pitchd: 0, roll: 0, rollV: 0, ba: 0, ls: 0, lsV: 0, vyS: 0, hx: 0, hxV: 0, hy: 0, hyV: 0, hz: 0, hzV: 0, tf: 0, landSeen: null };
