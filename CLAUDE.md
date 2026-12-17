@@ -216,3 +216,6 @@ The lobby sky uses a seamless cloudField texture and drifting layers in LB_SKY. 
 
 ### 2026-12-17 · Original hands and curtain fit
 Restored the original first-person hand geometry, outlines and toon skin while retaining outfit-matched sleeves. The cabana curtain now hangs inside the posts with shallow folds and no outward bow.
+
+### 2026-12-17 · First-person hands v303
+The user: the hands looked like a sausage with fused fingers and doubled outlines, and barely showed when running. The old `ink()` scaled each piece around its own origin, so outlines slid off the tips. Now: a rounded palm (`vm2-palm`, gridGeo), four fingers of three joints and a two-joint thumb, every piece outlined with `CHAR.inkN` (pushed along its surface). Code still bends a finger only at its knuckle (`f.rotation.x`); `vmSplit()` (palm `onBeforeRender`) spreads that bend over the joints (40 / 36 / 22 %) and folds the thumb across the fingers when the hand closes. Running: soft fists pump clearly into the bottom corners, one after the other (`curl = 0.85 + 2.35 * rk`, higher front swing, knuckles turned forward); walking: relaxed half-curled hands peek in. `vmSkin` is `clam` (the lobby sun burned the hands white). Sleeves, cuffs, print and skin still follow the outfit (`setRoleLook`).
