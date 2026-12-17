@@ -14,6 +14,7 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - Old claude.ai Artifact (no longer the main link): https://claude.ai/artifact/RYnXADVLkyrgrtZHdbZT4j
 
 ## The game (index.html)
+- Dec 17, 2026 (Codex) added the open-crown horseshoe hairstyle at hs index 8 and the זקן ושפם tab. bd and mu are independent 0–5 choices in the hair colour, with 0 for none. The last lookKey field packs bd in bits 13–15 and mu in 16–18. The secret-shop moustache and wardrobe moustaches replace each other without affecting ownership.
 - Dec 17, 2026 (Codex): Removed the west bar and retained its seeded draws and table ID for layout stability. The five central Lucky Bar stations share barStock() bottle art with the pour animation. Keep the two serving lanes clear and the single map label.
 - Everything (HTML, CSS, JS, three.js r128 WebGL) lives in `index.html`. The UI is right-to-left Hebrew, with an English toggle (🌐 in the main menu; a dictionary + DOM/canvas translator near the top of the file).
 - Font: Fredoka (rounded) everywhere.
