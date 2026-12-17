@@ -5645,7 +5645,99 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   // =====================================================================
   //  BAR: the drink-menu stand that sits on every bar counter (the hall draws it statically; the live kiosk puts real buttons on top of it)
   // =====================================================================
-  var BOTGLASS_RT = [0x3a2a18, 0xc4502a, 0xd8d2c0, 0x8a4a12];   // v247: the bottle the bartender pours from (per drink)
+  // Shared atlas and turned glass profiles. The same bottle is used on the shelf and in hand.
+  var barStockArt = null;
+  function barStock() {
+    if (barStockArt) return barStockArt;
+    var T = window.THREE, sheet = document.createElement("canvas"); sheet.width = sheet.height = 1024;
+    var c = sheet.getContext("2d"), models = {}, pi = Math.PI;
+    var colors = [
+      ["#200c13","#893222","#af2439"], ["#571027","#f56358","#702050"],
+      ["#073027","#4ead61","#164431"], ["#61230b","#f99522","#292033"],
+      ["#0b2055","#318dd8","#1c416e"], ["#123f43","#60dad1","#1e5056"],
+      ["#361640","#bc5389","#601b41"], ["#673112","#e5b548","#f2ddaf"]
+    ];
+    function stripe(x,y,w,h,stops) {
+      var grad=c.createLinearGradient(x,y,x+w,y);
+      stops.forEach(function(col,k){grad.addColorStop(k/(stops.length-1),col);});
+      c.fillStyle=grad; c.fillRect(x,y,w,h);
+    }
+    var foil=["#643518","#f7c462","#fff8ba","#ae601b","#ffd67b","#fff1b6","#714024"];
+    colors.forEach(function(p,i) {
+      c.save(); c.translate((i%4)*256,Math.floor(i/4)*512);
+      c.beginPath();c.rect(0,0,256,512);c.clip();
+      stripe(0,0,256,512,[p[0],p[1],p[0],"#170f1c",p[1],p[0],p[0],p[1],"#170f1c",p[0],p[1],p[0]]);
+      var shade=c.createLinearGradient(0,0,0,512);
+      [[0,.58],[.23,.12],[.28,.54],[.35,.03],[.42,.26],[.82,.06],[.93,.26],[.97,.02],[1,.74]].forEach(function(s){
+        shade.addColorStop(s[0],"rgba(10,4,19,"+s[1]+")");
+      });
+      c.fillStyle=shade;c.fillRect(0,0,256,512);
+      // Shoulder, kick-up, rolled lip and ribbed closures.
+      [44,102,471,483,494].forEach(function(y){stripe(0,y,256,3,["#ffffff08","#ffefb362","#ffffff08","#fff8c755","#fff7cb0a"]);});
+      var wrap=i%4===2?128:51;
+      stripe(0,0,256,wrap,foil);
+      if(i%4!==2){c.fillStyle=p[2];c.fillRect(0,9,256,30);}
+      c.fillStyle="#38200c55";for(var k=0;k<256;k+=5)c.fillRect(k,6,2,29);
+      stripe(0,wrap-3,256,4,foil); stripe(0,wrap+8,256,4,foil);
+      // Embossed labels with the four drink motifs, also readable from the back.
+      [0,128,256].forEach(function(x){
+        c.save();c.translate(x,347);
+        var w=i%4===3?89:78;
+        c.fillStyle=p[2];c.strokeStyle="#f5c377";c.lineWidth=3;
+        c.beginPath();c.moveTo(-w/2,-61);c.quadraticCurveTo(0,-94,w/2,-61);
+        c.lineTo(w/2,61);c.quadraticCurveTo(0,89,-w/2,61);c.closePath();c.fill();c.stroke();
+        c.strokeStyle="#ffe5ab";c.lineWidth=1.6;c.strokeRect(-w/2+5,-55,w-10,109);
+        c.fillStyle=i===7?"#432013":"#fff3c9";c.textAlign="center";c.textBaseline="middle";
+        c.font="bold 19px Georgia,serif";c.fillText("LUCKY",0,23,w-16);
+        c.font="bold 13px Arial";c.fillText(BARD[i%4].nm,0,41,w-16);
+        c.translate(0,-18);c.scale(.75,1.2);
+        c.strokeStyle=c.fillStyle;c.lineWidth=2;
+        c.beginPath();c.arc(0,0,22,0,2*pi);c.stroke();
+        c.font="bold 29px Georgia,serif";c.fillText(["★","♥","♦","7"][i%4],0,1);
+        c.restore();
+      });
+      [22,80,169,189,226].forEach(function(x,k){
+        stripe(x,0,k===1?13:6,512,["#ffffff00",k===1?"#fffce877":"#ffffff39","#ffffff00"]);
+      });
+      c.fillStyle="#fff9cf77"; c.fillRect(87,172,1.6,296);c.fillRect(170,86,1.3,140);c.restore();
+    });
+    var atlas=new T.CanvasTexture(sheet);atlas.anisotropy=4;
+    function shape(i,near,open) {
+      var key=i+"_"+near+"_"+open;
+      if(models[key])return models[key];
+      var curves=[
+        [[1,.14],[.88,.27],[.94,.45],[1,.55],[.98,.61],[.78,.7],[.4,.78]],
+        [[1,.13],[.98,.49],[1,.57],[.94,.62],[.76,.665],[.34,.715]],
+        [[1,.49],[.99,.55],[.92,.61],[.78,.66],[.57,.71],[.39,.77]],
+        [[1,.57],[.97,.62],[.85,.65],[.42,.68],[.34,.72]]
+      ];
+      var pts=[[0,0],[.83,0],[.98,.022],[1,.065]].concat(curves[i%4]);
+      pts.push([.33,.81],[.33,.895],[.391,.906],[.391,.932],[.34,.94]);
+      if(open)pts.push([.38,.978],[.38,1],[.25,1],[.24,.94],[0,.94]);
+      else pts.push([.425,.945],[.425,.991],[.37,1],[0,1]);
+      var seg=near?32:14, geo=new T.LatheGeometry(pts.map(function(p){return new T.Vector2(p[0],p[1]);}),seg,-pi,2*pi);
+      var uv=geo.attributes.uv,pos=geo.attributes.position;
+      for(var j=0;j<uv.count;j++){
+        var u=uv.getX(j), y=pos.getY(j);
+        uv.setXY(j,((i%4)*256+3+250*u)/1024,1-(Math.floor(i/4)*512+3+(1-y)*506)/1024);
+        if(i%4===3){ // Soft square shoulders on the decanter.
+          var t=u*2*pi, k=Math.pow(Math.pow(Math.cos(t),4)+Math.pow(Math.sin(t),4),-.25);
+          if(y<.69)pos.setXYZ(j,pos.getX(j)*k,y,pos.getZ(j)*k);
+        }
+      }
+      if(open) {
+        // Shade the opening inside the lip, not the gold band on the outside.
+        var tint = new Float32Array(uv.count*3);
+        for(var k=0;k<uv.count;k++){
+          var value=k%pts.length>=pts.length-3 ? .075 : 1;
+          tint.set([value,value,value],k*3);
+        }
+        geo.setAttribute("color",new T.BufferAttribute(tint,3));
+      }
+      return models[key]=geo;
+    }
+    return barStockArt={atlas:atlas,shape:shape};
+  }
   var BARD = [
     { k: "cola", nm: "COLA", he: "🥤 קולה", price: 100, col: 0x2a5fd0, liq: 0x4a2410 },
     { k: "cocktail", nm: "COCKTAIL", he: "🍹 קוקטייל", price: 500, col: 0xc42a78, liq: 0xff6a2a },
@@ -8950,50 +9042,95 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             });
             solidR(cxo - 0.55, cxo + 3.5, cu0 - 4.5, cu0 + 4.5); pool(cxo - 2, cu0, 5, 0x1a5a3a);
           })();
-          // ---------- the bar's drink-menu stand: a lit board leaning back on the counter with four drink pads (the live kiosk lays real buttons over these); a coaster marks where the drink lands ----------
-          TEX.barMenu = ctex(cv(1024, 384, function (g) {
-            BARD.forEach(function (d, i) { g.save(); g.beginPath(); g.rect(i * 256, 0, 256, 256); g.clip(); g.translate(i * 256, 0); barPadDraw(g, 256, 256, i, 0, true); g.restore(); });
-            barHeadDraw(g, 0, 256, 1024, 128);
-          }));
-          var BPG = [0, 1, 2, 3, 4].map(function (i) {
-            var pg = new T.PlaneGeometry(1, 1), uv = pg.attributes.uv, u0 = i < 4 ? i * 0.25 : 0, du2 = i < 4 ? 0.25 : 1, v0 = i < 4 ? 1 / 3 : 0, dv = i < 4 ? 2 / 3 : 1 / 3, j;
-            for (j = 0; j < uv.count; j++) uv.setXY(j, u0 + uv.getX(j) * du2, v0 + uv.getY(j) * dv); return pg;
+        // The west bar is retired. Reserve its ID and seeded draws (3 x 33 bottle
+        // placements with two draws each, then 12 stool rolls) for the other tables.
+        tableId++;
+        for (var retiredDraw=0;retiredDraw<210;retiredDraw++) R();
+
+        var reserve=barStock(), brass=0xe0af62, barInk=0x191322;
+        TEX.reserve=reserve.atlas;
+        function stockBottle(i,x,y,z,h,r,angle,near) {
+          prim(reserve.shape(i,!!near,false),"reserve",near?0xffffff:0xffebd6,x,y,z,angle,r,h,r,true);
+        }
+        function goldLine(c,x0,y0,x1,y1,w) {
+          c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.strokeStyle="#e1ad64";c.lineWidth=w;c.stroke();
+        }
+        TEX.drinkList=ctex(cv(512,384,function(c,w,h) {
+          c.fillStyle="#102831";c.fillRect(0,0,w,h);
+          c.strokeStyle="#efc57c";c.lineWidth=6;c.strokeRect(8,8,w-16,h-16);
+          c.lineWidth=2;c.strokeRect(18,18,w-36,h-36);
+          c.textAlign="center";c.fillStyle="#ffda8c";c.font="bold 46px Georgia,serif";c.fillText("LUCKY BAR",256,72);
+          goldLine(c,44,98,468,98,3);
+          BARD.forEach(function(d,i){
+            var y=156+59*i;c.fillStyle="#ffda8c";c.textAlign="left";c.font="bold 34px Arial";
+            c.fillText(L(d.he.split(" ").slice(1).join(" "),d.nm),46,y,273);c.textAlign="right";c.fillStyle="#fff3d4";c.fillText(money(d.price),465,y);
           });
-          function barStand(m) {
-            var q;
-            setBase(m.x, m.z, m.a, 1);
-            // v247: no lit menu screen any more: a wooden serving mat with a brass rail, a few bottles and a printed menu card; you order from the bartender
-            box(0x2a1a10, 0, 1.19, 0, 2.0, 0.04, 0.56); box(0xc9a96a, 0, 1.205, 0.285, 1.96, 0.015, 0.015);
-            [[-0.8, 0.05, 0], [-0.62, -0.08, 1], [0.7, -0.05, 4], [0.85, 0.08, 2]].forEach(function (b2) { bottle([0x8a4a12, 0x1f5a2a, 0x2a3f6a, 0xd8d2c0, 0x6a1020][b2[2]], b2[0], 1.21, b2[1], 0.36, 0.045); });
-            q = barP(0, -0.2, 0); box(0xf1e6cc, q[0], 1.33, q[2] - 0.05, 0.32, 0.24, 0.012, 0, false, -0.35); box(0x2a1a10, q[0], 1.33, q[2] - 0.055, 0.34, 0.26, 0.008, 0, false, -0.35);
-            if (false) {
-            q = barP(0, 0, 0); box(0x120a1c, q[0], q[1], q[2], BARL.w, BARL.h, 0.04, 0, false, BARL.psi);
-            [0.41, -0.41].forEach(function (up) { q = barP(0, up, 0.025); box(0xff9a3d, q[0], q[1], q[2], BARL.w + 0.05, 0.026, 0.02, 0, true, BARL.psi); });
-            [-0.95, 0.95].forEach(function (px) { q = barP(px, 0, 0.025); box(0xff9a3d, q[0], q[1], q[2], 0.026, BARL.h, 0.02, 0, true, BARL.psi); });
-            q = barP(0, 0.305, 0.0215); prim(BPG[4], "barMenu", 0xffffff, q[0], q[1], q[2], 0, 1.8, 0.17, 1, true, BARL.psi);
-            BARL.pads.forEach(function (p) {
-              q = barP(p.px, p.up, 0.047); box(BARD[p.i].col, q[0], q[1], q[2], p.w, p.w, 0.05, 0, true, BARL.psi);
-              q = barP(p.px, p.up, 0.0725); prim(BPG[p.i], "barMenu", 0xffffff, q[0], q[1], q[2], 0, p.w * 0.94, p.w * 0.94, 1, true, BARL.psi);
-            });
+        }));
+        TEX.barMat=ctex(cv(512,128,function(c,w,h){
+          c.fillStyle="#15242b";c.fillRect(0,0,w,h);
+          c.fillStyle="#253b40";for(var x=0;x<w;x+=5)c.fillRect(x,0,2,h);
+          c.strokeStyle="#be8646";c.lineWidth=3;c.strokeRect(6,6,w-12,h-12);
+        }));
+        function barStand(m) {
+          setBase(m.x,m.z,m.a,1);
+          // Leave both serving lanes and the coaster clear of the stationary bottles.
+          box(0x271521,0,1.176,0,1.93,.022,.54);
+          flat("barMat",0,1.189,0,1.921,.534,0xffffff);
+          stockBottle(2,-.81,1.19,.048,.438,.063,-.15,true);
+          stockBottle(1,-.61,1.19,-.067,.323,.057,.24,true);
+          stockBottle(3,.781,1.19,.036,.316,.073,-.19,true);
+          stockBottle(0,.576,1.19,-.056,.373,.054,.14,true);
+          box(brass,0,1.204,-.075,.473,.027,.15,0,true);
+          box(barInk,0,1.373,-.075,.45,.336,.029,0,false,-.28);
+          quad("drinkList",0,1.378,-.058,.434,.321,0,-.28);
+          cyl(0x1c1723,0,1.168,BARL.gz,.168,.006,false,16);
+          prim(G.tor,"v",brass,0,1.172,BARL.gz,0,.147,.147,.054,true,Math.PI/2);
+          clearBase();
+        }
+        // A satin marble worktop with mineral veining. Generated once per hall.
+        TEX.barMarble=ctex(cv(1024,512,function(c,w,h){
+          var gr=c.createLinearGradient(0,0,0,h);
+          gr.addColorStop(0,"#ffe9c7");gr.addColorStop(.46,"#f0e0d1");gr.addColorStop(1,"#e4cebb");
+          c.fillStyle=gr;c.fillRect(0,0,w,h);
+          for(var j=0;j<42;j++){
+            c.beginPath();
+            for(var y=0;y<=h;y+=4){
+              var x=j*37-460+y*.87+64*Math.sin(j*2.12+y*.015)+8*Math.sin(y*.084+j)+3*Math.cos(j+y*.34);
+              c.lineTo(x,y);
             }
-            prim(G.disc, "v", 0x2a2018, 0, 1.171, BARL.gz, 0, 0.17, 0.17, 1, false, -Math.PI / 2); prim(G.tor, "v", 0xc9a96a, 0, 1.176, BARL.gz, 0, 0.15, 0.15, 0.4, false, Math.PI / 2);
-            clearBase();
+            c.strokeStyle=j%4?"rgba(94,58,61,.085)":"rgba(178,112,56,.19)";c.lineWidth=j%4?1.1:2.6;c.stroke();
+            c.strokeStyle="rgba(255,255,255,.13)";c.lineWidth=8;c.stroke();
           }
-          // v244: a real bottle (body, cream label, shoulder, neck, champagne cap) instead of a plain cylinder; h = full height from the base
-          var BOTGLASS = [0x8a4a12, 0x1f5a2a, 0x2a3f6a, 0xd8d2c0, 0x6a1020];
-          function bottle(c, x, y0, z, h, r) { cyl(c, x, y0 + h * 0.3, z, r, h * 0.6); cyl(0xe9dfc4, x, y0 + h * 0.3, z, r * 1.04, h * 0.2); cone(c, x, y0 + h * 0.68, z, r * 0.36, r, h * 0.16); cyl(c, x, y0 + h * 0.84, z, r * 0.34, h * 0.16, false, 8); cyl(0xc9a96a, x, y0 + h * 0.95, z, r * 0.38, h * 0.06, false, 8); }
-          // bar (west wall)
-          (function () {
-            tableId++; var ox = -24, du = 24, bz = Zu(65 + du), L = 18;
-            box(0x2a160c, -23 + ox, 0.55, bz, 1.1, 1.1, L); box(0xefe6d6, -22.85 + ox, 1.14, bz, 1.5, 0.07, L + 0.2); box(0x6a1020, -22.0 + ox, 1.08, bz, 0.22, 0.12, L + 0.1); box(0xd8b25a, -22.2 + ox, 0.18, bz, 0.07, 0.07, L); box(0xff9a3d, -22.46 + ox, 0.62, bz, 0.04, 0.08, L - 0.3, 0, true);
-            box(0x2a160c, -30.4 + ox, 0.55, bz, 1.0, 1.1, L - 0.6); box(0x1c120c, -31.7 + ox, 2.4, bz, 0.06, 2.4, L - 0.6);   /* v244: a dark wood back wall (it was a flat glowing panel) */
-            [1.5, 2.3, 3.1].forEach(function (y) { box(0x3a1d10, -31.2 + ox, y, bz, 0.5, 0.06, L - 0.8); box(0xffd9a0, -31.45 + ox, y - 0.04, bz, 0.04, 0.04, L - 0.8, 0, true); for (var u = 65 + du - 8.2, bk = 0; u < 65 + du + 8.2; u += 0.5, bk++) { R(); R(); bottle(BOTGLASS[(bk + Math.round(y * 3)) % 5], -31.2 + ox, y + 0.03, Zu(u), 0.34 + ((bk * 7 + Math.round(y * 10)) % 3) * 0.04, 0.055); }   /* v244: tidy rows of real bottles (two R() calls kept so the rest of the hall stays the same) */ });
-            for (var s = 65 + du - 8; s < 65 + du + 8; s += 1.4) { stool(-21.4 + ox, Zu(s), 0x6a1020); if (R() < 0.8) SEATS.push({ x: -21.4 + ox, z: Zu(s), ry: -Math.PI / 2, kind: "seat", tbl: tableId }); }
-            [-5, 0, 5].forEach(function (d) { DEALERS.push({ x: -25.6 + ox, z: Zu(65 + du + d), ry: Math.PI / 2, tbl: tableId, role: "bar" }); });
-            solidR(-31.95 + ox, -22.3 + ox, 65 + du - 8.8, 65 + du + 8.8); pool(-23 + ox, 65 + du, 7, 0x6a3a18);
-            [-1, 1].forEach(function (q) { var ue = 65 + du + q * 8.95; box(0x1c120c, -27.0 + ox, 1.8, Zu(ue), 9.5, 3.6, 0.12); box(0x2a160c, -27.0 + ox, 0.55, Zu(ue) - q * 0.0, 9.5, 1.1, 0.16); box(0xd8b25a, -27.0 + ox, 3.62, Zu(ue), 9.6, 0.08, 0.18); box(0xd8b25a, -27.0 + ox, 1.13, Zu(ue), 9.55, 0.05, 0.2); });   // v247: the bar's two ends are closed by wood walls (you could see in behind it but not walk there)
-            [-6.4, -3.2, 0, 3.2, 6.4].forEach(function (d) { var m = { x: -23.3 + ox, z: Zu(65 + du + d), a: Math.PI / 2, s: 1, tbl: tableId, seatD: 1.9, seatR: 1.1 }; barStand(m); STS.push({ g: "bar", label: "🍹 הזמינו משקה", x: -20.4 + ox, u: 65 + du + d, r: 2.1, m: m }); });
-          })();
+        }));
+        TEX.barMarble.wrapS=T.MirroredRepeatWrapping;
+        // Inlaid fluted panels wrap around the curve. The same fan motif faces the rear aisle.
+        TEX.barFan=ctex(cv(512,512,function(c,w,h){
+          for(var i=0;i<32;i++){
+            var x=i*16, g=c.createLinearGradient(x,0,x+16,0);
+            g.addColorStop(0,"#081623");g.addColorStop(.29,"#255257");g.addColorStop(.58,"#174146");g.addColorStop(1,"#0a202e");
+            c.fillStyle=g;c.fillRect(x,0,16,h);
+          }
+          for(i=-4;i<=4;i++){
+            c.beginPath();c.moveTo(256,488);c.quadraticCurveTo(256+i*18,225,256+i*63,65+Math.abs(i)*39);
+            c.strokeStyle="#c89552";c.lineWidth=i%2?3:6;c.stroke();
+          }
+          goldLine(c,3,220,256,38,5);goldLine(c,256,38,509,220,5);
+          c.fillStyle="#d7aa65";c.beginPath();c.moveTo(256,276);c.lineTo(293,364);c.lineTo(256,478);c.lineTo(219,364);c.fill();
+          c.fillStyle="#ffdf9a";c.fillRect(0,6,w,9);c.fillRect(0,496,w,6);
+        }),1);
+        TEX.barNiche=ctex(cv(512,1024,function(c,w,h){
+          c.fillStyle="#161521";c.fillRect(0,0,w,h);
+          c.beginPath();c.moveTo(20,h);c.lineTo(20,270);c.bezierCurveTo(20,-40,492,-40,492,270);c.lineTo(492,h);
+          c.strokeStyle="#cc9551";c.lineWidth=18;c.stroke();c.strokeStyle="#ffe1a1";c.lineWidth=4;c.stroke();c.clip();
+          c.fillStyle="#35202a";c.fillRect(0,0,w,h);
+          for(var j=0;j<4;j++){
+            var y=166+j*214,gl=c.createRadialGradient(256,y,9,256,y,266);
+            gl.addColorStop(0,"#ffc67e");gl.addColorStop(.43,"#a45538");gl.addColorStop(1,"#38202a");
+            c.fillStyle=gl;c.fillRect(0,j===0?0:y-12,w,j===0?368:214);
+          }
+          for(var n=0;n<34;n++){c.fillStyle="rgba(45,16,19,.19)";c.fillRect(16*n,0,3,h);}
+          for(var k=0;k<15;k++)goldLine(c,256,278,256+228*Math.cos(k*Math.PI/14),278-222*Math.sin(k*Math.PI/14),2);
+        }));
           // ---------- art-deco statue (faces the entrance, +z) ----------
           function statue(x, z, sc, ph, pose, orbCol) {
             var s = sc, y0 = ph, g0 = 0xe9c46a, g1 = 0xa8822a, wh = 0xdcd4c4, u = z0 - z;
@@ -9305,54 +9442,137 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
           }
           setTimeout(function step() { var it = GREEK.shift(); if (!it) return; try { buildGreek(it); } catch (e) { if (window.console) console.error("statue", e); } setTimeout(step, 60); }, 900);
-          // ---------- central arc bar ----------
-          (function () {
-            tableId++; var UC = 110, RC = 5.4, CWD = 1.2, deg = Math.PI / 180, LEDC = [0x9a4dff, 0x3d7bff, 0xc04dff, 0x3dd2ff], BOT = [0x8a5414, 0x1f6a2a, 0x2a4aa0, 0xb8b090, 0x8a1428, 0x6a2a90, 0xa88418, 0x1a7a7a];
-            function BP(bx, bu) { return [bx, Zu(UC + bu)]; }
-            function AP(r, th) { return BP(r * Math.sin(th), -r * Math.cos(th)); }
-            var N = 30, T0 = -85 * deg, DT = 170 * deg / N, i, p, o, th;
-            for (i = 0; i < N; i++) {
-              th = T0 + (i + 0.5) * DT; p = AP(RC, th);
-              box(0x1c0f0a, p[0], 0.55, p[1], 0.62, 1.1, CWD, th);
-              box(0xfff6e4, p[0], 1.13, p[1], 0.64, 0.07, CWD + 0.34, th);
-              o = AP(RC + CWD / 2 + 0.01, th); box(LEDC[i % 4], o[0], 0.58, o[1], 0.07, 0.78, 0.03, th, true);
-              o = AP(RC + CWD / 2 + 0.06, th); box(LEDC[(i + 1) % 4], o[0], 0.07, o[1], 0.64, 0.08, 0.09, th, true);
-              o = AP(RC + CWD / 2 + 0.2, th); box(0xff49d8, o[0], 1.05, o[1], 0.64, 0.04, 0.04, th, true);
-              o = AP(RC + CWD / 2 + 0.45, th); prim(G.cyl8, "v", 0xd8b25a, o[0], 0.26, o[1], th, 0.03, 0.66, 0.03, false, 0, Math.PI / 2);
-              o = AP(RC + CWD / 2 + 0.18, th); box(0xf0c860, o[0], 1.175, o[1], 0.645, 0.03, 0.035, th);
-              [-0.36, 0.36].forEach(function (f) { var q = AP(RC + CWD / 2 + 0.012, th + f * DT); box(0xc99a3a, q[0], 0.6, q[1], 0.035, 0.86, 0.02, th); });
-              if (i % 2 === 0) { solidC(p[0], UC + (-RC * Math.cos(th)), 0.95); }
-              if (i % 3 === 1) pool(RC * Math.sin(th) * 1.0 + Math.sin(th) * 1.4, UC - (RC + 1.4) * Math.cos(th), 2.3, i % 2 ? 0x4a1a8a : 0x1a3a8a);
+        // Central Lucky Bar. Work in coordinates relative to the centre of the semicircle.
+        (function () {
+          tableId++;
+          var UC=110, RC=5.4, CWD=1.2, deg=Math.PI/180, i,p,th,T0=-85*deg;
+          var gold=0xdfaf66, light=0xffdf98, dark=0x15202a, teal=0x156266;
+          function BP(x,u){return [x,Zu(UC+u)];}
+          function AP(r,theta){return BP(r*Math.sin(theta),-r*Math.cos(theta));}
+          function arc(profile,color,key,repeats,glow) {
+            var g=new T.LatheGeometry(profile.map(function(v){return new T.Vector2(v[0],v[1]);}),108,-Math.PI/2,Math.PI);
+            if(key) {
+              var uv=g.attributes.uv;
+              for(var k=0;k<uv.count;k++){
+                var u=uv.getX(k), row=profile[k%profile.length];
+                uv.setXY(k,u*repeats,key==="barMarble"?(row[0]-4.63)/1.54:uv.getY(k));
+              }
             }
-            // end caps + back-bar cabinet
-            [-1, 1].forEach(function (q) {
-              var e = BP(q * 5.95, 0.6); box(0x1c0f0a, e[0], 0.55, e[1], 1.0, 1.1, 2.6); box(0xfff6e4, e[0], 1.13, e[1], 1.1, 0.07, 2.7); box(0x9a4dff, e[0] + q * 0.52, 0.58, e[1], 0.03, 0.8, 2.2, 0, true);
-              var cb = BP(q * 3.95, 1.2); box(0x1c0f0a, cb[0], 0.55, cb[1], 4.5, 1.1, 1.0); box(0xd8b25a, cb[0], 1.13, cb[1], 4.6, 0.06, 1.1); box(0xff9a3d, cb[0], 0.9, BP(0, 0.68)[1], 4.4, 0.03, 0.02, 0, true);
-              solidR(q * 5.2, q * 6.7, UC - 0.9, UC + 0.9);
+            prim(g,key||"v",color,0,0,Zu(UC),0,1,1,1,!!glow);
+          }
+          function tube(r,y,size,col){
+            var profile=[];
+            for(var k=0;k<=10;k++){var a=k*Math.PI/5;profile.push([r+size*Math.cos(a),y+size*Math.sin(a)]);}
+            arc(profile,col);
+          }
+          // Curved carcass, recessed toe kick, brass edging and a seamless stone slab.
+          arc([[4.8,.025],[5.93,.025],[5.93,.157],[6,.18],[6,1.05],[4.8,1.05],[4.8,.025]],dark);
+          arc([[6.006,.172],[6.006,1.018]],0xffffff,"barFan",16,true);
+          arc([[5.935,.077],[5.935,.116]],0xffbc61,null,0,true);
+          arc([[4.63,1.096],[4.642,1.064],[6.154,1.064],[6.17,1.11],[6.17,1.143],[6.148,1.165],[4.65,1.165],[4.63,1.147],[4.63,1.096]],0xffdeba);
+          arc([[6.148,1.167],[4.65,1.167]],0xfff6ec,"barMarble",4,true);
+          arc([[6.117,1.169],[6.092,1.169]],0xc68d45,null,0,true);
+          arc([[6.024,1.015],[6.024,1.061]],light,null,0,true);
+          tube(6.026,.173,.027,gold);tube(6.168,1.113,.018,gold);tube(6.36,.266,.032,gold);
+          for(i=-8;i<=8;i++) {
+            th=i*Math.PI/16;p=AP(6.027,th);
+            box(gold,p[0],.595,p[1],.037,.845,.044,th);
+            if(i%2===0){
+              p=AP(6.183,th);box(gold,p[0],.26,p[1],.046,.049,.372,th);
+              p=AP(6.36,th);ball(brass,p[0],.266,p[1],.047,1);
+            }
+          }
+          // The original movement bounds and five ordering stations are unchanged.
+          for(i=0;i<30;i++){
+            th=T0+(i+.5)*(170*deg/30);
+            if(i%2===0)solidC(RC*Math.sin(th),UC-RC*Math.cos(th),.95);
+            if(i%3===1)pool((RC+1.4)*Math.sin(th),UC-(RC+1.4)*Math.cos(th),2.3,i%2?0x582a37:0x09454c);
+          }
+          function block(x,y,u,w,h,d,col,lit){box(col,x,y,Zu(UC+u),w,h,d,0,lit);}
+          function face(key,x,y,u,w,h,back){quad(key,x,y,Zu(UC+u),w,h,back?Math.PI:0,0,0xffffff);}
+          function stemGlass(x,y,u,inverted){
+            var z=Zu(UC+u),sgn=inverted?-1:1;
+            cyl(0xb9cacd,x,y,z,.067,.012,true,8);
+            cyl(0xb1c7c9,x,y+.073*sgn,z,.009,.144,true,8);
+            var bowl=coneG(inverted ? .017 : .095,inverted ? .095 : .017);
+            prim(bowl,"glass",0xc7efff,x,y+.212*sgn,z,0,1,.135,1,true);
+            prim(G.tor,"v",0xffebcd,x,y+.28*sgn,z,0,.095,.095,.074,true,Math.PI/2);
+            box(0xfff1db,x-.025,y+.224*sgn,z+.052,.007,.08,.006,0,true,.49*sgn);
+          }
+          // Rear aisle: finished panelled millwork, including the ends and the return.
+          block(0,2.75,1.884,12.82,5.5,.224,barInk);
+          for(i=-4;i<=4;i++){
+            face("barFan",i*1.39,2.69,2.006,1.387,4.72,true);
+            block(i*1.39+.691,2.69,2.024,.029,4.72,.047,gold);
+          }
+          [.265,5.109,5.387].forEach(function(y){block(0,y,2.022,12.81,.054,.065,brass,true);});
+          [-1,1].forEach(function(q){
+            solidR(q*5.2,q*6.7,UC-.9,UC+.9);
+            block(q*5.4,.53,.897,1.2,1.056,1.794,dark);
+            block(q*5.4,1.114,.897,1.54,.102,1.794,0xffe5c8);
+            flat("barMarble",q*5.4,1.167,Zu(UC+.897),1.54,1.794,0xfff6ec);
+            quad("barFan",q*6.006,.594,Zu(UC+.897),1.79,.845,q*Math.PI/2,0,0xffffff);
+            block(q*6.015,1.034,.897,.053,.046,1.8,light,true);
+            block(q*6.357,2.765,1.376,.128,5.452,.82,dark);
+            block(q*6.423,2.76,1.376,.014,5.41,.107,gold,true);
+            block(q*3.972,.57,1.235,4.466,1.129,1.063,0x2b1921);
+            block(q*3.972,1.119,1.218,4.47,.09,1.12,brass);
+            for(var k=0;k<4;k++) {
+              var x=q*(2.318+1.103*k);
+              block(x,.548,.688,1.054,.948,.043,teal);
+              block(x,.913,.649,.293,.028,.057,gold,true);
+            }
+            [1.766,4.017,6.252].forEach(function(x){
+              block(q*x,3.231,1.358,.113,4.182,.804,dark);
+              block(q*x,3.231,.94,.077,4.182,.039,brass,true);
+              [1.243,5.218].forEach(function(y){block(q*x,y,.931,.2,.122,.096,gold);});
             });
-            solidR(-6.5, 6.5, UC + 0.7, UC + 2.1);
-            var bz = BP(0, 1.88)[1]; box(0x140a12, 0, 2.75, bz, 12.8, 5.5, 0.2);
-            /* v244: the back bar is one calm dark wall (the striped glowing panels are gone) */
-            [-1, 1].forEach(function (q) {
-              [1.6, 2.3, 3.0, 3.7].forEach(function (y, ti) {
-                var sz = BP(0, 1.25)[1]; box(0x2a1a10, q * 3.95, y, sz, 4.5, 0.04, 0.5); box(0xd8b25a, q * 3.95, y, BP(0, 0.99)[1], 4.5, 0.045, 0.02); box(0xffc27a, q * 3.95, y - 0.035, BP(0, 1.02)[1], 4.4, 0.012, 0.012, 0, true);
-                for (var x = 1.9; x < 6.0; x += 0.27) {
-                  var bi = (Math.floor(x * 9) + ti * 3) % 8, h = 0.3 + ((Math.floor(x * 13) + ti) % 5) * 0.045;
-                  if ((Math.floor(x * 7) + ti) % 5 === 0) { cone(0xdfeaff, q * x, y + 0.09, sz, 0.015, 0.06, 0.1, true); cyl(0xdfeaff, q * x, y + 0.03, sz, 0.012, 0.06, true, 8); }
-                  else bottle(BOTGLASS[bi % 5], q * x, y + 0.02, sz, h + 0.08, 0.05);
+            // Four individually stocked arched niches, each with its own crown glass rack.
+            [2.897,5.137].forEach(function(xx,bay){
+              var x=q*xx,side=q>0?1:0;
+              face("barNiche",x,3.23,1.753,2.18,4.139);
+              block(x,4.881,1.354,1.47,.046,.38,gold);
+              [-.584,.584].forEach(function(dx){block(x+dx,5.084,1.35,.03,.399,.03,gold);});
+              for(var j=-2;j<=2;j++)stemGlass(x+j*.246,4.855,1.32,true);
+              for(var row=0;row<4;row++){
+                var y=1.204+row*.854;
+                block(x,y-.05,1.362,2.152,.092,.779,0x5a3021);
+                block(x,y-.042,.962,2.154,.038,.038,brass,true);
+                block(x,y+.012,1.05,2.028,.024,.041,0xffcc80,true);
+                var family=(bay*3+side*2+row)%8;
+                for(var j=0;j<6;j++){
+                  var id=(family+Math.floor(j/2)+(row===1?j:0))%8;
+                  var pos=x+(j-2.5)*.33+(j<3?-.047:.047),u=1.346+((j+row)%3-1)*.058;
+                  if((row===0&&j>=4&&bay===0)||(row===3&&j<2&&bay===1)){
+                    stemGlass(pos,y+.006,u,false);continue;
+                  }
+                  var h=[.493,.448,.613,.422][id%4]+((row*3+bay+j*7+side)%4)*.027;
+                  var r=[.082,.091,.079,.104][id%4];
+                  stockBottle(id,pos,y,Zu(UC+u),h,r,-q*.19+(j%3-1)*.108,false);
                 }
-              });
-              box(0xd8b25a, q * 1.78, 2.75, BP(0, 1.0)[1], 0.12, 5.5, 0.12); box(0xff49d8, q * 1.78, 2.75, BP(0, 0.93)[1], 0.03, 5.4, 0.03, 0, true);
-              box(0xd8b25a, q * 6.28, 2.75, BP(0, 1.0)[1], 0.12, 5.5, 0.12);
+                // Short retaining rail below the labels.
+                block(x,y+.086,1.077,2.072,.015,.019,gold);
+                [-1,1].forEach(function(end){block(x+end*.991,y+.039,1.077,.017,.086,.017,brass);});
+              }
             });
-            box(0xd8b25a, 0, 5.5, BP(0, 1.0)[1], 12.7, 0.14, 0.2); box(0xb86cff, 0, 5.38, BP(0, 0.9)[1], 12.6, 0.05, 0.05, 0, true); box(0xd8b25a, 0, 5.2, BP(0, 1.0)[1], 3.6, 0.1, 0.14);
-            var hz = BP(0, 1.5)[1]; prim(G.tor, "v", 0xc9a96a, 0, 3.4, hz, 0, 1.55, 1.55, 1.0, false); prim(G.tor, "v", 0x8a6a2a, 0, 3.4, hz, 0, 1.72, 1.72, 0.5, false);   // v247: two calm gold rings frame the statue (they were three neon rings)
+          });
+          solidR(-6.5,6.5,UC+.7,UC+2.1);
+          block(0,5.372,1.382,12.906,.212,.935,dark);
+          block(0,5.475,1.376,12.983,.063,1.024,gold,true);
+          block(0,5.273,.896,12.81,.037,.063,light,true);
+          // Sunburst behind the existing marble sculpture.
+          block(0,2.741,1.721,3.404,5.09,.057,0x104048);
+          for(i=-9;i<=9;i++){
+            th=i*.159;
+            box(gold,1.291*Math.sin(th),3.31+1.291*Math.cos(th),Zu(UC+1.667),i%2 ? .021 : .041,.622,.039,0,true,0,-th);
+          }
+          var hz=Zu(UC+1.606);
+          [1.51,1.625].forEach(function(r){prim(new T.TorusGeometry(r,.021,6,72),"v",brass,0,3.31,hz,0,1,1,1,true);});
             var cz = BP(0, 1.1)[1]; greekStatue(0, cz, 1.3, 1.0, "nike", 0); /* v193: a marble Winged Victory behind the bar */ pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
             [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); greekStatue(tz[0], tz[1], 1.0, 1.0, q < 0 ? "amphora" : "hero", -q * 0.25); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
             [-1, 1].forEach(function (q) {
               var cp = BP(q * 6.95, 1.85); luxColumn(cp[0], cp[1], 5.9);
-              var e = BP(q * 5.95, 0.6); luxUrn(e[0], 1.165, e[1] - 0.6, 0.7); luxUrn(e[0], 1.165, e[1] + 0.6, 0.7);
-              var cb = BP(q * 3.95, 0.82); luxUrn(cb[0] + q * 1.6, 1.165, cb[1], 0.45); luxUrn(cb[0] - q * 1.6, 1.165, cb[1], 0.45);
+            var e = BP(q * 5.4, .81); luxUrn(e[0], 1.167, e[1], .62);
             });
             // crystal chandelier over the bar: three gold rings hung with glowing crystals, a gold crown and a chain to the ceiling
             (function () {
@@ -9367,13 +9587,36 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               ball(0xffe6b0, cxz[0], cy + 0.55, cxz[1], 0.38, 1, true); ball(0xffd9a0, cxz[0], cy - 0.1, cxz[1], 0.22, 1, true);
               pool(cxz[0], UC - 1.6, 6.5, 0x5a4a2a);
             })();
-            for (i = 0; i < 40; i++) { th = T0 + (i + 0.5) * 170 * deg / 40; p = AP(RC, th); box(i % 2 ? 0xff49d8 : 0xb86cff, p[0], 4.6, p[1], 0.44, 0.1, 0.1, th, true); if (i % 3 === 0) { ball(0xffd28a, p[0], 4.15, p[1], 0.1, 1.2, true); cyl(0x333344, p[0], 4.4, p[1], 0.012, 0.4, false, 8); } }
-            [-80, -50, -20, 20, 50, 80].forEach(function (d) { p = AP(RC, d * deg); cyl(0x333344, p[0], (4.6 + H) / 2, p[1], 0.016, H - 4.6, false, 8); });
-            [[-6.4, 0.05, 5.5], [6.4, 0.05, 5.5]].forEach(function (b) { box(0xb86cff, b[0], 2.75, BP(0, 2.0)[1], b[1], b[2], 0.05, 0, true); });
-            box(0xb86cff, 0, 5.45, BP(0, 2.0)[1], 12.8, 0.05, 0.05, 0, true); box(0xb86cff, 0, 0.1, BP(0, 2.0)[1], 12.8, 0.05, 0.05, 0, true);
-            for (i = -5; i <= 5; i++) box(i % 2 ? 0xff49d8 : 0x3d7bff, i * 1.1, 2.75, BP(0, 2.0)[1], 0.04, 4.6, 0.04, 0, true);
-            signMesh("★ LUCKY BAR ★", "#ff9a3d", "#b86cff", 7.2, 1.5, 0, 7.2, BP(0, 2.4)[1], 0, 62);
-            for (i = -78; i <= 78; i += 11) { th = i * deg; p = AP(RC + CWD / 2 + 0.95, th); stool(p[0], p[1], i % 22 ? 0x4a1a8a : 0x6a1020); if (R() < 0.8) SEATS.push({ x: p[0], z: p[1], ry: th + Math.PI, kind: "seat", tbl: tableId }); }
+          // Suspended brass valance with opal pendants and a matching rail below.
+          arc([[5.276,4.66],[5.276,4.48],[5.525,4.48],[5.525,4.66],[5.276,4.66]],dark);
+          tube(5.519,4.66,.026,gold);tube(5.519,4.489,.026,gold);
+          arc([[5.528,4.532],[5.528,4.568]],light,null,0,true);
+          for(i=-5;i<=5;i++){
+            if(i===0)continue; // Keep the centreline clear in front of the statue.
+            p=AP(RC,i*16*deg);
+            var drop=.275+(i%2===0 ? .176 : 0);
+            cyl(0x473749,p[0],4.48-drop/2,p[1],.016,drop,false,8);
+            cone(gold,p[0],4.46-drop,p[1],.05,.127,.078);
+            ball(0xffe4b1,p[0],4.307-drop,p[1],.126,1.35,true);
+            cyl(gold,p[0],4.158-drop,p[1],.062,.041,false,8);
+          }
+          [-84,-52,-18,18,52,84].forEach(function(d){
+            p=AP(RC,d*deg);cyl(0x373446,p[0],(4.66+H)/2,p[1],.016,H-4.66,false,8);
+          });
+          signMesh("★ LUCKY BAR ★","#ffebad","#358b85",7.2,1.5,0,7.2,BP(0,2.4)[1],0,62);
+          // Rounded upholstered seats with a piped edge and foot ring.
+          var cushion=lathe([[0,0],[.228,0],[.251,.025],[.258,.072],[.246,.106],[.214,.126],[.12,.134],[0,.134]],24);
+          for(i=-78;i<=78;i+=11){
+            th=i*deg;p=AP(RC+CWD/2+.95,th);
+            cyl(dark,p[0],.065,p[1],.253,.059);
+            cyl(gold,p[0],.093,p[1],.238,.018);
+            cyl(brass,p[0],.301,p[1],.045,.404);
+            prim(G.tor,"v",gold,p[0],.253,p[1],0,.181,.181,.21,false,Math.PI/2);
+            cyl(gold,p[0],.501,p[1],.229,.035);
+            prim(cushion,"v",0x23857b,p[0],.507,p[1],0,1,1,1,false);
+            prim(G.tor,"v",brass,p[0],.572,p[1],0,.259,.259,.109,true,Math.PI/2);
+            if(R()<.8) SEATS.push({x:p[0],z:p[1],ry:th+Math.PI,kind:"seat",tbl:tableId});
+          }
             [-37, 0, 37].forEach(function (d) { p = AP(3.8, d * deg); DEALERS.push({ x: p[0], z: p[1], ry: d * deg, tbl: tableId, role: "bar" }); });
             [-60, -30, 0, 30, 60].forEach(function (d) { var th = d * deg, q = AP(5.2, th), m = { x: q[0], z: q[1], a: th, s: 1, tbl: tableId, seatD: 1.75, seatR: 1.1 }; barStand(m); STS.push({ g: "bar", label: "🍹 הזמינו משקה", x: 7.2 * Math.sin(th), u: UC - 7.2 * Math.cos(th), r: 2.2, m: m }); });
             spot(0, UC + 0.4, 0xffd9a0, 3.4);
@@ -9480,7 +9723,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           signMesh("HIGH ROLLER", "#ff7a5a", "#ffd23f", 7, 1.5, 32, 7.0, Zu(81), 0, 62);
           signMesh("POKER ROOM", "#8fd0ff", "#c79a3c", 7, 1.4, -32, 7.0, Zu(103), 0, 62);
           signMesh("VIDEO POKER", "#a9b8ff", "#ff3fb4", 7, 1.4, 28, 7.0, Zu(116), 0, 62); signMesh("BIG WHEEL", "#ffe27a", "#e0102a", 6, 1.3, 29, 8.4, Zu(124), 0, 68);
-          signMesh("BAR", "#ff9a3d", "#3df2ff", 3.4, 1.4, -46.8, 6.4, Zu(89), Math.PI / 2, 90);
           // ---------- LED trims: rope stanchions, neon column bases, lit ceiling panels, beam LEDs ----------
           (function () {
             var q, u, i, NEON = [0xff3fb4, 0x3df2ff, 0xb86cff, 0xff7a2a];
@@ -18579,11 +18821,10 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     // glass fills up; then the bottle goes back and the glass slides along the counter to you
     K.bub = []; g = barGlass(K, i); var p0 = barAt(0, K.side); g.position.set(p0[0], 1.172, p0[1]); g.scale.setScalar(1.45); K.tg.add(g);
     var lq = null; g.children.forEach(function (ch) { if (ch.material && ch.material.color && ch.material.color.getHex() === BARD[i].liq && !ch.material.transparent) lq = ch; }); if (lq) { lq.userData.y0 = lq.position.y; lq.userData.h = lq.geometry.parameters ? lq.geometry.parameters.height : 0.1; lq.scale.y = 0.02; }
-    var bt = new T.Group(), bm = new T.MeshPhongMaterial({ color: BOTGLASS_RT[i % BOTGLASS_RT.length], specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.92 }); K.disp.push(bm);
-    var body = new T.Mesh(new T.CylinderGeometry(0.04, 0.042, 0.2, 16), bm); body.position.y = 0.1; bt.add(body); K.disp.push(body.geometry);
-    var sh = new T.Mesh(new T.CylinderGeometry(0.016, 0.04, 0.06, 16), bm); sh.position.y = 0.23; bt.add(sh); K.disp.push(sh.geometry);
-    var nk = new T.Mesh(new T.CylinderGeometry(0.014, 0.016, 0.08, 12), bm); nk.position.y = 0.3; bt.add(nk); K.disp.push(nk.geometry);
-    var lb = new T.Mesh(new T.CylinderGeometry(0.0425, 0.0425, 0.08, 16, 1, true), new T.MeshBasicMaterial({ color: 0xf1e6cc })); lb.position.y = 0.1; bt.add(lb); K.disp.push(lb.geometry, lb.material);
+    var bt = new T.Group(), art = barStock();
+    var bm = new T.MeshBasicMaterial({ map: art.atlas, vertexColors: true });
+    var body = new T.Mesh(art.shape(i,true,true), bm);
+    body.scale.set(.048,.34,.048); bt.add(body); K.disp.push(bm); // The atlas and geometry are shared with the shelves.
     var stM = new T.MeshBasicMaterial({ color: BARD[i].liq, transparent: true, opacity: 0.85 }), stream = new T.Mesh(new T.CylinderGeometry(0.005, 0.007, 1, 8), stM); K.disp.push(stM, stream.geometry); stream.visible = false; K.tg.add(stream);
     bt.position.set(p0[0] + 0.12 * K.side, 1.55, p0[1] - 0.05); bt.rotation.z = 0; K.tg.add(bt);
     hit = new T.Mesh(new T.BoxGeometry(0.42, 0.5, 0.42), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); K.disp.push(hit.geometry, hit.material); hit.position.set(0, 1.17 + 0.2, BARL.gz); K.tg.add(hit);
@@ -18638,9 +18879,18 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       if (!G) { K.ring.visible = false; return; }
       if (G.st === "pour") {   // v247: tip the bottle, pour, fill the glass, put the bottle back
         k = Math.min(1, (now - G.t0) / 2200); var tilt = k < 0.2 ? k / 0.2 : k > 0.85 ? (1 - k) / 0.15 : 1, pouring = k > 0.18 && k < 0.86;
-        G.bt.rotation.z = K.side * 2.1 * tilt; G.bt.position.y = 1.5 - 0.05 * tilt;
-        var mx = G.bt.position.x - Math.sin(G.bt.rotation.z) * 0.34, my = G.bt.position.y + Math.cos(G.bt.rotation.z) * 0.34, gy = 1.24;
-        G.stream.visible = pouring; if (pouring) { var hh = Math.max(0.02, my - gy); G.stream.scale.y = hh; G.stream.position.set((mx + G.p0[0]) / 2, gy + hh / 2, (G.bt.position.z + G.p0[1]) / 2); G.stream.rotation.z = Math.atan2(mx - G.p0[0], hh) * 0.2; if (Math.random() < 0.25) tone(500 + Math.random() * 300, 0.04, 0, "sine", 0.02); }
+        // Pivot the neck over the glass. Keep the stream attached to the lip and the rising drink.
+        G.bt.rotation.z=K.side*2.1*tilt;
+        G.bt.position.set(G.p0[0]+Math.sin(G.bt.rotation.z)*.34+K.side*.12*(1-tilt),1.55+.185*tilt,G.p0[1]-.05*(1-tilt));
+        var gy=G.lq ? G.g.position.y+G.g.scale.y*(G.lq.position.y+G.lq.scale.y*G.lq.userData.h/2) : 1.24;
+        G.stream.visible=pouring;
+        if(pouring){
+          var lip=new T.Vector3(0,.34,0).applyQuaternion(G.bt.quaternion).add(G.bt.position);
+          var delta=lip.clone().sub(new T.Vector3(G.p0[0],gy,G.p0[1]));
+          G.stream.scale.y=delta.length(); G.stream.position.copy(lip).addScaledVector(delta,-.5);
+          G.stream.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+          if (Math.random() < 0.25) tone(500 + Math.random() * 300, 0.04, 0, "sine", 0.02);
+        }
         if (G.lq) { var f = Math.max(0.02, Math.min(1, (k - 0.2) / 0.62)); G.lq.scale.y = f; G.lq.position.y = G.lq.userData.y0 - (1 - f) * G.lq.userData.h / 2; }
         if (k >= 1) { K.tg.remove(G.bt); K.tg.remove(G.stream); G.st = "slide"; G.t0 = now; }
         return;
@@ -20432,7 +20682,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var H = world.casApi(); if (H) H.stations.forEach(function (s) { q.fillStyle = MAPC[s.g] || "#ccc"; q.beginPath(); q.arc((s.x + 56) * sc, (136 - s.u) * sc, (s.g === "slots" || s.g === "vpoker") ? 1.5 : 3.4, 0, 6.3); q.fill(); });
       q.fillStyle = "#fff"; q.font = "800 9px Fredoka,system-ui,Arial"; q.textAlign = "center"; q.lineJoin = "round"; q.strokeStyle = "#000"; q.lineWidth = 3;
       var NM = { shop: "SHOP", prank: "PRANKS", slots: "SLOTS", blackjack: "BLACKJACK", roulette: "ROULETTE", craps: "DICE", plinko: "PLINKO", mines: "MINES", poker: "POKER", baccarat: "BACCARAT", vpoker: "VIDEO POKER", wheel: "WHEEL", billiards: "POOL", tony: "TONY", bar: "BAR", cashier: "CASHIER" }, cen = {};
-      if (H) H.stations.forEach(function (s2) { var k = s2.g + (s2.x < 0 ? "L" : "R"), c = cen[k] || (cen[k] = { g: s2.g, x: 0, u: 0, n: 0 }); c.x += s2.x; c.u += s2.u; c.n++; });
+      if (H) H.stations.forEach(function (s2) { var k = s2.g === "bar" ? "bar" : s2.g + (s2.x < 0 ? "L" : "R"), c = cen[k] || (cen[k] = { g: s2.g, x: 0, u: 0, n: 0 }); c.x += s2.x; c.u += s2.u; c.n++; });
       Object.keys(cen).forEach(function (k) { var c = cen[k], tx = (c.x / c.n + 56) * sc, ty = (136 - c.u / c.n) * sc - 6, t = NM[c.g] || c.g; q.strokeText(t, tx, ty); q.fillText(t, tx, ty); });
       q.strokeText("\u25B2 ENTRANCE", 56 * sc, (136 - 3) * sc); q.fillText("\u25B2 ENTRANCE", 56 * sc, (136 - 3) * sc);
       HB.mapBase = b;
