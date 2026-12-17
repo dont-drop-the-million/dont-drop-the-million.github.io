@@ -11590,14 +11590,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           h.setAttribute("position", new T.BufferAttribute(o, 3)); h.setAttribute("normal", N); h.setIndex(geo.index); }
         m.add(new T.Mesh(h, inkMat)); parent.add(m); return m;
       }
-      var palm = partF(g, CHAR.geoc("vm4-palm" + s, function () {
+      var palm = partF(g, CHAR.geoc("vm5-palm" + s, function () {
         return CHAR.gridGeo(44, 32, function (u, v) {
           var a = u * Math.PI * 2, t = v, z = -0.065 - 0.2 * t, ca = Math.cos(a), sa = Math.sin(a), e = 2.6, k = Math.pow(Math.pow(Math.abs(ca), e) + Math.pow(Math.abs(sa), e), -1 / e);
           var end = Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.01)), fr = t > 0.5 ? 0.16 : 0.32, wid = (0.104 + 0.026 * Math.sin(t * Math.PI * 0.62)) * Math.pow(end, fr), th = 0.052 * Math.pow(end, t > 0.5 ? 0.22 : 0.45) * (1 - 0.1 * t);
           var x = ca * k * wid, y = sa * k * th; if (sa > 0) y += 0.008 * Math.pow(Math.sin(Math.min(1, t * 1.12) * Math.PI), 2) + 0.006 * Math.max(0, Math.cos(x / 0.034 * Math.PI)) * Math.pow(Math.max(0, (t - 0.72) / 0.28), 2);   // a soft back of the hand and the knuckles
           var pad = Math.exp(-Math.pow((x + s * 0.062) / 0.05, 2)) * Math.sin(Math.min(1, t * 1.3) * Math.PI);   // the soft mound the thumb grows from, on the thumb side of the palm
           if (sa < 0) y -= 0.02 * pad; x -= s * 0.012 * pad * Math.max(0, -s * ca);
-          return [x, y, z + 0.012 * sa * sa];
+          var lb = 0.05 * Math.exp(-Math.pow((t - 0.32) / 0.21, 2)) * Math.pow(Math.max(0, -s * ca), 1.3);   // the thumb's mound swells the palm's outline
+          x -= s * lb; y -= lb * 0.4 * Math.max(0, 0.3 - sa);
+          return [x, y, z + 0.012 * sa * sa - lb * 0.01];
         });
       }), 0.0062, "p", function (x, y, z) { return 1 - vsst(-0.185, -0.232, z); });
       palm.userData.vmPalm = 1;
@@ -11611,10 +11613,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var j2 = new T.Group(); j2.position.z = -l2; j1.add(j2); part(j2, seg("f3" + k, l3, r * 0.86, r * 0.82), 0.0048);
         fg.userData.rx = fg.rotation.x; fg.userData.j = [c0, j1, j2]; fgs.push(fg); g.add(fg);
       }
-      var tg = new T.Group(); tg.position.set(-s * 0.078, -0.03, -0.12); tg.rotation.set(0.15, -s * 0.05, 0);
-      var tw = new T.Group(); tg.add(tw); partF(tw, CHAR.geoc("vm4-thumb" + s, function () {
-        var g2 = CHAR.tube([[-0.07, 0.001, 0.001, 0, 0.004], [-0.064, 0.026, 0.024, 0, 0.004], [-0.035, 0.038, 0.034, 0, 0.003], [0.01, 0.036, 0.032, s * 0.002, 0], [0.055, 0.032, 0.028, s * 0.006, -0.004], [0.095, 0.029, 0.025, s * 0.011, -0.01], [0.122, 0.025, 0.022, s * 0.015, -0.016], [0.137, 0.016, 0.014, s * 0.017, -0.02], [0.143, 0.001, 0.001, s * 0.018, -0.022]], 28, 3);
-        g2.rotateX(-Math.PI / 2); return g2; }), 0.0055, "t", function (x, y, z) { return vsst(0.01, -0.045, z); });
+      var tg = new T.Group(); tg.position.set(-s * 0.135, -0.04, -0.14); tg.rotation.set(-0.45, s * 0.7, 0);
+      var tw = new T.Group(); tg.add(tw); partF(tw, CHAR.geoc("vm5-thumb" + s, function () {
+        var TR = [[-0.05, 0], [-0.045, 0.024], [-0.015, 0.033], [0.03, 0.032], [0.07, 0.029], [0.1, 0.026], [0.12, 0.021], [0.131, 0.012], [0.134, 0]], n = TR.length - 1, TL = TR[n][0];
+        return CHAR.gridGeo(28, 40, function (u, v) {
+          var f = v * n, i = Math.min(n - 1, Math.floor(f)), q = f - i, q2 = q * q * (3 - 2 * q), al = TR[i][0] + (TR[i + 1][0] - TR[i][0]) * q, r = TR[i][1] + (TR[i + 1][1] - TR[i][1]) * q2, tt = Math.max(0, al / TL), an = u * Math.PI * 2, fl = 1 - 0.1 * vsst(0.6, 1, tt);
+          return [s * 0.025 * tt * tt + Math.cos(an) * r, -0.015 * tt * tt + Math.sin(an) * r * fl, -al];
+        });
+      }), 0.0055, "t", function (x, y, z) { return vsst(-0.01, -0.06, z); });
       var tj = new T.Group(); tw.add(tj); tg.userData.j = tj; tg.userData.w = tw; tg.userData.s = s; g.add(tg);
       palm.onBeforeRender = function () { vmSplit(fgs, tg); };
       g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g);
