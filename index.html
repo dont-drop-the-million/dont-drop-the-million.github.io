@@ -11601,9 +11601,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var j2 = new T.Group(); j2.position.z = -l2; j1.add(j2); part(j2, seg("f3" + k, l3, r * 0.86, r * 0.82), 0.0048);
         fg.userData.rx = fg.rotation.x; fg.userData.j = [c0, j1, j2]; fgs.push(fg); g.add(fg);
       }
-      var tg = new T.Group(); tg.position.set(-s * 0.092, -0.022, -0.115); tg.rotation.set(0.1, s * 0.62, 0);
-      var tw = new T.Group(); tg.add(tw); var tb = part(tw, seg("t1", 0.075, 0.037, 0.033), 0.0058); tb.position.z = 0.005;
-      var tj = new T.Group(); tj.position.z = -0.07; tw.add(tj); part(tj, seg("t2", 0.06, 0.031, 0.027), 0.0052); tg.userData.j = tj; tg.userData.w = tw; tg.userData.s = s; g.add(tg);
+      var tg = new T.Group(); tg.position.set(-s * 0.088, -0.026, -0.105); tg.rotation.set(-0.05, s * 0.4, 0);
+      var tw = new T.Group(); tg.add(tw); part(tw, CHAR.geoc("vm3-thumb" + s, function () {
+        var g2 = CHAR.tube([[-0.05, 0.001, 0.001, 0, 0], [-0.045, 0.024, 0.021, 0, 0], [-0.02, 0.034, 0.03, 0, 0], [0.02, 0.04, 0.035, 0, 0], [0.06, 0.037, 0.032, s * 0.004, -0.004], [0.095, 0.032, 0.028, s * 0.01, -0.011], [0.122, 0.027, 0.024, s * 0.016, -0.019], [0.138, 0.017, 0.015, s * 0.019, -0.024], [0.144, 0.001, 0.001, s * 0.02, -0.026]], 24, 3);
+        g2.rotateX(-Math.PI / 2); return g2; }), 0.0055);
+      var tj = new T.Group(); tw.add(tj); tg.userData.j = tj; tg.userData.w = tw; tg.userData.s = s; g.add(tg);
       palm.onBeforeRender = function () { vmSplit(fgs, tg); };
       g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g);
       var hand = { g: g, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone(), up: up, upper: upper,
@@ -13393,19 +13395,27 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var dnK = clamp((lookDn - 0.18) / 0.4, 0, 1); dnK = dnK * dnK * (3 - 2 * dnK);
             h.g.visible = dnK < 0.995 || pz > 0.02;
             h.ax = (h.ax || 0) + ((air ? 1 : 0) - (h.ax || 0)) * (1 - Math.exp(-dtf * 7));
-            var fr = (1 - Math.sin(ph2)) * 0.5, f2 = fr * fr * (3 - 2 * fr), amp = wa * (1 - 0.6 * cr), rk = rn * wa;   // fr: 0 = back of the swing, 1 = front
-            var up = f2 * amp, br = Math.sin(t / 1300 + h.s);
-            var pY = -1.02 + up * (0.3 + 0.3 * rk) + h.ax * 0.14 + br * 0.004 + cam.hy * 0.8 + lagY * 0.1;   /* v303: higher at the front of the swing, clearly in view when running */
-            var pX = h.s * (0.62 - up * (0.1 + 0.1 * rk) + h.ax * 0.05) - lagX * 0.3 + cam.hx;
-            var pZ = -0.52 - up * (0.16 + 0.08 * rk) + (1 - fr) * 0.06 * amp + cam.hz;
-            var rX = 0.25 + up * (0.42 + 0.3 * rk) - (1 - fr) * 0.12 * amp + h.ax * 0.25, rY = h.s * (0.22 + up * (0.06 + 0.02 * rk)), rZ = -h.s * (1.3 - up * 2.1 * rk - 0.12 * h.ax);   /* running: the fist turns so its knuckles face forward */
+            // v303c: a real arm. The upper arm swings from the shoulder like a pendulum (a plain sine, so it eases at both ends and never pops),
+            // the elbow bends more when running, the hand sits at the end of the forearm with its palm turned in and the thumb up, and the
+            // wrist lags a little behind the swing. At the front of each swing the hand rises into the bottom corner and drifts a bit toward the middle.
+            var AP = { sx: 0.42, sy: -0.45, sz: -0.15, out: 0.1, UA: 0.3, FA: 0.37, wA: 0.3, rA: 0.8, wB: 0.55, rB: 1.5, cross: 0.1, ox: 1, oy: 0.45, wf: 0.15, lag: 0.035, sm: 16, len: 1.05, cw: 1.15, cr: 1.5 };
+            var amp = wa * (1 - 0.6 * cr), rk = rn * wa, swn = Math.sin(ph2), V = h.vt || (h.vt = { u: new T.Vector3(), E: new T.Vector3(), f: new T.Vector3(), W: new T.Vector3(), o: new T.Vector3(), x: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), qw: new T.Quaternion(), qe: new T.Quaternion(), X: new T.Vector3(1, 0, 0), wl: 0, lp: null, p: null, Q: null });
+            var phi = (AP.wA + (AP.rA - AP.wA) * rk) * amp * swn, bet = AP.wB + (AP.rB - AP.wB) * rk;
+            V.u.set(h.s * AP.out, -Math.cos(phi), -Math.sin(phi)).normalize();
+            V.E.set(h.s * (AP.sx + h.ax * 0.06), AP.sy + h.ax * 0.12 + cam.hy * 0.8 + lagY * 0.1, AP.sz).addScaledVector(V.u, AP.UA);
+            V.f.set(-h.s * AP.cross * Math.max(0, swn) * amp, -Math.cos(phi + bet), -Math.sin(phi + bet)).normalize();
+            V.W.copy(V.E).addScaledVector(V.f, AP.FA); V.W.x += -lagX * 0.3 + cam.hx; V.W.z += cam.hz;
+            var phd = V.lp == null ? 0 : (phi - V.lp) / Math.max(dtf, 0.001); V.lp = phi; V.wl += (-phd * AP.lag - V.wl) * (1 - Math.exp(-dtf * 10));
+            V.o.set(h.s * AP.ox, AP.oy, 0); var zA = V.f.clone().negate(); V.o.addScaledVector(zA, -V.o.dot(zA)).normalize(); V.x.crossVectors(V.o, zA);
+            V.m.makeBasis(V.x, V.o, zA); V.q.setFromRotationMatrix(V.m); V.q.multiply(V.qw.setFromAxisAngle(V.X, -(AP.wf + V.wl)));
             if (pz > 0) {   // reach forward with an open hand (take / place money)
-              var e = pz; pX += (h.s * 0.26 - pX) * e; pY += (-0.46 - pY) * e; pZ += (-0.92 - pZ) * e; rX += (0.72 - rX) * e;   // the forearm angles down out of view, so the sleeve never crosses the camera rY += (h.s * 0.12 - rY) * e; rZ += (-h.s * 0.55 - rZ) * e;
+              V.W.lerp(V.u.set(h.s * 0.26, -0.46, -0.92), pz); V.q.slerp(V.qe.setFromEuler(new T.Euler(0.72, h.s * 0.12, -h.s * 0.55)), pz);
             }
-            if (dnK > 0) { var dk2 = dnK * (1 - pz); pY -= dk2 * 0.55; pZ += dk2 * 0.12; }   // slide down and a little back as you look down (not while reaching)
-            h.g.position.set(pX, pY, pZ); h.g.rotation.set(rX, rY, rZ);
-            var curl = 0.85 + 2.35 * rk + 0.05 * Math.sin(t / 1600 + h.s * 2) - pz * 1.2;   /* v303: relaxed half curl walking, a soft fist running, open to reach */   // relaxed curl walking, a loose fist running, opens to reach
-            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - curl * (0.75 + k * 0.15); }); h.tg.rotation.x = h.tr.x - curl * 0.45;
+            if (dnK > 0) { var dk2 = dnK * (1 - pz); V.W.y -= dk2 * 0.55; V.W.z += dk2 * 0.12; }   // slide down and a little back as you look down
+            var hk = 1 - Math.exp(-dtf * AP.sm); if (!V.p) { V.p = V.W.clone(); V.Q = V.q.clone(); } V.p.lerp(V.W, hk); V.Q.slerp(V.q, hk);
+            h.g.position.copy(V.p); h.g.quaternion.copy(V.Q); vmLength(h, AP.len);   /* a long forearm, so it always runs off the bottom of the screen */
+            var curl = AP.cw + (AP.cr - AP.cw) * rk + 0.04 * Math.sin(t / 1600 + h.s * 2) - pz * 0.6;   /* relaxed: the index bends least, the little finger most */
+            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - curl * (0.6 + k * 0.22); }); h.tg.rotation.x = h.tr.x - curl * 0.12;
           }
         });
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
