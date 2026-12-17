@@ -1343,7 +1343,7 @@ body.inlobby { padding-block: 0; }
 .ld-count b { display: block; font: 700 clamp(2.4rem, 7vw, 3.6rem)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .01em; color: #ffe6a6; text-shadow: 0 2px 0 #7a4f0c, 0 0 28px rgba(255, 196, 80, .45); }
 .ld-count b.full { color: #fff6d6; text-shadow: 0 2px 0 #7a4f0c, 0 0 40px rgba(255, 214, 120, .9); }
 .ld-tip { font-size: 1.05rem; color: #cfc3a6; }
-/* v228: what a Lucky Shop good does, shown while you aim at it */.shopinfo { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); z-index: 35; width: min(360px, 86vw); padding: 12px 16px 12px; border-radius: 16px; direction: rtl; text-align: right; pointer-events: none; background: rgba(14, 10, 24, .88); border: 1px solid rgba(243, 210, 127, .45); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f3ead2; animation: siIn .16s ease-out; }.shopinfo[hidden] { display: none; }@keyframes siIn { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translateX(-50%); } }.shopinfo .si-top { display: flex; align-items: center; gap: 10px; }.shopinfo .si-e { font-size: 1.9rem; line-height: 1; }.shopinfo .si-n { font: 700 1.25rem/1.2 var(--font-display); color: #ffe6a6; }.shopinfo .si-d { margin: 8px 0 10px; font-size: 1rem; line-height: 1.45; color: #efe6cf; }.shopinfo .si-bot { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: .95rem; color: #d9c7a0; }.shopinfo .si-s { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(243, 210, 127, .2); font-weight: 800; font-size: .95rem; }.shopinfo .si-s.ok { color: #7dffb0; } .shopinfo .si-s.no { color: #ff9a8a; }
+/* v228: what a Lucky Shop good does, shown while you aim at it */.shopinfo { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); z-index: 35; width: min(360px, 86vw); padding: 12px 16px 12px; border-radius: 16px; direction: rtl; text-align: right; pointer-events: none; background: linear-gradient(150deg,rgba(19,55,65,.97),rgba(19,16,36,.97)); border: 2px solid #dba962; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f3ead2; animation: siIn .16s ease-out; }.shopinfo[hidden] { display: none; }@keyframes siIn { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translateX(-50%); } }.shopinfo .si-top { display: flex; align-items: center; gap: 10px; }.shopinfo .si-e { width:48px; height:48px; flex:none; }.shopinfo .si-n { font: 700 1.25rem/1.2 var(--font-display); color: #ffe6a6; }.shopinfo .si-d { margin: 8px 0 10px; font-size: 1rem; line-height: 1.45; color: #efe6cf; }.shopinfo .si-bot { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: .95rem; color: #d9c7a0; }.shopinfo .si-s { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(243, 210, 127, .2); font-weight: 800; font-size: .95rem; }.shopinfo .si-s.ok { color: #7dffb0; } .shopinfo .si-s.no { color: #ff9a8a; }
 @media (prefers-reduced-motion: reduce) { .ld-coin, .ld-shadow, .ld-beam, .ld-title, .ld-halo { animation-duration: 6s; } }
 
 /* v129 · entry screen: browsers allow no sound before the first click or key press, so when sound is still blocked
@@ -12271,31 +12271,245 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         });
         [surround, soil, stems].concat(heads).forEach(fin);
       })();
-      // v249d: a clean, simple sports car (the detailed one looked messy, parts poked through each other): one smooth glossy body with wheel
-      // arches that narrows toward the nose, the tail and the roof, a dark glass canopy, slim white headlights, a red light bar, and four
-      // wheels with five-spoke rims. Nothing else.
-      var car = new T.Group(); car.position.set(LX + 11, 0, LZ + 13); car.rotation.y = 0.15; g.add(car);
-      var cpM = new T.MeshPhongMaterial({ color: 0xd84a16, specular: 0x6a5a50, shininess: 90, envMap: ENVC, reflectivity: 0.24, combine: T.MixOperation }), glM = new T.MeshPhongMaterial({ color: 0x10161e, specular: 0xffffff, shininess: 150, envMap: ENVC, reflectivity: 0.5, combine: T.MixOperation }), chrM = new T.MeshPhongMaterial({ color: 0xd8dce4, specular: 0xffffff, shininess: 140, envMap: ENVC, reflectivity: 0.6, combine: T.MixOperation }), rimM = new T.MeshPhongMaterial({ color: 0x3a3c42, shininess: 60 }), tyM = lm(0x1a1a1c);
-      function sm1(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
-      function CF(x, y) { return (1 - 0.16 * sm1((x - 1.0) / 1.4) - 0.08 * sm1((-x - 1.5) / 0.9)) * (1 - 0.15 * sm1((y - 0.6) / 0.5)); }
-      // v249e: rounder sides (a deep bevel across the width) and smooth shading: the extruded faces are welded into one surface before the
-      // normals are worked out, so there are no flat facets ("little cubes") on the paint any more
       function smoothGeo(src) { var p = src.attributes.position, map = {}, P = [], I = [], q; for (q = 0; q < p.count; q++) { var x = p.getX(q), y = p.getY(q), z = p.getZ(q), key = Math.round(x * 1000) + "_" + Math.round(y * 1000) + "_" + Math.round(z * 1000), id = map[key]; if (id === undefined) { id = P.length / 3; map[key] = id; P.push(x, y, z); } I.push(id); } var r = new T.BufferGeometry(); r.setAttribute("position", new T.Float32BufferAttribute(P, 3)); r.setIndex(I); r.computeVertexNormals(); src.dispose(); return r; }
-      function ext(s, dep, bev, mt) { var bt = bev * 2.4, sp = new T.Shape(s.getSpacedPoints(200)), d2 = Math.max(0.1, dep + 2 * bev - 2 * bt), eg = new T.ExtrudeGeometry(sp, { depth: d2, steps: 4, bevelEnabled: true, bevelThickness: bt, bevelSize: bev * 0.6, bevelSegments: 10, curveSegments: 4 }); eg.translate(0, 0, -d2 / 2); var ep = eg.attributes.position; for (var vi = 0; vi < ep.count; vi++) ep.setZ(vi, ep.getZ(vi) * CF(ep.getX(vi), ep.getY(vi))); var em = new T.Mesh(smoothGeo(eg), mt); car.add(em); return em; }
-      var bs = new T.Shape(); bs.moveTo(-2.28, 0.3); bs.lineTo(-1.95, 0.3); bs.absarc(-1.42, 0.36, 0.48, Math.PI, 0, true); bs.lineTo(0.95, 0.3); bs.absarc(1.48, 0.36, 0.48, Math.PI, 0, true); bs.lineTo(2.18, 0.3); bs.quadraticCurveTo(2.38, 0.34, 2.36, 0.48); bs.quadraticCurveTo(2.3, 0.6, 1.95, 0.65); bs.lineTo(0.9, 0.74); bs.quadraticCurveTo(-0.5, 0.8, -1.9, 0.8); bs.quadraticCurveTo(-2.34, 0.8, -2.36, 0.62); bs.quadraticCurveTo(-2.36, 0.36, -2.28, 0.3);
-      ext(bs, 1.66, 0.1, cpM);
-      var gs = new T.Shape(); gs.moveTo(1.0, 0.7); gs.quadraticCurveTo(0.35, 0.95, -0.15, 1.1); gs.quadraticCurveTo(-0.7, 1.17, -1.2, 1.06); gs.quadraticCurveTo(-1.7, 0.92, -2.0, 0.78); gs.lineTo(1.0, 0.7);
-      ext(gs, 1.3, 0.08, glM);
-      function lightBar(x, y, w, h, d, col) { var b = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: col })); b.position.set(x, y, 0); car.add(b); }
-      [-1, 1].forEach(function (q) { var hl = new T.Mesh(new T.BoxGeometry(0.06, 0.05, 0.34), new T.MeshBasicMaterial({ color: 0xf4fbff })); hl.position.set(2.27, 0.56, q * 0.52); hl.rotation.y = q * 0.35; car.add(hl); });
-      lightBar(-2.4, 0.66, 0.04, 0.05, 1.3, 0xff2a1a);
-      [[-1.42, 1], [-1.42, -1], [1.48, 1], [1.48, -1]].forEach(function (w) {
-        var t1 = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.26, 32), tyM); t1.rotation.x = Math.PI / 2; t1.position.set(w[0], 0.36, w[1] * 0.84); car.add(t1);
-        var rim = new T.Mesh(new T.CylinderGeometry(0.25, 0.25, 0.02, 32), rimM); rim.rotation.x = Math.PI / 2; rim.position.set(w[0], 0.36, w[1] * 0.975); car.add(rim);
-        var lip = new T.Mesh(new T.TorusGeometry(0.25, 0.018, 8, 32), chrM); lip.position.set(w[0], 0.36, w[1] * 0.985); car.add(lip);
-        for (var sk = 0; sk < 5; sk++) { var sa = sk / 5 * Math.PI * 2, spk = new T.Mesh(new T.BoxGeometry(0.06, 0.22, 0.025), chrM); spk.position.set(w[0] + Math.sin(sa) * 0.12, 0.36 + Math.cos(sa) * 0.12, w[1] * 0.99); spk.rotation.z = -sa; car.add(spk); }
-        var hub = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.03, 16), chrM); hub.rotation.x = Math.PI / 2; hub.position.set(w[0], 0.36, w[1] * 0.995); car.add(hub);
-      });
+      // Static coachwork. One draw per finish, even for the wheel hardware and shelf stock.
+      function vehicleKit(parent) {
+        var batches = {}, PI = Math.PI, V = T.Vector3;
+        function put(geo, color, finish, x, y, z) {
+          var key = finish || "satin", b = batches[key] || (batches[key] = parkBatch());
+          if (!geo.attributes.uv) geo.setAttribute("uv", new T.BufferAttribute(new Float32Array(2 * geo.attributes.position.count), 2));
+          b.add(geo, color, x || 0, y || 0, z || 0);
+        }
+        function box(x,y,z,w,h,d,c,f,rz,ry,rx) {
+          var a = new T.BoxGeometry(w,h,d);
+          if (rx) a.rotateX(rx); if (ry) a.rotateY(ry); if (rz) a.rotateZ(rz);
+          put(a,c,f,x,y,z);
+        }
+        function oval(x,y,z,w,h,d,c,f,rz) {
+          var a = new T.SphereGeometry(1,16,10); a.scale(w,h,d); if (rz) a.rotateZ(rz); put(a,c,f,x,y,z);
+        }
+        function disk(x,y,z,r,d,c,f,axis,n) {
+          var a = new T.CylinderGeometry(r,r,d,n || 24);
+          if (axis === "z") a.rotateX(PI/2); if (axis === "x") a.rotateZ(PI/2);
+          put(a,c,f,x,y,z);
+        }
+        function ring(x,y,z,r,d,c,f,axis,n) {
+          var a = new T.TorusGeometry(r,d,6,n || 36);
+          if (axis === "y") a.rotateX(PI/2); if (axis === "x") a.rotateY(PI/2);
+          put(a,c,f,x,y,z);
+        }
+        function line(points,r,c,f,closed) {
+          var path = points.map(function (p) { return new V(p[0],p[1],p[2]); });
+          var cv = path.length === 2 ? new T.LineCurve3(path[0],path[1]) : new T.CatmullRomCurve3(path,!!closed);
+          put(new T.TubeGeometry(cv,path.length === 2 ? 1 : Math.max(8,path.length * 2),r,6,!!closed),c,f);
+        }
+        function panel(n,m,fn,c,f,flip) {
+          var P = [], I = [], a = new T.BufferGeometry();
+          for (var j=0;j<=m;j++) for (var i=0;i<=n;i++) {
+            var p = fn(i/n,j/m), k = P.length/3;
+            P.push(p[0],p[1],p[2]);
+            if (j && i) {
+              var l=k-n-2;
+              if (flip) I.push(l,k,l+1,l,k-1,k); else I.push(l,l+1,k,l,k,k-1);
+            }
+          }
+          a.setAttribute("position",new T.Float32BufferAttribute(P,3)); a.setIndex(I); a.computeVertexNormals();
+          put(a,c,f);
+        }
+        function finish() {
+          var props = { paint:[92,0x987573,0.115], metal:[86,0xada899,0.32], glass:[125,0x84989e,0.45], satin:[28,0x1c1922,0] };
+          Object.keys(batches).forEach(function (key) {
+            var p = props[key], opt = {vertexColors:true,side:T.DoubleSide};
+            if (p) { opt.shininess = p[0]; opt.specular = p[1]; if (p[2]) { opt.envMap = ENVC; opt.reflectivity = p[2]; opt.combine = T.MixOperation; } }
+            var m = new T.Mesh(batches[key].finish(), p ? new T.MeshPhongMaterial(opt) : new T.MeshBasicMaterial(opt));
+            if (!p) m.userData.ns = 1;
+            parent.add(m);
+          });
+        }
+        return { put:put,box:box,oval:oval,disk:disk,ring:ring,line:line,panel:panel,finish:finish };
+      }
+      function vehicleShade(parent,w,d) {
+        var tex = cvT(128,64,function (c) {
+          c.scale(2,1);
+          var g = c.createRadialGradient(32,32,0,32,32,32);
+          g.addColorStop(0,"rgba(25,12,34,.72)"); g.addColorStop(.58,"rgba(25,12,34,.47)"); g.addColorStop(1,"rgba(25,12,34,0)");
+          c.fillStyle = g; c.fillRect(0,0,64,64);
+        });
+        var m = new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+        m.rotation.x = -Math.PI/2; m.position.y = .013; m.userData.ns = 1; parent.add(m);
+      }
+      var car = new T.Group(); car.position.set(LX + 11, 0, LZ + 13); car.rotation.y = 0.15; g.add(car);
+      // Two-seat fastback. The sills, wheel openings and shoulder share the same stations as the hood.
+      (function () {
+        var v = vehicleKit(car), PI = Math.PI, red=0xe21a29, ruby=0xa50921, seal=0x131320, alloy=0xd6d4ce, graphite=0x333342;
+        var rear=-2.34, nose=2.38, axle=1.44, cy=.385, arch=.442;
+        function ease(x) { x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
+        function mix(a,b,t) { return a+(b-a)*t; }
+        function hump(x,w) { return Math.exp(-x*x/(w*w)); }
+        function width(x) { return .942+.086*hump(x+1.45,.7)+.062*hump(x-1.4,.66)-.077*ease((x-1.78)/.63)-.036*ease((-x-1.93)/.43); }
+        function bonnet(x) { return .805-.268*ease((x-.63)/1.93)+.045*ease((-x-.45)/1.1)-.048*ease((-x-2)/.36); }
+        function shoulder(x) { return .744+.182*hump(x+1.43,.78)+.16*hump(x-1.47,.67)-.237*ease((x-1.7)/.74)+.019*ease(-x-1.6); }
+        function deck(x,t) {
+          var u=Math.abs(t), f=ease((u-.42)/.42), roll=ease((u-.86)/.14);
+          return [x+(.137*ease((-x-1.9)/.44)-.256*ease((x-1.84)/.54))*Math.pow(u,3),
+            mix(bonnet(x),shoulder(x),f)-.045*roll+.016*hump(u-.56,.047)*ease(x-.2)-.024*hump(u-.41,.18)*ease(x-.25),
+            t*width(x)];
+        }
+        function hem(x) {
+          var dx=Math.abs(Math.abs(x)-axle);
+          return dx<=arch ? cy+Math.sqrt(Math.max(0,arch*arch-dx*dx)) : mix(cy,.18,ease((dx-arch)/.073));
+        }
+        function side(x,t,q) {
+          var p=deck(x,q), b=hem(x), a=p[1]-b, d=Math.min(1,a/.39);
+          return [p[0],p[1]-t*a,q*(width(x)+.023*Math.sin(Math.PI*t)-d*(.079*ease((t-.28)/.55)+.041*hump(t-.72,.23)*hump(x+.32,.71))+.018*ease((t-.84)/.16))];
+        }
+        var stations=[rear,nose];
+        [-axle,axle].forEach(function (x) {
+          for (var i=0;i<=32;i++) stations.push(x-arch*Math.cos(i*PI/32));
+          [-1,1].forEach(function (q) { stations.push(x+q*(arch+.026),x+q*(arch+.073)); });
+        });
+        for (var i=1;i<68;i++) { var x=mix(rear,nose,i/68); if (Math.abs(Math.abs(x)-axle)>arch+.079) stations.push(x); }
+        stations.sort(function(a,b){return a-b;});
+        var count=stations.length-1;
+        function at(u) { return stations[Math.round(u*count)]; }
+        v.panel(count,40,function (u,t) { return deck(at(u),2*t-1); },red,"paint",true);
+        v.box(0,.177,0,4.31,.086,1.28,seal);
+        function trail(n,fn,r,c,f) { var pts=[]; for (var i=0;i<=n;i++) pts.push(fn(i/n)); v.line(pts,r,c,f); }
+        [-1,1].forEach(function (q) {
+          v.panel(count,12,function (u,t) { return side(at(u),t,q); },red,"paint",q>0);
+          v.panel(count,1,function (u,t) { var p=side(at(u),1,q); return [p[0],p[1]-.012*t,p[2]-q*t*.352]; },seal,null,q>0);
+          // Inset underbody, sill blades and dark inner wheel housings.
+          v.box(q*axle,.344,0,.838,.39,1.264,0x100e18);
+          v.panel(count,1,function(u,t) {
+            var x=at(u),p=side(x,1,q);
+            return [p[0],mix(p[1]-.012,.164,t),p[2]-q*.352];
+          },seal);
+          v.panel(30,3,function (u,t) { var x=mix(-.976,.976,u),p=side(x,1,q); return [x,.119+.085*t+.051*Math.pow(1-u,5),p[2]+q*(.046-.044*t)]; },graphite,"metal",q<0);
+          trail(20,function (u) { var x=mix(-.946,.945,u);return [x,.19+.068*Math.pow(1-u,5),side(x,1,q)[2]+q*.025]; },.014,red,"paint");
+          // Draw the intake and door reveal directly on the sculpted side, including its concavity.
+          function skin(x,t,h) { var p=side(x,t,q);p[2]+=q*h;return p; }
+          v.panel(16,8,function (u,t) {
+            return skin(mix(-.925+.06*t,-.27-.46*t,u),mix(.23+.13*u,.91-.51*u,t),.006);
+          },seal,null,q>0);
+          trail(9,function(u){return skin(-.924+.057*u,.23+.67*u,.016);},.017,ruby,"paint");
+          trail(13,function(u){return skin(-.922+.654*u,.23+.132*u,.012);},.011,red,"paint");
+          v.line([[-.83,.02],[-.75,.153],[-.27,.393],[-.45,.75],[-.4,.864],[.38,.864],[.68,.77],[.762,.44],[.735,.12],[.67,.02]].map(function(p){return skin(p[0],p[1],.004);}),.005,0x570b1a);
+          v.box(-.465,.664,q*(width(-.465)+.018),.17,.031,.021,seal,null,.022,q*-.102);
+          v.box(-.465,.671,q*(width(-.465)+.032),.135,.012,.014,alloy,"metal",.022,q*-.102);
+          // Hood swages and swept projector housings with two separate daylight strips.
+          function top(x,t,h) { var p=deck(x,t*q);p[1]+=h;return p; }
+          trail(16,function (u) {return top(1.069+1.168*u,.54-.145*u,.004);},.005,0x880d19);
+          v.panel(16,9,function (u,t) {
+            return top(mix(2.298-.097*t,2.166-.278*t,u),mix(.49+.31*u,.92-.016*u,t),.011);
+          },0x131525,"glass");
+          [.16,.4].forEach(function (u) {
+            trail(12,function (t) {return top(mix(2.298-.097*t,2.166-.278*t,u),mix(.49+.31*u,.92-.016*u,t),.024);},.012,0xe2faff,"lit");
+          });
+          trail(9,function (u) {return top(2.2-.273*u,.906,.023);},.01,0xd6f4ff,"lit");
+          for (var sl=0;sl<5;sl++) {
+            var xx=-1.72-sl*.079;
+            trail(6,function(t){return top(xx-.026*t,.09+.403*t,.008);},.014,seal);
+          }
+        });
+        // A continuous wrap of smoked glass. The curved pillars follow the windscreen to the belt.
+        function canopy(t,b,h) {
+          var ab=Math.abs(b), z=ab*.826*(1-.2*ease(t/.345)+.185*ease((t-.675)/.325));
+          var x=mix(-1.744+.256*ab*ab,1.147-.34*ab*ab,t);
+          var y=deck(x,z/width(x))[1]-.017;
+          var k=Math.pow(Math.max(0,Math.sin(PI*t)),1.26);
+          y=mix(y,1.304-.08*ab*ab-.026*Math.pow(ab,8),k);
+          return [x,y+h,z*b/(ab||1)];
+        }
+        v.panel(48,32,function (t,u) {return canopy(t,2*u-1,0);},0x0e1827,"glass",true);
+        v.panel(14,24,function (t,u) { return canopy(.337+t*.256,u*2-1,.008); },red,"paint",true);
+        [-1,1].forEach(function(q) {
+          function windowPt(t,u) {
+            var p=canopy(t,q,0), d=deck(p[0],q*.937);
+            return [p[0],mix(p[1],d[1]-.024,u),mix(p[2],d[2],u)+q*.014*Math.sin(PI*u)];
+          }
+          v.panel(48,10,windowPt,0x0f1a2a,"glass",q>0);
+          trail(38,function (t) {return canopy(t,q,.002);},.032,red,"paint");
+          trail(30,function(t){return windowPt(t,.91);},.013,seal);
+          v.panel(16,10,function(u,t){var p=windowPt(mix(.08+.27*(1-t),.417,u),t); p[2]+=q*.012;return p;},red,"paint",q>0);
+          trail(6,function(u){var p=windowPt(.432,u); p[2]+=q*.007; return p;},.019,seal);
+          var base=windowPt(.797,.82);
+          v.line([base,[.515,.879,q*1.05]],.027,seal);
+          v.oval(.505,.898,q*1.08,.094,.056,.132,red,"paint",.16);
+          v.oval(.448,.897,q*1.084,.051,.041,.107,seal,"glass");
+        });
+        // End caps use the same rounded corners as the deck and fenders.
+        [-1,1].forEach(function (end) {
+          function face(t,u,h) {
+            var x=end>0?nose:rear, a=deck(x,t), b=side(x,u,1);
+            return [a[0]+end*(h+.042*Math.sin(PI*u)*(1-t*t)),mix(a[1],.18,u),t*b[2]];
+          }
+          v.panel(40,12,function (s,t) {return face(s*2-1,t,0);},red,"paint",end<0);
+          v.panel(40,2,function (s,t) { var p=face(s*2-1,1,.06);return [p[0]-end*t*.39,.132,p[2]*1.052];},seal);
+          v.panel(40,1,function (s,t) {var p=face(s*2-1,1,.06);return [p[0],.132+t*.067,p[2]*1.052];},graphite,"metal");
+          function duct(a,b,c,d,t0,t1,col) {
+            v.panel(20,5,function (s,t) { return face(mix(mix(a,b,s),mix(c,d,s),t),mix(t0,t1,t),.009); },col,null,end<0);
+          }
+          if (end>0) {
+            duct(-.405,.405,-.604,.604,.378,.96,seal);
+            for (var j=0;j<3;j++) trail(10,function (t){return face((t-.5)*(.848+.1*j),.511+j*.148,.017);},.008,graphite);
+            [-1,1].forEach(function(q) {
+              duct(q*.51,q*.927,q*.65,q*.912,.292,.907,0x100f17);
+              for (var j=0;j<3;j++) trail(5,function (t){return face(q*mix(.574+j*.033,.915,t),.459+j*.132,.024);},.012,0x48404a,"metal");
+              trail(9,function (u) {return face(q*(.488+.418*u),.136-.036*u,.014);},.014,0xe6faff,"lit");
+            });
+            v.line([[2.245,.553,-.054],[2.313,.555,0],[2.245,.553,.054]],.011,0xffca63,"metal");
+          } else {
+            duct(-.944,.944,-.876,.876,.129,.425,0x211625);
+            duct(-.873,.873,-.952,.952,.593,1,seal);
+            trail(30,function(t){return face(1.822*(t-.5),.224,.019);},.017,0xff291f,"lit");
+            trail(30,function(t){var p=deck(rear+.038,1.879*(t-.5));p[1]+=.023;return p;},.029,ruby,"paint");
+            [-1,1].forEach(function(q) {
+              trail(12,function(u){return face(q*(.547+.335*u),.35-.116*Math.pow(u,7),.021);},.012,0xff5344,"lit");
+              var p=face(.698*q,.793,.008);
+              v.disk(p[0],p[1],p[2],.077,.192,0x16141e,null,"x");
+              v.ring(p[0]-.093,p[1],p[2],.073,.012,alloy,"metal","x");
+            });
+            for (var fin=-2;fin<=2;fin++) v.box(-2.305,.214,fin*.169,.248,.19,.025,graphite,null,.18);
+          }
+        });
+        var plate=cvT(256,64,function(c){
+          c.fillStyle="#191526"; c.fillRect(0,0,256,64);c.strokeStyle="#f7ce8e";c.lineWidth=3;c.strokeRect(3,3,250,58);
+          c.font="900 45px Arial";c.textAlign="center";c.fillStyle="#fff0c4";c.fillText("GT  07",128,49);
+        });
+        var plateM=new T.Mesh(new T.PlaneGeometry(.456,.114),new T.MeshLambertMaterial({map:plate}));
+        plateM.rotation.y=-PI/2;plateM.position.set(-2.402,.46,0);car.add(plateM);
+        // Low-profile tyres, machined split spokes, recessed rotors and fixed gold calipers.
+        var profile=[[.29,-.139],[.338,-.145],[.371,-.129],[.385,-.095],[.385,-.052],[.377,-.048],[.385,-.044],[.385,.044],[.377,.048],[.385,.052],[.385,.095],[.371,.129],[.338,.145],[.29,.139]];
+        var tyre=new T.LatheGeometry(profile.map(function(p){return new T.Vector2(p[0],p[1]);}),40);tyre.rotateX(PI/2);
+        [-axle,axle].forEach(function (x) {
+          [-1,1].forEach(function(q) {
+            var z=x<0?.862:.847;
+            v.put(tyre,0x191921,null,x,cy,q*z);
+            v.disk(x,cy,q*(z+.001),.301,.206,seal,null,"z",40);
+            v.disk(x,cy,q*(z+.104),.239,.01,0x797983,"metal","z",36);
+            v.ring(x,cy,q*(z+.135),.291,.016,alloy,"metal","z",40);
+            v.ring(x,cy,q*(z+.142),.273,.007,graphite,null,"z",40);
+            v.ring(x,cy,q*(z+.145),.325,.004,0x303038,null,"z",40);
+            v.box(x-.189,cy+.03,q*(z+.121),.079,.181,.03,0xffa51c,"paint",-.16);
+            for (var j=0;j<5;j++) {
+              var a=j*2*PI/5;
+              function radial(r,t,d) {return [x+r*Math.sin(t),cy+r*Math.cos(t),q*(z+d)];}
+              [-1,1].forEach(function(b) {
+                var p=radial(.048,a,.158), e=radial(.282,a+b*.197+.087,.14);
+                v.line([p,radial(.133,a+.07,.15),e],.019,0xbfbfc7,"metal");
+              });
+              var lug=radial(.052,a,.178);v.disk(lug[0],lug[1],lug[2],.009,.012,graphite,null,"z",8);
+              for (var h=0;h<3;h++) {
+                var drill=radial(.207,a+h*.419,.111); v.disk(drill[0],drill[1],drill[2],.009,.005,seal,null,"z",6);
+              }
+            }
+            v.disk(x,cy,q*(z+.15),.073,.048,alloy,"metal","z");
+            v.disk(x,cy,q*(z+.177),.039,.01,seal,null,"z");
+            v.disk(x,cy,q*(z+.185),.024,.006,red,"paint","z");
+          });
+        });
+        vehicleShade(car,6.48,3.19); v.finish();
+      })();
       cols.push({ x: LX + 12.29, z: LZ + 12.81, r: 1.25, h: 1.6 }, { x: LX + 9.71, z: LZ + 13.19, r: 1.25, h: 1.6 });
       // beach umbrellas with two loungers each by the sea
       var umT = cvT(256, 32, function (c, w, h) { for (var q = 0; q < 8; q++) { c.fillStyle = q % 2 ? "#f6efe0" : "#d94a3c"; c.fillRect(q * w / 8, 0, w / 8 + 1, h); } }), umM = new T.MeshLambertMaterial({ map: umT, side: T.DoubleSide }), whM = lm(0xf0ebe0), cuM = lm(0x2f7fa8);
@@ -12360,28 +12574,34 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var paint = new T.MeshPhongMaterial({ color: 0x27a596, specular: 0x5a7a76, shininess: 85, envMap: ENVC, reflectivity: 0.16, combine: T.MixOperation });
         var cream = new T.MeshPhongMaterial({ color: 0xf6ead0, specular: 0x6a645a, shininess: 45 }), coral = new T.MeshPhongMaterial({ color: 0xff7458, specular: 0x6a4a40, shininess: 50 });
         var glass = new T.MeshPhongMaterial({ color: 0x14202a, specular: 0xffffff, shininess: 150, envMap: ENVC, reflectivity: 0.5, combine: T.MixOperation }), chrome = new T.MeshPhongMaterial({ color: 0xd8dce4, specular: 0xffffff, shininess: 140, envMap: ENVC, reflectivity: 0.6, combine: T.MixOperation });
-        var dark = lm(0x1c1a20), tyre = lm(0x19191c), gold = new T.MeshPhongMaterial({ color: 0xf2b640, specular: 0xfff0c0, shininess: 120, envMap: ENVC, reflectivity: 0.45, combine: T.MixOperation, emissive: 0x3a2400 });
-        /* v277 (the user: "the highest quality"): a real step-van body instead of boxes. One side profile (rear, roof, a sloped windscreen,
-           a rounded hood, real wheel arches) extruded across the width with rounded edges: turquoise below the belt line, cream above it,
-           a chrome belt strip over the seam and a coral pin stripe above the arches. The shop window is a real opening through the body
-           (a lit little shop inside), closed on the far side by a hatch panel. Clean shapes, no clutter. Local: +x cab, +y up, +z serving side.
-           Bevels grow every outline by BV, so the outer surfaces are: sides z = +-1.27, rear x = -3.5, front x = 3.65, roof y = 3.35 */
-        var Y0 = 0.62, YB = 2.45, YR = 3.3, XR = -3.45, XF = 3.6, WY = 0.5, AR = 0.62, BV = 0.05, WXS = [-2.3, 2.55], a0 = Math.asin((Y0 - WY) / AR), ax = AR * Math.cos(a0);
+        var dark = lm(0x1c1a20), gold = new T.MeshPhongMaterial({ color: 0xf2b640, specular: 0xfff0c0, shininess: 120, envMap: ENVC, reflectivity: 0.45, combine: T.MixOperation, emissive: 0x3a2400 });
+        // The opening and its lining meet the outer skin at z=1.27. Keep the five gameplay anchors in world space.
+        var van = vehicleKit(tg), ink=0x162631, teal=0x096365, ivory=0xffedc7, brass=0xf1ae4b, silver=0xe3dbcf, vermilion=0xf55542;
+        vehicleShade(tg,9.9,4.3);
+        var Y0 = 0.62, YB = 2.62, YR = 3.3, XR = -3.45, XF = 3.6, WY = 0.5, AR = 0.62, BV = 0.05, WXS = [-2.3, 2.55], a0 = Math.asin((Y0 - WY) / AR), ax = AR * Math.cos(a0);
         function wsX(y) { return 3.05 - (y - 2.15) / 0.85 * 0.7; }   // the windscreen line: (3.05, 2.15) up to (2.35, 3.0)
         function extr(shape, z0, z1) { var eg = new T.ExtrudeGeometry(shape, { depth: z1 - z0 - 2 * BV, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 4, curveSegments: 18 }); eg.translate(0, 0, z0 + BV); return smoothGeo(eg); }
         var lo = new T.Shape(); lo.moveTo(XR + 0.25, Y0);
         WXS.forEach(function (wx) { lo.lineTo(wx - ax, Y0); lo.absarc(wx, WY, AR, Math.PI - a0, a0, true); });
         lo.lineTo(XF - 0.2, Y0); lo.quadraticCurveTo(XF, Y0, XF, Y0 + 0.2); lo.lineTo(XF, 1.6); lo.quadraticCurveTo(XF, 1.94, XF - 0.32, 2.02); lo.lineTo(3.05, 2.15); lo.lineTo(wsX(YB), YB);
         lo.lineTo(XR, YB); lo.lineTo(XR, Y0 + 0.25); lo.quadraticCurveTo(XR, Y0, XR + 0.25, Y0);
-        var hole = new T.Path(), hx0 = -2.95, hx1 = 1.35, hy0 = 1.3, hy1 = 2.3, hr = 0.08;   // the shop window (shrinks by BV: opening x -2.9..1.3, y 1.35..2.25)
+        var hole = new T.Path(), hx0 = -2.95, hx1 = 1.35, hy0 = 1.215, hy1 = 2.54, hr = 0.08;   
         hole.moveTo(hx0 + hr, hy0); hole.lineTo(hx1 - hr, hy0); hole.quadraticCurveTo(hx1, hy0, hx1, hy0 + hr); hole.lineTo(hx1, hy1 - hr); hole.quadraticCurveTo(hx1, hy1, hx1 - hr, hy1); hole.lineTo(hx0 + hr, hy1); hole.quadraticCurveTo(hx0, hy1, hx0, hy1 - hr); hole.lineTo(hx0, hy0 + hr); hole.quadraticCurveTo(hx0, hy0, hx0 + hr, hy0);
         lo.holes.push(hole);
         var up = new T.Shape(); up.moveTo(XR, YB); up.lineTo(wsX(YB), YB); up.lineTo(2.35, 3.0); up.quadraticCurveTo(2.2, YR, 1.9, YR); up.lineTo(XR + 0.3, YR); up.quadraticCurveTo(XR, YR, XR, YR - 0.3); up.lineTo(XR, YB);
         paint.reflectivity = 0.22; paint.shininess = 95;
         var creamP = new T.MeshPhongMaterial({ color: 0xe6d8bc, specular: 0x6a6458, shininess: 70, envMap: ENVC, reflectivity: 0.1, combine: T.MixOperation });   /* warm cream (a whiter one glared in the sun) */
-        add(extr(lo, -1.22, 1.22), paint, 0, 0, 0); add(extr(up, -1.22, 1.22), creamP, 0, 0, 0);
-        rbox(6.14, 0.08, 2.58, 0.03, chrome, -0.45, YB, 0);   // chrome belt strip over the two-tone seam (wraps both sides and the rear)
-        rbox(7.2, 0.07, 2.57, 0.03, coral, 0.09, 1.235, 0);   // coral pin stripe just above the wheel arches, round the front as well
+        add(extr(lo, -1.27, 1.27), paint, 0, 0, 0); add(extr(up, -1.27, 1.27), creamP, 0, 0, 0);
+        var PI = Math.PI;
+        // Coach lines terminate at the cab. Cut the belt around the large window on each door.
+        [1,-1].forEach(function (q) {
+          van.box(-.917,YB,q*1.278,5.18,.068,.025,silver,"metal");
+          van.box(-.917,YB-.066,q*1.276,5.18,.029,.021,teal);
+          van.box(.073,1.184,q*1.272,7.012,.078,.016,vermilion,"paint");
+          van.box(.073,1.123,q*1.272,7.012,.016,.016,ivory);
+        });
+        van.box(-3.505,YB,0,.028,.068,2.45,silver,"metal");
+        van.box(-3.502,1.184,0,.025,.078,2.46,vermilion,"paint");
         add(new T.BoxGeometry(6.6, 0.22, 1.7), dark, 0, 0.52, 0);   // chassis between the wheels
         // windscreen: tinted glass on the slope with a dark rubber surround and a slim centre pillar; two thin wipers
         var nW = new T.Vector3(0.85, 0.7, 0).normalize(), wsC = new T.Vector3(2.7, 2.58, 0);
@@ -12390,84 +12610,279 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         onWs(new T.PlaneGeometry(2.24, 0.98), lm(0x1a1a1e), BV + 0.008); onWs(new T.PlaneGeometry(2.12, 0.86), glass, BV + 0.016);
         onWs(new T.PlaneGeometry(0.05, 0.86), lm(0x1a1a1e), BV + 0.022);
         [-0.5, 0.5].forEach(function (dz) { var wp = onWs(new T.PlaneGeometry(0.02, 0.62), lm(0x202024), BV + 0.026, dz); wp.rotateZ(0.5); });
-        // side windows in the cab doors (a trapezoid that follows the windscreen), rubber surround, chrome door handles and mirrors
-        function trap(pad) { var s = new T.Shape(); s.moveTo(1.98 - pad, 2.6 - pad); s.lineTo(2.63 + pad, 2.6 - pad); s.lineTo(2.3 + pad * 0.6, 3.03 + pad); s.lineTo(1.98 - pad, 3.03 + pad); s.lineTo(1.98 - pad, 2.6 - pad); return new T.ShapeGeometry(s); }
-        [1, -1].forEach(function (q) {
-          var rf = add(trap(0.045), lm(0x1a1a1e), 0, 0, q * 1.279), gl2 = add(trap(0), glass, 0, 0, q * 1.286); if (q < 0) { rf.scale.z = -1; gl2.scale.z = -1; }
-          rbox(0.2, 0.04, 0.04, 0.015, chrome, 2.12, 2.24, q * 1.29);
-          var arm = add(new T.CylinderGeometry(0.014, 0.014, 0.3, 8), chrome, 2.72, 2.56, q * 1.38); arm.rotation.x = q * 1.2;
-          rbox(0.07, 0.2, 0.13, 0.04, creamP, 2.72, 2.66, q * 1.5);
+        // Split windscreen visor, marker lamps, deep side glazing, cab steps and articulated mirrors.
+        var visor = add(parkBox(.37,.082,2.56,.038),paint,2.445,3.105,0); visor.rotation.z=-.125;
+        van.box(2.622,3.083,0,.032,.042,2.51,silver,"metal",-.125);
+        [-.92,-.46,0,.46,.92].forEach(function (z) {
+          van.oval(2.246,3.236,z,.094,.049,.072,ink);
+          van.oval(2.28,3.248,z,.08,.039,.057,0xffb344,"lit");
         });
-        // the front: round headlights (chrome bezel, glass lens), small amber indicators, a chrome grille, bumper and number plate
-        var lens = new T.MeshPhongMaterial({ color: 0xfff6dc, emissive: 0x6a6048, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.95 }), amber = new T.MeshPhongMaterial({ color: 0xffa630, emissive: 0x5a3000, shininess: 90 });
-        [-1, 1].forEach(function (q) {
-          var bz = add(new T.TorusGeometry(0.165, 0.032, 12, 36), chrome, XF + BV + 0.015, 1.47, q * 0.8); bz.rotation.y = Math.PI / 2;
-          var ln = add(new T.SphereGeometry(0.16, 28, 12, 0, Math.PI * 2, 0, 0.62), lens, XF + BV - 0.075, 1.47, q * 0.8); ln.rotation.z = -Math.PI / 2;
-          var ind = add(new T.SphereGeometry(0.055, 16, 8, 0, Math.PI * 2, 0, 0.9), amber, XF + BV - 0.02, 1.02, q * 0.86); ind.rotation.z = -Math.PI / 2;
+        function cabPane(pad,q,depth,color,finish) {
+          var s = new T.Shape();
+          s.moveTo(1.798-pad,2.18-pad); s.lineTo(2.804+pad,2.18-pad);
+          s.quadraticCurveTo(2.939+pad,2.18-pad,2.86+pad,2.30);
+          s.lineTo(2.345+pad,2.948+pad); s.quadraticCurveTo(2.302+pad,3.01+pad,2.218,3.01+pad);
+          s.lineTo(1.794-pad,3.01+pad); s.quadraticCurveTo(1.716-pad,3.01+pad,1.716-pad,2.92);
+          s.lineTo(1.716-pad,2.28);s.quadraticCurveTo(1.716-pad,2.18-pad,1.798-pad,2.18-pad);
+          var geo=new T.ShapeGeometry(s,5);if(q<0)geo.scale(1,1,-1);
+          van.put(geo,color,finish,0,0,q*depth);
+        }
+        [1,-1].forEach(function(q) {
+          function trim(path,r,c,f,z) { van.line(path.map(function (p){return [p[0],p[1],q*z];}),r,c,f); }
+          trim([[1.56,.702],[1.56,2.975],[1.601,3.11],[1.74,3.148],[2.255,3.148]],.011,teal,null,1.273);
+          trim([[1.56,.704],[1.795,.704],[1.85,.775],[1.975,1.105],[2.236,1.254],[2.855,1.284],[2.961,1.368],[2.961,2.156]],.011,teal,null,1.273);
+          cabPane(.059,q,1.281,silver,"metal"); cabPane(.04,q,1.288,ink);cabPane(0,q,1.297,0x122536,"glass");
+          van.box(2.434,2.526,q*1.306,.029,.716,.02,ink);
+          van.box(1.848,2.002,q*1.286,.254,.068,.035,teal);
+          van.box(1.847,2.019,q*1.324,.214,.039,.078,silver,"metal");
+          van.box(1.47,.543,q*1.258,.9,.089,.342,ink);
+          van.box(1.47,.549,q*1.424,.9,.053,.032,silver,"metal");
+          for(var j=0;j<5;j++) van.box(3.19+j*.062,1.736,q*1.272,.032,.221,.023,teal,null,-.14);
+          van.line([[2.754,2.048,q*1.284],[2.734,2.098,q*1.543],[2.721,2.423,q*1.606]],.025,silver,"metal");
+          add(parkBox(.123,.354,.224,.05),creamP,2.709,2.448,q*1.592);
+          van.box(2.639,2.448,q*1.591,.029,.302,.18,ink);
+          van.box(2.619,2.448,q*1.591,.019,.267,.154,0x58677b,"glass");
+          // Front quarter: recessed lamps and two concentric chrome barrels.
+          var z=q*.91;
+          van.disk(3.665,1.504,z,.229,.087,teal,null,"x",32);
+          van.ring(3.721,1.504,z,.189,.027,silver,"metal","x");
+          van.disk(3.724,1.504,z,.169,.044,ink,null,"x");
+          van.oval(3.755,1.504,z,.055,.135,.135,0xffefbf,"lit");
+          van.ring(3.778,1.504,z,.144,.008,0xffca78,"lit","x");
+          van.box(3.669,1.055,z,.042,.103,.257,silver,"metal");
+          van.box(3.702,1.055,z,.039,.07,.225,0xff9c39,"lit");
+          van.box(3.71,.784,z,.24,.245,.115,ink);
+          van.box(-3.557,.722,z,.234,.237,.11,ink);
         });
-        rbox(0.06, 0.36, 0.98, 0.05, chrome, XF + BV + 0.01, 0.99, 0);
-        for (var gb = 0; gb < 4; gb++) rbox(0.05, 0.035, 0.86, 0.015, lm(0x2a2a30), XF + BV + 0.022, 0.87 + gb * 0.08, 0);
-        rbox(0.26, 0.2, 2.42, 0.08, chrome, XF + 0.18, 0.66, 0); rbox(0.26, 0.2, 2.42, 0.08, chrome, XR - 0.18, 0.66, 0);
+        add(parkBox(.119,.56,1.285,.057),chrome,3.657,1.19,0);
+        van.box(3.72,1.185,0,.011,.456,1.152,ink);
+        for (var gb=0;gb<5;gb++) van.box(3.74,.997+.092*gb,0,.044,.025,1.162,silver,"metal");
+        van.box(3.77,1.194,0,.037,.47,.037,silver,"metal");
+        van.line([[3.662,1.76,-.608],[3.688,1.663,0],[3.662,1.76,.608]],.023,silver,"metal");
+        van.disk(3.698,1.672,0,.113,.044,brass,"metal","x");
+        van.disk(3.726,1.672,0,.082,.03,teal,null,"x");
+        van.box(3.748,1.672,0,.02,.078,.078,ivory,"paint",0,0,.785);
+        add(parkBox(.26,.213,2.52,.084),chrome,3.78,.66,0); add(parkBox(.26,.213,2.52,.084),chrome,-3.63,.66,0);
         var plT = cvT(512, 128, function (c, w, h) { c.fillStyle = "#f7f3e8"; c.fillRect(0, 0, w, h); c.strokeStyle = "#1e1440"; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = "#1e1440"; c.font = "800 74px Fredoka, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("LUCKY 7", w / 2, h / 2 + 3); });
         var pf = add(new T.PlaneGeometry(0.5, 0.125), new T.MeshLambertMaterial({ map: plT }), XF + 0.32, 0.66, 0); pf.rotation.y = Math.PI / 2;
         var pr = add(new T.PlaneGeometry(0.5, 0.125), new T.MeshLambertMaterial({ map: plT }), XR - 0.32, 0.66, 0); pr.rotation.y = -Math.PI / 2;
-        // the rear: red tail lights, a chrome handle on the rear doors
-        var redL = new T.MeshPhongMaterial({ color: 0xd8282a, emissive: 0x4a0606, specular: 0xffb0b0, shininess: 100 });
-        [-1, 1].forEach(function (q) { rbox(0.05, 0.3, 0.16, 0.05, redL, XR - BV - 0.012, 1.55, q * 0.98); });
-        rbox(0.04, 0.04, 0.26, 0.015, chrome, XR - BV - 0.02, 1.75, 0.18);
+        // Barn doors with glazed portholes, three-point latches, hinges and inset tail clusters.
+        [-1,1].forEach(function(q) {
+          var z=q*.472;
+          add(parkBox(.058,2.166,.929,.027),paint,-3.517,1.922,z);
+          van.box(-3.556,1.184,z,.024,.078,.924,vermilion,"paint");
+          van.disk(-3.569,2.481,z,.321,.045,ivory,null,"x",36);
+          van.ring(-3.608,2.481,z,.291,.023,silver,"metal","x");
+          van.disk(-3.596,2.481,z,.27,.04,0x0f2333,"glass","x",36);
+          van.box(-3.56,1.617,z,.032,.603,.742,teal);
+          for (var f=0;f<6;f++) van.box(-3.59,1.383+f*.093,z,.057,.04,.641,0x4db8a0,"paint",0,0,0);
+          [1.015,1.947,2.824].forEach(function(y){
+            van.box(-3.56,y,q*.928,.051,.06,.247,silver,"metal");
+            van.disk(-3.584,y,q*.951,.036,.107,silver,"metal",null,12);
+          });
+          van.box(-3.57,2.068,q*.13,.074,.056,.162,silver,"metal");
+          van.box(-3.529,1.507,q*1.118,.08,.53,.162,ink);
+          [0,1,2].forEach(function (i) { van.box(-3.576,1.346+i*.158,q*1.118,.047,.129,.122,[0xffe7c9,0xde1627,0xff943c][i],"paint"); });
+        });
+        van.box(-3.559,1.92,0,.023,2.148,.022,ink);
+        van.box(-3.563,3.137,0,.068,.066,.65,0xf53d32,"lit");
         // wheels: rounded tyres (lathe), cream rims, a chrome trim ring and a domed chrome hubcap; dark wheel wells inside the arches
         var tyreM = new T.MeshPhongMaterial({ color: 0x1b1b1e, specular: 0x303034, shininess: 14 }), wellM = new T.MeshLambertMaterial({ color: 0x0e0e10, side: T.DoubleSide });
         var tp2 = [[0.31, -0.13], [0.39, -0.155], [0.465, -0.15], [0.498, -0.115], [0.506, -0.05], [0.506, 0.05], [0.498, 0.115], [0.465, 0.15], [0.39, 0.155], [0.31, 0.13]].map(function (p) { return new T.Vector2(p[0], p[1]); });
         var tyreG = new T.LatheGeometry(tp2, 40); tyreG.rotateX(Math.PI / 2);
         WXS.forEach(function (wx) {
           var wl = add(new T.CylinderGeometry(AR + 0.02, AR + 0.02, 2.3, 32, 1, true, Math.PI / 2, Math.PI), wellM, wx, WY, 0); wl.rotation.x = Math.PI / 2;
+          van.box(wx,.462,0,.814,.765,1.865,ink);
           [1, -1].forEach(function (q) {
-            var wz = q * 1.07; add(tyreG, tyreM, wx, WY, wz);
+            var wz=q*1.101; add(tyreG,tyreM,wx,WY,wz);
+            var archPts=[];
+            for (var ai=0;ai<=24;ai++) {var ang=.136+ai*(PI-.272)/24;archPts.push([wx+.58*Math.cos(ang),WY+.58*Math.sin(ang),q*1.26]);}
+            van.line(archPts,.027,ivory,"paint");
+            van.ring(wx,WY,q*1.255,.39,.024,ivory,null,"z",40);
+            van.ring(wx,WY,q*1.25,.327,.011,silver,"metal","z",40);
+            for(var am=0;am<10;am++) {
+              var phase=am*.62831853;
+              van.disk(wx+.219*Math.cos(phase),WY+.219*Math.sin(phase),q*1.232,.018,.014,ink,null,"z",8);
+            }
+            van.disk(wx,WY,q*1.278,.066,.026,vermilion,"paint","z");
+            van.box(wx,WY,q*1.295,.057,.057,.012,ivory,"paint",PI/4);
             var rim = add(new T.CylinderGeometry(0.31, 0.31, 0.25, 32), creamP, wx, WY, wz); rim.rotation.x = Math.PI / 2;
             var tr = add(new T.TorusGeometry(0.255, 0.02, 10, 36), chrome, wx, WY, wz + q * 0.127);
             var hc = add(new T.SphereGeometry(0.17, 28, 10, 0, Math.PI * 2, 0, 1.0), chrome, wx, WY, wz + q * 0.1); hc.rotation.x = q * Math.PI / 2; hc.scale.set(1, 0.42, 1);
           });
         });
-        // the shop inside the window (v277): a warm back wall, a lit ceiling strip, two wooden shelves with glass jars (gold lids) and
-        // wrapped gift boxes (instanced: 6 draw calls), cream lining on the opening's walls; the far side of the opening is a closed hatch
-        var OX0 = -2.9, OX1 = 1.3, OY0 = 1.35, OY1 = 2.25, OZB = 0.42, OCX = (OX0 + OX1) / 2, OW = OX1 - OX0;
-        var bwT = cvT(1024, 256, function (c, w, h) { var gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#5c3058"); gr.addColorStop(1, "#2c1834"); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-          var gl = c.createRadialGradient(w / 2, 0, 10, w / 2, 0, w * 0.55); gl.addColorStop(0, "rgba(255,206,140,.42)"); gl.addColorStop(1, "rgba(255,206,140,0)"); c.fillStyle = gl; c.fillRect(0, 0, w, h);
-          c.strokeStyle = "rgba(255,220,180,.06)"; c.lineWidth = 2; for (var q = 1; q < 16; q++) { c.beginPath(); c.moveTo(q * w / 16, 0); c.lineTo(q * w / 16, h); c.stroke(); } });
-        add(new T.BoxGeometry(OW + 0.12, OY1 - OY0 + 0.12, 0.04), new T.MeshBasicMaterial({ map: bwT }), OCX, (OY0 + OY1) / 2, OZB);
-        var oak = new T.MeshPhongMaterial({ color: 0xb07a46, specular: 0x4a3420, shininess: 40 }), lining = new T.MeshLambertMaterial({ color: 0xf2e6cc });
-        var inD = 1.27 - OZB, inZ = (1.27 + OZB) / 2;
-        add(new T.BoxGeometry(OW, 0.02, inD), oak, OCX, OY0 + 0.01, inZ); add(new T.BoxGeometry(OW, 0.02, inD), lining, OCX, OY1 - 0.01, inZ);
-        [OX0 + 0.01, OX1 - 0.01].forEach(function (x) { add(new T.BoxGeometry(0.02, OY1 - OY0, inD), lining, x, (OY0 + OY1) / 2, inZ); });
-        add(new T.BoxGeometry(OW - 0.3, 0.025, 0.05), new T.MeshBasicMaterial({ color: 0xffe0b0 }), OCX, OY1 - 0.035, inZ + 0.1);   // the warm light strip
-        var shelfYs = [1.66, 1.96], jarC = [0x2f9e92, 0xd8664e, 0xd9a440, 0x8a62c4, 0x4f8fd0, 0xd98aa8], giftC = [0x3a8a7e, 0xc8564a, 0x7a58b0, 0x3f78b8];
-        var nIt = 0, jarB = new T.InstancedMesh(new T.CylinderGeometry(0.046, 0.05, 0.13, 18), new T.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 110 }), 40),
-          jarL = new T.InstancedMesh(new T.CylinderGeometry(0.05, 0.05, 0.026, 18), gold, 40), gift = new T.InstancedMesh(new T.BoxGeometry(0.11, 0.1, 0.1), lm(0xffffff), 40),
-          ribA = new T.InstancedMesh(new T.BoxGeometry(0.112, 0.102, 0.022), lm(0xf6e2a8), 40), ribB = new T.InstancedMesh(new T.BoxGeometry(0.022, 0.102, 0.102), lm(0xf6e2a8), 40);
-        var nJ = 0, nG = 0, Mi = new T.Matrix4(), Ci = new T.Color();
-        shelfYs.forEach(function (sy, row) {
-          add(new T.BoxGeometry(OW - 0.06, 0.03, 0.24), oak, OCX, sy, OZB + 0.14); add(new T.BoxGeometry(OW - 0.06, 0.012, 0.012), gold, OCX, sy + 0.009, OZB + 0.262);
-          for (var q = 0; q < 22; q++) { var ix = OX0 + 0.16 + q * 0.188 + (row ? 0.09 : 0); if (ix > OX1 - 0.12) break; var top = sy + 0.015, iz = OZB + 0.13;
-            if ((q + row) % 3 !== 1) { Mi.makeTranslation(ix, top + 0.065, iz); jarB.setMatrixAt(nJ, Mi); jarB.setColorAt(nJ, Ci.setHex(jarC[(q * 2 + row) % 6])); Mi.makeTranslation(ix, top + 0.143, iz); jarL.setMatrixAt(nJ, Mi); nJ++; }
-            else { Mi.makeTranslation(ix, top + 0.05, iz); gift.setMatrixAt(nG, Mi); gift.setColorAt(nG, Ci.setHex(giftC[(q + row) % 4])); ribA.setMatrixAt(nG, Mi); ribB.setMatrixAt(nG, Mi); nG++; } }
+        // Shop interior: backlit walnut display cases with brass dividers and a central dial.
+        var OX0=-2.9, OX1=1.3, OY0=1.265, OY1=2.49, OZB=.222, OCX=-.8, OW=4.2;
+        var oak = new T.MeshPhongMaterial({color:0x96502d,shininess:36});
+        var bwT=cvT(1024,256,function(c,w,h) {
+          c.fillStyle="#331a2a";c.fillRect(0,0,w,h);
+          for(var i=0;i<40;i++) {
+            c.fillStyle=i%2?"#562935":"#60303b"; c.fillRect(i*w/40,0,24,h);
+            c.fillStyle="#713637"; c.fillRect(i*w/40,0,1,h);
+          }
+          for (i=0;i<5;i++) {
+            var x=(i+.5)*w/5,gl=c.createRadialGradient(x,48,0,x,48,160);
+            gl.addColorStop(0,"rgba(255,183,81,.83)");gl.addColorStop(1,"rgba(255,125,64,0)");c.fillStyle=gl;c.fillRect(x-150,0,300,h);
+          }
+          [0,129,244].forEach(function(y){
+            var gr=c.createLinearGradient(0,y,0,y+55);gr.addColorStop(0,"rgba(20,4,15,.65)");gr.addColorStop(1,"rgba(20,4,15,0)");
+            c.fillStyle=gr;c.fillRect(0,y,w,55);
+          });
         });
-        jarB.count = jarL.count = nJ; gift.count = ribA.count = ribB.count = nG; [jarB, jarL, gift, ribA, ribB].forEach(function (im) { im.frustumCulled = false; tg.add(im); });
+        add(new T.PlaneGeometry(OW+.08,1.27),new T.MeshBasicMaterial({map:bwT}),OCX,1.871,OZB);
+        var walnut=0x632937, woodEdge=0xbc6a3e;
+        van.box(OCX,1.284,.753,OW,.036,1.063,walnut);
+        van.box(OCX,2.46,.753,OW,.05,1.063,walnut);
+        [OX0+.02,OX1-.02].forEach(function (x){van.box(x,1.873,.75,.04,1.217,1.06,walnut);});
+        for (var j=0;j<=5;j++) {
+          var dx=OCX+(j-2.5)*.818;
+          van.box(dx,1.87,.446,.049,1.144,.422,walnut);
+          van.box(dx,1.87,.669,.022,1.144,.018,brass,"metal");
+        }
+        // Hand-built stock. Different silhouettes, material and colour families for each bay.
+        var goodsColors=[0x30c6ab,0xeb5553,0xffae3b,0x9980eb,0x419de3];
+        function bottle(x,y,z,h,c) {
+          van.disk(x,y+h*.33,z,.071,h*.65,c,"paint",null,12);
+          van.oval(x,y+h*.632,z,.071,h*.145,.071,c,"paint");
+          van.disk(x,y+h*.797,z,.035,h*.232,c,"glass",null,12);
+          van.disk(x,y+h*.938,z,.044,h*.126,brass,"metal",null,12);
+          van.disk(x,y+h*.341,z,.072,h*.292,ivory,null,null,12);
+          van.box(x,y+h*.344,z+.073,.052,.052,.009,vermilion,"paint",PI/4);
+        }
+        function chips(x,y,z,count,c) {
+          van.disk(x,y+.017*count,z,.101,.034*count,c,"paint",null,18);
+          for(var r=0;r<count;r++) van.disk(x,y+.034*r+.029,z,.103,.008,ivory,null,null,18);
+          van.disk(x,y+.034*count,z,.072,.009,brass,"metal",null,16);
+        }
+        function parcel(x,y,z,s,c) {
+          van.box(x,y+s*.45,z,s,.9*s,s,c,"paint");
+          van.box(x,y+s*.838,z,s*1.06,.19*s,s*1.06,c,"paint");
+          van.box(x,y+s*.489,z,s*.187,.96*s,s*1.075,ivory);
+          van.box(x,y+s*.948,z,s*1.06,s*.048,s*.18,ivory);
+          [-1,1].forEach(function(q){van.oval(x+q*s*.127,y+s*1.031,z,s*.162,s*.081,s*.085,brass,"metal",.5*q);});
+        }
+        for(var bay=0;bay<5;bay++) {
+          var xx=OCX+(bay-2)*.818;
+          van.box(xx,2.427,.85,.62,.026,.104,0xffdf94,"lit");
+          if (bay===2) continue;
+          van.box(xx,1.83,.458,.78,.058,.481,woodEdge);
+          van.box(xx,1.837,.705,.78,.019,.018,brass,"metal");
+          van.box(xx,1.788,.628,.655,.014,.031,0xffd583,"lit");
+          if (bay===0 || bay===4) {
+            for(var j=0;j<4;j++)bottle(xx+(j-1.5)*.171,1.861,.472,[.301,.418,.38,.299][j],goodsColors[(j+bay)%5]);
+            parcel(xx-.164,1.308,.505,.311,goodsColors[bay]);parcel(xx+.15,1.308,.49,.236,goodsColors[bay?3:1]);
+          } else {
+            parcel(xx-.165,1.862,.46,.242,goodsColors[bay]);parcel(xx+.138,1.862,.46,.319,goodsColors[bay+1]);
+            for(var j=0;j<3;j++)chips(xx+(j-1)*.227,1.305,.474,5+(j+bay)%3*3,goodsColors[(bay+j)%5]);
+          }
+        }
+        // Small enamel wheel at the centre of the shelving, decorative only.
+        van.disk(OCX,1.92,.379,.365,.137,ink,null,"z",36);
+        van.ring(OCX,1.92,.459,.351,.023,brass,"metal");
+        for(var sec=0;sec<16;sec++) {
+          var slice=new T.RingGeometry(.103,.321,3,1,sec*PI/8,PI/8-.027);
+          van.put(slice,sec%2?vermilion:teal,"paint",OCX,1.92,.453);
+          van.disk(OCX+.263*Math.cos((sec+.5)*PI/8),1.92+.263*Math.sin((sec+.5)*PI/8),.461,.015,.013,ivory,null,"z",8);
+        }
+        van.disk(OCX,1.92,.479,.103,.065,brass,"metal","z");
+        van.box(OCX,1.92,.52,.091,.091,.034,ivory,"paint",PI/4);
+        van.box(OCX,2.243,.499,.089,.089,.037,brass,"metal",PI/4);
         // a cream frame round the opening (a little proud of the body)
         rbox(OW + 0.2, 0.08, 0.05, 0.02, creamP, OCX, OY1 + 0.04, 1.29); rbox(0.08, OY1 - OY0 + 0.16, 0.05, 0.02, creamP, OX0 - 0.04, (OY0 + OY1) / 2, 1.29); rbox(0.08, OY1 - OY0 + 0.16, 0.05, 0.02, creamP, OX1 + 0.04, (OY0 + OY1) / 2, 1.29);
-        // the far side: the opening is closed by a cream hatch panel (1 cm off the body) with the truck's name on it
-        var hpT = cvT(1024, 256, function (c, w, h) { c.fillStyle = "#f4ead6"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c9b58e"; c.lineWidth = 6; c.strokeRect(18, 18, w - 36, h - 36);
-          var tg3 = c.createLinearGradient(0, 60, 0, 200); tg3.addColorStop(0, "#ff8a5a"); tg3.addColorStop(1, "#d8563e"); c.fillStyle = tg3; c.font = "900 112px Fredoka, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("LUCKY TRUCK", w / 2, h / 2 + 6); });
-        var hp = rbox(OW + 0.26, OY1 - OY0 + 0.24, 0.04, 0.05, creamP, OCX, (OY0 + OY1) / 2, -1.3);
-        var hpF = add(new T.PlaneGeometry(OW + 0.1, OY1 - OY0 + 0.08), new T.MeshLambertMaterial({ map: hpT }), OCX, (OY0 + OY1) / 2, -1.322); hpF.rotation.y = Math.PI;
+        // Original sunset enamel panels and coachbuilder's badge.
+        function sunsetPanel(title) {
+          return cvT(1024,title?256:128,function(c,w,h) {
+            c.scale(1,h/256);
+            var sky=c.createLinearGradient(0,0,0,256);
+            sky.addColorStop(0,"#86355c");sky.addColorStop(.57,"#ff7354");sky.addColorStop(1,"#ffcb6b");
+            c.fillStyle=sky;c.fillRect(0,0,w,256);
+            c.fillStyle="#ffdf8a";c.beginPath();c.arc(512,156,143,0,Math.PI*2);c.fill();
+            for(var i=0;i<5;i++) { c.fillStyle="#e55c49";c.fillRect(365,101+i*17,294,1+i*1.45); }
+            ["#ac4453","#752e4e","#332446"].forEach(function(color,row){
+              c.fillStyle=color;c.beginPath();c.moveTo(0,256);
+              for(var i=0;i<=100;i++){
+                var x=i/100,y=170+row*28-90*Math.pow(x*2-1,2)+16*Math.sin(19*x+row*2)+10*Math.sin(33*x+row);
+                c.lineTo(x*w,y);
+              }
+              c.lineTo(w,256);c.fill();
+            });
+            function palm(x,y,size,dir) {
+              c.save();c.translate(x,y);c.scale(dir*size,size);c.fillStyle="#311e38";
+              c.beginPath();c.moveTo(-42,230);c.quadraticCurveTo(-3,84,-4,0);c.lineTo(3,0);c.quadraticCurveTo(2,120,-16,230);c.fill();
+              [-1,1].forEach(function(q){
+                for(var i=0;i<4;i++){
+                  c.save();c.scale(q,1);c.rotate(i*.49-.34);c.beginPath();c.moveTo(0,0);
+                  c.quadraticCurveTo(54,-57,105,15);c.quadraticCurveTo(66,-7,62,7);c.lineTo(57,-4);
+                  c.lineTo(49,8);c.quadraticCurveTo(27,-1,0,9);c.fill();c.restore();
+                }
+              });c.restore();
+            }
+            palm(104,66,1,1);palm(212,127,.7,-1);palm(925,74,1.07,-1);palm(805,136,.6,1);
+            c.fillStyle="#fff4ba";
+            [[255,45],[738,68],[323,89],[684,35],[175,32],[860,48]].forEach(function(p){
+              c.save();c.translate(p[0],p[1]);c.beginPath();
+              for(var j=0;j<8;j++){var r=j%2?3:12;c.lineTo(r*Math.cos(j*.7854),r*Math.sin(j*.7854));}
+              c.fill();c.restore();
+            });
+            if(title){
+              c.save();c.translate(512,130);c.rotate(-.057);c.font="italic 900 94px Fredoka, Arial, sans-serif";c.textAlign="center";c.textBaseline="middle";
+              c.strokeStyle="#322041";c.lineWidth=18;c.lineJoin="round";c.strokeText("LUCKY TRUCK",0,4,614);
+              c.fillStyle="#fff5cd";c.fillText("LUCKY TRUCK",0,0,614);c.restore();
+            }
+            c.strokeStyle="#ffdc91";c.lineWidth=5;c.strokeRect(7,7,w-14,242);
+          });
+        }
+        add(parkBox(OW+.227,1.327,.063,.03),creamP,OCX,1.877,-1.296);
+        var hpF=add(new T.PlaneGeometry(OW+.117,1.203),new T.MeshLambertMaterial({map:sunsetPanel(true)}),OCX,1.877,-1.333);hpF.rotation.y=PI;
+        add(new T.PlaneGeometry(4.504,.464),new T.MeshLambertMaterial({map:sunsetPanel(false)}),OCX,2.951,1.276);
+        [-2.515,.915].forEach(function(x){
+          van.box(x,2.526,-1.337,.235,.075,.057,silver,"metal");
+          van.box(x,1.229,-1.34,.164,.123,.073,ink);
+          van.box(x,1.241,-1.389,.133,.036,.055,brass,"metal");
+        });
+        [-1,1].forEach(function(q){
+          for(var i=0;i<3;i++)van.box(2.278,1.692-i*.058,q*1.283,.849-i*.125,.032,.024,ivory);
+          van.disk(2.278,1.643,q*1.307,.237,.041,ivory,null,"z",32);
+          van.disk(2.278,1.643,q*1.336,.208,.033,teal,null,"z",32);
+          van.ring(2.278,1.643,q*1.359,.166,.007,brass,"metal");
+          van.box(2.278,1.643,q*1.359,.158,.158,.023,brass,"metal",PI/4);
+          van.box(2.278,1.643,q*1.377,.083,.083,.017,vermilion,"paint",PI/4);
+        });
         // the counter outside the window: an oak top with a brass nosing on two slim chrome braces; five brass stands for the goods
-        rbox(OW + 0.3, 0.06, 0.6, 0.02, oak, OCX, 1.24, 1.5); rbox(OW + 0.3, 0.03, 0.03, 0.012, gold, OCX, 1.24, 1.805);
+        add(parkBox(OW+.34,.1,.667,.044),oak,OCX,1.218,1.536);
+        van.box(OCX,1.224,1.872,4.457,.028,.019,brass,"metal");
+        van.box(OCX,1.176,1.791,4.441,.083,.104,teal);
+        van.box(OCX,1.138,1.841,4.401,.016,.014,brass,"metal");
+        var grain=cvT(1024,128,function(c,w,h){
+          c.fillStyle="#b15b36";c.fillRect(0,0,w,h);
+          for(var i=0;i<88;i++) {
+            c.strokeStyle=i%3?"rgba(75,22,25,.18)":"rgba(247,181,89,.32)";
+            c.beginPath();for(var j=0;j<=40;j++)c.lineTo(j*w/40,i*1.5+Math.sin(j/3+i*.1)*1.5+Math.sin(j*.5+i*.5));
+            c.stroke();
+          }
+          c.fillStyle="#f7be75";c.fillRect(0,109,w,3);c.fillRect(0,117,w,2);
+        });
+        add(new T.PlaneGeometry(4.446,.558),new T.MeshPhongMaterial({map:grain,shininess:42}),OCX,1.27,1.537).rotation.x=-PI/2;
         [-2.6, 1.0].forEach(function (x) { var a = new T.Vector3(x, 0.98, 1.28), b = new T.Vector3(x, 1.21, 1.74), d = b.clone().sub(a), L = d.length(); var br = add(new T.CylinderGeometry(0.016, 0.016, L, 8), chrome, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); br.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); });
         var spots = [], k;
-        for (k = 0; k < 5; k++) { var sx = -2.5 + k * 0.85; add(new T.CylinderGeometry(0.1, 0.12, 0.035, 28), gold, sx, 1.288, 1.5); spots.push(new T.Vector3(sx, 1.3, 1.5)); }
-        // the awning (v277): a gently curved striped canopy hinged above the window, a rolled cream hem along its edge, a scalloped valance
-        // below the hem and two chrome struts; the hinge is a chrome rod
-        var stT = cvT(1024, 64, function (c, w, h) { for (var q = 0; q < 14; q++) { c.fillStyle = q % 2 ? "#fff3dc" : "#ff6f5a"; c.fillRect(q * w / 14, 0, w / 14 + 1, h); } c.fillStyle = "rgba(0,0,0,.05)"; for (q = 0; q < 14; q++) c.fillRect(q * w / 14, 0, 2, h); });
-        var scT = cvT(1024, 64, function (c, w, h) { c.clearRect(0, 0, w, h); for (var q = 0; q < 14; q++) { c.fillStyle = q % 2 ? "#fff3dc" : "#ff6f5a"; c.fillRect(q * w / 14, 0, w / 14 + 1, h * 0.42); c.beginPath(); c.arc(q * w / 14 + w / 28, h * 0.42, w / 28, 0, Math.PI); c.fill(); } });
+        for(k=0;k<5;k++) {
+          var sx=-2.5+k*.85;
+          van.disk(sx,1.283,1.5,.212,.023,ink,null,null,32);
+          van.disk(sx,1.298,1.5,.186,.016,0x155254,null,null,32);
+          van.ring(sx,1.297,1.5,.194,.012,brass,"metal","y");
+          van.ring(sx,1.307,1.5,.151,.004,0xffdf89,"lit","y");
+          spots.push(new T.Vector3(sx,1.3,1.5));
+        }
+        // Woven stripes and a piped, scalloped edge with a real silhouette.
+        var stT=cvT(1024,256,function(c,w,h) {
+          for(var i=0;i<13;i++){
+            var x=w*i/13,dx=w/13,gr=c.createLinearGradient(x,0,x+dx,0);
+            gr.addColorStop(0,i%2?"#e9c49e":"#bd3441");gr.addColorStop(.18,i%2?"#fff3d8":"#ff7359");
+            gr.addColorStop(.79,i%2?"#fff2d5":"#fa5c4e");gr.addColorStop(1,i%2?"#ffe3be":"#d53943");
+            c.fillStyle=gr;c.fillRect(x,0,dx+1,h);c.fillStyle="rgba(255,229,166,.8)";c.fillRect(x+4,0,1.7,h);
+          }
+          c.fillStyle="rgba(113,30,24,.18)";for(var j=0;j<h;j+=5)c.fillRect(0,j,w,1);
+        });
         var AX0 = OX0 - 0.15, AX1 = OX1 + 0.15, AWD = 1.38, AHY = OY1 + 0.11, AHZ = 1.3, nu = 28, nv = 12, AP = [], AU = [], AI = [], iu, iv;
         function awP(v) { return { y: AHY + v * 0.12 + Math.sin(v * Math.PI) * 0.05, z: AHZ + v * AWD }; }   /* propped slightly upward, so the window stays open to the eye */
         for (iv = 0; iv <= nv; iv++) for (iu = 0; iu <= nu; iu++) { var u2 = iu / nu, v2 = iv / nv, pp = awP(v2); AP.push(AX0 + u2 * (AX1 - AX0), pp.y, pp.z); AU.push(u2, v2); }
@@ -12476,19 +12891,43 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         add(awG, new T.MeshLambertMaterial({ map: stT, side: T.DoubleSide }), 0, 0, 0);
         var edge = awP(1), hem = add(new T.CylinderGeometry(0.032, 0.032, AX1 - AX0 + 0.02, 16), creamP, (AX0 + AX1) / 2, edge.y, edge.z); hem.rotation.z = Math.PI / 2;
         var hin = add(new T.CylinderGeometry(0.03, 0.03, AX1 - AX0 + 0.06, 16), chrome, (AX0 + AX1) / 2, AHY, AHZ); hin.rotation.z = Math.PI / 2;
-        var val = add(new T.PlaneGeometry(AX1 - AX0, 0.26), new T.MeshLambertMaterial({ map: scT, transparent: true, alphaTest: 0.5, side: T.DoubleSide }), (AX0 + AX1) / 2, edge.y - 0.15, edge.z + 0.005); val.userData.ns = 1;
+        for(var vi=0;vi<13;vi++) {
+          var scallop=function(u,t){
+            return [AX0+(vi+u)*(AX1-AX0)/13,edge.y-.014-t*(.105+.13*Math.sqrt(Math.max(0,1-Math.pow(2*u-1,2)))),edge.z+.017*t];
+          };
+          van.panel(18,1,scallop,vi%2?ivory:0xf35349,null,true);
+          var seam=[];
+          for(var si=0;si<=14;si++)seam.push(scallop(si/14,1));
+          van.line(seam,.008,0xffca7b,"paint");
+        }
         var oy = edge.y, oz = edge.z;
         [AX0 + 0.06, AX1 - 0.06].forEach(function (x) { var a = new T.Vector3(x, 1.75, 1.29), b = new T.Vector3(x, oy - 0.02, oz - 0.03), d = b.clone().sub(a), L = d.length(); var rod = add(new T.CylinderGeometry(0.018, 0.018, L, 10), chrome, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); rod.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); });
         // the LUCKY TRUCK sign on the roof (lit, readable from both sides) and the big golden ticket turning above it
-        var sgT = cvT(1024, 240, function (c, w, h) {
-          c.fillStyle = "#1e1440"; c.beginPath(); c.roundRect ? c.roundRect(8, 8, w - 16, h - 16, 60) : c.rect(8, 8, w - 16, h - 16); c.fill(); c.strokeStyle = "#f2b640"; c.lineWidth = 10; c.stroke();
-          var tg2 = c.createLinearGradient(0, 40, 0, 200); tg2.addColorStop(0, "#ffe08a"); tg2.addColorStop(1, "#ff8a5a"); c.fillStyle = tg2; c.shadowColor = "#ffb060"; c.shadowBlur = 26;
-          c.font = "900 120px Fredoka, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("LUCKY TRUCK", w / 2, h / 2 + 6); c.shadowBlur = 0;
+        var sgT=cvT(1024,256,function(c,w,h){
+          c.fillStyle="#132638";c.fillRect(0,0,w,h);c.lineJoin="round";
+          c.lineWidth=7;c.strokeStyle="#ffa54e";c.strokeRect(13,13,w-26,h-26);
+          c.lineWidth=3;c.strokeStyle="#ffdb93";c.strokeRect(24,24,w-48,h-48);
+          for(var j=0;j<2;j++)for(var i=0;i<17;i++){
+            c.fillStyle="#ffe494";c.beginPath();c.arc(56+i*57,43+j*170,5.5,0,2*PI);c.fill();
+          }
+          var gr=c.createLinearGradient(0,67,0,192);gr.addColorStop(0,"#fffccc");gr.addColorStop(.59,"#ffe384");gr.addColorStop(1,"#ff9655");
+          c.font="italic 900 136px Fredoka, Arial, sans-serif";c.textAlign="center";c.textBaseline="middle";
+          c.fillStyle="#c44546";c.fillText("LUCKY TRUCK",w/2,144,900);
+          c.fillStyle=gr;c.fillText("LUCKY TRUCK",w/2,133,900);
         });
-        rbox(3.9, 0.86, 0.1, 0.12, lm(0x2a1e4a), -0.8, 3.98, 0.55);
-        add(new T.PlaneGeometry(3.8, 0.78), new T.MeshBasicMaterial({ map: sgT }), -0.8, 3.98, 0.604);
-        var sgb = add(new T.PlaneGeometry(3.8, 0.78), new T.MeshBasicMaterial({ map: sgT }), -0.8, 3.98, 0.496); sgb.rotation.y = Math.PI;
-        [-2.1, 0.5].forEach(function (x) { add(new T.CylinderGeometry(0.035, 0.035, 0.3, 8), chrome, x, 3.48, 0.55); });
+        add(parkBox(3.924,.965,.196,.091),gold,-.8,3.973,.55);
+        [1,-1].forEach(function(q){
+          var sideSign=add(new T.PlaneGeometry(3.806,.847),new T.MeshBasicMaterial({map:sgT}),-.8,3.973,.55+q*.101);
+          if(q<0)sideSign.rotation.y=PI;
+          for(var i=0;i<3;i++){
+            var w=.6-.137*i;
+            add(parkBox(w,.116,.112,.047),i===1?gold:coral,-.8+q*(1.923+w/2),4.167-.176*i,.55);
+          }
+        });
+        [-2.1,.5].forEach(function(x){
+          van.box(x,3.435,.55,.117,.201,.12,teal);
+          van.box(x,3.368,.55,.24,.067,.32,brass,"metal");
+        });
         var tkS = new T.Shape(), TW = 0.62, TH = 0.32, nr = 0.09, cr = 0.06;
         tkS.moveTo(-TW + cr, -TH); tkS.lineTo(TW - cr, -TH); tkS.absarc(TW - cr, -TH + cr, cr, -Math.PI / 2, 0, false); tkS.lineTo(TW, -nr); tkS.absarc(TW, 0, nr, -Math.PI / 2, Math.PI / 2, true); tkS.lineTo(TW, TH - cr); tkS.absarc(TW - cr, TH - cr, cr, 0, Math.PI / 2, false);
         tkS.lineTo(-TW + cr, TH); tkS.absarc(-TW + cr, TH - cr, cr, Math.PI / 2, Math.PI, false); tkS.lineTo(-TW, nr); tkS.absarc(-TW, 0, nr, Math.PI / 2, -Math.PI / 2, true); tkS.lineTo(-TW, -TH + cr); tkS.absarc(-TW + cr, -TH + cr, cr, Math.PI, Math.PI * 1.5, false);
@@ -12497,11 +12936,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var tfT = cvT(512, 270, function (c, w, h) { c.clearRect(0, 0, w, h); c.strokeStyle = "rgba(120,70,0,.75)"; c.setLineDash([14, 10]); c.lineWidth = 7; c.strokeRect(70, 40, w - 140, h - 80); c.setLineDash([]); c.fillStyle = "#8a5000"; c.font = "900 92px Fredoka, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("★ LUCKY ★", w / 2, h / 2 + 4); });
         [1, -1].forEach(function (q) { var f = new T.Mesh(new T.PlaneGeometry(1.24, 0.65), new T.MeshBasicMaterial({ map: tfT, transparent: true, depthWrite: false })); f.position.z = q * 0.037; if (q < 0) f.rotation.y = Math.PI; f.userData.ns = 1; tick.add(f); });
         // a chalkboard beside the truck
-        var cbT = cvT(320, 420, function (c, w, h) { c.fillStyle = "#6a4426"; c.fillRect(0, 0, w, h); c.fillStyle = "#1e2a24"; c.fillRect(16, 16, w - 32, h - 32); c.fillStyle = "#f4f0e6"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 50px Fredoka, Arial, sans-serif"; ["NEW", "GOODS", "EVERY", "STAGE!"].forEach(function (t, i) { c.fillText(t, w / 2, 78 + i * 72); }); c.font = "64px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; c.fillText("🎟️", w / 2, h - 52); });
+        var cbT=cvT(384,512,function(c,w,h) {
+          c.fillStyle="#783e29";c.fillRect(0,0,w,h);c.fillStyle="#15313c";c.fillRect(19,19,w-38,h-38);
+          c.strokeStyle="#fcd385";c.lineWidth=4;c.strokeRect(31,31,w-62,h-62);
+          c.textAlign="center";c.textBaseline="middle";c.font="900 61px Fredoka, Arial, sans-serif";
+          var lines=L(["סחורה","חדשה","בכל","שלב!"],["NEW","GOODS","EVERY","STAGE!"]);
+          lines.forEach(function(t,i){c.fillStyle=i===1||i===3?"#ffcd70":"#fff4db";c.fillText(t,w/2,104+i*84,290);});
+          c.fillStyle="#fa7960";c.fillText("★",w/2,428);
+        });
         var cb = new T.Group(); cb.position.set(2.75, 0, 2.55); tg.add(cb); var wood = lm(0x6a4426), cbM = lm(0xffffff, { map: cbT });
         var fb = new T.Mesh(new T.BoxGeometry(0.66, 0.9, 0.03), [wood, wood, wood, wood, cbM, wood]); fb.position.set(0, 0.5, 0.12); fb.rotation.x = -0.24; cb.add(fb);
         var bb2 = new T.Mesh(new T.BoxGeometry(0.66, 0.9, 0.03), wood); bb2.position.set(0, 0.5, -0.12); bb2.rotation.x = 0.24; cb.add(bb2);
-        tg.updateMatrixWorld(true);
+        van.finish(); tg.updateMatrixWorld(true);
         var W = function (lx, lz) { return { x: TX + lz, z: TZ - lx }; };
         [-2.9, -1.6, -0.3, 1.0, 2.4, 3.1].forEach(function (lx) { var p = W(lx, 0); cols.push({ x: p.x, z: p.z, r: 1.3, h: 3.4 }); });
         [-2.6, -1.5, -0.4, 0.7].forEach(function (lx) { var p = W(lx, 1.48); cols.push({ x: p.x, z: p.z, r: 0.3, h: 1.25 }); });
@@ -16654,21 +17100,137 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   function shopCanBuy() { if (!shopOpen()) return false; var sold = shopSold(); for (var k = 0; k < 5; k++) { var g = shopGood(k); if (g && !g.prank && g.can && sold[k] == null) return true; } return false; }
   // ---- drawing: a glowing icon card over each stand and a price tag above it, plus the countdown sign ----
-  function shopCardTex(m, e, sold) {
-    var cv0 = m.userData.cv || (m.userData.cv = document.createElement("canvas")); cv0.width = cv0.height = 256; var g = cv0.getContext("2d");
-    g.clearRect(0, 0, 256, 256);
-    var rg = g.createRadialGradient(128, 128, 10, 128, 128, 124); rg.addColorStop(0, sold ? "rgba(120,120,140,.35)" : "rgba(255,226,122,.55)"); rg.addColorStop(1, "rgba(255,226,122,0)");
-    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
-    g.font = "150px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.globalAlpha = sold ? 0.25 : 1; g.fillText(e, 128, 138); g.globalAlpha = 1;
+  // Custom product illustrations. Keep the original symbol as a fallback for new stock.
+  function shopEmblem(c,id,e) {
+    var ink="#261931", cream="#fff6cb", gold="#ffbd33", red="#fb4554", mint="#40edb0", blue="#45ceff", plum="#9151df", pink="#ff91ae";
+    c.save();c.translate(128,128);c.scale(1.81,1.81);c.lineJoin="round";c.lineCap="round";
+    function path(d,col,w,stroke) {
+      var p=new Path2D(d);if(col){c.fillStyle=col;c.fill(p);}
+      if(w!==0){c.strokeStyle=stroke||ink;c.lineWidth=w||3.8;c.stroke(p);}
+    }
+    function ball(x,y,r,col,w) {
+      c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=col;c.fill();
+      if(w!==0){c.strokeStyle=ink;c.lineWidth=w||3.2;c.stroke();}
+    }
+    function gem(x,y,r,col){ball(x,y,r,col);ball(x-r*.31,y-r*.38,r*.24,"#fffbdc",0);}
+    function star(r,col){
+      c.beginPath();for(var i=0;i<10;i++){var a=i*Math.PI/5,d=i%2?r*.51:r;c.lineTo(d*Math.sin(a),-d*Math.cos(a));}
+      c.closePath();c.fillStyle=col;c.fill();c.lineWidth=3.6;c.strokeStyle=ink;c.stroke();
+    }
+    function shine(d){path(d,null,3.4,cream);}
+    switch(typeof Path2D === "function"?id:""){
+      case "cherry":
+        path("M-21 9Q-20 -20 10 -37Q13 -12 23 7",null,8,ink);path("M-21 9Q-20 -20 10 -37Q13 -12 23 7",null,4,mint);
+        path("M10 -35Q33 -46 41 -17Q16 -14 10 -35Z",mint);
+        gem(-20,15,22,red);gem(19,17,22,gold);break;
+      case "rball":gem(0,0,36,red);shine("M-10 25Q15 31 24 9");break;
+      case "ace":case "free":
+        c.rotate(-.22);path("M-32 -40H24Q31 -40 31 -33V32Q31 40 24 40H-32Z",id==="ace"?cream:gold);
+        if(id==="ace"){path("M0 -21C-5 -11 -23 -7 -18 5Q-14 13 -3 7L-10 19H10L3 7Q14 13 18 5C23 -7 5 -11 0 -21",ink,0);ball(-21,-29,4,red,0);ball(21,29,4,red,0);}
+        else {star(19,red);path("M-24 -27H22M-24 27H22",null,3);}
+        break;
+      case "arrow":path("M-37 30L-37 10L0 -17L37 10V30L0 5Z",red);path("M-37 2V-18L0 -44L37 -18V2L0 -24Z",gold);break;
+      case "wdice":
+        path("M-39 -19L0 -40L39 -19V21L0 42L-39 21Z",cream);
+        path("M0 2L39 -19V21L0 42Z","#ffab62",2.5);path("M-39 -19L0 2V42",null,2.5);ball(0,-20,6,red,0);
+        [[-29,-3],[-19,11],[-10,24],[11,23],[28,-2]].forEach(function(p){ball(p[0],p[1],4,ink,0);});break;
+      case "crown":
+        path("M-42 -23L-19 -5L0 -34L19 -5L42 -23L31 27H-31Z",gold);
+        path("M-31 13H31V27H-31Z","#ff8726",2.8);gem(0,-34,7,red);gem(-41,-23,6,blue);gem(41,-23,6,blue);
+        path("M0 -11L9 0L0 10L-9 0Z",red,2);shine("M-24 19H15");break;
+      case "horseshoe":case "magnet":
+        c.rotate(.36);path("M-37 -34H-14V5C-14 27 14 27 14 5V-34H37V5C37 55 -37 55 -37 5Z",id==="magnet"?red:gold);
+        [-25,25].forEach(function(x){c.save();c.translate(x,0);path("M-13 -36H13V-19H-13Z",cream,3);ball(0,-6,3,ink,0);c.restore();});shine("M-28 8Q-26 24 -10 28");break;
+      case "tvgold":case "printer":
+        if(id==="tvgold")path("M-23 -39L0 -21L23 -39",null,5,cream);
+        else path("M-28 -42H28V-16H-28Z",cream);
+        path("M-41 -24H41V28H-41Z",id==="tvgold"?gold:blue);
+        path("M-32 -15H22V19H-32Z",ink,0);ball(31,-9,4,red,0);ball(31,5,4,cream,0);
+        if(id==="tvgold")path("M-13 -10L7 2L-13 14Z",cream,0);
+        else {path("M-23 6H23V40H-23Z",cream);path("M-13 17H13M-13 27H4",null,3);}
+        break;
+      case "plinknet":
+        for(var i=-2;i<=2;i++){path("M"+(i*13)+" -27v55",null,2,blue);path("M-33 "+i*12+"h65",null,2,blue);}
+        path("M-37 29V-27H36V29",null,7,cream);gem(-12,18,15,gold);break;
+      case "mdet":path("M-9 17L-23 37H24L10 17",gold);path("M-40 -23L25 25Q-33 40 -40 -23Z",blue);path("M-9 0L12 -20",null,5,cream);gem(12,-20,6,red);shine("M14 -34Q31 -32 29 -16M16 -44Q42 -40 40 -14");break;
+      case "wbrake":
+        ball(0,0,40,gold);ball(0,0,32,red);
+        for(var i=0;i<8;i++){c.rotate(Math.PI/4);path("M0 -29V0",null,3,cream);ball(0,-29,4,ink,0);}
+        gem(0,0,10,blue);break;
+      case "coin":ball(0,0,41,gold);ball(0,0,32,"#f08b17",2);star(25,cream);break;
+      case "die":star(44,gold);shine("M-25 -6L-10 -9L-3 -24");break;
+      case "seven":
+        c.font="italic 900 99px Arial";c.textAlign="center";c.textBaseline="middle";c.lineWidth=10;c.strokeStyle=cream;c.strokeText("7",-4,6);c.fillStyle=red;c.fillText("7",-4,6);break;
+      case "diamond":case "polish":
+        var color=id==="diamond"?blue:"#bd9aff";
+        path("M-44 -11L-25 -33H25L44 -11L0 40Z",color);
+        path("M-44 -11H44L0 40Z","#3079ec",0);path("M-19 -11H19L0 40Z",color,0);
+        path("M-19 -11L0 -33L19 -11Z",cream,0);
+        path("M-44 -11H44M-25 -33L-19 -11L0 40L19 -11L25 -33",null,2.4,ink);
+        shine("M-31 -17L-23 -26");break;
+      case "piggy":path("M-32 -12L-39 -38L-10 -25H10L39 -38L32 -12",pink);ball(0,3,35,pink);ball(-15,-3,4,ink,0);ball(15,-3,4,ink,0);ball(0,16,15,red,2);ball(-6,16,3,ink,0);ball(6,16,3,ink,0);break;
+      case "shield":path("M0 -43L36 -28V-5Q33 26 0 43Q-33 26 -36 -5V-28Z",gold);path("M0 -33L26 -22V-4Q23 21 0 32Q-23 21 -26 -4V-22Z",blue,2);shine("M-15 -2L-4 10L15 -12");break;
+      case "bell":gem(0,-32,9,red);gem(0,29,10,gold);path("M-38 23Q-26 10 -25 -8C-25 -41 25 -41 25 -8Q26 10 38 23Z",gold);shine("M-16 2Q-18 -17 -8 -19");break;
+      case "hat":c.rotate(.18);path("M-35 -33H35L26 24H-26Z","#593577");path("M-28 3H28V20H-28Z",red,3);path("M-40 18H40Q44 42 -40 32Z",plum);gem(5,10,7,gold);break;
+      case "eye":ball(0,0,40,"#2267f3");ball(0,0,30,cream,0);ball(0,0,22,blue,0);gem(0,0,13,ink);break;
+      case "feather":path("M-29 24Q-25 -47 34 -40L30 -13L15 -5L27 -5Q21 20 -29 24Z",pink);shine("M-38 38L18 -22");break;
+      case "storm":path("M36 -20C-5 -64 -56 -4 -21 26C12 57 54 12 23 -11C9 -25 -11 -17 -12 -1Q-12 13 3 10",null,11,blue);break;
+      case "clover":for(var i=0;i<4;i++){c.rotate(Math.PI/2);path("M0 0C-43 -15 -14 -55 0 -33C16 -55 41 -15 0 0Z",mint,3);}gem(0,0,7,gold);break;
+      case "streak":path("M-9 -44Q4 -23 -20 -5L-24 -22C-62 53 38 61 34 4Q32 -26 -9 -44Z",red);path("M-6 0Q-26 34 0 33Q24 31 11 5L7 16Z",gold,0);break;
+      case "glass":path("M-29 -35H29Q27 -8 6 0Q27 8 29 35H-29Q-27 8 -6 0Q-27 -8 -29 -35Z",blue);path("M-20 -20H20L0 0L21 32H-21L0 0Z",gold,0);path("M-30 -37H30M-30 37H30",null,8,cream);break;
+      case "case":path("M-15 -18V-34H15V-18",null,8,gold);path("M-39 -22H39V30H-39Z","#c76541");path("M-39 -22H39V2H-39Z","#ed9354");path("M-9 -6H9V11H-9Z",gold);break;
+      case "cake":path("M-36 -9H36V32H-36Z",pink);path("M-36 -10H36V5Q28 20 16 5Q0 26 -14 5Q-30 20 -36 7Z",cream,2);path("M0 -11V-27",null,7,blue);gem(0,-35,7,gold);break;
+      case "turtle":gem(31,-5,12,mint);ball(35,-9,2,ink,0);ball(-21,24,9,mint);ball(9,24,9,mint);path("M-38 15C-36 -42 22 -42 25 15Z",mint);path("M-17 -7L-6 -16L6 -7L2 5H-12Z","#198d65",2);break;
+      case "balloon":path("M0 9Q22 24 1 41",null,3,cream);path("M-10 22L0 9L10 22Z",red);gem(0,-12,29,red);break;
+      case "mirror":c.rotate(.4);path("M0 9V39",null,10,gold);ball(0,-10,32,gold);ball(0,-10,25,blue,2);shine("M-15 -9L-1 -23M-11 1L10 -20");break;
+      case "banana":
+        path("M-8 -39L5 -41L8 -18Q23 9 43 13L33 25Q10 24 1 3Q-6 26 -38 30L-42 16Q-15 11 -7 -17Z",gold);
+        path("M-3 -13Q-10 14 -13 36L1 37Q13 18 4 -12Z",cream,3);shine("M11 1L28 15");break;
+      case "push":
+        path("M-35 22L-39 -14Q-37 -24 -28 -16L-21 -5L-20 -29Q-19 -41 -7 -34V-11L-5 -39Q1 -47 8 -37V-12L12 -31Q20 -39 24 -29V-8L31 -21Q43 -23 39 -8L27 20L15 35H-21Z","#ffbc77");
+        path("M-25 22H23V38H-25Z",red);shine("M-12 -26V-17");break;
+      case "flip":case "blur":
+        ball(0,0,39,gold);if(id==="flip")c.rotate(Math.PI);
+        ball(-15,-9,5,ink,0);ball(15,-9,5,ink,0);
+        path(id==="flip"?"M-17 10Q0 30 17 10":"M-18 15Q-13 3 0 14T19 10",null,4);
+        if(id==="blur"){path("M-39 -16L-23 -32M-35 -30L-27 -17M32 -29L38 -16M28 -20L42 -26",null,5,cream);}break;
+      case "rev":
+        path("M-42 -15L-13 -40V-25H32V-5H-13V8Z",mint);
+        path("M42 15L13 40V25H-32V5H13V-8Z",red);break;
+      default:
+        c.font="78px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle=cream;c.fillText(e,0,5);break;
+    }
+    c.restore();
+  }
+  function shopCardTex(m, e, sold, id, focus) {
+    var cv0=m.userData.cv||(m.userData.cv=document.createElement("canvas"));
+    cv0.width=cv0.height=256;
+    var g=cv0.getContext("2d"), rim=g.createLinearGradient(0,10,0,246);
+    rim.addColorStop(0,"#fffaac");rim.addColorStop(.45,"#f89637");rim.addColorStop(.75,"#ffdf65");rim.addColorStop(1,"#a54a23");
+    function disk(r,fill){g.fillStyle=fill;g.beginPath();g.arc(128,128,r,0,2*Math.PI);g.fill();}
+    g.shadowBlur=focus?15:6;g.shadowColor=focus?"#fff4ad":"#190f29";g.shadowOffsetY=5;
+    disk(115,focus?"#fffbe4":"#231632");g.shadowBlur=g.shadowOffsetY=0;g.shadowColor="transparent";
+    disk(109,sold?"#98a0a8":rim);
+    var bg=g.createRadialGradient(115,88,11,128,128,112);
+    bg.addColorStop(0,sold?"#676475":focus?"#22aba0":"#246c75");bg.addColorStop(1,sold?"#282938":"#181632");
+    disk(101,bg);
+    g.save();g.translate(128,128);g.strokeStyle="rgba(255,238,172,.64)";g.lineWidth=2.6;
+    for(var j=0;j<32;j++){g.rotate(Math.PI/16);g.beginPath();g.moveTo(0,91);g.lineTo(0,97);g.stroke();}
+    g.restore();
+    g.globalAlpha=sold ? .31:1;shopEmblem(g,id,e);g.globalAlpha=1;
+    if(sold){g.strokeStyle="#efedec";g.lineWidth=9;g.lineCap="round";g.beginPath();g.moveTo(63,193);g.lineTo(193,63);g.stroke();}
     if (m.material.map) m.material.map.needsUpdate = true; else { m.material.map = new T.CanvasTexture(cv0); m.material.needsUpdate = true; }
   }
   function shopTagTex(m, l1, l2, col) {
     var cv0 = m.userData.cv || (m.userData.cv = document.createElement("canvas")); cv0.width = 512; cv0.height = 160; var g = cv0.getContext("2d");
-    g.clearRect(0, 0, 512, 160); g.fillStyle = "rgba(10,6,24,.86)"; vpRR(g, 6, 6, 500, 148, 30); g.fill(); g.strokeStyle = col; g.lineWidth = 5; vpRR(g, 6, 6, 500, 148, 30); g.stroke();
+    var blue=g.createLinearGradient(0,0,0,160);blue.addColorStop(0,"#203949");blue.addColorStop(1,"#131429");
+    vpRR(g,5,5,502,150,32);g.fillStyle=blue;g.fill();g.strokeStyle="#e8b569";g.lineWidth=7;g.stroke();
+    g.fillStyle=col;vpRR(g,178,147,156,8,4);g.fill();
+    [27,485].forEach(function(x){g.fillStyle="#ffdd93";g.beginPath();g.arc(x,78,6,0,2*Math.PI);g.fill();});
+    g.fillStyle="rgba(255,231,165,.18)";g.fillRect(52,79,408,2);
     g.direction = window.DD_LANG === "en" ? "ltr" : "rtl";   // Hebrew lines with an English name in them stay in the right order
-    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; kioFit(g, l1, 470, 50, "800 "); g.fillText(l1, 256, 52);
-    g.fillStyle = col; kioFit(g, l2, 470, 50, "900 "); g.fillText(l2, 256, 112);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; kioFit(g, l1, 432, 50, "800 "); g.fillText(l1, 256, 52);
+    g.fillStyle = col; kioFit(g, l2, 432, 50, "900 "); g.fillText(l2, 256, 112);
     if (m.material.map) m.material.map.needsUpdate = true; else { m.material.map = new T.CanvasTexture(cv0); m.material.needsUpdate = true; }
   }
   function shopBuild() {
@@ -16687,9 +17249,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     SHOP.ms.forEach(function (o) { o.card.visible = open; o.tag.visible = open; }); if (SHOP.sign) SHOP.sign.visible = open;
     if (!open) return;
     SHOP.ms.forEach(function (o, k) {
-      var g = shopGood(k); if (!g) return; var who = sold[k], sig = [g.e, who || "", g.txt, g.can, g.full, SHOP.aim === k].join("|");
+      var g = shopGood(k); if (!g) return; var who = sold[k], sig = [SHOP.goods[k].id, window.DD_LANG, g.e, who || "", g.txt, g.can, g.full, SHOP.aim === k].join("|");
       if (!force && SHOP.sig[k] === sig) return; SHOP.sig[k] = sig;
-      shopCardTex(o.card, g.e, who != null);
+      shopCardTex(o.card, g.e, who != null, SHOP.goods[k].id, SHOP.aim === k);
       var nm = window.DD_LANG === "en" && g.en ? g.en : g.n;
       if (who != null) shopTagTex(o.tag, nm, "נמכר ל־" + (doc ? nameOf(doc, who) : ""), "#9aa7b4");
       else if (g.full) shopTagTex(o.tag, nm, "יש לכם את המקסימום", "#9aa7b4");
@@ -16723,8 +17285,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (!el) { el = document.createElement("div"); el.id = "shopInfo"; el.className = "shopinfo"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); $("game").appendChild(el); }
     if (key !== shopInfoKey) {
       shopInfoKey = key; var nm = window.DD_LANG === "en" && g.en ? g.en : g.n;
-      el.innerHTML = '<div class="si-top"><span class="si-e"></span><b class="si-n"></b></div><p class="si-d"></p><div class="si-bot"><span class="si-p"></span><span class="si-o"></span></div><div class="si-s"></div>';
-      el.querySelector(".si-e").textContent = g.e; el.querySelector(".si-n").textContent = nm; el.querySelector(".si-d").textContent = g.d || "";
+      el.innerHTML = '<div class="si-top"><canvas class="si-e" width="256" height="256" aria-hidden="true"></canvas><b class="si-n"></b></div><p class="si-d"></p><div class="si-bot"><span class="si-p"></span><span class="si-o"></span></div><div class="si-s"></div>';
+      shopEmblem(el.querySelector(".si-e").getContext("2d"), SHOP.goods[k].id, g.e); el.querySelector(".si-n").textContent = nm; el.querySelector(".si-d").textContent = g.d || "";
       el.querySelector(".si-p").textContent = (g.prank ? L("מחיר: ", "Price: ") : L("מחיר: ", "Price: ")) + g.txt;
       el.querySelector(".si-o").textContent = g.free ? L("מתנה", "Gift") : g.prank ? L("תעלול לחברים", "Prank for friends") : L("יש לכם ", "You own ") + (g.own || 0) + "/" + g.max;
       var dItem = !g.prank && !g.free ? itemDef(SHOP.goods[k].id) : null;
