@@ -11471,7 +11471,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
     // first-person hands and carried cash
     var vm = new T.Group(); camera.add(vm);
-    var vmSkin = clam(0xe8b58c);   /* v303: the same soft cap on very bright light as the characters (the lobby sun burned the hands white) */
+    var vmSkin = clam(0xe8b58c); (function (b) { vmSkin.onBeforeCompile = function (sh) { b(sh); sh.fragmentShader = sh.fragmentShader.replace("vec3(0.30, 0.42, 0.95) * 0.5", "vec3(0.30, 0.42, 0.95) * 0.16"); }; })(vmSkin.onBeforeCompile);   /* the bright rim made the hands look see-through */   /* v303: the same soft cap on very bright light as the characters (the lobby sun burned the hands white) */
     var vmHands = [], seatOn = false, vmRole = null;
     // Reuse the local avatar's actual fabrics, including its print, cuff and skin tone.
     function setRoleLook(r) {
@@ -13388,10 +13388,21 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             /* v270: while dribbling the forearm is longer, so its cut end stays out of view (on wide screens it showed at the bottom right) */
             vmLength(h, 0.772 + slX);
             var HB = { fc: pose[6] };
-            var fcl = (HB.fc || 0.35) * (BALL.pickT ? 0.3 + 0.7 * clamp((t - BALL.pickT - 120) / 220, 0, 1) : 1); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - fcl * (0.75 + k * 0.15); });   /* fingers close round the ball as it arrives */ h.tg.rotation.x = h.tr.x - (HB.tc != null ? HB.tc : 0.2); if (HB.ty != null) h.tg.rotation.y = h.tr.y + h.s * HB.ty;
+            var fcl = (HB.fc || 0.35) * (BALL.pickT ? 0.3 + 0.7 * clamp((t - BALL.pickT - 120) / 220, 0, 1) : 1); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - fcl * (0.75 + k * 0.15); });   /* fingers close round the ball as it arrives */ h.tg.rotation.set(0.12 - 0.2 * fcl, -h.s * 0.12, 0);   /* the thumb lies along the ball, beside the fingers */
             return;
           }
           vmLength(h, 0.772);
+          if (heldKind && !(me.carry > 0)) {   // v303g: the right hand holds the glass / the chips, the left one rests out of view
+            if (h.s < 0) { h.g.visible = false; return; }
+            var HO = { x: 0.165, y: 0.07, z: 0.116, fx: -0.35, fy: 0.3, oy: 0.25, c: 1.25, th: 0.3 };
+            var gy = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa) + sl * 0.26, gz = -0.95 + sl * 0.38, grx = heldKind === 2 ? -sl * 0.95 : 0, HV = h.hv || (h.hv = { o: new T.Vector3(), f: new T.Vector3(), y: new T.Vector3(), x: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), qx: new T.Quaternion(), X: new T.Vector3(1, 0, 0) });
+            HV.qx.setFromAxisAngle(HV.X, grx); HV.o.set(heldKind === 2 ? 0.125 : 0.12, heldKind === 2 ? 0.1 : 0.04, 0.0).applyQuaternion(HV.qx);   /* where the middle of the palm touches the glass / the chips */
+            h.g.visible = true;
+            HV.f.set(HO.fx, HO.fy + sl * 1.6, -1 + sl * 0.5).normalize().negate(); HV.y.set(1, HO.oy, 0).addScaledVector(HV.f, -HV.f.dot(HV.y.set(1, HO.oy, 0))).normalize(); HV.x.crossVectors(HV.y, HV.f);
+            HV.m.makeBasis(HV.x, HV.y, HV.f); HV.q.setFromRotationMatrix(HV.m).premultiply(HV.qx.setFromAxisAngle(HV.X, grx * 0.3)); h.g.quaternion.copy(HV.q); vmLength(h, 1.05); HV.y.set(0, 0, -1).applyQuaternion(HV.q); h.g.position.set(HV.o.x - HV.y.x * 0.135 + cam.hx * 0.6, gy + HV.o.y - HV.y.y * 0.135 + cam.hy * 0.6, gz + HV.o.z - HV.y.z * 0.135 + cam.hz * 0.6);
+            var hc = heldKind === 2 ? HO.c : HO.c * 0.8; h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - hc * (0.6 + k * 0.22); }); h.tg.rotation.set(h.tr.x - HO.th, h.tr.y, 0);
+            return;
+          }
           if (me.carry > 0 || heldKind) {
             h.g.visible = true;
             h.g.position.set(h.s * 0.36 - lagX * 0.5 + Math.sin(ph) * 0.012 * wa + cam.hx * 0.6, -0.5 - bobY * 0.4 + lagY * 0.3 + idle + sl * 0.26 + cam.hy * 0.6 - me.cr * 0.02, -0.88 + sl * 0.38 + cam.hz * 0.6);
