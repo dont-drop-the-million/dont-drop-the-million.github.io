@@ -210,3 +210,6 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 
 ### 2026-12-17 · Wardrobe and avatar visuals
 Customize uses category portraits and a full outfit toggle. Keep LOOK_OPTS order stable. The avatar now uses fitted hats with preserved fringe (wearHat/tuckCrown), closed soleGeometry, refined materials and collar, and first-person hands and sleeves matched to the outfit.
+
+### 2026-12-17 · Lobby sunset and dressing cabana
+The lobby sky uses a seamless cloudField texture and drifting layers in LB_SKY. dressingCabana keeps the booth position and Customize interaction. First-person hand motion is unchanged.
