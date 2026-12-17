@@ -4848,8 +4848,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     s.buffer = c.b; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = c.k * G[1] * (vol || 1) * (0.88 + Math.random() * 0.12); s.connect(g); g.connect(SPAT || REC.bus); s.start(0, c.st); return true;
   }
   function sndChip() { }   // v296: chips make no sound (the user asked)
-  // movement sounds: soft footsteps (carpet in the hall, harder floor elsewhere), a cloth swish on take-off and a thud on landing
-  // v119: a footstep is a soft, rounded pat: a low heel thump (8-12 ms attack, so no click) plus a whisper of carpet/cloth noise that is band-limited and low-passed, so nothing sounds papery or sharp. Every step differs a little in pitch and level and the feet alternate between the left and right ear, so it never sounds like a machine. Clearly quieter than before.
+  // Movement audio. The jump swish shares the game effects bus.
   var stepFoot = 0;
   function stepNoise(t, f1, f2, q, lp, dur, vol, pan) {
     var s = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), lo = audioCtx.createBiquadFilter(), g = audioCtx.createGain(), out = g, p;
@@ -4860,48 +4859,136 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
     out.connect(sfxOut()); s.start(t, Math.random() * 1.5, dur + 0.03);
   }
-  function thump(t, f0, f1, dur, vol, pan) {
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain(), out = g, p;
-    o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g);
-    if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.03);
+  // Foot contact is sampled at the player's feet, independently of music and camera.
+  function stepSurface(p) {
+    if (p.inLobby) {
+      var lb = world && world.lobbyInfo && world.lobbyInfo();
+      if (!lb) return "paving";
+      var tr = world.lobbyTramp && world.lobbyTramp();
+      if (tr && Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r) return "court";
+      var raised = lobbyFloor(p.x, p.z, (p.y || 0) + (p.jy || 0), true);
+      if (raised) return raised;
+      return Math.abs(p.x - lb.LX + 9) <= 7 && Math.abs(p.z - lb.LZ + 7) <= 6 ? "court" : "paving";
+    }
+    var u = -p.x - XEND, side = EXIT_Z - p.z;
+    if (u >= 0) {
+      // Eight metres on either side of the centreline, plus the tiled restroom.
+      if (Math.abs(side) <= 8 || (side >= 47 && side <= 54.95 && u >= 1.6 && u <= 16.4)) return "marble";
+      return "carpet";
+    }
+    if (u >= -30 && Math.abs(side) <= .85) return "carpet";
+    return padIndexAt(p.x, p.z) >= 0 ? "metal" : "stone";
   }
-  // v168: footsteps that match the floor. "stone" = the polished studio floor (a soft heel tap with a short room echo), "metal" = the trapdoors
-  // (a gentle hollow knock with a faint ring), "carpet" = the casino (a muffled pat). All low-passed and quiet, every step a little different
-  var stepEcho = null;
-  function echoBus() {
-    if (stepEcho) return stepEcho;
-    var d = audioCtx.createDelay(0.5), fb = audioCtx.createGain(), lp = audioCtx.createBiquadFilter(), wet = audioCtx.createGain(), inp = audioCtx.createGain();
-    d.delayTime.value = 0.075; fb.gain.value = 0.32; lp.type = "lowpass"; lp.frequency.value = 1600; wet.gain.value = 0.55;
-    inp.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(sfxBus); stepEcho = inp; return inp;
+
+  // Original short shoe sounds. Per surface: heel, sole and scuff centre frequencies (Hz),
+  // sole and scuff levels, decay multiplier, relative loudness.
+  var STEP_MATERIAL = {
+    carpet: [108, 285, 610, .32, .48, 1.24, .69],
+    paving: [144, 510, 1540, .72, .73, .94, .93],
+    stone:  [162, 675, 1710, .91, .36, .84, .97],
+    marble: [181, 880, 1990, 1.04, .29, .81, .96],
+    court:  [116, 352, 970, .61, .57, 1.02, .87],
+    wood:   [131, 408, 1120, .63, .34, 1.09, .91],
+    metal:  [152, 562, 1630, .68, .27, 1.03, .97],
+    soil:   [101, 345, 1270, .41, .78, 1.16, .78]
+  };
+  var STEP_HZ = 24000, stepBuffers = Object.create(null), stepLast = -1;
+  function stepWave(surface, fast, variant) {
+    var m = STEP_MATERIAL[surface], rate = STEP_HZ, data = new Float32Array(5280);
+    var seed = 70921 + variant * 8179 + m[1] * 31 + (fast ? 953 : 0);
+    function rnd() { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+    var pitch = .944 + .112*rnd(), roll = (fast ? .019 : .042) + rnd()*.012;
+    var length = m[5] * (fast ? .84 : 1) * (.94 + .12*rnd());
+    // Excite short resonances with filtered noise. Each layer has a rounded attack
+    // and a natural decay. No delayed copies or continuous sound sources.
+    function band(freq, q, start, attack, decay, level) {
+      var w = 2*Math.PI*freq*pitch/rate, a = Math.sin(w)/(2*q);
+      var b = a/(1+a), c = 2*Math.cos(w)/(1+a), d = (1-a)/(1+a);
+      var gain = level/Math.sqrt(b), fade = Math.exp(-1/(rate*decay)), rise = Math.exp(-1/(rate*attack));
+      var y1=0, y2=0, x1=0, x2=0, tail=1, edge=1;
+      var first = Math.round(start*rate), end = Math.min(data.length,first+Math.ceil(7*decay*rate));
+      for (var i=first;i<end;i++) {
+        var x = rnd()*2-1, y = b*(x-x2) + c*y1 - d*y2;
+        data[i] += gain*y*tail*(1-edge)*(1-edge);
+        x2=x1; x1=x; y2=y1; y1=y; tail*=fade; edge*=rise;
+      }
+    }
+    // Heel, tread compression, then the ball of the foot rolling off the floor.
+    band(m[0],1.28,.002,.004,.026*length,fast ? 1.53 : 1.15);
+    band(m[1],.87,.001,.0024,.013*length,m[3]);
+    band(m[2],.79,0,.002,.009*length,m[3]*.54);
+    band(m[0]*1.35,1.04,roll,.0045,.021*length,fast ? .63 : .74);
+    band(m[2]*.81,.69,roll-.005,.005,.021*length,m[4]*(fast ? .83 : 1));
+    if (surface === "wood") {
+      band(224,6,.001,.002,.025,.67);
+      band(477,4,roll,.002,.014,.39);
+    } else if (surface === "metal") {
+      band(327,12,.002,.0018,.031,.51);
+      band(784,18,.004,.002,.026,.36);
+      band(1321,16,roll,.002,.018,.17);
+    } else if (surface === "court") {
+      band(745+150*rnd(),4,roll+.004,.006,.014,fast ? .57 : .34);
+    } else if (surface === "marble") {
+      band(1240,3.3,.002,.0018,.012,.51);
+    } else if (surface === "carpet") {
+      band(480,.62,.012,.014,.038,.46);
+    } else if (surface === "soil" || surface === "paving") {
+      for (var j=0;j<(surface === "soil" ? 16 : 6);j++)
+        band(670+1310*rnd(),1.5,.006+rnd()*.086,.0013,.004+rnd()*.005,.18+rnd()*.19);
+    }
+    // Round off bright transients, remove low rumble and match loudness across takes.
+    var low=0, dc=0, energy=0, peak=0;
+    for (var i=0;i<data.length;i++) {
+      low += .51*(data[i]-low); dc += .018*(low-dc);
+      var sample = (low-dc)*Math.min(1,(data.length-1-i)/384);
+      data[i]=sample; energy+=sample*sample; peak=Math.max(peak,Math.abs(sample));
+    }
+    var trim = Math.min(.047/peak, .0068*Math.sqrt(rate*.11/energy))*m[6];
+    for (var i=0;i<data.length;i++) data[i]*=trim;
+    return data;
   }
-  function ringTone(t, f, dur, vol, pan, dest) {
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain(), out = g, p;
-    o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.97, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(dest || sfxOut()); o.start(t); o.stop(t + dur + 0.03);
-  }
-  function sndStep(surf, run) {
+  function sndStep(surf, run, weight, landing) {
     if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return;
     if (surf === true) surf = "carpet"; else if (!surf) surf = "stone";
-    var t = audioCtx.currentTime, k = 0.94 + Math.random() * 0.12, pan = ((stepFoot ^= 1) ? 1 : -1) * 0.08, v = (0.85 + 0.25 * (run || 0)) * (0.9 + Math.random() * 0.2);
-    if (surf === "carpet") {   // muffled: almost only the soft weight of the foot
-      thump(t, 120 * k, 70, 0.11, 0.022 * v, pan); stepNoise(t, 380 * k, 200, 0.6, 900, 0.09, 0.018 * v, pan);
-    } else if (surf === "metal") {   // hollow trapdoor: a low knock and a faint short ring
-      thump(t, 170 * k, 95, 0.09, 0.026 * v, pan); stepNoise(t, 900 * k, 600, 1.2, 2200, 0.06, 0.022 * v, pan);
-      ringTone(t + 0.004, 310 * k, 0.22, 0.006 * v, pan); ringTone(t + 0.004, 742 * k, 0.12, 0.003 * v, pan);
-    } else {   // stone: a soft heel tap and toe, with the studio's short echo
-      var e = echoBus();
-      thump(t, 160 * k, 92, 0.08, 0.024 * v, pan); stepNoise(t, 1300 * k, 700, 0.9, 2400, 0.045, 0.026 * v, pan);
-      stepNoise(t + 0.045, 1700 * k, 900, 1.0, 2600, 0.03, 0.01 * v, pan);
-      var s2 = audioCtx.createGain(); s2.gain.value = 0.18 * v; s2.connect(e); var o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain(); o2.type = "triangle"; o2.frequency.value = 220 * k; g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.05, t + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o2.connect(g2); g2.connect(s2); o2.start(t); o2.stop(t + 0.08);
+    var pace = Math.max(0,Math.min(1,+run || 0)), fast = pace > .5;
+    // Five takes per gait, built once on first use. Do not repeat the last take.
+    stepLast = stepLast < 0 ? Math.floor(Math.random()*5) : (stepLast + 1 + Math.floor(Math.random()*4)) % 5;
+    var key = surf + (fast ? "R" : "W") + stepLast, buf = stepBuffers[key];
+    if (!buf) {
+      var samples = stepWave(surf,fast,stepLast);
+      buf = audioCtx.createBuffer(1,samples.length,STEP_HZ);
+      buf.getChannelData(0).set(samples); stepBuffers[key]=buf;
+    }
+    var s = audioCtx.createBufferSource(), g = audioCtx.createGain(), out = g;
+    s.buffer=buf;
+    s.playbackRate.value = (.968 + Math.random()*.064) * (landing ? .91 : 1 + .037*pace);
+    g.gain.value = (weight == null ? 1 : weight) * (1 + .24*pace) * (.94 + .12*Math.random());
+    s.connect(g);
+    if (!landing && audioCtx.createStereoPanner) {
+      var pan = audioCtx.createStereoPanner();
+      pan.pan.value = (stepFoot ^= 1) ? .075 : -.075;
+      g.connect(pan); out=pan;
+    }
+    out.connect(sfxOut()); s.start();
+  }
+  function sndLand(p, imp) {
+    sndStep(stepSurface(p), 1, 1 + .46*Math.min(1,imp/9), true);
+  }
+  function stepTravel(p, moved, grounded, onTr) {
+    // Same stride ratio as the existing hand swing, without changing camera or movement.
+    if (!grounded || p.jy > .001 || p.vy !== 0 || onTr || p.fall || p.sit || p.kd) {
+      p.footPhase = 0; return;
+    }
+    if (moved <= 0 || p.spd < .16) { p.footPhase = null; return; }
+    p.footPhase = (p.footPhase == null ? Math.PI/2 : p.footPhase) + moved*2.4*(.62-.06*p.run);
+    if (p.footPhase >= Math.PI) {
+      p.footPhase %= Math.PI;
+      var level = (.46 + .54*Math.min(1,p.spd/4.3))*(1-.45*p.cr);
+      sndStep(stepSurface(p),p.run,level);
     }
   }
   function sndJump(carpet) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; stepNoise(audioCtx.currentTime, 520, 1500, 0.6, 2400, 0.22, 0.032, 0); }
-  function sndLand(carpet, imp) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; var k = Math.min(1, (imp || 4) / 9), t = audioCtx.currentTime; stepNoise(t, carpet ? 330 : 800, carpet ? 160 : 380, 0.6, carpet ? 1300 : 2400, 0.16, 0.024 + 0.055 * k, 0); thump(t, carpet ? 110 : 140, 56, 0.2, 0.02 + 0.05 * k, 0); }
+
   function sndCard() { if (rec("slide")) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
   // is the player inside the casino hall? (decides which songs the automatic playlist plays)
   // v246: brightness of the 3D picture: the player's setting (Picture tab, 50-150%) times a darker casino (78%, like a real casino at night); the studio keeps its own light
@@ -5437,7 +5524,16 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function lbSt() { try { return me && me.inLobby && world && world.lobbyBall ? (world.lobbyBall("state") || 0) : 0; } catch (e) { return 0; } }
   function lbLn() { try { return me && me.inLobby && world && world.lobbyBall ? (world.lobbyBall("launch") || 0) : 0; } catch (e) { return 0; } }
   function lobbyStandable(c) { var h = c.h || 1.2; return !c.fire && !(c.r < 0.5 && h > 2); }
-  function lobbyFloor(x, z, feet) { var LB = world && world.lobbyInfo && world.lobbyInfo(), top = 0; if (!LB) return 0; LB.cols.forEach(function (c) { var h = c.h || 1.2; if (!lobbyStandable(c) || h > feet + 0.45) return; if (Math.hypot(x - c.x, z - c.z) < c.r + 0.15 && h > top) top = h; }); return top; }
+  function lobbyFloor(x, z, feet, materialOnly) {
+    var LB = world && world.lobbyInfo && world.lobbyInfo(), top = 0, support = null;
+    if (!LB) return materialOnly ? null : 0;
+    LB.cols.forEach(function (c) {
+      var h = c.h || 1.2;
+      if (!lobbyStandable(c) || h > feet + 0.45) return;
+      if (Math.hypot(x - c.x, z - c.z) < c.r + 0.15 && h > top) { top = h; support = c; }
+    });
+    return materialOnly ? (support && support.stepMat) : top;
+  }
   function limitMove(px, pz, nx, nz) {
     if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); var lift = (me.y || 0) + (me.jy || 0); LB.cols.forEach(function (c) { if (lift > (c.h || 1.2) - 0.05 || (lobbyStandable(c) && (c.h || 1.2) <= lift + 0.45)) return; var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } });
       var TRm = world.lobbyTramp && world.lobbyTramp(); if (TRm) { var RR = TRm.r + 0.45, dI = Math.hypot(cx - TRm.x, cz - TRm.z), dO = Math.hypot(px - TRm.x, pz - TRm.z); if (dI < RR && dO >= RR - 0.02 && (me.y || 0) + (me.jy || 0) < 0.65 && dI > 1e-4) { cx = TRm.x + (cx - TRm.x) / dI * RR; cz = TRm.z + (cz - TRm.z) / dI * RR; } }   /* v249d: you get onto the trampoline only by jumping (its padded frame blocks walking in) */
@@ -12137,7 +12233,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var bm = mesh(new T.SphereGeometry(0.15, 40, 28), new T.MeshPhongMaterial({ map: ballT, bumpMap: ballB, bumpScale: 0.0012, specular: 0x3a2214, shininess: 22 }), LX - 9, 0.15, LZ - 4);   /* v251: a bigger ball (it still fits the hoop) */
       bm.castShadow = true; BALL = { m: bm, x: LX - 9, y: 0.15, z: LZ - 4, vx: 0, vy: 0, vz: 0, held: false, shootT: 0, relT: 0, spin: 0, spinAx: new T.Vector3(1, 0, 0) };
       return { g: g, LX: LX, LZ: LZ, pad: { x: px, z: pz, r: 2.1, m: pad }, booth: { x: bx, z: bz - 1.6 }, board: { x: ex, z: ez - 1.2 }, hoop: { x: hx + 0.32, y: 3.05, z: hz, bx: hx }, truck: LB_TRUCK, net: LB_NET, ball: BALL, spawn: { x: LX + 9, z: LZ - 2, yaw: Math.PI / 2 }, boardC: boardC, boardTex: boardTex,
-        x0: LX - 16.6, x1: LX + 16.6, z0: LZ - 16.6, z1: LZ + 16.6, cols: [{ x: hx - 0.9, z: hz, r: 0.35, h: 3.6 }, { x: bx, z: bz, r: 1.5, h: 2.9 }, { x: ex, z: ez, r: 1.0, h: 2.6 }].concat(xcols) };
+        x0: LX - 16.6, x1: LX + 16.6, z0: LZ - 16.6, z1: LZ + 16.6, cols: [{ x: hx - 0.9, z: hz, r: 0.35, h: 3.6 }, { x: bx, z: bz, r: 1.5, h: 2.9, stepMat: "wood" }, { x: ex, z: ez, r: 1.0, h: 2.6 }].concat(xcols) };
     }
     // v247: more lobby: an iron fence all round (you can't walk out) with a hedge behind it, real-looking palms (bent ringed trunks,
     // drooping fronds) inside and outside, palm silhouettes and soft clouds in the sunset, flower beds, a snack truck, a parked car,
@@ -12510,10 +12606,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         });
         vehicleShade(car,6.48,3.19); v.finish();
       })();
-      cols.push({ x: LX + 12.29, z: LZ + 12.81, r: 1.25, h: 1.6 }, { x: LX + 9.71, z: LZ + 13.19, r: 1.25, h: 1.6 });
+      cols.push({ x: LX + 12.29, z: LZ + 12.81, r: 1.25, h: 1.6, stepMat: "metal" }, { x: LX + 9.71, z: LZ + 13.19, r: 1.25, h: 1.6, stepMat: "metal" });
       // beach umbrellas with two loungers each by the sea
       var umT = cvT(256, 32, function (c, w, h) { for (var q = 0; q < 8; q++) { c.fillStyle = q % 2 ? "#f6efe0" : "#d94a3c"; c.fillRect(q * w / 8, 0, w / 8 + 1, h); } }), umM = new T.MeshLambertMaterial({ map: umT, side: T.DoubleSide }), whM = lm(0xf0ebe0), cuM = lm(0x2f7fa8);
-      [[14.3, 2.6], [14.3, 8.6]].forEach(function (p) { var ux = LX + p[0], uz = LZ + p[1]; mesh(new T.CylinderGeometry(0.035, 0.035, 2.55, 8), whM, ux, 1.27, uz); mesh(new T.ConeGeometry(1.55, 0.5, 16, 1, true), umM, ux, 2.42, uz); mesh(new T.SphereGeometry(0.06, 8, 6), whM, ux, 2.7, uz); [-0.58, 0.58].forEach(function (o) { var lo = new T.Group(); lo.position.set(ux - 0.2, 0, uz + o); g.add(lo); var bed = new T.Mesh(new T.BoxGeometry(1.35, 0.07, 0.6), cuM); bed.position.set(0.3, 0.34, 0); lo.add(bed); var bk = new T.Mesh(new T.BoxGeometry(0.7, 0.07, 0.6), cuM); bk.position.set(-0.68, 0.5, 0); bk.rotation.z = -0.5; lo.add(bk); var fr = new T.Mesh(new T.BoxGeometry(1.9, 0.05, 0.64), whM); fr.position.set(0.05, 0.28, 0); lo.add(fr); [[-0.8, -0.26], [-0.8, 0.26], [0.85, -0.26], [0.85, 0.26]].forEach(function (lq) { var lg = new T.Mesh(new T.BoxGeometry(0.05, 0.27, 0.05), whM); lg.position.set(lq[0], 0.135, lq[1]); lo.add(lg); }); }); cols.push({ x: ux, z: uz, r: 0.35, h: 2.6 }); [-0.58, 0.58].forEach(function (o) { cols.push({ x: ux - 0.85, z: uz + o, r: 0.38, h: 0.55 }, { x: ux + 0.35, z: uz + o, r: 0.38, h: 0.45 }); }); });   /* v249: you can't walk through the loungers */
+      [[14.3, 2.6], [14.3, 8.6]].forEach(function (p) { var ux = LX + p[0], uz = LZ + p[1]; mesh(new T.CylinderGeometry(0.035, 0.035, 2.55, 8), whM, ux, 1.27, uz); mesh(new T.ConeGeometry(1.55, 0.5, 16, 1, true), umM, ux, 2.42, uz); mesh(new T.SphereGeometry(0.06, 8, 6), whM, ux, 2.7, uz); [-0.58, 0.58].forEach(function (o) { var lo = new T.Group(); lo.position.set(ux - 0.2, 0, uz + o); g.add(lo); var bed = new T.Mesh(new T.BoxGeometry(1.35, 0.07, 0.6), cuM); bed.position.set(0.3, 0.34, 0); lo.add(bed); var bk = new T.Mesh(new T.BoxGeometry(0.7, 0.07, 0.6), cuM); bk.position.set(-0.68, 0.5, 0); bk.rotation.z = -0.5; lo.add(bk); var fr = new T.Mesh(new T.BoxGeometry(1.9, 0.05, 0.64), whM); fr.position.set(0.05, 0.28, 0); lo.add(fr); [[-0.8, -0.26], [-0.8, 0.26], [0.85, -0.26], [0.85, 0.26]].forEach(function (lq) { var lg = new T.Mesh(new T.BoxGeometry(0.05, 0.27, 0.05), whM); lg.position.set(lq[0], 0.135, lq[1]); lo.add(lg); }); }); cols.push({ x: ux, z: uz, r: 0.35, h: 2.6 }); [-0.58, 0.58].forEach(function (o) { cols.push({ x: ux - 0.85, z: uz + o, r: 0.38, h: 0.55, stepMat: "carpet" }, { x: ux + 0.35, z: uz + o, r: 0.38, h: 0.45, stepMat: "carpet" }); }); });   /* v249: you can't walk through the loungers */
       // a fire pit: stone ring, a log teepee, moving flames and a warm glow, three log benches
       var fpx = LX + 9, fpz = LZ - 8;
       mesh(new T.CylinderGeometry(0.95, 1.05, 0.38, 20), lm(0x8a8078), fpx, 0.19, fpz); mesh(new T.CylinderGeometry(0.8, 0.8, 0.04, 20), lm(0x1a1210), fpx, 0.39, fpz);
@@ -12529,9 +12625,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       [[0, 2.1, 0], [2.1, 0, Math.PI / 2], [0, -2.1, 0]].forEach(function (b) { var bn = new T.Group(); bn.position.set(fpx + b[0], 0, fpz + b[1]); bn.rotation.y = b[2]; g.add(bn); var s = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 2.0, 10), lm(0x7a5434)); s.rotation.z = Math.PI / 2; s.position.y = 0.42; bn.add(s); [-0.7, 0.7].forEach(function (q) { var l = new T.Mesh(new T.BoxGeometry(0.16, 0.26, 0.36), lm(0x5a3a22)); l.position.set(q, 0.13, 0); bn.add(l); }); });
       cols.push({ x: fpx, z: fpz, r: 1.15, h: 0.5, fire: 1 });
       // v249: nothing to walk through: the log benches, the flower beds, the terrace benches and the lamp posts block you too
-      [[0, 2.1, 1], [2.1, 0, 0], [0, -2.1, 1]].forEach(function (b) { [-0.6, 0, 0.6].forEach(function (o) { cols.push({ x: fpx + b[0] + (b[2] ? o : 0), z: fpz + b[1] + (b[2] ? 0 : o), r: 0.28, h: 0.62 }); }); });
-      [[-16.15, -2], [-16.15, 6], [-3, 16.35], [9, 16.35], [-3, -16.35], [10, -16.35]].forEach(function (p) { var al = Math.abs(p[0]) > 15; [-1.1, 0, 1.1].forEach(function (o) { cols.push({ x: LX + p[0] + (al ? 0 : o), z: LZ + p[1] + (al ? o : 0), r: 0.5, h: 0.4 }); }); });
-      [[2, -15.5], [6.5, -15.5], [-3, 15.5], [12, 15.5]].forEach(function (p) { [-0.55, 0.55].forEach(function (o) { cols.push({ x: LX + p[0] + o, z: LZ + p[1], r: 0.42, h: 0.9 }); }); });
+      [[0, 2.1, 1], [2.1, 0, 0], [0, -2.1, 1]].forEach(function (b) { [-0.6, 0, 0.6].forEach(function (o) { cols.push({ x: fpx + b[0] + (b[2] ? o : 0), z: fpz + b[1] + (b[2] ? 0 : o), r: 0.28, h: 0.62, stepMat: "wood" }); }); });
+      [[-16.15, -2], [-16.15, 6], [-3, 16.35], [9, 16.35], [-3, -16.35], [10, -16.35]].forEach(function (p) { var al = Math.abs(p[0]) > 15; [-1.1, 0, 1.1].forEach(function (o) { cols.push({ x: LX + p[0] + (al ? 0 : o), z: LZ + p[1] + (al ? o : 0), r: 0.5, h: 0.4, stepMat: "soil" }); }); });
+      [[2, -15.5], [6.5, -15.5], [-3, 15.5], [12, 15.5]].forEach(function (p) { [-0.55, 0.55].forEach(function (o) { cols.push({ x: LX + p[0] + o, z: LZ + p[1], r: 0.42, h: 0.9, stepMat: "wood" }); }); });
       [[-16.5, -16.5], [16.5, -16.5], [-16.5, 16.5], [16.5, 16.5], [0, -16.5], [0, 16.5]].forEach(function (p) { cols.push({ x: LX + p[0], z: LZ + p[1], r: 0.12, h: 3.3 }); });
       // warm string lights between the lamp posts
       var bulbIM = inst(new T.SphereGeometry(0.075, 8, 6), new T.MeshBasicMaterial({ color: 0xffe2a8 }), 90), wireM = new T.LineBasicMaterial({ color: 0x1a1414 });
@@ -12949,9 +13045,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var bb2 = new T.Mesh(new T.BoxGeometry(0.66, 0.9, 0.03), wood); bb2.position.set(0, 0.5, -0.12); bb2.rotation.x = 0.24; cb.add(bb2);
         van.finish(); tg.updateMatrixWorld(true);
         var W = function (lx, lz) { return { x: TX + lz, z: TZ - lx }; };
-        [-2.9, -1.6, -0.3, 1.0, 2.4, 3.1].forEach(function (lx) { var p = W(lx, 0); cols.push({ x: p.x, z: p.z, r: 1.3, h: 3.4 }); });
-        [-2.6, -1.5, -0.4, 0.7].forEach(function (lx) { var p = W(lx, 1.48); cols.push({ x: p.x, z: p.z, r: 0.3, h: 1.25 }); });
-        var cp = W(2.75, 2.55); cols.push({ x: cp.x, z: cp.z, r: 0.45, h: 1.1 });
+        [-2.9, -1.6, -0.3, 1.0, 2.4, 3.1].forEach(function (lx) { var p = W(lx, 0); cols.push({ x: p.x, z: p.z, r: 1.3, h: 3.4, stepMat: "metal" }); });
+        [-2.6, -1.5, -0.4, 0.7].forEach(function (lx) { var p = W(lx, 1.48); cols.push({ x: p.x, z: p.z, r: 0.3, h: 1.25, stepMat: "wood" }); });
+        var cp = W(2.75, 2.55); cols.push({ x: cp.x, z: cp.z, r: 0.45, h: 1.1, stepMat: "wood" });
         var awL = new T.PointLight(0xffc27a, 1.3, 7, 2); awL.position.set(-0.8, 2.25, 1.9); tg.add(awL);   // v251: a soft warm light under the awning
         var front = W(-0.8, 3.0);
         LB_TRUCK = { g: g, tick: tick, y0: 5.05, spots: spots.map(function (v) { return tg.localToWorld(v.clone()); }), front: { x: front.x, z: front.z } };
@@ -14283,19 +14379,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (me.jy > 0 || me.vy > 0) {
       me.vy -= (me.trWas ? 11 : me.vy > 0 ? 14 : 10) * dt; me.vy = Math.max(me.vy, me.trWas ? -16 : -7);   /* v180: a slower rise and a slow, even way down (no hanging at the top) */   /* v177/v178: the way down is gentler (was 27, max 15) */ me.jy += me.vy * dt;
       if (me.jy <= 0 && onTr) { me.jy = 0; me.trWas = 1; me.trN = keys.c ? 0 : Math.min(6, (me.trN || 0) + 1); me.vy = keys.c ? 0 : 5.2 + me.trN * 1.25; TRb.hit(me.trN); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 160 + me.trN * 25, 380 + me.trN * 60, 0.05, 0.25, "sine"); } catch (e) { } }   /* v249c: the trampoline throws you straight back up in the same frame you touch it (no stop on the mat, no landing dip) */
-      else if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(HALLMUSIC, imp); } }
+      else if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(me, imp); } }
     }
     var gy = onTr ? TRb.y : padIndexAt(me.x, me.z) >= 0 ? POD : 0;
     if (me.inLobby && !onTr) { gy = lobbyFloor(me.x, me.z, (me.y || 0) + (me.jy || 0));   /* v258: stand on top of things */
       var inAir = me.jy > 0.001 || me.vy !== 0;   /* on the ground a low step up / down is eased by the line below; in the air you land on top at once */
-      if (gy > me.y && inAir) { me.jy = Math.max(0, me.jy - (gy - me.y)); me.y = gy; if (me.jy <= 0 && me.vy < 0) { var imp2 = -me.vy; me.vy = 0; if (imp2 > 2.5) { me.landT = t; me.landImp = imp2; me.landA = clamp(imp2 / 9, 0.25, 1); sndLand(HALLMUSIC, imp2); } } }
+      if (gy > me.y && inAir) { me.jy = Math.max(0, me.jy - (gy - me.y)); me.y = gy; if (me.jy <= 0 && me.vy < 0) { var imp2 = -me.vy; me.vy = 0; if (imp2 > 2.5) { me.landT = t; me.landImp = imp2; me.landA = clamp(imp2 / 9, 0.25, 1); sndLand(me, imp2); } } }
       else if (gy < me.y - 0.46) { me.jy += me.y - gy; me.y = gy; }   /* walked off a high edge: you fall from there */
     }
     var oy0 = me.y; me.y += (gy - me.y) * Math.min(1, dt * 12); if (me.jy > 0 || me.vy !== 0) me.jy = Math.max(0, me.jy - (me.y - oy0));   /* v249e: in the air the floor height change (onto / off the trampoline) does not lift or drop you: your height stays smooth */
     me.spd = moved / Math.max(dt, 0.001);
     me.phase += moved * 2.4;
-    var stepIdx = Math.floor(me.phase / Math.PI);   // a soft footstep each time a foot comes down
-    if (stepIdx !== me.stepIdx) { if (me.stepIdx != null && grounded && me.jy <= 0.001 && moved > 0.002) sndStep(HALLMUSIC ? "carpet" : (padIndexAt(me.x, me.z) >= 0 ? "metal" : "stone"), me.run); me.stepIdx = stepIdx; }
+    stepTravel(me, moved, grounded, onTr);
 
     // the other players, from presence (v190: one sync per player; up to three others)
     var goneMsgs = [];
