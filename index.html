@@ -12032,16 +12032,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         for (var i = 0; i < 10; i++) frame.add(new T.TorusGeometry(0.043, 0.009, 6, 14).rotateY(Math.PI / 2), gold, (i - 4.5) * 0.2, 2.247, -1.088);
         mesh(frame.finish(), lm(0xffffff, { vertexColors: true }), bx, 0, bz);
 
-        // One pleated fabric surface. Gather at the rail, fan out at the scalloped hem.
+        // Hang straight inside the posts, with shallow folds aligned to the rings.
         var cloth = new T.PlaneGeometry(2, 2, 120, 16), p = cloth.attributes.position, uv = cloth.attributes.uv, colors = [];
         for (var k = 0; k < p.count; k++) {
           var u = uv.getX(k), v = uv.getY(k), drop = 1 - v, a = (u * 2 - 1), phase = 20 * Math.PI * u;
-          var fold = Math.cos(phase + drop * (0.8 * Math.sin(a * 7) + 0.25 * Math.sin(phase * 0.5)));
-          var gather = Math.sin(Math.PI * drop) * a * (1 - a * a);
+          var fold = Math.cos(phase + drop * (0.31 * Math.sin(a * 7) + 0.12 * Math.sin(phase * 0.5)));
           var shade = (0.82 - 0.18 * fold) * (1 - 0.38 * Math.pow(v, 9)) * (1 - 0.38 * Math.exp(-a * a * 340));
           colors.push(shade, shade, shade);
-          p.setXYZ(k, -a * (0.995 + 0.024 * drop) - 0.16 * gather, 0.207 + 2.018 * v + (0.012 + 0.004 * drop) * fold + 0.012 * drop * Math.sin(phase * 0.3),
-            -1.082 + (0.036 + 0.012 * drop) * fold - 0.058 * Math.sin(Math.PI * v));
+          p.setXYZ(k, -a * (0.995 + 0.009 * drop), 0.207 + 2.018 * v + (0.012 + 0.004 * drop) * fold + 0.012 * drop * Math.sin(phase * 0.3),
+            -1.066 + (0.021 - 0.005 * drop) * fold);
         }
         cloth.setAttribute("color", new T.Float32BufferAttribute(colors, 3)); cloth.computeVertexNormals();
         var velvet = cvT(8, 256, function (c) {
