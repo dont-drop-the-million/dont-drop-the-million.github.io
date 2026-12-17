@@ -213,3 +213,6 @@ Customize uses category portraits and a full outfit toggle. Keep LOOK_OPTS order
 
 ### 2026-12-17 · Lobby sunset and dressing cabana
 The lobby sky uses a seamless cloudField texture and drifting layers in LB_SKY. dressingCabana keeps the booth position and Customize interaction. First-person hand motion is unchanged.
+
+### 2026-12-17 · Original hands and curtain fit
+Restored the original first-person hand geometry, outlines and toon skin while retaining outfit-matched sleeves. The cabana curtain now hangs inside the posts with shallow folds and no outward bow.
