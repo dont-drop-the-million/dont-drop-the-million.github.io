@@ -12107,13 +12107,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         m.add(new T.Mesh(h, inkMat)); parent.add(m); return m;
       }
       function bare(parent, geo, w) { return inked(parent, geo, w || 0.0058); }
-      var palm = bare(g, CHAR.geoc("vm7-palm", function () {   // one piece with the wrist: as wide and thick as the forearm where they meet, widening into the palm; a squarish front the fingers grow out of
-        function cap(d, L) { d = Math.max(0, Math.min(1, d / L)); return Math.pow(1 - Math.pow(1 - d, 2.6), 1 / 2.6); }
+      var palm = bare(g, CHAR.geoc("vm8-palm", function () {   // one piece with the wrist: as wide and thick as the forearm where they meet, widening into the palm; a squarish front the fingers grow out of
+        function cap(d, L) { d = Math.max(0, Math.min(1, d / L)); return Math.pow(1 - Math.pow(1 - d, 2), 1 / 2); }
         return CHAR.gridGeo(48, 40, function (u, v) {
-          var a = u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), e = 2.7, k = Math.pow(Math.pow(Math.abs(ca), e) + Math.pow(Math.abs(sa), e), -1 / e), z = 0.05 - 0.315 * v;
-          var q = Math.max(0, Math.min(1, (0.03 - z) / 0.1)), sm = q * q * (3 - 2 * q), fr = Math.max(0, Math.min(1, (-0.07 - z) / 0.195)), c = Math.min(cap(0.05 - z, 0.02), cap(z + 0.265, 0.04));
+          var a = u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), e = 2.15, k = Math.pow(Math.pow(Math.abs(ca), e) + Math.pow(Math.abs(sa), e), -1 / e), z = 0.05 - 0.315 * v;
+          var q = Math.max(0, Math.min(1, (0.03 - z) / 0.1)), sm = q * q * (3 - 2 * q), fr = Math.max(0, Math.min(1, (-0.07 - z) / 0.195)), c = Math.min(cap(0.05 - z, 0.02), cap(z + 0.27, 0.06));
           var wid = (0.072 + 0.044 * sm + 0.005 * fr) * c, th = (0.058 - 0.01 * sm - 0.003 * fr) * c, y = sa * k * th;
-          if (sa < 0) y *= 0.88; else y += 0.005 * sm * c;
+          if (sa < 0) y *= 0.88; else y += 0.012 * sm * c * (1 - ca * ca);
           return [ca * k * wid, y, z];
         });
       }));
