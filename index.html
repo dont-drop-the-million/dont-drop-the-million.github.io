@@ -13262,36 +13262,33 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             h.g.position.set(h.s * 0.36 - lagX * 0.5 + Math.sin(ph) * 0.012 * wa + cam.hx * 0.6, -0.5 - bobY * 0.4 + lagY * 0.3 + idle + sl * 0.26 + cam.hy * 0.6 - me.cr * 0.02, -0.88 + sl * 0.38 + cam.hz * 0.6);
             h.g.rotation.set(0.35, -h.s * 0.12, -h.s * 1.35);
           } else {
-            // The thumb leads, palms facing one another. Lift at the elbow
-            // with little forward travel so the hand stays beside the player.
+            // the hands hang at your sides like real arms: out of view when you stand still and look ahead. Walking swings them forward
+            // (opposite the legs) so they peek in at the bottom corners, running swings them higher, looking down brings them into view,
+            // a jump lifts them out to the sides, and pressing E (take / place) reaches one hand forward
+            // First-person arms the way first-person games with this look do it (Evade, Nico's Nextbots and friends): the arms are part of
+            // the body, so standing still they hang at your sides out of view. Moving swings them: each hand travels a natural arc
+            // (forward, up and in on the front swing; back, down and out on the back swing), opposite the legs. Walking only lets the
+            // knuckles peek in at the front of the swing; running pumps the hands clearly into the bottom corners as loose fists.
+            // Angles are anatomical: palm facing in, thumb on top, wrist straight with the forearm, the forearm rising from below the
+            // screen toward the hand. Looking down hands over to your real body (arms at your sides).
             var pz = h.s === pokeS ? pa : 0, air = me.jy > 0.03 ? 1 : 0, cr = me.cr || 0, lookDn = -(me.pitch || 0);
             // v144: looking down, the hands slide smoothly down out of the view (instead of popping away at one angle), and your real body takes over
             var dnK = clamp((lookDn - 0.18) / 0.4, 0, 1); dnK = dnK * dnK * (3 - 2 * dnK);
             h.g.visible = dnK < 0.995 || pz > 0.02;
             h.ax = (h.ax || 0) + ((air ? 1 : 0) - (h.ax || 0)) * (1 - Math.exp(-dtf * 7));
-            var amp = wa * (1 - .6 * cr), rk = rn * wa;
-            var front = .5 - .5 * Math.sin(ph2), trail = Math.cos(ph2) * amp;
-            var rise = front * amp, br = Math.sin(t / 1300 + h.s);
-            var narrow = camera.aspect < 1, sideFit = Math.min(1, camera.aspect * (narrow ? .88 : .765));
-            var pX = h.s * (.762 - rise * (.019 + .027 * rk) - trail * (.024 + .021 * rk) + h.ax * .04);
-            var pY = -1.06 + amp * (.074 + .055 * rk) + rise * (.242 + .054 * rk) - trail * .016;
-            // Keep the wrist at a nearly constant depth during the visible arc.
-            var pZ = -.62 - .16 * amp - .025 * rise + .019 * trail + cam.hz;
-            pX = pX * sideFit - lagX * .3 + cam.hx;
-            pY += h.ax * .14 + br * .004 + cam.hy * .8 + lagY * .1;
-            if (narrow) pY *= 1.22;
-            var rX = .39 + rise * (.25 + .165 * rk) - .074 * trail + h.ax * .21;
-            var rY = h.s * (.40 + rise * (.073 + .055 * rk) + .04 * trail) * (.48 + .52 * sideFit);
-            var rZ = -h.s * (1.395 - .047 * rise + .046 * trail - .09 * h.ax);
+            var fr = (1 - Math.sin(ph2)) * 0.5, f2 = fr * fr * (3 - 2 * fr), amp = wa * (1 - 0.6 * cr), rk = rn * wa;   // fr: 0 = back of the swing, 1 = front
+            var up = f2 * amp, br = Math.sin(t / 1300 + h.s);
+            var pY = -1.02 + up * (0.24 + 0.17 * rk) + h.ax * 0.14 + br * 0.004 + cam.hy * 0.8 + lagY * 0.1;
+            var pX = h.s * (0.62 - up * (0.05 + 0.07 * rk) + h.ax * 0.05) - lagX * 0.3 + cam.hx;
+            var pZ = -0.52 - up * (0.14 + 0.1 * rk) + (1 - fr) * 0.06 * amp + cam.hz;
+            var rX = 0.25 + up * (0.42 + 0.38 * rk) - (1 - fr) * 0.12 * amp + h.ax * 0.25, rY = h.s * (0.22 + up * (0.18 + 0.12 * rk)), rZ = -h.s * (1.32 - 0.12 * h.ax);
             if (pz > 0) {   // reach forward with an open hand (take / place money)
               var e = pz; pX += (h.s * 0.26 - pX) * e; pY += (-0.46 - pY) * e; pZ += (-0.92 - pZ) * e; rX += (0.72 - rX) * e;   // the forearm angles down out of view, so the sleeve never crosses the camera rY += (h.s * 0.12 - rY) * e; rZ += (-h.s * 0.55 - rZ) * e;
             }
             if (dnK > 0) { var dk2 = dnK * (1 - pz); pY -= dk2 * 0.55; pZ += dk2 * 0.12; }   // slide down and a little back as you look down (not while reaching)
             h.g.position.set(pX, pY, pZ); h.g.rotation.set(rX, rY, rZ);
-            // Keep space between thumb and fingertips, even at full sprint.
-            var curl = (.175 + .062 * rise + .125 * rk - .052 * trail) * (1 - pz) + .05 * pz;
-            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - curl * (.98 + k * .096); });
-            h.tg.rotation.x = h.tr.x - (.215 + .095 * rk - .04 * trail) * (1 - pz);
+            var curl = 0.55 + 0.4 * rk + 0.05 * Math.sin(t / 1600 + h.s * 2) - pz * 0.5;   // relaxed curl walking, a loose fist running, opens to reach
+            h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - curl * (0.75 + k * 0.15); }); h.tg.rotation.x = h.tr.x - curl * 0.45;
           }
         });
         vmBundle.position.y = -0.42 - bobY * 0.4 + Math.sin(t / 1100) * 0.008 * (1 - wa);
