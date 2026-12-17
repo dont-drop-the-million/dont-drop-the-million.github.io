@@ -11556,7 +11556,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function vmSplit(fgs, tg) {
       for (var i = 0; i < fgs.length; i++) { var f = fgs[i], J = f.userData.j, bnd = f.rotation.x - f.userData.rx; J[0].rotation.x = -bnd * 0.4; J[1].rotation.x = bnd * 0.36; J[2].rotation.x = bnd * 0.22; }
       var tb = tg.rotation.x - 0.1, fist = Math.max(0, Math.min(1, -(fgs[1].rotation.x - fgs[1].userData.rx - 0.9) / 1.5));   // how closed the hand is
-      tg.userData.j.rotation.x = Math.min(0, tb) * 0.6 - 0.5 * fist; tg.userData.w.rotation.set(-0.25 * fist, -tg.userData.s * 0.95 * fist, 0); tg.userData.w.position.set(tg.userData.s * 0.012 * fist, -0.012 * fist, -0.02 * fist);   // in a fist the thumb lies across the fingers
+      tg.userData.j.rotation.x = Math.min(0, tb) * 0.6 - 0.6 * fist; tg.userData.w.rotation.set(-0.9 * fist, -tg.userData.s * 1.4 * fist, 0); tg.userData.w.position.set(tg.userData.s * 0.01 * fist, -0.03 * fist, -0.03 * fist);   // in a fist the thumb lies across the fingers
     }
     [-1, 1].forEach(function (s) {
       var g = new T.Group(), sleeve = new T.Group(), up = new T.Group();
@@ -11566,7 +11566,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         parent.add(m); return m;
       }
       function shape(name, rings) { return CHAR.geoc("vm-" + name, function () { return CHAR.tube(rings, 32, 3); }); }
-      var arm = part(sleeve, shape("arm", [[-0.069, 0.028, 0.019], [-0.042, 0.065, 0.044], [0, 0.074, 0.061], [0.04, 0.074, 0.061], [0.23, 0.083, 0.075],
+      var arm = part(sleeve, shape("arm2", [[-0.15, 0.024, 0.02], [-0.135, 0.058, 0.044], [-0.1, 0.07, 0.052], [-0.04, 0.074, 0.058], [0, 0.076, 0.062], [0.04, 0.074, 0.061], [0.23, 0.083, 0.075],
         [0.56, 0.097, 0.093], [0.86, 0.098, 0.096], [1, 0.087, 0.086], [1.06, 0.055, 0.055], [1.08, 0.0001, 0.0001]]), 0.005);
       var fabric = part(sleeve, shape("long", [[0, 0.088, 0.088], [0.048, 0.112, 0.11], [0.13, 0.118, 0.116],
         [0.45, 0.113, 0.112], [0.82, 0.12, 0.12], [1, 0.1, 0.1], [1.06, 0.01, 0.01]]), 0.007);
@@ -13398,7 +13398,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var pY = -1.02 + up * (0.3 + 0.3 * rk) + h.ax * 0.14 + br * 0.004 + cam.hy * 0.8 + lagY * 0.1;   /* v303: higher at the front of the swing, clearly in view when running */
             var pX = h.s * (0.62 - up * (0.1 + 0.1 * rk) + h.ax * 0.05) - lagX * 0.3 + cam.hx;
             var pZ = -0.52 - up * (0.16 + 0.08 * rk) + (1 - fr) * 0.06 * amp + cam.hz;
-            var rX = 0.25 + up * (0.42 + 0.3 * rk) - (1 - fr) * 0.12 * amp + h.ax * 0.25, rY = h.s * (0.22 + up * (0.06 + 0.02 * rk)), rZ = -h.s * (1.3 - up * 0.5 * rk - 0.12 * h.ax);   /* running: the fist turns so its knuckles face forward */
+            var rX = 0.25 + up * (0.42 + 0.3 * rk) - (1 - fr) * 0.12 * amp + h.ax * 0.25, rY = h.s * (0.22 + up * (0.06 + 0.02 * rk)), rZ = -h.s * (1.3 - up * 2.1 * rk - 0.12 * h.ax);   /* running: the fist turns so its knuckles face forward */
             if (pz > 0) {   // reach forward with an open hand (take / place money)
               var e = pz; pX += (h.s * 0.26 - pX) * e; pY += (-0.46 - pY) * e; pZ += (-0.92 - pZ) * e; rX += (0.72 - rX) * e;   // the forearm angles down out of view, so the sleeve never crosses the camera rY += (h.s * 0.12 - rY) * e; rZ += (-h.s * 0.55 - rZ) * e;
             }
