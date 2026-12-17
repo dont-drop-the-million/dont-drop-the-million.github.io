@@ -71,6 +71,7 @@ A Hebrew TV-studio quiz game for 1 to 4 players with a big 3D casino, built as a
 - v200 friend requests arrive at once: `frLink` puts `fq: [{u: other uid, at}]` (90 s) into the lobby presence; `frPingCheck()` (every frTick + onPeers) reloads requests and shows a toast. The 20 s poll stays as a fallback. Testing two users: second origin http://127.0.0.1:PORT has its own localStorage.
 
 ## Rotating Lucky Shop (v201)
+- Dec 17, 2026 (Codex): `lobbyExtras` now uses `vehicleKit` for the red fastback and retro Lucky Truck. The taller window has five walnut display bays, a striped canopy and enamel panels. `shopEmblem` draws the product artwork on the counter and info card. Keep `LB_TRUCK.spots`, aim, collision volumes, stock and prices unchanged.
 - Spec: `docs/superpowers/specs/2026-12-03-rotating-shop-design.md`. The counter (`shopDesk`) has 5 stands; `casApi().shopSpots` = [{hx, hz (hall), x, u (map), y}] + `.sign`.
 - Goods change every 5 min (`SHOP_MS`): `shopStock(window, key)` from a seed (window + room code, or `s:<uid>` alone), so every page shows the same goods with no traffic. Rooms: 1-2 spots are pranks (money), the rest lucky items (tickets).
 - First come first served: each seat lists its bought spots in `sb_<seat>` = {w, s: [spots]}; solo: localStorage `dd-shopb`. `shopSold()` merges them.
