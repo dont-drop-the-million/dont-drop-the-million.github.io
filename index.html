@@ -12144,7 +12144,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function seg(key, len, r0, r1) { return CHAR.geoc("vm6-" + key, function () { var c = capsuleGeo(r0, r1, len, 24); c.rotateX(-Math.PI / 2); c.translate(0, 0, -len / 2); return c; }); }
       var fh = [0.155, 0.172, 0.164, 0.134], fr = [0.031, 0.0325, 0.0318, 0.0285], fgs = [];
       for (var k = 0; k < 4; k++) {
-        var fg = new T.Group(); fg.position.set(s * (k - 1.5) * 0.067, 0.004 - Math.abs(k - 1.4) * 0.003, -0.2 + Math.abs(k - 1.3) * 0.01); fg.rotation.set(0.02, s * (1.5 - k) * 0.035, 0);
+        var fg = new T.Group(); fg.position.set(s * (k - 1.5) * 0.077, 0.004 - Math.abs(k - 1.4) * 0.003, -0.2 + Math.abs(k - 1.3) * 0.01); fg.rotation.set(0.02, s * (1.5 - k) * 0.05, 0);
         var c0 = new T.Group(); fg.add(c0); var L = fh[k], l1 = L * 0.42, l2 = L * 0.31, l3 = L * 0.27, r = fr[k];
         bare(c0, seg("f1w" + k, l1, r * 1.05, r * 0.97));
         var j1 = new T.Group(); j1.position.z = -l1; c0.add(j1); bare(j1, seg("f2" + k, l2, r * 0.97, r * 0.94));
@@ -12152,7 +12152,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         fg.userData.rx = fg.rotation.x; fg.userData.j = [c0, j1, j2]; fgs.push(fg); g.add(fg);
       }
       // the thumb: a thick base that swells out of the palm's side (the soft mound) and one round finger after it
-      var tg = new T.Group(); tg.position.set(-s * 0.092, -0.014, -0.05); tg.rotation.set(-0.15, s * 0.5, 0);
+      var tg = new T.Group(); tg.position.set(-s * 0.1, -0.014, -0.05); tg.rotation.set(-0.15, s * 0.78, 0);
       var tw = new T.Group(); tg.add(tw); bare(tw, seg("t1b", 0.07, 0.04, 0.036));
       var tj = new T.Group(); tj.position.z = -0.07; tw.add(tj); bare(tj, seg("t2c", 0.082, 0.037, 0.034)); tg.userData.j = tj; tg.userData.w = tw; tg.userData.s = s; g.add(tg);
       palm.onBeforeRender = function () { vmSplit(fgs, tg); };
