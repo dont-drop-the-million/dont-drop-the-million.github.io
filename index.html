@@ -14220,7 +14220,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       },
       setAvatar: function (c, d, t, rt) {
         var av = avatars[c.r], root = av.root;
-        // first person: your own body is there too (without the head), so looking down shows your hands at your sides and a little of you
+        // In first person the local body is visible below the camera. Keep its arms out of the walking view.
         var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp0 = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0 && !WCMIR.fp, fp = fp0 && !lobbyOn,   /* v280: in the restroom your full body is drawn for the mirror (on a layer the main camera skips) */ shOnly = fp0 && lobbyOn, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
@@ -14289,7 +14289,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
         }
         av.bundle.visible = carrying && !fp;
-        var fpDown = fp && -(c.pitch || 0) > 0.5 && !carrying && !heldKind;
+        var fpDown = fp && c.spd <= 0.01 && -(c.pitch || 0) > 0.5 && !carrying && !heldKind;
         if (fp && !fpDown) { av.arms[0].visible = av.arms[1].visible = false; } else { av.arms[0].visible = av.arms[1].visible = true; if (fp && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x += 0.38; av.arms[1].rotation.x += 0.38; av.arms[0].rotation.z -= 0.16; av.arms[1].rotation.z += 0.16; } }   // the first-person hands hold it; your own arms hang a touch forward and out, so you see them when you look down
         if (carrying) { var cnt = clamp(Math.ceil(c.carry / UNIT), 1, 6); if (av.bundleCount !== cnt) { av.bundleCount = cnt; avatarSetCount(av, cnt); } }
         av.head.rotation.z = emo === "sad" ? 0.18 : (emo === "cheer" ? Math.sin(t / 120) * 0.08 : 0);
@@ -14549,16 +14549,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             h.g.position.set(h.s * 0.36 - lagX * 0.5 + Math.sin(ph) * 0.012 * wa + cam.hx * 0.6, -0.5 - bobY * 0.4 + lagY * 0.3 + idle + sl * 0.26 + cam.hy * 0.6 - me.cr * 0.02, -0.88 + sl * 0.38 + cam.hz * 0.6);
             h.g.rotation.set(0.35, -h.s * 0.12, -h.s * 1.35);
           } else {
-            // the hands hang at your sides like real arms: out of view when you stand still and look ahead. Walking swings them forward
-            // (opposite the legs) so they peek in at the bottom corners, running swings them higher, looking down brings them into view,
-            // a jump lifts them out to the sides, and pressing E (take / place) reaches one hand forward
-            // First-person arms the way first-person games with this look do it (Evade, Nico's Nextbots and friends): the arms are part of
-            // the body, so standing still they hang at your sides out of view. Moving swings them: each hand travels a natural arc
-            // (forward, up and in on the front swing; back, down and out on the back swing), opposite the legs. Walking only lets the
-            // knuckles peek in at the front of the swing; running pumps the hands clearly into the bottom corners as loose fists.
-            // Angles are anatomical: palm facing in, thumb on top, wrist straight with the forearm, the forearm rising from below the
-            // screen toward the hand. Looking down hands over to your real body (arms at your sides).
-            var pz = h.s === pokeS ? pa : 0, air = me.jy > 0.03 ? 1 : 0, cr = me.cr || 0, lookDn = -(me.pitch || 0);
+            // Hide only empty hands while moving, including the last part of the stride as we stop.
+            // Presses, held objects and basketball have their own poses above. Keep the take/place reach.
+            var pz = h.s === pokeS ? pa : 0;
+            if (pz <= 0 && (me.spd > 0.01 || wa > 0.01)) {
+              h.g.visible = false;
+              h.vt = null;
+              h.ax = 0;
+              return;
+            }
+            var air = me.jy > 0.03 ? 1 : 0, cr = me.cr || 0, lookDn = -(me.pitch || 0);
             // v144: looking down, the hands slide smoothly down out of the view (instead of popping away at one angle), and your real body takes over
             var dnK = clamp((lookDn - 0.18) / 0.4, 0, 1); dnK = dnK * dnK * (3 - 2 * dnK);
             h.g.visible = dnK < 0.995 || pz > 0.02;
