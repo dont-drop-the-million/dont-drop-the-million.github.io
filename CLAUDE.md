@@ -274,3 +274,6 @@ In third person a dark rectangle showed over the player's head in front of light
 
 ### 2026-12-18 · Looking down in the lobby: normal hands
 The user: in the lobby the hands looked very strange when looking down (huge sleeves, cut-off lumps while running). The lobby showed the arms without the first-person step back of the body (0.26 back, 0.14 down), so they stood inside the camera. Now the glance (`lobbyArms`) uses the same pose as the casino / studio (`fpB`), shows torso, hips, legs and arms (head, collar, belt stay shadow-only), and the step back grows with the pitch (`back`, 0.2 to 0.5 rad) so your shadow never jumps. The arm poses themselves are the normal avatar ones everywhere. A first version straightened the arms of every first-person glance; the user wanted the old casino run back, so that was removed: do not add it again. (Testing: a virtual clock that runs ahead of the real one makes negative frame times, which push the camera down and fake huge sleeves; cancel the real frame loop between steps.)
+
+## Casino sculpture update (2026-12-18)
+The three Lucky Bar statues now use casinoRelief for batched gilded details, layered wings, amphora and sun shield. The entrance fountain shares the same palette, with a lotus bowl and a falling water curtain. Keep the original collision radius and align spray and ripple positions with the bowl and nozzles.
