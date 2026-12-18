@@ -12070,6 +12070,29 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // v304w: a soft contact shadow on the felt under each seated hand (the user: the hands looked like they float above the table)
     var vmShTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(0,0,0,0.55)"); gr.addColorStop(0.55, "rgba(0,0,0,0.3)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
     function vmShadow(h) { var m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: vmShTex, transparent: true, depthWrite: false, opacity: 0 })); m.frustumCulled = false; m.userData.t = -1e9; m.onBeforeRender = function () { m.material.opacity = performance.now() - m.userData.t < 80 ? 0.6 : 0; }; vm.add(m); h.shadow = m; }
+    // Fan the fingers from their knuckles. Split the thumb turn between the two joints
+    // so its web stays rounded and the heel of the palm stays attached to the wrist.
+    function vmTablePose(h, breath) {
+      h.tablePose = true;
+      h.cuff.position.z = 0.067;   // keep the cuff behind the fleshy base of the open thumb
+      h.f.forEach(function (f, k) {
+        f.rotation.x = f.userData.rx - 0.098 - 0.022 * Math.abs(k - 1) + 0.012 * breath;
+        f.rotation.y = h.s * (1.5 - k) * 0.108;
+      });
+      h.tg.rotation.set(h.tr.x + 0.06, h.tr.y + h.s * 0.16, h.tr.z);
+      h.tg.userData.j.rotation.y = h.s * 0.28;
+      h.tg.userData.fist = 0; h.tg.userData.fistAt = performance.now();
+      vmSplit(h.f, h.tg);
+    }
+    function vmTableReset(h) {
+      if (!h.tablePose) return;
+      h.tablePose = false;
+      h.cuff.position.z = 0;
+      h.f.forEach(function (f) { f.rotation.y = f.userData.ry; });
+      h.tg.rotation.copy(h.tr);
+      h.tg.userData.j.rotation.y = 0;
+      h.tg.userData.fistAt = -1e9; h.shadow.userData.t = -1e9;
+    }
     function vmHandMesh(h) {
       if (!vmHandJ) vmHandJ = fetch("hand-fp.json").then(function (r) { if (!r.ok) throw 0; return r.json(); });
       vmHandJ.then(function (J) {
@@ -12152,7 +12175,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         bare(c0, seg("f1w" + k, l1, r * 1.05, r * 0.97));
         var j1 = new T.Group(); j1.position.z = -l1; c0.add(j1); bare(j1, seg("f2" + k, l2, r * 0.97, r * 0.94));
         var j2 = new T.Group(); j2.position.z = -l2; j1.add(j2); bare(j2, seg("f3" + k, l3, r * 0.94, r * 0.9));
-        fg.userData.rx = fg.rotation.x; fg.userData.j = [c0, j1, j2]; fgs.push(fg); g.add(fg);
+        fg.userData.ry = fg.rotation.y; fg.userData.rx = fg.rotation.x; fg.userData.j = [c0, j1, j2]; fgs.push(fg); g.add(fg);
       }
       // the thumb: a thick base that swells out of the palm's side (the soft mound) and one round finger after it
       var tg = new T.Group(); tg.position.set(-s * 0.088, -0.012, -0.065); tg.rotation.set(-0.05, s * 0.62, 0);
@@ -14453,31 +14476,37 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       cameraPos: function () { return camera.position.clone(); },
       cam: function () { return camera; },
       setHands: function (on) { vm.visible = on; },
-      seatHands: function (on, S) { seatOn = on && S && S.handPts ? S : null; },
-      setCamFn: function (f) { camFn = f; },
+      seatHands: function (on, S) {
+        seatOn = on && S && S.handPts ? S : null;
+        if (!seatOn || (pokeP && pokeT >= 0)) vmHands.forEach(vmTableReset);
+      },
+      setCamFn: function (f) { if (!f && seatOn) { seatOn = null; vmHands.forEach(vmTableReset); } camFn = f; },
       tv: function (sp) { studioTV.set(sp); },
       tvPick: function (nx, ny) { return studioTV.pick(nx, ny); },
       setHall: function (on, force) { if (lobbyOn) return; if (hallFlag === on && !force) return; hallFlag = on; var k = VDM; scene.fog.near = (on ? 70 : 24) * k; scene.fog.far = (on ? 230 : 62) * k; camera.far = (on ? 240 : 70) * k + 10; camera.updateProjectionMatrix(); },
       setView: function (k) { VDM = k > 0 ? k : 1; this.setHall(!!hallFlag, true); },   // v202: view distance from the settings (1 = near, 1.6 = normal, 2.4 = far)
       render: function () { if (gd) { gd.o += (gd.tgt - gd.o) * 0.08; if (Math.abs(gd.tgt - gd.o) < 0.002) gd.o = gd.tgt; gd.bo.position.x = 1.5 * gd.o; gd.bo.rotation.y = -Math.PI / 2 * gd.o; gd.rope.visible = gd.o < 0.3; gd.hinges.forEach(function (h) { h.g.rotation.y = h.q * 1.65 * Math.max(0, gd.o - 0.4) / 0.6; }); } var bt = Math.floor(performance.now() / 320); for (var bk2 = 0; bk2 < casinoBulbs.length; bk2++) casinoBulbs[bk2].color.setHex(((bt + bk2) % 2) ? 0xfff0b8 : 0x6a4a10); for (var ek in exits) { var ex = exits[ek]; ex.o += (ex.tgt - ex.o) * 0.12; if (Math.abs(ex.tgt - ex.o) < 0.002) ex.o = ex.tgt; ex.hg.rotation.y = -ex.o * 1.75; } if (camFn) { vm.visible = false; camFn(camera); if (seatOn && !(pokeP && pokeT >= 0)) { var tn = performance.now() / 1000, SS = seatOn; vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; camera.updateMatrixWorld(); var vq = new T.Quaternion(); vm.getWorldQuaternion(vq); vq.invert();
-        // v131/v142: both hands lie straight and parallel on the felt, pointing at the table, pulled back so only the fingers peek in above the bet bar,
-        // and they "breathe": a slow ~4.5 s rise and fall with a hair of forward drift, a tiny tilt and a soft finger curl
-        var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6), PK = { tw: 0.0, c: 0.05, ck: 0.0, th: 0.0, y: -0.01, roll: 0.0, sy: -0.56, sx: 0.23, k: 0.72, fist: 0, ty: 0.0, tz: 0, p: 0.3 };
-        var vfw = new T.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())); vfw.y = 0; vfw.normalize(); var vrt = new T.Vector3(-vfw.z, 0, vfw.x);   // the hands point straight ahead of the view at every table
+        // Open hands resting on the felt. Space in screen heights so the thumbs stay apart on narrow screens.
+        var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6), PK = { tw: 0.44, sy: -0.495, sx: Math.min(0.62, 0.55 / camera.aspect), k: 0.71 * Math.min(1, camera.aspect / 0.75), p: 0.17 };
+        var vfw = new T.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())); vfw.y = 0; vfw.normalize(); var vrt = new T.Vector3(-vfw.z, 0, vfw.x);
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = vfw.clone().addScaledVector(vrt, -h.s * PK.tw).normalize();
-          var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * (PK.sx || 0.28), PK.sy || -0.58), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0, P0 = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0);
-            // v304u: the hand points along the screen's up line through it, so it stands straight in the view at every table (the user: straight)
-            var rc1 = new T.Raycaster(); rc1.setFromCamera(new T.Vector2(h.s * (PK.sx || 0.28), (PK.sy || -0.58) + 0.3), camera); var dy1 = rc1.ray.direction.y;
+          var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * PK.sx, PK.sy), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0, P0 = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0);
+            // First solve the projected vertical, then rotate each wrist inward by the same amount.
+            var rc1 = new T.Raycaster(); rc1.setFromCamera(new T.Vector2(h.s * PK.sx, PK.sy + 0.3), camera); var dy1 = rc1.ray.direction.y;
             var du = d.clone(); if (dy1 < -0.02) { du = rc1.ray.origin.clone().addScaledVector(rc1.ray.direction, (wp.y - rc1.ray.origin.y) / dy1).sub(P0); du.y = 0; if (du.lengthSq() > 1e-6) du.normalize(); else du.copy(d); }
-            // the hand is tilted up toward the view (PK.p), so it must turn until its tilted axis lies in the plane of the camera and that screen line: then it stands straight in the view
-            var Cw = camera.getWorldPosition(new T.Vector3()), cu = new T.Vector3(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())), nn = new T.Vector3().subVectors(P0, Cw).cross(cu).normalize(), ee = PK.p != null ? PK.p : -0.06, kk = -Math.tan(ee) * nn.y, RR = Math.hypot(nn.x, nn.z);
+            // Account for the tilt of the hand above the felt.
+            var Cw = camera.getWorldPosition(new T.Vector3()), cu = new T.Vector3(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())), nn = new T.Vector3().subVectors(P0, Cw).cross(cu).normalize(), ee = PK.p, kk = -Math.tan(ee) * nn.y, RR = Math.hypot(nn.x, nn.z);
             d.copy(du); if (RR > 1e-4 && Math.abs(kk / RR) < 1) { var ph = Math.atan2(nn.z, nn.x), ac = Math.acos(kk / RR), h1 = new T.Vector3(Math.cos(ph + ac), 0, Math.sin(ph + ac)), h2 = new T.Vector3(Math.cos(ph - ac), 0, Math.sin(ph - ac)); d.copy(h1.dot(du) > h2.dot(du) ? h1 : h2); }
             d.addScaledVector(new T.Vector3(-d.z, 0, d.x), -h.s * PK.tw).normalize();
             wp = P0.addScaledVector(du, -0.26 * sc); wp.y = SS.handPts[0].y;
-            var kz = PK.k || 0.72, Pc = wp.clone().addScaledVector(du, 0.25 * sc * kz / 0.9); Pc.y = SS.handPts[0].y + 0.003; var sx3 = new T.Vector3().crossVectors(du, new V3(0, 1, 0)).normalize(), sq = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(sx3, du, new V3(0, 1, 0)));
+            var kz = PK.k, Pc = wp.clone().addScaledVector(d, 0.25 * sc * kz / 0.9); Pc.y = SS.handPts[0].y + 0.003; var sx3 = new T.Vector3().crossVectors(d, new V3(0, 1, 0)).normalize(), sq = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(sx3, d, new V3(0, 1, 0)));
             h.shadow.position.copy(vm.worldToLocal(Pc)); h.shadow.quaternion.copy(vq).multiply(sq); h.shadow.scale.set(0.36 * sc * kz / 0.9, 0.62 * sc * kz / 0.9, 1); h.shadow.userData.t = performance.now(); }
-          var b = h.s > 0 ? br2 : br; wp.y += (PK.y + 0.0025 + 0.0011 * b) * sc; wp.addScaledVector(d, 0.0011 * b * sc);   // v149: barely there
-          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), (PK.p != null ? PK.p : -0.06) + 0.004 * b)).multiply(new T.Quaternion().setFromAxisAngle(new V3(0, 0, 1), h.s * PK.roll)); h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(PK.k || 0.72); h.tg.userData.fist = PK.fist || 0; h.tg.userData.fistAt = performance.now(); h.f.forEach(function (f, k) { f.rotation.x = f.userData.rx - PK.c - PK.ck * Math.abs(k - 1) + 0.012 * b; }); h.tg.rotation.copy(h.tr); h.tg.rotation.x = h.tr.x + PK.th; h.tg.rotation.y = h.tr.y + h.s * (PK.ty || 0); h.tg.rotation.z = h.tr.z + h.s * (PK.tz || 0); }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); try { studioCull(); } catch (e) { } try { WCMIR.render(camera); } catch (e) { } REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
+          var b = h.s > 0 ? br2 : br; wp.y += (0.060 + 0.0011 * b) * sc; wp.addScaledVector(d, 0.0011 * b * sc);   // v149: barely there
+          h.g.visible = true; h.g.position.copy(vm.worldToLocal(wp)); var m4 = new T.Matrix4().lookAt(new V3(0, 0, 0), d, new V3(0, 1, 0)), wq = new T.Quaternion().setFromRotationMatrix(m4); 
+          wq.multiply(new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), PK.p + 0.004 * b));
+          h.g.quaternion.copy(vq).multiply(wq); h.g.scale.setScalar(PK.k);
+          vmTablePose(h, b);
+        }); } if (pokeP && pokeT >= 0) { var pn = performance.now(); vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; vmHands.forEach(function (h) { if (h.s === pokeS) pokeHand(h, pn); else h.g.visible = false; }); } } if (window.__dtmHook) window.__dtmHook(camera, avatars); try { studioCull(); } catch (e) { } try { WCMIR.render(camera); } catch (e) { } REFL.render(camera, hallFlag); POST.strength(hallFlag ? 0.5 : 0.7); POST.render(scene, camera); }
     };
     // compile everything once up front so the first loss does not hitch
     [new T.Mesh(billMini, M.cream), new T.Mesh(sparkGeo, goldMat)].forEach(function (m) { m.position.set(0, -40, 0); scene.add(m); });
