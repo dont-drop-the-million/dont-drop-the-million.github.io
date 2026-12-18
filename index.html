@@ -12075,7 +12075,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function vmTablePose(h, breath) {
       h.tablePose = true;
       if (vmInkS) vmInkS.color.copy(vmSkin.color).multiplyScalar(0.58).lerp(vmInk.color, 0.12);
-      h.cuff.position.z = 0.067;
+      h.cuff.position.z = 0.052;
       var curl = h.s > 0 ? 0.4 : 0.27;
       h.f.forEach(function (f, k) {
         f.rotation.x = f.userData.rx - curl - 0.022 * k + 0.014 * breath;
@@ -14491,7 +14491,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       setView: function (k) { VDM = k > 0 ? k : 1; this.setHall(!!hallFlag, true); },   // v202: view distance from the settings (1 = near, 1.6 = normal, 2.4 = far)
       render: function () { if (gd) { gd.o += (gd.tgt - gd.o) * 0.08; if (Math.abs(gd.tgt - gd.o) < 0.002) gd.o = gd.tgt; gd.bo.position.x = 1.5 * gd.o; gd.bo.rotation.y = -Math.PI / 2 * gd.o; gd.rope.visible = gd.o < 0.3; gd.hinges.forEach(function (h) { h.g.rotation.y = h.q * 1.65 * Math.max(0, gd.o - 0.4) / 0.6; }); } var bt = Math.floor(performance.now() / 320); for (var bk2 = 0; bk2 < casinoBulbs.length; bk2++) casinoBulbs[bk2].color.setHex(((bt + bk2) % 2) ? 0xfff0b8 : 0x6a4a10); for (var ek in exits) { var ex = exits[ek]; ex.o += (ex.tgt - ex.o) * 0.12; if (Math.abs(ex.tgt - ex.o) < 0.002) ex.o = ex.tgt; ex.hg.rotation.y = -ex.o * 1.75; } if (camFn) { vm.visible = false; camFn(camera); if (seatOn && !(pokeP && pokeT >= 0)) { var tn = performance.now() / 1000, SS = seatOn; vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; camera.updateMatrixWorld(); var vq = new T.Quaternion(); vm.getWorldQuaternion(vq); vq.invert();
         // Open hands resting on the felt. Space in screen heights so the thumbs stay apart on narrow screens.
-        var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6), PK = { tw: 0.14, sy: camera.aspect < 1 ? -0.58 : -0.718, sx: Math.min(0.54, 0.475 / camera.aspect), k: 0.695 * Math.min(1, camera.aspect / 0.79), p: 0.22 };
+        var inset = Math.min(0.51, (SS.handBarHeight || 0) / Math.max(1, RH));
+        var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6), PK = { tw: 0.14, sy: -1.015 + 2 * inset, sx: Math.min(0.49, 0.475 / camera.aspect), k: 0.70 * Math.min(1, camera.aspect / 0.69), p: 0.22 };
         var vfw = new T.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())); vfw.y = 0; vfw.normalize(); var vrt = new T.Vector3(-vfw.z, 0, vfw.x);
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = vfw.clone().addScaledVector(vrt, -h.s * PK.tw).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * PK.sx, PK.sy), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0, P0 = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0);
@@ -14502,7 +14503,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var Cw = camera.getWorldPosition(new T.Vector3()), cu = new T.Vector3(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())), nn = new T.Vector3().subVectors(P0, Cw).cross(cu).normalize(), ee = PK.p, kk = -Math.tan(ee) * nn.y, RR = Math.hypot(nn.x, nn.z);
             d.copy(du); if (RR > 1e-4 && Math.abs(kk / RR) < 1) { var ph = Math.atan2(nn.z, nn.x), ac = Math.acos(kk / RR), h1 = new T.Vector3(Math.cos(ph + ac), 0, Math.sin(ph + ac)), h2 = new T.Vector3(Math.cos(ph - ac), 0, Math.sin(ph - ac)); d.copy(h1.dot(du) > h2.dot(du) ? h1 : h2); }
             d.addScaledVector(new T.Vector3(-d.z, 0, d.x), -h.s * PK.tw).normalize();
-            wp = P0.addScaledVector(du, -0.26 * sc); wp.y = SS.handPts[0].y;
+            wp = P0; wp.y = SS.handPts[0].y;
             var kz = PK.k, Pc = wp.clone().addScaledVector(d, 0.29 * sc * kz / 0.9); Pc.y = SS.handPts[0].y + 0.003; var sx3 = new T.Vector3().crossVectors(d, new V3(0, 1, 0)).normalize(), sq = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(sx3, d, new V3(0, 1, 0)));
             h.shadow.position.copy(vm.worldToLocal(Pc)); h.shadow.quaternion.copy(vq).multiply(sq); h.shadow.scale.set(0.36 * sc * kz / 0.9, 0.70 * sc * kz / 0.9, 1); h.shadow.userData.t = performance.now(); }
           var b = h.s > 0 ? br2 : br; wp.y += (0.037 + 0.0011 * b) * sc; wp.addScaledVector(d, 0.0011 * b * sc);   // v149: barely there
@@ -19326,7 +19327,20 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     S.pop = function (a, b, kind) { if (TS === S && S.alive && kind === "win") TB_OUT.push({ id: clientId + ":" + (++tbSeq), t: S.id, a: String(a).slice(0, 24), b: String(b || "").slice(0, 28), k: kind || "", at: Date.now() }); var p = $("wcPop"); if (!p) return; p.innerHTML = "<b>" + a + "</b><small>" + b + "</small>"; p.className = "show " + (kind || ""); clearTimeout(S.popT); S.popT = setTimeout(function () { p.className = ""; }, 2000); };
     S.big = function (t) { var e = $("wcBig"); if (e) e.textContent = t == null ? "" : t; };
     S.onQ = function (e) { if (e.key === "q" || e.key === "Q") { e.preventDefault(); closeCasino(); } }; document.addEventListener("keydown", S.onQ);
-    S.hudClean = function () { clearInterval(S.hudT); clearTimeout(S.popT); document.removeEventListener("keydown", S.onQ); var w = $("wc"); if (w) w.remove(); if ($("tgBar")) $("tgBar").style.display = ""; if ($("tgMsg")) $("tgMsg").style.display = ""; };
+    // Anchor resting wrists to the visible edge of the felt. The action bar wraps on small screens.
+    var handBarObserver;
+    if (S.g === "blackjack" || S.g === "hilo" || S.g === "poker") {
+      var bar = d.querySelector(".wcmain");
+      var measure = function () { S.handBarHeight = Math.max(0, els.stage.getBoundingClientRect().bottom - bar.getBoundingClientRect().top); };
+      measure();
+      if (window.ResizeObserver) {
+        handBarObserver = new ResizeObserver(measure);
+        handBarObserver.observe(els.stage);
+        handBarObserver.observe(d);
+        handBarObserver.observe(bar);
+      }
+    }
+    S.hudClean = function () { if (handBarObserver) handBarObserver.disconnect(); clearInterval(S.hudT); clearTimeout(S.popT); document.removeEventListener("keydown", S.onQ); var w = $("wc"); if (w) w.remove(); if ($("tgBar")) $("tgBar").style.display = ""; if ($("tgMsg")) $("tgMsg").style.display = ""; };
     showVal();
   }
   function tablePick(S, ev, y) {
