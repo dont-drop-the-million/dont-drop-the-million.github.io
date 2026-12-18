@@ -6813,6 +6813,11 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       return new T.LatheGeometry(sm, 48);
     }
     var inkMat = new T.MeshBasicMaterial({ color: 0x07051a, side: T.BackSide });
+    // the outline grows a little with distance, so it stays about one pixel wide and people keep their black line from across the hall; on = which points are outline
+    function inkGrow(sh, on) {
+      sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n { vec3 ikN = normalMatrix * normal; float ikD = length(mvPosition.xyz); mvPosition.xyz += ikN / (length(ikN) + 1e-4) * clamp(ikD * 0.0017 - 0.009, 0.0, 0.036) * " + (on || "1.0") + "; gl_Position = projectionMatrix * mvPosition; }");
+    }
+    inkMat.onBeforeCompile = function (sh) { inkGrow(sh); };
     function ink(mesh, t) {
       var g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
       var sz = new T.Vector3(); g.boundingBox.getSize(sz);
@@ -9803,7 +9808,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function bandLook(ex) { return mkLook("guest", !!ex.fem, ex); }
           // ----- baking -----
           // v248: casino guests a little less bright (the hall is brightened as a whole, and the people glowed)
-          function flatMat() { return FLATM || (FLATM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, color: 0xc8c8c8, emissive: new T.Color(0x0e0e18) })); }
+          function flatMat() { return FLATM || (FLATM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, color: 0xc8c8c8, emissive: new T.Color(0x0e0e18) }), FLATM.onBeforeCompile = function (sh) { inkGrow(sh, "step(distance(color, vec3(0.0275, 0.0196, 0.102)), 0.004)"); }, FLATM); }
           function texMat(m) { var c = TEXM[m.uuid]; if (!c) { c = m.clone(); if (c.emissive) c.emissive = new T.Color(0x0e0e18); if (c.color) c.color.multiplyScalar(0.8); TEXM[m.uuid] = c; } return c; }
           var _m4 = new T.Matrix4(), _inv = new T.Matrix4(), _va = new T.Vector3(), _na = new T.Vector3(), _nm3 = new T.Matrix3(), _cc = new T.Color();
           var CELL = 0, LODC = [0, 0.02, 0.07];   // v242: finer merge grids for the far versions (0.05 / 0.13 looked blocky, like pixels, from across the hall)
@@ -9822,7 +9827,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             return { P: oP, N: oN, C: oC, U: oU, I: oI };
           }
           function bakeNodes(nodes, skip, relNode) {
-            var P = [], N = [], C = [], I = [], n = 0, tex = {}, any = false, KP = [], KN = [], KC = [], KI = [], kn = 0;
+            var P = [], N = [], C = [], I = [], n = 0, tex = {}, any = false, KP = [], KN = [], KC = [], KI = [], kn = 0, HL = [{ P: [], N: [], C: [], I: [] }, { P: [], N: [], C: [], I: [], o: null }];
             if (relNode) _inv.copy(relNode.matrixWorld).invert(); else _inv.identity();
             function addMesh(o) {
               var g = o.geometry, pos = g.attributes.position; if (!pos) return; _m4.multiplyMatrices(_inv, o.matrixWorld);
@@ -9836,7 +9841,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 var gg = g.clone(); gg.applyMatrix4(_m4); if (!gg.attributes.normal) gg.computeVertexNormals(); var t = tex[mat.uuid] || (tex[mat.uuid] = { mat: texMat(mat), list: [] }); t.list.push(gg); return;
               }
               var hull = mat === inkMat, col = hull ? 0x07051a : (mat.color ? mat.color.getHex() : 0xffffff); _cc.setHex(col);
-              if (hull && CELL > 0) return;   // v245: the far versions have no ink outline (merged on a grid it poked through faces as a black line; from afar it is not needed)
+              // the far versions get their outline from the body part under it (o.parent), merged on the same grid and only then pushed out. Merging the
+              // outline shell itself moved it inside the body, and it poked through faces as a black line (v245 had dropped it for that)
+              if (hull && CELL > 0) {
+                var bm = o.parent, bg0 = bm && bm.isMesh && bm.geometry, bp = bg0 && bg0.attributes.position, bn = bg0 && bg0.attributes.normal; if (!bp || !bn) return;
+                var bu = bm.userData; if (bu.eyeO || bu.fine || bu.face || bu.gls || bu.blush) return;
+                if (!bg0.boundingSphere) bg0.computeBoundingSphere(); if (bg0.boundingSphere.radius < CELL * 1.2) return;   // tiny parts need no line of their own
+                _m4.multiplyMatrices(_inv, bm.matrixWorld); _nm3.getNormalMatrix(_m4); var hs = HL[bm.material && bm.material.userData && bm.material.userData.shade ? 1 : 0], hn = hs.P.length / 3; if (hs === HL[1]) hs.o = new T.Vector3().setFromMatrixPosition(_m4);
+                for (var hi = 0; hi < bp.count; hi++) { _va.fromBufferAttribute(bp, hi).applyMatrix4(_m4); hs.P.push(_va.x, _va.y, _va.z); _na.fromBufferAttribute(bn, hi).applyMatrix3(_nm3).normalize(); hs.N.push(_na.x, _na.y, _na.z); hs.C.push(_cc.r, _cc.g, _cc.b); }
+                var hx = bg0.index, hc = hx ? hx.count : bp.count; for (var hk = 0; hk < hc; hk += 3) hs.I.push((hx ? hx.getX(hk) : hk) + hn, (hx ? hx.getX(hk + 2) : hk + 2) + hn, (hx ? hx.getX(hk + 1) : hk + 1) + hn);
+                any = true; return;
+              }
               var nor = g.attributes.normal; if (!nor) { g.computeVertexNormals(); nor = g.attributes.normal; }
               _nm3.getNormalMatrix(_m4);
               var tP = keep ? KP : P, tN = keep ? KN : N, tC = keep ? KC : C, tI = keep ? KI : I, base = keep ? kn : n, hsh = mat.userData.shade ? g.attributes.color : null;
@@ -9848,7 +9863,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             function walk(o) { if (!o.visible || skip.indexOf(o) >= 0) return; if (o.isMesh) addMesh(o); for (var i = 0; i < o.children.length; i++) walk(o.children[i]); }
             nodes.forEach(walk);
             var out = { flat: null, tex: [] };
-            if (any) { var cl = n ? cluster(P, N, C, null, I) : { P: [], N: [], C: [], I: [] }; if (kn) { var koff = cl.P.length / 3; cl = { P: cl.P.concat(KP), N: cl.N.concat(KN), C: cl.C.concat(KC), I: cl.I.concat(KI.map(function (q) { return q + koff; })) }; } var bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(cl.P, 3)); bg.setAttribute("normal", new T.Float32BufferAttribute(cl.N, 3)); bg.setAttribute("color", new T.Float32BufferAttribute(cl.C, 3)); bg.setIndex(cl.P.length / 3 > 65000 ? new T.Uint32BufferAttribute(cl.I, 1) : new T.Uint16BufferAttribute(cl.I, 1)); bg.computeBoundingSphere(); out.flat = bg; }
+            if (any) { var cl = n ? cluster(P, N, C, null, I) : { P: [], N: [], C: [], I: [] }; HL.forEach(function (hs) {
+                if (!hs.I.length) return; var hl = cluster(hs.P, hs.N, hs.C, null, hs.I), hof = cl.P.length / 3, hp = hl.P, hN = hl.N, hj;
+                if (hs.o) {   // hair: only the outer side of the locks (their inner side turned into black patches), and from far away pushed straight out from the head
+                  var ho = hs.o, kI = []; for (hj = 0; hj < hl.I.length; hj += 3) { var t1 = hl.I[hj] * 3, t2 = hl.I[hj + 1] * 3, t3 = hl.I[hj + 2] * 3, e1 = hp[t2] - hp[t1], e2 = hp[t2 + 1] - hp[t1 + 1], e3 = hp[t2 + 2] - hp[t1 + 2], f1 = hp[t3] - hp[t1], f2 = hp[t3 + 1] - hp[t1 + 1], f3 = hp[t3 + 2] - hp[t1 + 2]; if ((e2 * f3 - e3 * f2) * (hp[t1] - ho.x) + (e3 * f1 - e1 * f3) * (hp[t1 + 1] - ho.y) + (e1 * f2 - e2 * f1) * (hp[t1 + 2] - ho.z) < 0) kI.push(hl.I[hj], hl.I[hj + 1], hl.I[hj + 2]); } hl.I = kI;
+                  if (CELL > 0.05) for (hj = 0; hj < hp.length; hj += 3) { var r1 = hp[hj] - ho.x, r2 = hp[hj + 1] - ho.y, r3 = hp[hj + 2] - ho.z, rl = Math.hypot(r1, r2, r3) || 1; hN[hj] = r1 / rl; hN[hj + 1] = r2 / rl; hN[hj + 2] = r3 / rl; }
+                }
+                for (hj = 0; hj < hp.length; hj++) hp[hj] += hN[hj] * 0.009; cl = { P: cl.P.concat(hl.P), N: cl.N.concat(hl.N), C: cl.C.concat(hl.C), I: cl.I.concat(hl.I.map(function (q) { return q + hof; })) }; });  if (kn) { var koff = cl.P.length / 3; cl = { P: cl.P.concat(KP), N: cl.N.concat(KN), C: cl.C.concat(KC), I: cl.I.concat(KI.map(function (q) { return q + koff; })) }; } var bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(cl.P, 3)); bg.setAttribute("normal", new T.Float32BufferAttribute(cl.N, 3)); bg.setAttribute("color", new T.Float32BufferAttribute(cl.C, 3)); bg.setIndex(cl.P.length / 3 > 65000 ? new T.Uint32BufferAttribute(cl.I, 1) : new T.Uint16BufferAttribute(cl.I, 1)); bg.computeBoundingSphere(); out.flat = bg; }
             for (var k2 in tex) { var t2 = tex[k2], gm = t2.list.length === 1 ? t2.list[0] : mergeGeos(t2.list); out.tex.push({ geo: gm, mat: t2.mat }); }
             return out;
           }
@@ -10639,7 +10660,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function hairInk(hex, U) {
       var m = new T.MeshBasicMaterial({ color: mixHex(hairTone(hex), 0x07051a, 0.93), side: T.BackSide });
-      m.onBeforeCompile = function (sh) { sh.uniforms.uSw = U.uSw; sh.uniforms.uTw = U.uTw; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + SWING).replace("#include <begin_vertex>", "#include <begin_vertex>" + SWING2); };
+      m.onBeforeCompile = function (sh) { sh.uniforms.uSw = U.uSw; sh.uniforms.uTw = U.uTw; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + SWING).replace("#include <begin_vertex>", "#include <begin_vertex>" + SWING2); inkGrow(sh); };
       return m;
     }
     // ---- the builder: locks go into one mesh + one ink hull ----
