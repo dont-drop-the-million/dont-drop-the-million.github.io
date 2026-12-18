@@ -12544,12 +12544,25 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       mesh(new T.BoxGeometry(0.5, 0.9, 34), lm(0xa89878), LX + 17.2, 0.45, LZ); mesh(new T.BoxGeometry(0.6, 0.08, 34.2), lm(0xbfb090), LX + 17.2, 0.94, LZ);
       for (var bi = 0; bi < 17; bi++) mesh(new T.CylinderGeometry(0.06, 0.07, 0.5, 8), lm(0xe6d6b2), LX + 17.2, 1.2, LZ - 16 + bi * 2);
       mesh(new T.BoxGeometry(0.4, 0.05, 34), lm(0xe6d6b2), LX + 17.2, 1.47, LZ);
-      var courtT = cvT(512, 440, function (c, w, h) {
-        c.fillStyle = "#3c4a6a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f0e6"; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12);
-        c.fillStyle = "#b8522e"; c.fillRect(6, h / 2 - 72, 196, 144); c.strokeRect(6, h / 2 - 72, 196, 144); c.beginPath(); c.arc(202, h / 2, 72, -Math.PI / 2, Math.PI / 2); c.stroke();
-        c.beginPath(); c.arc(30, h / 2, 280, -1.05, 1.05); c.stroke(); c.beginPath(); c.moveTo(w - 6, 6); c.lineTo(w - 6, h - 6); c.stroke(); c.beginPath(); c.arc(w - 6, h / 2, 70, Math.PI / 2, Math.PI * 1.5); c.stroke();
-      });
-      var court = mesh(new T.PlaneGeometry(14, 12), new T.MeshPhongMaterial({ color: 0xb0b0b8, map: courtT, specular: 0x141418, shininess: 12 }), LX - 9, 0.006, LZ - 7); court.rotation.x = -Math.PI / 2;
+      // the court floor is computed per pixel instead of stretched from a small picture (one picture pixel was 3 cm: from up close the white lines were blurry),
+      // so every line is sharp and smooth from any distance. Units: 512 x 440 over 14 x 12 m, x = away from the hoop; lines are 6 wide
+      var courtM = new T.MeshPhongMaterial({ color: 0xb0b0b8, specular: 0x141418, shininess: 12 }); courtM.defines = { USE_UV: "" }; courtM.extensions = { derivatives: true };
+      courtM.onBeforeCompile = function (sh) {
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" +
+          " float ctFill(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-4), 0.0, 1.0); }\n" +   // inside where d < 0, the edge one pixel soft
+          " float ctLine(float d) { float w = max(fwidth(d), 1e-4); return clamp((d + 3.0) / w + 0.5, 0.0, 1.0) - clamp((d - 3.0) / w + 0.5, 0.0, 1.0); }\n" +   // how much of this pixel the line d = 0 covers
+          " float ctBox(vec2 p, vec2 c, vec2 h) { vec2 q = abs(p - c) - h; return max(q.x, q.y); }")
+          .replace("#include <map_fragment>", "vec2 cp = vec2(vUv.x * 512.0, (1.0 - vUv.y) * 440.0);\n" +
+          " float cB = ctBox(cp, vec2(256.0, 220.0), vec2(250.0, 214.0)), cK = ctBox(cp, vec2(104.0, 220.0), vec2(98.0, 72.0)), cIn = ctFill(cB);\n" +
+          " float cL = max(ctLine(cB), ctLine(cK));\n" +   // the sides and the key
+          " cL = max(cL, ctLine(length(cp - vec2(202.0, 220.0)) - 72.0) * ctFill(202.0 - cp.x));\n" +   // the free-throw half circle
+          " cL = max(cL, ctLine(length(cp - vec2(30.0, 220.0)) - 280.0) * cIn);\n" +   // the three-point arc
+          " cL = max(cL, ctLine(length(cp - vec2(506.0, 220.0)) - 70.0) * cIn);\n" +   // the middle circle
+          " vec3 cC = mix(vec3(0.2353, 0.2902, 0.4157), vec3(0.7216, 0.3216, 0.1804), ctFill(cK)); diffuseColor.rgb *= mix(cC, vec3(0.957, 0.941, 0.902), cL);")
+          // the paint stays a clean white and tops out at 0.91, where the glow (from 0.86) barely starts: under the lanterns it had a hazy halo that looked blurred
+          .replace("#include <dithering_fragment>", "float mxC = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mxC * vec3(1.0, 0.985, 0.955), cL * 0.75); if (mxC > 0.78) gl_FragColor.rgb *= (0.78 + 0.13 * (1.0 - exp(-(mxC - 0.78) / 0.15))) / mxC;\n #include <dithering_fragment>");
+      };
+      var court = mesh(new T.PlaneGeometry(14, 12), courtM, LX - 9, 0.006, LZ - 7); court.rotation.x = -Math.PI / 2;
       var hx = LX - 15.6, hz = LZ - 7;
       (function parkHoop() {
         var steel = parkBatch(), navy = 0x29354c, blue = 0x435572, alloy = 0x97a4af, rubber = 0x182237;

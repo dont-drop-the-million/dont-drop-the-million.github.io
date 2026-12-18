@@ -238,3 +238,6 @@ The seated pose keeps landscape pullback at 0.123 and pitch at 0.145. The expose
 
 ### 2026-12-18 · The black outline stays on people far away
 The user: walking away from someone made their black outline disappear. Far versions of the hall people (LODs, about 9-12 m and on) had no outline since v245. Now `bakeNodes` builds one for them from the body part under each ink shell: merged on the same grid first, pushed out after (merging the shell itself sank it into the body and drew black lines through faces). Hair keeps only its outward-facing side, and in the farthest version it is pushed straight out from the head (else black patches). `inkGrow(sh, on)` widens every outline (`inkMat`, `hairInk`, the hall people's `FLATM` by ink colour) with distance, so it stays about one pixel wide. Checked at 4-30 m, faces included; about 45% more people triangles, same frame and loading time here.
+
+### 2026-12-18 · Sharp lines on the lobby basketball court
+The user: some of the white lines looked blurred and some not. Two causes: the floor was a 512 x 440 picture over 14 x 12 m (3 cm a pixel), and under the lanterns the white paint passed the glow threshold and got a hazy halo. The court floor is now computed per pixel in `courtM` (`onBeforeCompile`, no picture), same layout and sizes, and its brightness tops out at 0.91. Same frame time.
