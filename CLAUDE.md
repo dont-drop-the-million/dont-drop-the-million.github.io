@@ -250,3 +250,6 @@ Landing on the blue ring dropped you inside it: only the mat (`LB_TRAMP.r`) held
 
 ### 2026-12-18 · FPS counter
 Settings > Picture has a switch "הצגת FPS על המסך" (`settings.fps`, off by default, saved, cleared by the reset button). `fpsTick(t)` in `frame()` counts the game's drawn frames and refreshes `#fpsM` twice a second: green from 50, yellow from 30, red below. Its corner changes with the screen (`.fpsm` rules): under the bank pill in the studio, top right in the hall and the lobby, beside the small map, left of the money panel at a table. `buildSettings` runs only when the settings are first opened, so `fpsTick` itself shows the counter after a reload.
+
+### 2026-12-18 · Throwing the basketball while you walk
+A throw ignored your own speed: a weak one left at 3.5 m/s while you walk at 5.6 (run 8.7), so you overtook the ball and it seemed to fly backwards. `lobbyLaunch` now adds `me.vx/vz` to the ball (walking backwards takes only 30% off). A shot at the hoop (the assisted arc) keeps its exact speed so it still scores; instead `world.lobbyBall("slow")` caps your forward speed just under the ball's for up to 1.1 s. Friends get the same throw through `B.launch`. Scripted: walking and running shots scored the same 5 of 5 as before, the ball always ahead of you.
