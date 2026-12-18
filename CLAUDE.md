@@ -244,3 +244,6 @@ The user: some of the white lines looked blurred and some not. Two causes: the f
 
 ### 2026-12-18 · The trampoline's blue ring is solid
 Landing on the blue ring dropped you inside it: only the mat (`LB_TRAMP.r`) held you. `lobbyFloor` now also holds you on the ring (`LB_TRAMP.ro` outer edge, `.top` height 0.79), and `trampWall` keeps you outside it when your feet are lower, from every side and also when you stand still. Over the mat in the air its height counts at once. The basketball bounces off the ring too. Checked with 128 scripted jumps at 30 / 60 / 140 fps: inside the ring 10 before, 0 after.
+
+### 2026-12-18 · The basketball and the trampoline's ring
+`trampBall(b, BR, py)` replaces the one-line bounce: the ring has its real round shape (26 x 18 cm) for the ball, so it bounces off the top, the sides and the inside edge and rolls off; the mat bounces as before. A friend's flying ball uses it too. 84 scripted throws: the ball sank up to 9 cm into the ring before, 2 mm at most now.
