@@ -8301,6 +8301,52 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             return { add:add, turned:turned, span:span, finish:finish };
           }
+          // A brilliant cut with an octagonal table, star facets and a pointed pavilion.
+          // Each flat face reflects a different strip of the hall as the stone turns.
+          function casinoDiamond(radius) {
+            var pos=[], tint=[];
+            function point(i,r,h) {
+              var a=i*Math.PI/4;
+              return [r*Math.sin(a),h,r*Math.cos(a)];
+            }
+            function face(a,b,c,hex){
+              pos.push.apply(pos,a.concat(b,c));
+              var col=new T.Color(hex);
+              for(var j=0;j<3;j++) tint.push(col.r,col.g,col.b);
+            }
+            for(var k=0;k<8;k++){
+              var top=point(k,.53,.48), next=point(k+1,.53,.48);
+              var a=point(k,1,.085),b=point(k+1,1,.085),mid=point(k+.5,1,.085);
+              var left=point(k,1,0),right=point(k+1,1,0),edge=point(k+.5,1,0);
+              face([0,.48,0],top,next,0xc9ffff);
+              face(top,a,mid,0x4dcbee); face(top,mid,next,0xb6ffff); face(next,mid,b,0x2585c8);
+              face(a,left,mid,0xc2ffff); face(mid,left,edge,0xc2ffff);
+              face(mid,edge,b,0xc2ffff); face(b,edge,right,0xc2ffff);
+              var lo=point(k+.5,.61,-.42),tip=[0,-1.12,0];
+              face(left,lo,edge,0x106fa8); face(edge,lo,right,0x54edf7);
+              face(left,tip,lo,0x32cedb); face(lo,tip,right,0x164f9d);
+            }
+            var g=new T.BufferGeometry();
+            g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+            g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+            g.computeVertexNormals();
+            var mat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
+              vertexShader:[
+                'varying vec3 col, N, V;',
+                'void main(){vec4 p=modelViewMatrix*vec4(position,1.0);',
+                'col=color; N=normalMatrix*normal; V=-p.xyz; gl_Position=projectionMatrix*p;}'
+              ].join('\n'),
+              fragmentShader:[
+                'varying vec3 col, N, V;',
+                'void main(){vec3 eye=normalize(V); vec3 norm=normalize(N);',
+                'vec3 ray=reflect(-eye,norm); float rim=pow(max(0.0,1.0-abs(dot(eye,norm))),3.0);',
+                'float strip=pow(abs(sin(4.5*ray.x+ray.y*2.1+ray.z)),12.0);',
+                'vec3 c=col*(0.75+0.28*ray.y+0.2*ray.z)+vec3(0.48,0.72,0.8)*(strip*0.68+rim*0.64);',
+                'gl_FragColor=vec4(c,1.0);}'
+              ].join('\n')});
+            var stone=new T.Mesh(g,mat);stone.scale.setScalar(radius);
+            return stone;
+          }
           var fx = 0, fu = 14, fzz = Zu(14), FN = { t: 0 };
           solidC(fx, fu, 3.45); pool(fx, fu, 7, 0x1a4a6a);
           (function () {
@@ -8332,33 +8378,42 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             G.add(coins);
             var glowT = (function () { var c = document.createElement("canvas"); c.width = c.height = 128; var g2 = c.getContext("2d"), gr = g2.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, "rgba(120,220,255,0)"); gr.addColorStop(0.6, "rgba(120,220,255,0)"); gr.addColorStop(0.86, "rgba(120,220,255,.5)"); gr.addColorStop(1, "rgba(120,220,255,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
             var gw = new T.Mesh(new T.CircleGeometry(2.55, 48), new T.MeshBasicMaterial({ map: glowT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); gw.rotation.x = -Math.PI / 2; gw.position.y = 0.14; G.add(gw);   // a cool ring of light under the water
-            ring([[.54,.115],[.54,.58],[.49,.65],[.36,.75],[.29,.91],[.33,1.01],[.52,1.12],[.72,1.23],[.72,1.267],[0,1.267]],teal);
-            ring([[.54,.58],[.55,.61],[.51,.665],[.445,.698]],gold);
-            ring([[.345,.79],[.325,.85],[.322,.94],[.355,1.02]],ivory);
-            ring([[.315,.92],[.355,.95],[.366,.988],[.348,1.002]],gold);
-            ring([[.515,1.11],[.696,1.185],[.739,1.229],[.735,1.26],[.716,1.278],[.66,1.278]],gold);
-            // Two offset whorls, with raised gold ribs following each blade.
+            // Flared central bowl above the lower falls.
+            ring([[.67,.12],[.67,.61],[.58,.73],[.4,.82],[.34,1.18],[.41,1.29],[.92,1.48],[1.13,1.61],[1.13,1.66],[0,1.66]],jade);
+            ring([[.67,.56],[.7,.62],[.60,.74],[.52,.769]],gold);
+            ring([[.405,.813],[.38,.89],[.36,1.12],[.419,1.284]],ivory);
+            ring([[.391,1.16],[.45,1.21],[.46,1.29],[.66,1.36]],gold);
+            ring([[.77,1.393],[1.02,1.505],[1.16,1.58],[1.16,1.646],[1.12,1.673],[1.07,1.673]],gold);
+            // Outer petals curl over the lip. Inner petals frame the suspended diamond.
             for(var tier=0;tier<2;tier++) for(var pet=0;pet<8;pet++){
               var az=(pet+tier*.5)*Math.PI/4, sn=Math.sin(az), cs=Math.cos(az);
-              var blade=new T.SphereGeometry(1,16,16), bp=blade.attributes.position, vein=[];
+              function bladePoint(u,w,d) {
+                var r=.16+(tier ? .508 : 1.062)*u+.111*Math.sin(u*Math.PI)+d*.079+w*w*.088;
+                var h=1.616+(tier ? 1.123 : .67)*u+.136*Math.sin(u*Math.PI)-w*w*.144;
+                var offset=w*(tier ? .265 : .378)*(.56+u*.9);
+                return new V3(sn*r+cs*offset,h,cs*r-sn*offset);
+              }
+              var blade=new T.SphereGeometry(1,20,20), bp=blade.attributes.position;
               for(var j=0;j<bp.count;j++){
-                var u=(1+bp.getY(j))*.5, w=bp.getX(j)*(.187-.042*tier);
-                var radius=.108+(.482-.217*tier)*u+.075*Math.sin(u*Math.PI)+bp.getZ(j)*.051;
-                var height=1.24+(.43+.234*tier)*u-w*w*2;
-                bp.setXYZ(j,sn*radius+cs*w,height,cs*radius-sn*w);
+                var b=bladePoint((1+bp.getY(j))*.5,bp.getX(j),bp.getZ(j));
+                bp.setXYZ(j,b.x,b.y,b.z);
               }
-              blade.computeVertexNormals();
-              A.add(blade,tier?gold:0x0a8284);
-              for(var l=0;l<=12;l++){
-                var v=l/12, r=.108+(.482-.217*tier)*v+.075*Math.sin(v*Math.PI)+.051*Math.sqrt(4*v*(1-v));
-                vein.push(new V3(sn*r,1.24+(.43+.234*tier)*v,cs*r));
+              blade.computeVertexNormals(); A.add(blade,tier?0xffbe4e:0x087581);
+              for(var rib=-1;rib<=1;rib++){
+                var vein=[];
+                for(var l=0;l<=20;l++){
+                  var v=l/20, cut=Math.sqrt(4*v*(1-v));
+                  vein.push(bladePoint(v,rib*cut,rib===0?cut:0));
+                }
+                A.add(new T.TubeGeometry(new T.CatmullRomCurve3(vein),24,rib===0 ? .013:.022,6,false),rib===0?ivory:gold);
               }
-              A.add(new T.TubeGeometry(new T.CatmullRomCurve3(vein),16,.009,6,false),tier?0xffdf96:gold);
             }
+            var crystal=casinoDiamond(.9);
+            G.add(crystal);crystal.position.y=3.86;
             function nozzle(a,r,y){
               A.turned([[.093,.48],[.093,.561],[.074,y-.02],[.062,y],[.033,y]],gold,Math.cos(a)*r,0,Math.sin(a)*r,16);
             }
-            for(var ni=0;ni<12;ni++) nozzle(ni*Math.PI/6,1.25,.606);
+            for(var ni=0;ni<12;ni++) nozzle(ni*Math.PI/6,1.85,.606);
             for(var nj=0;nj<8;nj++) nozzle(nj*Math.PI/4+Math.PI/8,2.47,.625);
             A.finish();
             // ---- water shaders ----
@@ -8375,7 +8430,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               "  float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0);",
               "  vec3 L = normalize(vec3(0.3, 1.0, 0.2)); float sp = pow(max(dot(reflect(-L, N), V), 0.0), 60.0);",
               "  float edge = smoothstep(R * 0.82, R, length(vP));",
-              "  float fall = abs(length(vP) - hits * 0.91);",
+              "  float fall = abs(length(vP) - (R>2.0 ? 1.4 : 0.17));",
               "  float froth = (1.0 - smoothstep(0.015, 0.105, fall)) * (0.65 + 0.25 * sin(45.0 * fall - 5.0 * t + 3.0 * c));",
               "  vec3 col = mix(deep, shallow, clamp(0.36 + 0.18*c + 0.31*edge,0.0,1.0));",
               "  col = mix(col,vec3(0.78,0.97,1.0),froth);",
@@ -8383,7 +8438,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               "  float caus = pow(abs(sin(vP.x * 7.0 + c * 2.0 + t * 0.7) * sin(vP.y * 7.0 - c * 2.0 - t * 0.6)), 6.0); col += vec3(0.45, 0.8, 1.0) * caus * 0.35;",
               "  gl_FragColor = vec4(col, 0.82 + fr * 0.15); }"].join("\n");
             function waterMat(R, hits, deep, shallow) { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, R: { value: R }, hits: { value: hits }, deep: { value: new T.Color(deep) }, shallow: { value: new T.Color(shallow) } }, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false }); }
-            FN.w1 = waterMat(2.55, 1.0, 0x033846, 0x24c0c4); var w1 = new T.Mesh(new T.CircleGeometry(2.56, 72), FN.w1); w1.rotation.x = -Math.PI / 2; w1.position.y = 0.55; w1.renderOrder = 2; G.add(w1);
+            FN.w1 = waterMat(2.55, 1.54, 0x032b58, 0x12c8cc); var w1 = new T.Mesh(new T.CircleGeometry(2.56, 72), FN.w1); w1.rotation.x = -Math.PI / 2; w1.position.y = 0.55; w1.renderOrder = 2; G.add(w1);
             // ---- falling water: sheets over the bowl rims and the jets, with streaks that run down/along them ----
             var SV = "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
             var SF = [
@@ -8394,7 +8449,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               "  float s = 0.55 + 0.45 * sin((v * 9.0 + t * sp) + sh) * sin(v * 3.1 + t * sp * 0.6 + sh * 1.7);",
               "  float thin = smoothstep(0.0, 0.25, f) * (1.0 - smoothstep(0.75, 1.0, f));",
               "  float a = op * (0.45 + 0.55 * s) * (0.55 + 0.45 * thin) * (0.85 + 0.15 * sin(v * 16.0 + t * sp));",
-              "  vec3 c = mix(vec3(0.55, 0.82, 1.0), vec3(1.0), s * 0.7);",
+              "  vec3 c = mix(vec3(0.04, 0.59, 0.81), vec3(1.0), s * 0.81);",
+              "  if(bands>20.0){",
+              "    float flow=v*18.0+t*sp*1.35+sh;",
+              "    float foam=smoothstep(0.78,1.0,v+0.05*sin(flow*1.8));",
+              "    float ribbon=0.5+0.5*cos(6.28318*u+0.38*sin(flow));",
+              "    c=mix(vec3(0.025,0.37,0.56),vec3(0.44,0.94,1.0),0.23+0.42*ribbon+0.3*s);",
+              "    c=mix(c,vec3(0.92,1.0,1.0),min(1.0,foam+0.5*pow(ribbon,8.0)*s));",
+              "    a=op*(0.34+0.34*ribbon+0.2*s+0.12*foam);",
+              "  }",
               "  gl_FragColor = vec4(c, a); }"].join("\n");
             function sheetMat(sp, op, bands) { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, sp: { value: sp }, op: { value: op }, bands: { value: bands } }, vertexShader: SV, fragmentShader: SF, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }); }
             FN.sheets = [];
@@ -8402,18 +8465,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var pts = []; for (var i = 0; i <= 12; i++) { var k = i / 12; pts.push(new T.Vector2(r0 + (r1 - r0) * Math.pow(k, 0.55), y0 - (y0 - y1) * k)); }
               var m = sheetMat(-6.0, op, 72); m.blending = T.NormalBlending; var mesh = new T.Mesh(new T.LatheGeometry(pts, 96), m); mesh.renderOrder = 3; G.add(mesh); FN.sheets.push(m); return mesh;
             }
-            FN.w2=waterMat(.72,.127,0x09687b,0x6fefe8);
-            var dish=new T.Mesh(new T.CircleGeometry(.724,64),FN.w2);
-            dish.rotation.x=-Math.PI/2; dish.position.y=1.285; dish.renderOrder=2; G.add(dish);
-            curtain(.72,1.286,.91,.54,.79);
+            FN.w2=waterMat(1.14,.17,0x09687b,0x6fefe8);
+            var dish=new T.Mesh(new T.CircleGeometry(1.151,96),FN.w2);
+            dish.rotation.x=-Math.PI/2; dish.position.y=1.68; dish.renderOrder=2; G.add(dish);
+            curtain(1.148,1.68,1.4,.54,.93);
             // Travelling wave of upright jets.
             FN.ring = []; var ringMat = sheetMat(-8.0, 0.55, 4); FN.sheets.push(ringMat);
-            for (var rj = 0; rj < 12; rj++) { var ra = rj / 12 * Math.PI * 2, rgeo = new T.CylinderGeometry(0.022, 0.04, 1.0, 10, 1, true); rgeo.translate(0, 0.5, 0); var rm = new T.Mesh(rgeo, ringMat); rm.position.set(Math.cos(ra) * 1.25, 0.6, Math.sin(ra) * 1.25); rm.renderOrder = 3; G.add(rm); FN.ring.push({ m: rm, k: rj }); }
+            for (var rj = 0; rj < 12; rj++) { var ra = rj / 12 * Math.PI * 2, rgeo = new T.CylinderGeometry(0.035, 0.052, 1.0, 10, 1, true); rgeo.translate(0, 0.5, 0); var rm = new T.Mesh(rgeo, ringMat); rm.position.set(Math.cos(ra) * 1.85, 0.6, Math.sin(ra) * 1.85); rm.renderOrder = 3; G.add(rm); FN.ring.push({ m: rm, k: rj }); }
             // eight jets from the basin rim, arcing in and landing in the pool near the pedestal
             FN.jets = []; var jetMat = sheetMat(-7.0, 0.6, 3);
             for (var jj = 0; jj < 8; jj++) {
-              var ja = jj / 8 * Math.PI * 2 + Math.PI / 8, ca = Math.cos(ja), sa = Math.sin(ja), p0 = new T.Vector3(ca * 2.47, 0.62, sa * 2.47), p2 = new T.Vector3(ca * 1.0, 0.56, sa * 1.0), p1 = new T.Vector3(ca * 1.85, 1.75, sa * 1.85);
-              var curve=new T.QuadraticBezierCurve3(p0,p1,p2), tubeGeo=new T.TubeGeometry(curve,32,.035,8,false);
+              var ja = jj / 8 * Math.PI * 2 + Math.PI / 8, ca = Math.cos(ja), sa = Math.sin(ja), p0 = new T.Vector3(ca * 2.47, 0.62, sa * 2.47), p2 = new T.Vector3(ca * 1.54, 0.56, sa * 1.54), p1 = new T.Vector3(ca * 2.22, 2.84, sa * 2.22);
+              var curve=new T.QuadraticBezierCurve3(p0,p1,p2), tubeGeo=new T.TubeGeometry(curve,32,.048,8,false);
               // TubeGeometry follows the stream along U, cylinders along V.
               var uv=tubeGeo.attributes.uv;
               for(var ui=0;ui<uv.count;ui++) uv.setXY(ui,uv.getY(ui),uv.getX(ui));
@@ -8422,7 +8485,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             FN.sheets.push(jetMat);
             // the plume: a tall clear column out of the finial
-            var plumeMat = sheetMat(-9.0, 0.6, 6); var plume = new T.Mesh(new T.CylinderGeometry(0.05, 0.09, 1.0, 12, 1, true), plumeMat); plume.position.y = 1.7; plume.renderOrder = 3; G.add(plume); FN.sheets.push(plumeMat); FN.plume = plume;
+            var plumeMat = sheetMat(-9.0, 0.6, 6); var plume = new T.Mesh(new T.CylinderGeometry(0.104, 0.143, 1.0, 12, 1, true), plumeMat); plume.position.y = 1.7; plume.renderOrder = 3; G.add(plume); FN.sheets.push(plumeMat); FN.plume = plume;
             // ---- drops: one particle system for the crown of the plume, the jets' spray and splashes ----
             var dc = document.createElement("canvas"); dc.width = dc.height = 32; var dg = dc.getContext("2d"), grd = dg.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.35, "rgba(200,235,255,0.75)"); grd.addColorStop(1, "rgba(160,220,255,0)"); dg.fillStyle = grd; dg.fillRect(0, 0, 32, 32);
             var ND = 700, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
@@ -8435,20 +8498,26 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               dt = Math.min(dt, 0.05); var ts = t / 1000;
               FN.w1.uniforms.t.value = FN.w2.uniforms.t.value = ts;
               FN.sheets.forEach(function (m) { m.uniforms.t.value = ts; });
-              var ph = 1.62 + 0.35 * Math.sin(ts * 0.9) + 0.12 * Math.sin(ts * 2.3); FN.plume.scale.y = ph; FN.plume.position.y = 1.28 + ph / 2;
-              var top = 1.28 + ph;
-              FN.ring.forEach(function (r) { var h = 0.35 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(ts * 2.2 - r.k * 0.52), 2); r.m.scale.y = h; if (Math.random() < dt * 10) spawn(0, r.m.position.x, 0.6 + h, r.m.position.z, (Math.random() - 0.5) * 0.4, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4, 1.5); });   // v248: the ring of jets rises and falls like a wave
-              // crown of the plume: drops leave the top in every direction and fall to the top bowl or the upper bowl
-              var n1 = Math.floor(dt * 260 + Math.random()); for (var a = 0; a < n1; a++) { var an = Math.random() * 6.283, s = 0.6 + Math.random() * 0.8; spawn(0, Math.cos(an) * 0.03, top, Math.sin(an) * 0.03, Math.cos(an) * s, 0.6 + Math.random() * 0.9, Math.sin(an) * s, 2); }
+              crystal.rotation.y=ts*.48;
+              crystal.position.y=3.86+.093*Math.sin(ts*1.44);
+              var top=crystal.position.y-1.12*crystal.scale.x;
+              var ph=top-1.68; FN.plume.scale.y=ph; FN.plume.position.y=1.68+ph/2;
+              FN.ring.forEach(function (r) { var h = 0.25 + 0.68 * Math.pow(0.5 + 0.5 * Math.sin(ts * 2.2 - r.k * 0.52), 2); r.m.scale.y = h; if (Math.random() < dt * 10) spawn(0, r.m.position.x, 0.6 + h, r.m.position.z, (Math.random() - 0.5) * 0.4, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4, 1.5); });   // v248: the ring of jets rises and falls like a wave
+              // Spray fans out below the point of the cut stone.
+              var n1=Math.floor(dt*180+Math.random());
+              for(var a=0;a<n1;a++){
+                var an=Math.random()*6.283,s=.94+Math.random()*.85;
+                spawn(0,Math.cos(an)*.07,top-.03,Math.sin(an)*.07,Math.cos(an)*s,.28+Math.random()*.62,Math.sin(an)*s,2);
+              }
               // spray off the arcing jets, and splashes where they land
               FN.jets.forEach(function (j) { if (Math.random() < dt * 22) { var k = Math.random(), p = j.c.getPoint(k); spawn(1, p.x, p.y, p.z, (Math.random() - 0.5) * 0.4, (Math.random() - 0.3) * 0.5, (Math.random() - 0.5) * 0.4, 1); }
                 var n2 = Math.floor(dt * 40 + Math.random()); for (var b = 0; b < n2; b++) { var p2 = j.c.v2; spawn(2, p2.x + (Math.random() - 0.5) * 0.1, 0.58, p2.z + (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.9, 0.6 + Math.random() * 1.1, (Math.random() - 0.5) * 0.9, 1); } });
               // splashes at the foot of the curtain
-              var n3 = Math.floor(dt * 60 + Math.random()); for (var c3 = 0; c3 < n3; c3++) { var an3 = Math.random() * 6.283; spawn(2, Math.cos(an3) * .91, 0.58, Math.sin(an3) * .91, Math.cos(an3) * (0.2 + Math.random() * 0.5), 0.4 + Math.random() * 0.8, Math.sin(an3) * (0.2 + Math.random() * 0.5), 1); }
+              var n3 = Math.floor(dt * 125 + Math.random()); for (var c3 = 0; c3 < n3; c3++) { var an3 = Math.random() * 6.283; spawn(2, Math.cos(an3) * 1.40, 0.58, Math.sin(an3) * 1.40, Math.cos(an3) * (0.2 + Math.random() * 0.5), 0.4 + Math.random() * 0.8, Math.sin(an3) * (0.2 + Math.random() * 0.5), 1); }
               for (var i = 0; i < ND; i++) {
                 if (dl[i] < 0) continue;
                 var o = i * 3; dv[o + 1] -= 9.8 * dt; dp[o] += dv[o] * dt; dp[o + 1] += dv[o + 1] * dt; dp[o + 2] += dv[o + 2] * dt; dl[i] -= dt;
-                var r = Math.hypot(dp[o], dp[o + 2]), floor = r < 0.72 ? 1.285 : r < 2.56 ? 0.55 : 0.0;
+                var r = Math.hypot(dp[o], dp[o + 2]), floor = r < 1.15 ? 1.68 : r < 2.56 ? 0.55 : 0.0;
                 if (dp[o + 1] < floor || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
               }
               dgeo.attributes.position.needsUpdate = true;
@@ -9486,10 +9555,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var step = nike ? 0.18 : 0.08;
               S.ell([0.09, 0.045, 0.07], [0.05, 0.035, 0.105], 0.02); S.ell([-0.1, 0.05, 0.08 + step], [0.05, 0.035, 0.105], 0.02);   // feet under the hem
               // the gown: a long round cone with deep folds, swept back by the wind on the Victory; it clings over the leg that steps forward
-              var gown = folds(function (x, y, z) { return sdCone(x, y, z, [0, 0.06, nike ? -0.07 : -0.01], [0, 1.08, 0.0], 0.3, 0.165); }, 15, 0.016);
+              var gown = folds(function (x, y, z) { return sdCone(x, y, z, [0, 0.06, nike ? -0.014 : -0.01], [0, 1.08, 0.0], 0.3, 0.165); }, 15, 0.016);
               S.add(gown, [0, 0.57, 0], 0.62, 0.03);
               S.cone([-0.09, 0.98, 0.03], [-0.1, 0.52, 0.06 + step * 0.8], 0.1, 0.075, 0.07); S.cone([-0.1, 0.52, 0.06 + step * 0.8], [-0.1, 0.12, 0.04 + step * 0.5], 0.068, 0.05, 0.06);
-              if (nike) S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.05, 0.25, -0.18], [0.0, 0.85, -0.12], 0.16, 0.12); }, 9, 0.014), [0.02, 0.55, -0.15], 0.45, 0.06);   // drapery streaming behind
+              if (nike) S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.05, 0.25, -0.128], [0.0, 0.85, -0.12], 0.16, 0.12); }, 9, 0.014), [0.02, 0.55, -0.15], 0.45, 0.06);   // drapery streaming behind
               // body under the chiton: hips, waist, rib cage, a soft bust, shoulders, with fine folds over it all
               var torso = new SH(); torso.ell([0, 1.03, 0], [0.165, 0.12, 0.115], 0.04); torso.cone([0, 1.05, 0], [0, 1.27, 0.0], 0.13, 0.145, 0.05); torso.ell([0, 1.33, -0.005], [0.155, 0.135, 0.105], 0.05);
               [-1, 1].forEach(function (q) { torso.sph([q * 0.062, 1.32, 0.06], 0.058, 0.045); torso.cone([q * 0.06, 1.46, -0.01], [q * 0.19, 1.445, -0.01], 0.05, 0.055, 0.05); });
@@ -9513,7 +9582,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               tor.ell([0, 1.455, -0.03], [0.15, 0.05, 0.075], 0.05);
               S.add(function (x, y, z) { var d = tor.d(x, y, z); if (z > 0.04 && y > 1.04 && y < 1.27 && Math.abs(x) < 0.09) { d += 0.0035 * Math.pow(Math.cos((y - 1.04) * 41), 8) + 0.004 * Math.exp(-(x * x) / 0.00006); } if (y > 1.29 && y < 1.33 && z > 0.06) d += 0.004 * Math.exp(-((y - 1.31) * (y - 1.31)) / 0.0002); return d; }, [0, 1.24, 0], 0.35, 0.04);
               // a cloak wrapped round the hips and thrown over the left shoulder, hanging down the back, deeply folded
-              S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.04, 0.6, 0.02], [0.0, 1.02, 0.0], 0.2, 0.17) + Math.max(0, (0.72 - y) * 0.35 * (0.5 - x * 2.5)); }, 13, 0.016), [0, 0.81, 0], 0.45, 0.03);   // falls lower on the right, up over the left thigh
+              S.wrap=folds(function (x, y, z) { return Math.max(.57-y-.19*x,sdCone(x, y, z, [0.04, 0.6, 0.02], [0.0, 1.02, 0.0], 0.2, 0.17)); }, 13, 0.016); S.add(S.wrap, [0, 0.81, 0], 0.45, 0.03);   // falls lower on the right, up over the left thigh
               S.add(folds(function (x, y, z) { var d = 1e9; [[0.17, 0.98, 0.07], [0.0, 1.1, 0.12], [-0.17, 1.4, 0.06], [-0.2, 1.48, -0.04], [-0.1, 1.25, -0.12], [0.02, 0.98, -0.12]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.04, 0.045)); return b; }); return d; }, 26, 0.006), [0, 1.2, 0], 0.5, 0.03);
               S.cone([0, 1.46, -0.01], [0, 1.61, 0.008], 0.058, 0.05, 0.03);
             }
@@ -9543,8 +9612,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             A.add(new T.OctahedronGeometry(1),gold,0,.505,.364,null,[.135,.208,.04]);
             A.add(new T.OctahedronGeometry(1),kind==='hero'?0x9b2843:0x0e9893,0,.505,.39,null,[.086,.145,.034]);
+            ped.scale.set(1.2,1,1.16);
             A.finish();
-            solidC(x, z0 - z, 0.62 * Math.max(1, s * 0.85));
+            solidC(x, z0 - z, kind==="nike" ? .6851 : .62);
             GREEK.push({ x:x,z:z,s:s,ph:ph,kind:kind,ry:ry||0 });
           }
           var GREEK = [];
@@ -9555,8 +9625,90 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               {fn:function(x,y,z){return body.d(x,y,z);}, b0:[-.52,-.035,-.46],b1:[.52,nike?2.13:1.91,.45],h:.011},
               {fn:function(x,y,z){return head.d(x,y,z);}, b0:[-.14,1.57,-.185],b1:[.14,1.88,.16],h:.0042,aoS:.35}
             ],0xfff5e2);
+            // Leave room for the brass sunburst behind the central figure.
+            if(nike){
+              var skirtPos=fig.geometry.attributes.position;
+              for(var v=0;v<skirtPos.count;v++){
+                var back=skirtPos.getZ(v);
+                if(back<-.18)skirtPos.setZ(v,-.18+(back+.18)*.76);
+              }
+            }
             fig.scale.setScalar(it.s); fig.position.set(it.x,it.ph,it.z); fig.rotation.y=it.ry; hall.add(fig);
             var A=casinoRelief(fig), gold=0xe8b456, honey=0xffdc87, bronze=0x995f29, jade=0x087676;
+            // Colour follows the carved folds, keeping faces and limbs in warm marble.
+            var points=fig.geometry.attributes.position, rgb=fig.geometry.attributes.color;
+            var cloth=new T.Color(hero?0xa22139:nike?0x11657c:0x148a82),metal=new T.Color(0xffb94c);
+            for(var vi=0;vi<points.count;vi++){
+              var px=points.getX(vi),py=points.getY(vi),pz=points.getZ(vi);
+              var band=py+.085*Math.cos(px*8)+.025*Math.sin(19*pz);
+              var wrist=!hero && !nike && py>.81 && px>.212 &&
+                sdCone(px,py,pz,[.252,.856,.075],[.27,1.18,.02],.033,.044)<.008;
+              var toe=py<.095 && sdEll(px,py,pz,[-.1,.05,nike ? .26 : .16],[.05,.035,.105])<.006;
+              var skirt=hero ? py<1.044 && body.wrap(px,py,pz)<.018 : py<1.16 && !wrist && !toe;
+              var trim=skirt && (Math.abs(py-1.013)<.041 || Math.abs(band-(hero ? .715:.205))<.025 || Math.abs(band-(hero ? .77:.284))<.009);
+              if(!skirt)continue;
+              var dye=trim ? metal : cloth;
+              var light=rgb.getX(vi)*.99+.09,shine=Math.pow(Math.max(0,light-.72),2);
+              rgb.setXYZ(vi,dye.r*light+shine,dye.g*light+shine,dye.b*light+shine);
+            }
+            function piping(pts,width,tint) {
+              A.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),32,width,7,false),tint);
+            }
+            // Sweep pleated fabric from the shoulders. Both edges and the hem
+            // follow the same surface, including the windblown lower corners.
+            function mantle(side,colour){
+              var mesh=new T.PlaneGeometry(1,1,36,28), p=mesh.attributes.position;
+              function fold(u,v){
+                var width=hero ? .416+.48*v:.108+.268*v;
+                var mid=hero ? .16*v*v:side*(.181+.22*v+.071*Math.sin(v*5));
+                var y=1.46-v*(hero?1.27:1.24)+v*v*(.129*Math.cos(u*6.28)+.15*u);
+                var z=-.058-.207*v-.082*Math.sin(v*3.14)+(.025+.03*v)*Math.sin(u*24+v*2);
+                return new V3(mid+(u-.5)*width,y,z);
+              }
+              for(var i=0;i<p.count;i++){
+                var pt=fold((i%37)/36,Math.floor(i/37)/28);p.setXYZ(i,pt.x,pt.y,pt.z);
+              }
+              mesh.computeVertexNormals();A.add(mesh,colour);
+              for(var b=0;b<3;b++){
+                var line=[];
+                for(var j=0;j<=36;j++) line.push(b===2?fold(j/36,1):fold(b,j/36));
+                piping(line,.011,gold);
+              }
+            }
+            if(hero){
+              mantle(1,0xa11a37);
+              // A swept helmet crest above the bronze cheek guards.
+              A.add(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),gold,0,1.735,-.005,null,[.113,.121,.124]);
+              A.turned([[.115,1.719],[.12,1.74],[.111,1.759]],bronze,0,0,-.004);
+              [-1,1].forEach(function(side){
+                A.add(new T.OctahedronGeometry(1),gold,.082*side,1.679,.053,null,[.027,.102,.045]);
+              });
+              for(var p=0;p<=26;p++){
+                var a=-1.08+p*.101;
+                A.span(new V3(0,1.73+.115*Math.cos(a),-.137*Math.sin(a)),
+                  new V3(0,1.73+.308*Math.cos(a),-.275*Math.sin(a)),.044,.03,p%3?0xba1634:0xec4040);
+              }
+            }else{
+              if(!nike)mantle(1,0x14a7a1);
+              // A fan-shaped diadem, with a jewel at the brow.
+              A.turned([[.103,1.749],[.112,1.763],[.098,1.791]],gold);
+              for(var j=-4;j<=4;j++){
+                var a=j*.323;
+                A.span(new V3(.089*Math.sin(a),1.762,.089*Math.cos(a)),new V3(.163*Math.sin(a),1.946-.031*Math.abs(j),.109*Math.cos(a)),.032,.013,j%2?gold:honey);
+              }
+              A.add(new T.OctahedronGeometry(1),jade,0,1.793,.114,null,[.033,.057,.018]);
+              var cord=[];
+              for(var j=0;j<=20;j++){
+                var u=j/20, x=-.155+.348*u, y=1.463-.493*u, z=.24;
+                // Trace the clasp trim down the surface of the carved mantle.
+                for(var h=0;h<12;h++){
+                  var dist=body.d(x,y,z);
+                  z-=Math.min(.018,dist*.85);
+                }
+                cord.push(new V3(x,y,z));
+              }
+              piping(cord,.017,gold);
+            }
             // A beaded shoulder clasp pins the carved folds.
             A.add(new T.SphereGeometry(.046,16,10),gold,-.158,1.446,.069,null,[1,1,.55]);
             A.add(new T.OctahedronGeometry(.029),hero?0xaf3041:jade,-.158,1.446,.092);
@@ -9567,8 +9719,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 for(var row=0;row<3;row++) for(var i=0;i<12;i++){
                   var u=i/11, size=1-row*.207;
                   var root=new V3(side*(.072+.08*u),1.31+.17*u,-.093-row*.012);
-                  var tip=new V3(side*(.13+size*(.48+.91*u-.37*u*u)),1.35+size*(-.34+1.41*u),-.32+.064*row-.023*u);
-                  var ctrl=new V3(side*(.33+size*(.18+.43*u)),1.37+size*(-.34+.42*u),-.26+.07*row);
+                  var tip=new V3(side*(.13+size*(.47+.83*u-.429*u*u)),1.35+size*(-.34+1.41*u),-.234+.063*row-.012*u);
+                  var ctrl=new V3(side*(.33+size*(.18+.43*u)),1.37+size*(-.34+.42*u),-.228+.074*row);
                   var path=new T.QuadraticBezierCurve3(root,ctrl,tip);
                   var g=new T.SphereGeometry(1,10,16), p=g.attributes.position;
                   for(var k=0;k<p.count;k++){
@@ -9577,10 +9729,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                     p.setXYZ(k,q.x+d.y*edge,q.y-d.x*edge,q.z+p.getZ(k)*.033);
                   }
                   g.computeVertexNormals();
-                  A.add(g,[0xcebfaa,0xeadcc5,0xfff2d8][row]);
+                  A.add(g,[0xe9a033,0xffda7c,0xfff3d0][row]);
                   if(row===2 || i%2===1) {
                     var spine=[.22,.42,.62,.78,.94].map(function(v){var p=path.getPoint(v);p.z+=.033*Math.sqrt(4*v*(1-v));return p;});
-                    A.add(new T.TubeGeometry(new T.CatmullRomCurve3(spine),9,.005,5,false),i%2?gold:honey);
+                    A.add(new T.TubeGeometry(new T.CatmullRomCurve3(spine),9,.007,5,false),row===0?honey:bronze);
                   }
                 }
               });
@@ -9598,9 +9750,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 }
               });
               A.add(new T.OctahedronGeometry(.035),jade,cx,2.056,.144);
+              var jewel=casinoDiamond(.106);jewel.position.set(cx,cy+.025,.122);fig.add(jewel);
             } else if(!hero) {
               // Tilted enamel amphora with two swept handles and a hollow lip.
-              var vase=new T.Group(); vase.position.set(-.25,1.548,.01); vase.rotation.set(-.12,0,.43); fig.add(vase);
+              var vase=new T.Group(); vase.position.set(-.25,1.548,.01); vase.scale.setScalar(1.16); vase.rotation.set(-.12,0,.43); fig.add(vase);
               var B=casinoRelief(vase);
               B.turned([[0,0],[.069,0],[.064,.027],[.049,.05],[.1,.135],[.127,.222],[.125,.275],[.106,.32],[.059,.356],[.048,.39],[.052,.46],[.068,.483],[.049,.483],[.04,.436],[0,.403]],0x12516a);
               B.turned([[.071,0],[.071,.022],[.053,.045]],gold);
@@ -9762,8 +9915,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
           var hz=Zu(UC+1.606);
           [1.51,1.625].forEach(function(r){prim(new T.TorusGeometry(r,.021,6,72),"v",brass,0,3.31,hz,0,1,1,1,true);});
-            var cz = BP(0, 1.1)[1]; greekStatue(0, cz, 1.3, 1.0, "nike", 0); /* v193: a marble Winged Victory behind the bar */ pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
-            [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); greekStatue(tz[0], tz[1], 1.0, 1.0, q < 0 ? "amphora" : "hero", -q * 0.25); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
+            var cz = BP(0, 1.1)[1]; greekStatue(0, cz, 1.645, 1.0, "nike", 0); /* v193: a marble Winged Victory behind the bar */ pool(0, UC + 0.2, 4.6, 0x4a2a9a); pool(0, UC - 1.8, 5.4, 0x3a1a6a);
+            [-1, 1].forEach(function (q) { var tz = BP(q * 7.05, 0.5); greekStatue(tz[0], tz[1], 1.5, 1.0, q < 0 ? "amphora" : "hero", -q * 0.25); pool(tz[0], UC + 0.5, 2.8, q < 0 ? 0x1a4a6a : 0x6a1a5a); });
             [-1, 1].forEach(function (q) {
               var cp = BP(q * 6.95, 1.85); luxColumn(cp[0], cp[1], 5.9);
             var e = BP(q * 5.4, .81); luxUrn(e[0], 1.167, e[1], .62);
