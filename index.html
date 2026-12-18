@@ -12073,6 +12073,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // Rest the hands just inside the rail. Stagger the bends from index to pinky;
     // the small difference between the two hands keeps them from looking stamped.
     function vmTablePose(h, breath) {
+      if (!h.tablePose) {
+        if (h.tableArm) h.tableArm(true);
+        // Size the cloth independently of the forearm bone to avoid scaling the skin twice.
+        h.fabric.scale.x = h.fabric.scale.z = h.cuff.scale.x = h.cuff.scale.z = 1.10;
+        if (!h.skin) h.arm.scale.x = h.arm.scale.z = 1.12;
+      }
       h.tablePose = true;
       vmInk.color.setHex(0x000000);
       h.cuff.position.z = 0.006;
@@ -12090,6 +12096,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function vmTableReset(h) {
       if (!h.tablePose) return;
       h.tablePose = false;
+      if (h.tableArm) h.tableArm(false);
+      h.fabric.scale.x = h.fabric.scale.z = h.cuff.scale.x = h.cuff.scale.z = 1;
+      if (!h.skin) h.arm.scale.x = h.arm.scale.z = 1;
       vmInk.color.copy(inkMat.color);
       h.cuff.position.z = 0;
       h.f.forEach(function (f) { f.rotation.y = f.userData.ry; f.scale.z = 1; });
@@ -12106,7 +12115,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         for (i = 0; i < n * 3; i++) H[i] = P[i] + Q[i] * 0.0058;
         if (s < 0) for (i = 0; i < I.length; i += 3) { var t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }   // the mirrored hand keeps its faces outward
         var SI = new T.Uint16BufferAttribute(J.si, 4), SW = new T.Float32BufferAttribute(J.sw.map(function (w) { return w / 255; }), 4);
-        function geo(pos) { var G = new T.BufferGeometry(); G.setAttribute("position", new T.BufferAttribute(pos, 3)); G.setAttribute("normal", new T.BufferAttribute(Q, 3)); G.setAttribute("skinIndex", SI); G.setAttribute("skinWeight", SW); G.setIndex(I); return G; }
+        function geo(pos, normals) { var G = new T.BufferGeometry(); G.setAttribute("position", new T.BufferAttribute(pos, 3)); G.setAttribute("normal", new T.BufferAttribute(normals || Q, 3)); G.setAttribute("skinIndex", SI); G.setAttribute("skinWeight", SW); G.setIndex(I); return G; }
         // bind in the rest pose: the rig's groups are the bones
         var rig = [h.g, h.sleeve].concat(h.f, h.tg, h.tg.userData.w, h.tg.userData.j); h.f.forEach(function (f) { rig = rig.concat(f.userData.j); });
         var now = rig.map(function (o) { return [o.position.clone(), o.quaternion.clone(), o.scale.clone()]; });
@@ -12116,6 +12125,29 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var sk = new T.Skeleton(bones), m = new T.SkinnedMesh(geo(P), vmSkinS), mi = new T.SkinnedMesh(geo(H), vmInkS);
         [m, mi].forEach(function (x) { x.frustumCulled = false; h.g.add(x); }); m.renderOrder = 2; mi.renderOrder = 1; h.g.updateMatrixWorld(true); m.bind(sk, m.matrixWorld); mi.bind(sk, mi.matrixWorld);
         rig.forEach(function (o, k) { o.position.copy(now[k][0]); o.quaternion.copy(now[k][1]); o.scale.copy(now[k][2]); });
+        // Cache a wider seated forearm on the same rig. The fingers and palm stay in place.
+        var freeSkin = m.geometry, freeInk = mi.geometry, seatSkin, seatInk;
+        h.tableArm = function (seated) {
+          if (seated && !seatSkin) {
+            var pos = P.slice(), norm = Q.slice(), edge = H.slice();
+            for (var j = 0; j < P.length; j += 3) {
+              if (P[j + 2] <= -0.04) continue;
+              var u = Math.min(1, (P[j + 2] + 0.04) / 0.172), blend = u * u * (3 - 2 * u);
+              var wide = 1 + 0.44 * blend, thick = 1 + 0.18 * blend;
+              pos[j] *= wide; pos[j + 1] *= thick;
+              // Transform normals with the taper and offset the black shell at constant thickness.
+              var nx = Q[j] / wide, ny = Q[j + 1] / thick;
+              var nz = Q[j + 2] - 6 * u * (1 - u) / 0.172 * (0.44 * P[j] * nx + 0.18 * P[j + 1] * ny);
+              var len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+              norm[j] = nx / len; norm[j + 1] = ny / len; norm[j + 2] = nz / len;
+              for (var a = j; a < j + 3; a++) edge[a] = pos[a] + norm[a] * 0.0058;
+            }
+            seatSkin = geo(pos, norm); seatInk = geo(edge, norm);
+          }
+          m.geometry = seated ? seatSkin : freeSkin;
+          mi.geometry = seated ? seatInk : freeInk;
+        };
+        if (h.tablePose) h.tableArm(true);
         m.onBeforeRender = h.palm.onBeforeRender; h.hp.forEach(function (x) { x.visible = false; }); h.arm.scale.setScalar(1e-4); h.skin = m;   // the forearm is part of the one-piece hand now
       }).catch(function () { });
     }
