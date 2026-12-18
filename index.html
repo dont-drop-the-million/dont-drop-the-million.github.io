@@ -12074,8 +12074,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // the small difference between the two hands keeps them from looking stamped.
     function vmTablePose(h, breath) {
       h.tablePose = true;
-      if (vmInkS) vmInkS.color.copy(vmSkin.color).multiplyScalar(0.58).lerp(vmInk.color, 0.12);
-      h.cuff.position.z = 0.052;
+      vmInk.color.setHex(0x000000);
+      h.cuff.position.z = 0.033;
       var curl = h.s > 0 ? 0.4 : 0.27;
       h.f.forEach(function (f, k) {
         f.rotation.x = f.userData.rx - curl - 0.022 * k + 0.014 * breath;
@@ -12090,7 +12090,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function vmTableReset(h) {
       if (!h.tablePose) return;
       h.tablePose = false;
-      if (vmInkS) vmInkS.color.copy(vmInk.color);
+      vmInk.color.copy(inkMat.color);
       h.cuff.position.z = 0;
       h.f.forEach(function (f) { f.rotation.y = f.userData.ry; f.scale.z = 1; });
       h.tg.rotation.copy(h.tr);
@@ -12100,7 +12100,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function vmHandMesh(h) {
       if (!vmHandJ) vmHandJ = fetch("hand-fp.json").then(function (r) { if (!r.ok) throw 0; return r.json(); });
       vmHandJ.then(function (J) {
-        if (!vmSkinS) { vmSkinS = vmSkin.clone(); vmSkinS.color = vmSkin.color; vmSkinS.onBeforeCompile = vmSkin.onBeforeCompile; vmSkinS.skinning = true; vmInkS = vmInk.clone(); vmInkS.skinning = true; }
+        if (!vmSkinS) { vmSkinS = vmSkin.clone(); vmSkinS.color = vmSkin.color; vmSkinS.onBeforeCompile = vmSkin.onBeforeCompile; vmSkinS.skinning = true; vmInkS = vmInk.clone(); vmInkS.color = vmInk.color; vmInkS.skinning = true; }
         var s = h.s, n = J.p.length / 3, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), H = new Float32Array(n * 3), i, I = J.i.slice();
         for (i = 0; i < n * 3; i++) { P[i] = J.p[i] / 1e4; Q[i] = J.n[i] / 1000; if (i % 3 === 0) { P[i] *= s; Q[i] *= s; } }
         for (i = 0; i < n * 3; i++) H[i] = P[i] + Q[i] * 0.0058;
@@ -14493,8 +14493,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // Open hands resting on the felt. Space in screen heights so the thumbs stay apart on narrow screens.
         var inset = Math.min(0.51, (SS.handBarHeight || 0) / Math.max(1, RH));
         // Pull the wrists back only where the controls leave room for the cuffs.
-        var pullback = camera.aspect < 1 ? 0 : clamp((0.36 - inset) / 0.16, 0, 1);
-        var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6), PK = { tw: 0.14, sy: -1.015 + 2 * inset - 0.051 * pullback, sx: Math.min(0.49, 0.475 / camera.aspect), k: 0.62 * Math.min(1, camera.aspect / 0.69), p: 0.22 };
+        var pullback = (camera.aspect < 1 ? 0.018 : 0.080) * clamp((0.51 - inset) / 0.31, 0.125, 1);
+        var sc = SS.tb.s || 1, br = Math.sin(tn * 1.4), br2 = Math.sin(tn * 1.4 - 0.6), PK = { tw: 0.14, sy: -1.015 + 2 * inset - pullback, sx: Math.min(0.49, 0.475 / camera.aspect), k: 0.62 * Math.min(1, camera.aspect / 0.69), p: 0.22 };
         var vfw = new T.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())); vfw.y = 0; vfw.normalize(); var vrt = new T.Vector3(-vfw.z, 0, vfw.x);
         vmHands.forEach(function (h) { var wp = SS.handPts[h.s > 0 ? 1 : 0].clone(), d = vfw.clone().addScaledVector(vrt, -h.s * PK.tw).normalize();
           var rc0 = new T.Raycaster(); rc0.setFromCamera(new T.Vector2(h.s * PK.sx, PK.sy), camera); var dy0 = rc0.ray.direction.y; if (dy0 < -0.05) { var tt0 = (wp.y - rc0.ray.origin.y) / dy0, P0 = rc0.ray.origin.clone().addScaledVector(rc0.ray.direction, tt0);
