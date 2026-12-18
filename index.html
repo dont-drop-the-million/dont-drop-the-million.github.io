@@ -8263,8 +8263,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           ledDraw(0);
           lounge(13.2, 16, Math.PI / 2, 0x4a7fc8); lounge(-13.2, 16, Math.PI / 2, 0xd0587e);   // v247: lounge corners on both sides of the fountain
           // ---------- fountain ----------
-          // Shared atelier for the bar and fountain. Batch the fixed reliefs by
-          // finish so each inlay and each feather needs no separate draw call.
+          // Batch the fixed stonework and steel details by
+          // finish so each nozzle and each feather needs no separate draw call.
           function casinoRelief(parent) {
             var pos = [], normals = [], colours = [], index = [];
             function add(g, tint, x, y, z, rotation, scale) {
@@ -8305,151 +8305,184 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           solidC(fx, fu, 3.45); pool(fx, fu, 7, 0x1a4a6a);
           (function () {
             var G = new T.Group(); G.position.set(fx, 0, fzz); hall.add(G); FN.g = G;
-            function lathe(pts, mat, seg, ol) { var m = new T.Mesh(new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 64), mat); if (ol) ink(m, ol); G.add(m); return m; }
-            // Lotus court. Keep the walkable edge and all relief inside the original footprint.
-            var A=casinoRelief(G), jade=0x103941, teal=0x196168, gold=0xe4b568, ivory=0xe6d7b5;
-            function ring(profile, tint){A.turned(profile,tint,0,0,0,96);}
-            ring([[2.5,0],[3.4,0],[3.4,.063],[3.37,.098],[3.32,.115],[2.93,.115],[2.89,.155],[2.84,.195],[2.84,.54],[2.54,.54],[2.54,.1]],jade);
-            ring([[3.4,.045],[3.405,.065],[3.385,.089]],gold);
-            ring([[3.22,.116],[3.19,.118],[3.16,.116]],gold);
-            ring([[2.94,.113],[2.94,.14],[2.89,.183],[2.85,.204],[2.84,.223]],ivory);
-            ring([[2.845,.211],[2.864,.231],[2.846,.245]],gold);
-            ring([[2.84,.432],[2.91,.469],[2.91,.494],[2.86,.51]],gold);
-            ring([[2.84,.51],[2.904,.526],[2.925,.554],[2.92,.597],[2.884,.628],[2.619,.628],[2.564,.611],[2.54,.58],[2.54,.52]],ivory);
-            ring([[2.695,.629],[2.64,.631],[2.563,.614],[2.544,.594]],gold);
-            for(var d=0;d<64;d++){
-              var angle=d*Math.PI/32, rot=new T.Quaternion().setFromAxisAngle(new V3(0,1,0),angle);
-              function tile(radius,sy,w,h,c){
-                A.add(new T.OctahedronGeometry(1),c,radius*Math.sin(angle),sy,radius*Math.cos(angle),rot,[w,h,.027]);
-              }
-              tile(2.843,.34,.133,.102,d%4?teal:gold);
-              if(d%4===0) tile(2.865,.34,.081,.065,0x0c9393);
-            }
-            lathe([[2.859,.498],[2.88,.502],[2.88,.524]],new T.MeshBasicMaterial({color:0x98eeee}),96);
-            var fl=new T.Mesh(new T.CircleGeometry(2.56,96),lam(0x0b3441)); fl.rotation.x=-Math.PI/2; fl.position.y=.12; G.add(fl);
+            // The only visible hardware is the stone coping and brushed steel outlets.
+            var A=casinoRelief(G), granite=0x303742, steel=0x9ca7af;
+            function ring(profile,c){A.turned(profile,c,0,0,0,112);}
+            ring([[2.52,0],[3.4,0],[3.4,.061],[3.39,.085],[3.36,.102],[3.31,.11],
+              [2.94,.11],[2.91,.12],[2.887,.151],[2.873,.194],[2.873,.533],
+              [2.865,.565],[2.843,.586],[2.811,.596],[2.61,.596],[2.58,.589],
+              [2.56,.57],[2.55,.535],[2.55,.115]],granite);
+            ring([[2.871,.443],[2.879,.449],[2.879,.467],[2.871,.472]],steel);
+            ring([[.32,.11],[.32,.54],[.301,.562],[.254,.575],[0,.575]],granite);
+            var fl=new T.Mesh(new T.CircleGeometry(2.56,96),lam(0x19383f));
+            fl.rotation.x=-Math.PI/2;fl.position.y=.12;G.add(fl);
             var coinM = new T.MeshPhongMaterial({ color: 0xe0b450, specular: 0xfff0c0, shininess: 120, emissive: 0x2a1c00 }), coins = new T.InstancedMesh(new T.CylinderGeometry(0.034, 0.034, 0.006, 14), coinM, 46), cm4 = new T.Matrix4(), cq = new T.Quaternion(), cs = new T.Vector3(1, 1, 1), cpv = new T.Vector3(), ce = new T.Euler();
             for (var ci = 0; ci < 46; ci++) { var ca2 = ci * 2.39996, cr = 0.85 + ((ci * 0.618) % 1) * 1.55; cpv.set(Math.cos(ca2) * cr, 0.126 + (ci % 3) * 0.002, Math.sin(ca2) * cr); ce.set((ci % 5) * 0.03, ca2, (ci % 4) * 0.03); cq.setFromEuler(ce); cm4.compose(cpv, cq, cs); coins.setMatrixAt(ci, cm4); }
             G.add(coins);
-            var glowT = (function () { var c = document.createElement("canvas"); c.width = c.height = 128; var g2 = c.getContext("2d"), gr = g2.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, "rgba(120,220,255,0)"); gr.addColorStop(0.6, "rgba(120,220,255,0)"); gr.addColorStop(0.86, "rgba(120,220,255,.5)"); gr.addColorStop(1, "rgba(120,220,255,0)"); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
-            var gw = new T.Mesh(new T.CircleGeometry(2.55, 48), new T.MeshBasicMaterial({ map: glowT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); gw.rotation.x = -Math.PI / 2; gw.position.y = 0.14; G.add(gw);   // a cool ring of light under the water
-            ring([[.54,.115],[.54,.58],[.49,.65],[.36,.75],[.29,.91],[.33,1.01],[.52,1.12],[.72,1.23],[.72,1.267],[0,1.267]],teal);
-            ring([[.54,.58],[.55,.61],[.51,.665],[.445,.698]],gold);
-            ring([[.345,.79],[.325,.85],[.322,.94],[.355,1.02]],ivory);
-            ring([[.315,.92],[.355,.95],[.366,.988],[.348,1.002]],gold);
-            ring([[.515,1.11],[.696,1.185],[.739,1.229],[.735,1.26],[.716,1.278],[.66,1.278]],gold);
-            // Two offset whorls, with raised gold ribs following each blade.
-            for(var tier=0;tier<2;tier++) for(var pet=0;pet<8;pet++){
-              var az=(pet+tier*.5)*Math.PI/4, sn=Math.sin(az), cs=Math.cos(az);
-              var blade=new T.SphereGeometry(1,16,16), bp=blade.attributes.position, vein=[];
-              for(var j=0;j<bp.count;j++){
-                var u=(1+bp.getY(j))*.5, w=bp.getX(j)*(.187-.042*tier);
-                var radius=.108+(.482-.217*tier)*u+.075*Math.sin(u*Math.PI)+bp.getZ(j)*.051;
-                var height=1.24+(.43+.234*tier)*u-w*w*2;
-                bp.setXYZ(j,sn*radius+cs*w,height,cs*radius-sn*w);
-              }
-              blade.computeVertexNormals();
-              A.add(blade,tier?gold:0x0a8284);
-              for(var l=0;l<=12;l++){
-                var v=l/12, r=.108+(.482-.217*tier)*v+.075*Math.sin(v*Math.PI)+.051*Math.sqrt(4*v*(1-v));
-                vein.push(new V3(sn*r,1.24+(.43+.234*tier)*v,cs*r));
-              }
-              A.add(new T.TubeGeometry(new T.CatmullRomCurve3(vein),16,.009,6,false),tier?0xffdf96:gold);
+            var waterY=.55, outerHit=1.38, innerHit=.89;
+            // Radial distance and flight time describe each stream from its outlet
+            // to the surface. Spray and foam use these same landing coordinates.
+            FN.jets=[];
+            function arcJet(angle,start,end,y,rise,width,phase){
+              var dx=Math.cos(angle),dz=Math.sin(angle);
+              var vy=Math.sqrt(19.6*rise),seconds=(vy+Math.sqrt(vy*vy+19.6*(y-waterY)))/9.8;
+              var speed=(end-start)/seconds;
+              var rot=new T.Quaternion().setFromUnitVectors(new V3(0,1,0),new V3(dx*speed,vy,dz*speed).normalize());
+              var base=width*1.6;
+              A.turned([[base*1.14,-.14],[base*1.14,-.03],[base,-.022],[base,-.006],
+                [base*.94,0],[width,0],[width,-.014]],steel,dx*start,y,dz*start,20,rot);
+              FN.jets.push({dx:dx,dz:dz,start:start,end:end,y:y,vy:vy,speed:speed,seconds:seconds,width:width,phase:phase});
             }
-            function nozzle(a,r,y){
-              A.turned([[.093,.48],[.093,.561],[.074,y-.02],[.062,y],[.033,y]],gold,Math.cos(a)*r,0,Math.sin(a)*r,16);
-            }
-            for(var ni=0;ni<12;ni++) nozzle(ni*Math.PI/6,1.25,.606);
-            for(var nj=0;nj<8;nj++) nozzle(nj*Math.PI/4+Math.PI/8,2.47,.625);
+            for(var i=0;i<8;i++)arcJet(Math.PI*(i+.5)/4,2.47,outerHit,.615,.785,.026,i*.73);
+            for(var i=0;i<12;i++)arcJet(Math.PI*i/6,.224,innerHit,.603,i%2?1.19:1.36,.021,i*1.91);
+            A.turned([[.107,.536],[.107,.573],[.087,.597],[.071,.611],[.052,.611],[.052,.58]],steel,0,0,0,36);
             A.finish();
-            // ---- water shaders ----
-            var WV = "varying vec2 vP; varying vec3 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
-            var WF = [
-              "uniform float t; uniform float R; uniform vec3 deep; uniform vec3 shallow; uniform float hits; varying vec2 vP; varying vec3 vW;",
-              "float h(vec2 p){ float r = length(p); float a = 0.0;",
-              "  a += sin(r * 9.0 - t * 4.2) * 0.5 * (1.0 - smoothstep(0.2, R, r));",            // rings moving out from the middle (water falling in)
-              "  for (int i = 0; i < 8; i++){ float an = float(i) * 0.7854 + 0.3927; vec2 c = vec2(cos(an), -sin(an)) * hits; float d = length(p - c); a += sin(d * 16.0 - t * 7.0 + float(i)) * 0.35 * exp(-d * 2.2); }",   // where the jets land
-              "  a += sin(p.x * 5.3 + t * 1.3) * 0.18 + sin(p.y * 6.1 - t * 1.1) * 0.18; return a; }",
-              "void main(){ float e = 0.035; float c = h(vP), dx = h(vP + vec2(e, 0.0)) - c, dy = h(vP + vec2(0.0, e)) - c;",
-              "  vec3 n = normalize(vec3(-dx * 0.9, -dy * 0.9, 1.0));",
-              "  vec3 V = normalize(cameraPosition - vW); vec3 N = vec3(n.x, n.z, -n.y);",
-              "  float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0);",
-              "  vec3 L = normalize(vec3(0.3, 1.0, 0.2)); float sp = pow(max(dot(reflect(-L, N), V), 0.0), 60.0);",
-              "  float edge = smoothstep(R * 0.82, R, length(vP));",
-              "  float fall = abs(length(vP) - hits * 0.91);",
-              "  float froth = (1.0 - smoothstep(0.015, 0.105, fall)) * (0.65 + 0.25 * sin(45.0 * fall - 5.0 * t + 3.0 * c));",
-              "  vec3 col = mix(deep, shallow, clamp(0.36 + 0.18*c + 0.31*edge,0.0,1.0));",
-              "  col = mix(col,vec3(0.78,0.97,1.0),froth);",
-              "  col += vec3(0.75, 0.9, 1.0) * fr * 0.55 + vec3(1.0) * sp * 1.4;",
-              "  float caus = pow(abs(sin(vP.x * 7.0 + c * 2.0 + t * 0.7) * sin(vP.y * 7.0 - c * 2.0 - t * 0.6)), 6.0); col += vec3(0.45, 0.8, 1.0) * caus * 0.35;",
-              "  gl_FragColor = vec4(col, 0.82 + fr * 0.15); }"].join("\n");
-            function waterMat(R, hits, deep, shallow) { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, R: { value: R }, hits: { value: hits }, deep: { value: new T.Color(deep) }, shallow: { value: new T.Color(shallow) } }, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false }); }
-            FN.w1 = waterMat(2.55, 1.0, 0x033846, 0x24c0c4); var w1 = new T.Mesh(new T.CircleGeometry(2.56, 72), FN.w1); w1.rotation.x = -Math.PI / 2; w1.position.y = 0.55; w1.renderOrder = 2; G.add(w1);
-            // ---- falling water: sheets over the bowl rims and the jets, with streaks that run down/along them ----
-            var SV = "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
-            var SF = [
-              "uniform float t; uniform float sp; uniform float op; uniform float bands; varying vec2 vU;",
-              "float n(float x){ return fract(sin(x * 12.9898) * 43758.5453); }",
-              "void main(){ float u = vU.x * bands, v = vU.y;",
-              "  float col = floor(u); float f = fract(u); float sh = n(col) * 6.28;",
-              "  float s = 0.55 + 0.45 * sin((v * 9.0 + t * sp) + sh) * sin(v * 3.1 + t * sp * 0.6 + sh * 1.7);",
-              "  float thin = smoothstep(0.0, 0.25, f) * (1.0 - smoothstep(0.75, 1.0, f));",
-              "  float a = op * (0.45 + 0.55 * s) * (0.55 + 0.45 * thin) * (0.85 + 0.15 * sin(v * 16.0 + t * sp));",
-              "  vec3 c = mix(vec3(0.55, 0.82, 1.0), vec3(1.0), s * 0.7);",
-              "  gl_FragColor = vec4(c, a); }"].join("\n");
-            function sheetMat(sp, op, bands) { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, sp: { value: sp }, op: { value: op }, bands: { value: bands } }, vertexShader: SV, fragmentShader: SF, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }); }
-            FN.sheets = [];
-            function curtain(r0, y0, r1, y1, op) {   // a sheet spilling over a round rim, curving out as it falls
-              var pts = []; for (var i = 0; i <= 12; i++) { var k = i / 12; pts.push(new T.Vector2(r0 + (r1 - r0) * Math.pow(k, 0.55), y0 - (y0 - y1) * k)); }
-              var m = sheetMat(-6.0, op, 72); m.blending = T.NormalBlending; var mesh = new T.Mesh(new T.LatheGeometry(pts, 96), m); mesh.renderOrder = 3; G.add(mesh); FN.sheets.push(m); return mesh;
+            // Analytic radial gradients. Evaluate just the nearest outlet in each ring.
+            var WV=[
+              'varying vec2 p; varying vec3 worldPos;',
+              'void main(){vec4 w=modelMatrix*vec4(position,1.0);',
+              'p=vec2(position.x,-position.y); worldPos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}'
+            ].join('\n');
+            var WF=[
+              'varying vec2 p; varying vec3 worldPos; uniform float t,outerHit,innerHit;',
+              'vec2 ripple(vec2 v,float phase,float freq,float speed,float decay){',
+              '  float d=length(v);return v/max(d,0.001)*cos(d*freq-t*speed+phase)*exp(-d*decay);}',
+              'void main(){',
+              '  float a=atan(p.y,p.x+0.00001); float r=length(p);',
+              '  float ao=(floor(a/0.785398)+0.5)*0.785398;',
+              '  float ai=floor(a/0.523599+0.5)*0.523599;',
+              '  vec2 u=p-outerHit*vec2(cos(ao),sin(ao));',
+              '  vec2 v=p-innerHit*vec2(cos(ai),sin(ai));',
+              '  float d=min(length(u),length(v));',
+              '  vec2 slope=0.14*ripple(u,ao*3.0,42.0,9.6,4.3)+0.11*ripple(v,ai*2.0,50.0,10.8,6.0);',
+              '  slope+=0.046*ripple(p,0.0,19.0,5.2,0.57);',
+              '  slope+=0.017*sin(p.xy*12.4+p.yx*7.2+t*1.4)+0.013*cos(p.yx*23.7-t*1.7);',
+              '  vec3 N=normalize(vec3(slope.x,1.0,slope.y)); vec3 V=normalize(cameraPosition-worldPos);',
+              '  vec3 ray=reflect(-V,N);float fr=pow(1.0-clamp(dot(N,V),0.0,1.0),4.0);',
+              '  float strip=pow(max(0.0,cos(16.0*ray.y+ray.x*3.0)),18.0);',
+              '  vec3 col=mix(vec3(.022,.153,.19),vec3(.07,.43,.47),smoothstep(.25,2.58,r));',
+              '  col+=vec3(.12,.4,.45)*(0.5+0.5*sin(22.0*r+t*2.0+15.0*slope.y))*.12;',
+              '  col=mix(col,vec3(.42,.63,.75),fr*.68)+vec3(1.0,.9,.74)*strip*(.06+.28*fr);',
+              '  float bubbles=.64+.23*sin(63.0*p.x+t*6.0)*cos(69.0*p.y-t*5.7);',
+              '  float foam=(1.0-smoothstep(.018,.14,d))*bubbles;',
+              '  col=mix(col,vec3(.86,.98,1.),foam);',
+              '  col*=1.0-.39*smoothstep(2.41,2.56,r);',
+              '  gl_FragColor=vec4(col,.71+.24*fr+.05*foam);}'
+            ].join('\n');
+            var clock={value:0};
+            FN.w1=new T.ShaderMaterial({vertexShader:WV,fragmentShader:WF,transparent:true,depthWrite:false,
+              uniforms:{t:clock,outerHit:{value:outerHit},innerHit:{value:innerHit}}});
+            var water=new T.Mesh(new T.CircleGeometry(2.56,112),FN.w1);
+            water.rotation.x=-Math.PI/2;water.position.y=waterY;water.renderOrder=2;G.add(water);
+            // One mesh for all the jets. Time along each parabola controls the
+            // moving highlights and the point at which the flow breaks into spray.
+            var P=[],N=[],uvs=[],flow=[],ids=[],sides=10,steps=48;
+            function stream(j){
+              var first=P.length/3;
+              for(var k=0;k<=steps;k++){
+                var u=k/steps,flight=j.seconds*u,rad=j.start+j.speed*flight;
+                var y=j.y+(j.vy-4.9*flight)*flight,dy=j.vy-9.8*flight;
+                var vel=Math.max(.001,Math.hypot(j.speed,dy));
+                var width=j.width*Math.min(1.38,Math.sqrt(j.vy/vel));
+                if(u>.68) width*=1-.42*(u-.68)/.32;
+                for(var i=0;i<=sides;i++){
+                  var a=2*Math.PI*i/sides,c=Math.cos(a),sn=Math.sin(a);
+                  var nx=-j.dz*c+j.dx*dy/vel*sn,ny=-j.speed/vel*sn,nz=j.dx*c+j.dz*dy/vel*sn;
+                  P.push(j.dx*rad+width*nx,y+width*ny,j.dz*rad+width*nz);
+                  N.push(nx,ny,nz);uvs.push(i/sides,u);flow.push(flight,j.phase,0);
+                  if(k&&i){
+                    var n=P.length/3-1;
+                    ids.push(n-sides-2,n-sides-1,n,n-sides-2,n,n-1);
+                  }
+                }
+              }
             }
-            FN.w2=waterMat(.72,.127,0x09687b,0x6fefe8);
-            var dish=new T.Mesh(new T.CircleGeometry(.724,64),FN.w2);
-            dish.rotation.x=-Math.PI/2; dish.position.y=1.285; dish.renderOrder=2; G.add(dish);
-            curtain(.72,1.286,.91,.54,.79);
-            // Travelling wave of upright jets.
-            FN.ring = []; var ringMat = sheetMat(-8.0, 0.55, 4); FN.sheets.push(ringMat);
-            for (var rj = 0; rj < 12; rj++) { var ra = rj / 12 * Math.PI * 2, rgeo = new T.CylinderGeometry(0.022, 0.04, 1.0, 10, 1, true); rgeo.translate(0, 0.5, 0); var rm = new T.Mesh(rgeo, ringMat); rm.position.set(Math.cos(ra) * 1.25, 0.6, Math.sin(ra) * 1.25); rm.renderOrder = 3; G.add(rm); FN.ring.push({ m: rm, k: rj }); }
-            // eight jets from the basin rim, arcing in and landing in the pool near the pedestal
-            FN.jets = []; var jetMat = sheetMat(-7.0, 0.6, 3);
-            for (var jj = 0; jj < 8; jj++) {
-              var ja = jj / 8 * Math.PI * 2 + Math.PI / 8, ca = Math.cos(ja), sa = Math.sin(ja), p0 = new T.Vector3(ca * 2.47, 0.62, sa * 2.47), p2 = new T.Vector3(ca * 1.0, 0.56, sa * 1.0), p1 = new T.Vector3(ca * 1.85, 1.75, sa * 1.85);
-              var curve=new T.QuadraticBezierCurve3(p0,p1,p2), tubeGeo=new T.TubeGeometry(curve,32,.035,8,false);
-              // TubeGeometry follows the stream along U, cylinders along V.
-              var uv=tubeGeo.attributes.uv;
-              for(var ui=0;ui<uv.count;ui++) uv.setXY(ui,uv.getY(ui),uv.getX(ui));
-              var tube=new T.Mesh(tubeGeo,jetMat); tube.renderOrder=3; G.add(tube);
-              FN.jets.push({ c: curve, a: ja });
+            FN.jets.forEach(stream);
+            var geo=new T.BufferGeometry();
+            geo.setAttribute('position',new T.Float32BufferAttribute(P,3));
+            geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));
+            geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+            geo.setAttribute('flow',new T.Float32BufferAttribute(flow,3));geo.setIndex(ids);
+            var SV=[
+              'attribute vec3 flow; uniform float t; varying vec3 eye, norm; varying vec2 st; varying float wave;',
+              'void main(){',
+              '  st=uv; float u=uv.y; wave=(flow.x-t)*26.0+flow.y;',
+              '  float w=sin(wave+uv.x*6.283185)*.55+cos(2.3*wave+uv.x*12.56637)*.45;',
+              '  vec3 p=position+normal*u*(.003+.008*u)*w;',
+              '  p.y+=sin(3.141593*u)*.021*sin(t*2.3+flow.y);',
+              '  vec4 v=modelViewMatrix*vec4(p,1.);eye=-v.xyz;norm=normalMatrix*normal;',
+              '  gl_Position=projectionMatrix*v;}'
+            ].join('\n');
+            var SF=[
+              'varying vec3 eye,norm; varying vec2 st; varying float wave;',
+              'void main(){',
+              '  vec3 V=normalize(eye);vec3 N=normalize(norm);',
+              '  if(dot(V,N)<0.)discard;',
+              '  float rim=pow(1.-clamp(dot(V,N),0.,1.),1.8);',
+              '  float streak=.5+.5*sin(wave+6.283185*st.x+sin(wave*1.72));',
+              '  float rough=smoothstep(.48,1.,st.y);',
+              '  vec3 R=reflect(-V,N);',
+              '  float line=pow(max(0.,cos(R.x*5.+R.y*2.+streak*.5)),10.);',
+              '  float glint=pow(max(0.,dot(R,normalize(vec3(.44,.78,.48)))),30.);',
+              '  vec3 col=mix(vec3(.24,.62,.74),vec3(.84,.97,1.),.34+.48*rim+.16*streak);',
+              '  col+=vec3(.36,.34,.30)*(line+glint);',
+              '  float alpha=.31+.43*rim+.15*line+.09*streak;',
+              '  alpha*=1.-rough*(.8-.83*streak);',
+              '  gl_FragColor=vec4(col,alpha);}'
+            ].join('\n');
+            var streamMat=new T.ShaderMaterial({vertexShader:SV,fragmentShader:SF,
+              uniforms:{t:clock},transparent:true,depthWrite:false,side:T.DoubleSide});
+            var jets=new T.Mesh(geo,streamMat);jets.renderOrder=3;G.add(jets);
+            var core=new T.CylinderGeometry(.034,.061,1,14,32, true);core.translate(0,.5,0);
+            var travel=[];
+            for(var j=0;j<core.attributes.position.count;j++){
+              var u=core.attributes.uv.getY(j);
+              travel.push(.65*(1-Math.sqrt(1-u)),0,1);
             }
-            FN.sheets.push(jetMat);
-            // the plume: a tall clear column out of the finial
-            var plumeMat = sheetMat(-9.0, 0.6, 6); var plume = new T.Mesh(new T.CylinderGeometry(0.05, 0.09, 1.0, 12, 1, true), plumeMat); plume.position.y = 1.7; plume.renderOrder = 3; G.add(plume); FN.sheets.push(plumeMat); FN.plume = plume;
+            core.setAttribute('flow',new T.Float32BufferAttribute(travel,3));
+            FN.plume=new T.Mesh(core,streamMat);FN.plume.position.y=.602;
+            FN.plume.renderOrder=3;G.add(FN.plume);
             // ---- drops: one particle system for the crown of the plume, the jets' spray and splashes ----
             var dc = document.createElement("canvas"); dc.width = dc.height = 32; var dg = dc.getContext("2d"), grd = dg.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.35, "rgba(200,235,255,0.75)"); grd.addColorStop(1, "rgba(160,220,255,0)"); dg.fillStyle = grd; dg.fillRect(0, 0, 32, 32);
-            var ND = 700, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
+            var ND = 640, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
             var dgeo = new T.BufferGeometry(); dgeo.setAttribute("position", new T.BufferAttribute(dp, 3));
-            var dmat = new T.PointsMaterial({ size: 0.07, map: new T.CanvasTexture(dc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xcfeeff, opacity: 0.85 });
+            var dmat = new T.PointsMaterial({ size: 0.049, map: new T.CanvasTexture(dc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xcfeeff, opacity: 0.74 });
             var drops = new T.Points(dgeo, dmat); drops.frustumCulled = false; drops.renderOrder = 4; G.add(drops);
             for (var q = 0; q < ND; q++) { dl[q] = -1; dp[q * 3 + 1] = -10; }
             function spawn(kind, x, y, z, vx, vy, vz, life) { for (var a = 0; a < ND; a++) { var i = FN.nx = ((FN.nx || 0) + 1) % ND; if (dl[i] < 0) { dp[i * 3] = x; dp[i * 3 + 1] = y; dp[i * 3 + 2] = z; dv[i * 3] = vx; dv[i * 3 + 1] = vy; dv[i * 3 + 2] = vz; dl[i] = life; dk[i] = kind; return; } } }
             FN.update = function (t, dt) {
               dt = Math.min(dt, 0.05); var ts = t / 1000;
-              FN.w1.uniforms.t.value = FN.w2.uniforms.t.value = ts;
-              FN.sheets.forEach(function (m) { m.uniforms.t.value = ts; });
-              var ph = 1.62 + 0.35 * Math.sin(ts * 0.9) + 0.12 * Math.sin(ts * 2.3); FN.plume.scale.y = ph; FN.plume.position.y = 1.28 + ph / 2;
-              var top = 1.28 + ph;
-              FN.ring.forEach(function (r) { var h = 0.35 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(ts * 2.2 - r.k * 0.52), 2); r.m.scale.y = h; if (Math.random() < dt * 10) spawn(0, r.m.position.x, 0.6 + h, r.m.position.z, (Math.random() - 0.5) * 0.4, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4, 1.5); });   // v248: the ring of jets rises and falls like a wave
-              // crown of the plume: drops leave the top in every direction and fall to the top bowl or the upper bowl
-              var n1 = Math.floor(dt * 260 + Math.random()); for (var a = 0; a < n1; a++) { var an = Math.random() * 6.283, s = 0.6 + Math.random() * 0.8; spawn(0, Math.cos(an) * 0.03, top, Math.sin(an) * 0.03, Math.cos(an) * s, 0.6 + Math.random() * 0.9, Math.sin(an) * s, 2); }
-              // spray off the arcing jets, and splashes where they land
-              FN.jets.forEach(function (j) { if (Math.random() < dt * 22) { var k = Math.random(), p = j.c.getPoint(k); spawn(1, p.x, p.y, p.z, (Math.random() - 0.5) * 0.4, (Math.random() - 0.3) * 0.5, (Math.random() - 0.5) * 0.4, 1); }
-                var n2 = Math.floor(dt * 40 + Math.random()); for (var b = 0; b < n2; b++) { var p2 = j.c.v2; spawn(2, p2.x + (Math.random() - 0.5) * 0.1, 0.58, p2.z + (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.9, 0.6 + Math.random() * 1.1, (Math.random() - 0.5) * 0.9, 1); } });
-              // splashes at the foot of the curtain
-              var n3 = Math.floor(dt * 60 + Math.random()); for (var c3 = 0; c3 < n3; c3++) { var an3 = Math.random() * 6.283; spawn(2, Math.cos(an3) * .91, 0.58, Math.sin(an3) * .91, Math.cos(an3) * (0.2 + Math.random() * 0.5), 0.4 + Math.random() * 0.8, Math.sin(an3) * (0.2 + Math.random() * 0.5), 1); }
+              clock.value=ts;
+              var height=2.03+.105*Math.sin(ts*1.63)+.038*Math.sin(ts*4.1);
+              FN.plume.scale.y=height;
+              var top=height+FN.plume.position.y;
+              // Each drop leaves the stream with its tangent velocity. Finer
+              // droplets leave the central column just below its apex.
+              var count=Math.floor(dt*278+Math.random());
+              for(var a=0;a<count;a++){
+                var angle=Math.random()*6.283185, speed=.24+Math.random()*.92;
+                var xx=Math.cos(angle),zz=Math.sin(angle);
+                spawn(0,.029*xx,top-.17*Math.random(),.029*zz,xx*speed,
+                  .1+Math.random()*1.33,zz*speed,1.4);
+              }
+              FN.jets.forEach(function(j){
+                var n=Math.floor(dt*22+Math.random());
+                for(var b=0;b<n;b++){
+                  var u=.54+.45*Math.random(),sec=u*j.seconds,r=j.start+j.speed*sec;
+                  var y=j.y+(j.vy-4.9*sec)*sec+.021*Math.sin(u*Math.PI)*Math.sin(ts*2.3+j.phase);
+                  spawn(1,j.dx*r,y,j.dz*r,j.dx*j.speed+(Math.random()-.5)*.48,
+                    j.vy-9.8*sec,(j.dz*j.speed)+(Math.random()-.5)*.48,.66);
+                }
+                n=Math.floor(dt*33+Math.random());
+                for(var b=0;b<n;b++){
+                  spawn(2,j.dx*j.end+(Math.random()-.5)*.067,waterY+.009,j.dz*j.end+(Math.random()-.5)*.067,
+                    (Math.random()-.5)*1.07,.32+Math.random()*1.09,(Math.random()-.5)*1.07,.4);
+                }
+              });
               for (var i = 0; i < ND; i++) {
                 if (dl[i] < 0) continue;
                 var o = i * 3; dv[o + 1] -= 9.8 * dt; dp[o] += dv[o] * dt; dp[o + 1] += dv[o + 1] * dt; dp[o + 2] += dv[o + 2] * dt; dl[i] -= dt;
-                var r = Math.hypot(dp[o], dp[o + 2]), floor = r < 0.72 ? 1.285 : r < 2.56 ? 0.55 : 0.0;
-                if (dp[o + 1] < floor || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
+                if (dp[o + 1] < waterY || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
               }
               dgeo.attributes.position.needsUpdate = true;
             };
@@ -9339,10 +9372,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             luxAdd(luxMesh(new T.BoxGeometry(1.0, 0.12, 1.0), GOLDC), x, hgt - 0.05, z); solidC(x, z0 - z, 0.45);
           }
           // ---------- v193: Greek marble statues ----------
-          // Classical figures carved in white marble: contrapposto stance (the weight on one leg, the hips and shoulders tilted against each
-          // other), drapery with deep vertical folds, a sculpted head with curls, and props (a laurel wreath held high, an amphora, a spear).
-          // Every statue is built from smooth parts, merged into one mesh, and its light, soft shadowing and grey marble veins are baked into
-          // the vertex colours (one draw call per statue, like the gold bar pieces)
+          // Monochrome marble. Carve the clothes, limbs and hair into the same stone.
           var GK = { up: new V3(0, 1, 0) };
           function gkLimb(grp, a, b, r0, r1, seg) {   // a capsule from a to b (r0 at a, r1 at b)
             var d = new V3().subVectors(b, a), L = d.length(); var m = new T.Mesh(capsuleGeo(r0, r1, Math.max(0.001, L), seg || 18));
@@ -9434,16 +9464,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
           // marble shading baked from the field: light, soft occlusion in creases, a warm glow where the stone is thin, grey veins
           function marbleMesh(parts, base) {
-            var P = [], N = [], Cl = [], I = [], L1 = new V3(0.35, 0.85, 0.55).normalize(), L2 = new V3(-0.65, 0.35, 0.45).normalize(), c = new T.Color(base || 0xf3eee6), shade = new T.Color(0x625f69), warm = new T.Color(0xeedcc6), vein = new T.Color(0x8e8d97), t = new T.Color(), n = new V3();
+            var P = [], N = [], Cl = [], I = [], L1 = new V3(0.35, 0.85, 0.55).normalize(), L2 = new V3(-0.65, 0.35, 0.45).normalize(), c = new T.Color(base || 0xf3eee6), shade = new T.Color(0x504e5a), warm = new T.Color(0xeedcc6), vein = new T.Color(0x8e8d97), t = new T.Color(), n = new V3();
             parts.forEach(function (pt) {
               var r = sNets(pt.fn, pt.b0, pt.b1, pt.h), off = P.length / 3, e = pt.h * 0.6, fn = pt.fn;
               for (var v = 0; v < r.P.length; v += 3) {
                 var x = r.P[v], y = r.P[v + 1], z = r.P[v + 2];
                 n.set(fn(x + e, y, z) - fn(x - e, y, z), fn(x, y + e, z) - fn(x, y - e, z), fn(x, y, z + e) - fn(x, y, z - e)).normalize();
                 var occ = 0, aos = pt.aoS || 1; [0.012, 0.03, 0.065].forEach(function (dd0, q) { var dd = dd0 * aos; occ += Math.max(0, dd - fn(x + n.x * dd, y + n.y * dd, z + n.z * dd)) / dd * [0.5, 0.3, 0.2][q]; });
-                var ao = Math.max(0.18, 1 - occ * 1.35), dif = Math.max(0, n.dot(L1)) * 0.78 + Math.max(0, n.dot(L2)) * 0.16 + 0.02, sp = Math.pow(Math.max(0, n.y * 0.45 + n.z * 0.89), 24) * 0.32;   /* v247: deeper creases and a stronger key light, so the carving reads (they looked flat white) */
+                var ao = Math.max(0.18, 1 - occ * 1.55), dif = Math.max(0, n.dot(L1)) * 0.78 + Math.max(0, n.dot(L2)) * 0.16 + 0.02, sp = Math.pow(Math.max(0, n.y * 0.45 + n.z * 0.89), 32) * 0.14;   /* v247: deeper creases and a stronger key light, so the carving reads (they looked flat white) */
                 var thin = Math.max(0, Math.min(1, -fn(x - n.x * 0.04, y - n.y * 0.04, z - n.z * 0.04) / 0.04)), vn = Math.abs(Math.sin(x * 8.7 + Math.sin(y * 3.9 + z * 2.3) * 2.4 + z * 5.1 + Math.sin(x * 23 + y * 17) * 0.25)), vv = vn < 0.045 ? (1 - vn / 0.045) * 0.3 : 0;
-                t.copy(shade).lerp(c, Math.min(1, dif * 1.08 + 0.1) * ao); t.lerp(warm, 0.1 + 0.18 * (1 - thin) + 0.12 * Math.max(0, n.y)); t.lerp(vein, vv);   // v247: the light from above is warm, like a spotlight
+                t.copy(shade).lerp(c, Math.min(1, dif * 1.08 + 0.1) * ao); t.lerp(warm, 0.06 + 0.13 * (1 - thin) + 0.08 * Math.max(0, n.y)); t.lerp(vein, vv);   // v247: the light from above is warm, like a spotlight
                 P.push(x, y, z); N.push(n.x, n.y, n.z); Cl.push(Math.min(1, t.r + sp), Math.min(1, t.g + sp), Math.min(1, t.b + sp));
               }
               for (var w = 0; w < r.I.length; w++) I.push(r.I[w] + off);
@@ -9453,10 +9483,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
           }
           // drapery: folds cut into a volume, deeper towards the hem; fl = how many folds round the body
-          function folds(base, fl, amp, ax, az) { return function (x, y, z) { var an = Math.atan2(z - (az || 0), x - (ax || 0)), a = amp * (0.6 + 0.6 * Math.max(0, 1.0 - y)); return base(x, y, z) + a * (0.62 * Math.sin(an * fl + Math.sin(y * 2.7) * 0.8) + 0.25 * Math.sin(an * fl * 2.3 + y * 6.0) + 0.13 * Math.sin(an * fl * 4.1 - y * 9.0)); }; }
+          function folds(base, fl, amp, ax, az) {
+            return function(x,y,z){
+              var a=Math.atan2(z-(az||0),x-(ax||0)),phase=a*fl+.88*Math.sin(3*y+2*a);
+              return base(x,y,z)+amp*(.72*Math.sin(phase)+.28*Math.sin(2*phase+.8));
+            };
+          }
           // the head (shared): an oval skull, brow, carved eye sockets with blank eyes, a straight nose, full lips, chin, ears; hair per figure
-          function headShape(fem, wreath) {
-            var S = new SH(), hy = 1.705;   // a shorter neck: the head sits lower on the shoulders
+          function headShape(fem) {
+            var S = new SH(), hy = 1.683;   // a shorter neck: the head sits lower on the shoulders
             S.ell([0, hy + 0.012, -0.005], [0.083, 0.102, 0.098], 0.03);
             S.ell([0, hy - 0.04, 0.028], [0.066, 0.075, 0.075], 0.035);
             S.ell([0, hy - 0.085, 0.058], [0.032, 0.026, 0.026], 0.025);                       // chin
@@ -9465,19 +9500,42 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             S.cone([0, hy + 0.018, 0.09], [0, hy - 0.028, 0.111], 0.01, 0.014, 0.012);         // nose
             [-1, 1].forEach(function (q) { S.sph([q * 0.009, hy - 0.03, 0.104], 0.007, 0.008); });
             S.ell([0, hy - 0.056, 0.086], [0.019, 0.005, 0.0075], 0.008); S.ell([0, hy - 0.065, 0.084], [0.017, 0.006, 0.0075], 0.008);   // lips
-            S.cone([0, hy - 0.11, -0.015], [0, hy - 0.06, 0.0], 0.05, 0.048, 0.02);              // top of the neck
+            S.cone([0, hy - 0.098, -0.015], [0, hy - 0.06, 0.0], 0.05, 0.048, 0.02);              // top of the neck
             [-1, 1].forEach(function (q) {
-              S.cut(function (x, y, z) { return -sdEll(x, y, z, [q * 0.033, hy + 0.004, 0.104], [0.02, 0.011, 0.01]); }, [q * 0.033, hy + 0.004, 0.104], 0.021, 0.01);   // a shallow almond-shaped hollow for each eye
+              S.cut(function(x,y,z){
+                var a=x-q*.033, arch=.006*Math.max(0,1-a*a/.0004);
+                return sdEll(a,y,z,[0,hy+.001+arch,.097],[.021,.005,.009]);
+              },[q*.033,hy+.005,.097],.026,.003);
               S.ell([q * 0.033, hy + 0.002, 0.083], [0.016, 0.0092, 0.011], 0.005);   // smooth blank eyes, as in marble
               S.cone([q * 0.05, hy + 0.012, 0.087], [q * 0.016, hy + 0.011, 0.091], 0.0045, 0.004, 0.006);
             });
-            S.cut(function (x, y, z) { return -sdEll(x, y, z, [0, hy - 0.0605, 0.092], [0.018, 0.0012, 0.004]); }, [0, hy - 0.0605, 0.092], 0.02, 0.002);      // the line between the lips
-            var hairBase = function (x, y, z) { return sdEll(x, y, z, [0, hy + 0.03, -0.012], fem ? [0.094, 0.097, 0.106] : [0.092, 0.093, 0.1]); };
-            var hair = fem ? function (x, y, z) { var an = Math.atan2(x, -z), d = hairBase(x, y, z) + 0.0045 * Math.sin(an * 22 + y * 30) + 0.002 * Math.sin(an * 51); return Math.max(d, (z - 0.03) - (y - hy - 0.06) * 0.9); }   // waves combed back from a hairline over the forehead
-                           : function (x, y, z) { var d = hairBase(x, y, z) - 0.006 * (Math.sin(x * 140) * Math.sin(y * 140 + 1.3) * Math.sin(z * 140 + 2.1)) - 0.003; return Math.max(d, (z - 0.035) - (y - hy - 0.055) * 0.9); };   // short curls
-            S.add(hair, [0, hy + 0.03, -0.01], 0.115, 0.012);
-            if (fem) { S.add(function (x, y, z) { var an = Math.atan2(y - (hy + 0.02), x); return sdSph(x, y, z, [0, hy + 0.02, -0.112], 0.05) + 0.004 * Math.sin(an * 10 + z * 60); }, [0, hy + 0.02, -0.112], 0.055, 0.02); }
-            if (wreath) for (var lf = 0; lf < 22; lf++) { var la = lf / 22 * Math.PI * 2, lc = [Math.cos(la) * 0.096, hy + 0.06 + Math.sin(la * 2) * 0.004, -0.01 + Math.sin(la) * 0.104]; S.ell(lc, [0.02, 0.008, 0.012], 0.01); }
+            S.cut(function (x, y, z) { return sdEll(x, y, z, [0, hy - 0.0605, 0.092], [0.018, 0.0024, 0.007]); }, [0, hy - 0.0605, 0.092], 0.02, 0.002);      // the line between the lips
+            // Modulate a continuous hair mass. Swept ridges vary in width towards
+            // the ears, with a centre part and a recessed line above the brow.
+            var hair=function(x,y,z){
+              var u=y-hy, a=Math.atan2(x,-z);
+              var h=sdEll(x,y,z,[0,hy+.026,-.019],[.101,.112,.112]);
+              var edge=z-.033-.72*(u-.057)-2.2*x*x;
+              var wave=fem ? .005*Math.sin(18*a+27*u+2*Math.sin(30*u))+.002*Math.cos(36*a+60*u)
+                           : .005*Math.sin(x*125+Math.cos(64*u))*Math.sin(z*97+79*u);
+              return Math.max(h+wave,edge);
+            };
+            S.add(hair,[0,hy+.025,-.016],.133,.009);
+            if(fem)S.ell([0,hy+.013,-.117],[.061,.059,.05],.013);
+            [-1,1].forEach(function(q){
+              // Soft cheek planes, lower eyelid, compressed ridge at the outer brow.
+              S.ell([q*.046,hy-.024,.060],[.029,.028,.017],.023);
+              S.cone([q*.014,hy-.005,.091],[q*.05,hy-.004,.088],.004,.003,.004);
+              S.ell([q*.028,hy-.066,.061],[.021,.022,.017],.018);
+              for(var j=0;j<3;j++){
+                var dy=j*.016;
+                S.chain([[0,hy+.066+dy,.076-dy*.5],[q*.04,hy+.071+dy,.069-dy*.5],
+                  [q*.075,hy+.052+dy,.045-dy],[q*.092,hy+.025+dy,.008-dy*1.6],
+                  [q*.089,hy+.001,-.038-dy*1.7]],[.011,.014,.014,.012,.009],.006);
+              }
+              if(fem)S.chain([[q*.075,hy+.035,-.05],[q*.088,hy-.023,-.054],
+                 [q*.06,hy-.076,-.08],[q*.047,hy-.128,-.054]],[.025,.02,.017,.006],.009);
+            });
             return S;
           }
           function greekBody(kind) {
@@ -9486,19 +9544,29 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var step = nike ? 0.18 : 0.08;
               S.ell([0.09, 0.045, 0.07], [0.05, 0.035, 0.105], 0.02); S.ell([-0.1, 0.05, 0.08 + step], [0.05, 0.035, 0.105], 0.02);   // feet under the hem
               // the gown: a long round cone with deep folds, swept back by the wind on the Victory; it clings over the leg that steps forward
-              var gown = folds(function (x, y, z) { return sdCone(x, y, z, [0, 0.06, nike ? -0.07 : -0.01], [0, 1.08, 0.0], 0.3, 0.165); }, 15, 0.016);
-              S.add(gown, [0, 0.57, 0], 0.62, 0.03);
-              S.cone([-0.09, 0.98, 0.03], [-0.1, 0.52, 0.06 + step * 0.8], 0.1, 0.075, 0.07); S.cone([-0.1, 0.52, 0.06 + step * 0.8], [-0.1, 0.12, 0.04 + step * 0.5], 0.068, 0.05, 0.06);
-              if (nike) S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.05, 0.25, -0.18], [0.0, 0.85, -0.12], 0.16, 0.12); }, 9, 0.014), [0.02, 0.55, -0.15], 0.45, 0.06);   // drapery streaming behind
+              // Long folds fall from the hip, curving round the forward knee.
+              var gown=function(x,y,z){
+                var t=Math.max(0,Math.min(1,1-y)), sway=.022*Math.sin(y*3.14);
+                var X=x-sway,Z=z+.029*t-(nike ? .099:.032)*Math.sin(t*3.14)*Math.exp(-48*(x+.09)*(x+.09)),angle=Math.atan2(X,Z);
+                var angleFold=angle*13+.86*Math.sin(y*3+angle)+1.9*sway;
+                var pleat=.72*Math.sin(angleFold)+.28*Math.sin(2*angleFold+.8);
+                var radius=.152+.122*t*t+.02*Math.sin(t*5.6)-.044*Math.max(0,y-.91)*5;
+                var side=Math.hypot(X,Z*1.05)-radius+(.006+.017*t)*pleat;
+                return Math.max(side,y-1.065,.012+.009*Math.sin(angleFold)-y);
+              };
+              S.add(gown,[0,.54,0],.66,.052);
+              S.cone([-0.09, 0.98, 0.03], [-0.1, 0.52, 0.06 + step * 0.66], 0.1, 0.075, 0.096); S.cone([-0.1, 0.52, 0.06 + step * 0.66], [-0.1, 0.12, 0.04 + step * 0.5], 0.068, 0.05, 0.105);
+              if(nike) S.cone([.048,.076,-.176],[.03,.82,-.066],.112,.096,.055);
               // body under the chiton: hips, waist, rib cage, a soft bust, shoulders, with fine folds over it all
               var torso = new SH(); torso.ell([0, 1.03, 0], [0.165, 0.12, 0.115], 0.04); torso.cone([0, 1.05, 0], [0, 1.27, 0.0], 0.13, 0.145, 0.05); torso.ell([0, 1.33, -0.005], [0.155, 0.135, 0.105], 0.05);
               [-1, 1].forEach(function (q) { torso.sph([q * 0.062, 1.32, 0.06], 0.058, 0.045); torso.cone([q * 0.06, 1.46, -0.01], [q * 0.19, 1.445, -0.01], 0.05, 0.055, 0.05); });
               torso.ell([0, 1.455, -0.025], [0.15, 0.05, 0.075], 0.05);
-              S.add(folds(function (x, y, z) { return torso.d(x, y, z); }, 22, 0.004), [0, 1.24, 0], 0.32, 0.04);
+              S.add(folds(function (x, y, z) { return torso.d(x, y, z); }, 14, 0.002), [0, 1.24, 0], 0.32, 0.04);
               S.add(function (x, y, z) { var px = x, pz = z / 0.75, q = Math.sqrt(px * px + pz * pz) - 0.15; return Math.sqrt(q * q + (y - 1.255) * (y - 1.255)) - 0.012; }, [0, 1.255, 0], 0.18, 0.01);   // girdle under the bust
               // the mantle across the body: from the left shoulder over the chest to the right hip, with its own folds
-              S.add(folds(function (x, y, z) { var d = 1e9; [[-0.16, 1.47, 0.03], [-0.04, 1.34, 0.115], [0.1, 1.15, 0.12], [0.2, 0.98, 0.07], [0.25, 0.6, 0.03]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.045, 0.05)); return b; }); return d; }, 30, 0.006), [0.05, 1.05, 0.07], 0.55, 0.03);
-              S.cone([0, 1.46, -0.005], [0, 1.61, 0.008], 0.054, 0.048, 0.03);   // neck
+              S.add(folds(function (x, y, z) { var d = 1e9; [[-0.16, 1.47, 0.03], [-0.04, 1.34, 0.115], [0.1, 1.15, 0.12], [0.2, 0.98, 0.07], [0.25, 0.6, 0.03]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.045, 0.05)); return b; }); return d; }, 18, 0.004), [0.05, 1.05, 0.07], 0.55, 0.03);
+              S.ell([0,1.492,-.03],[.128,.06,.069],.039);
+              S.cone([0, 1.46, -0.005], [0, 1.628, 0.008], 0.068, 0.049, 0.045);   // neck
             } else {
               // a youth in contrapposto: the right leg carries the weight, the left relaxed and turned out with the heel raised
               S.ell([0.085, 0.04, 0.06], [0.048, 0.035, 0.105], 0.02); S.ell([-0.125, 0.06, 0.075], [0.048, 0.035, 0.1], 0.02);
@@ -9513,36 +9581,48 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               tor.ell([0, 1.455, -0.03], [0.15, 0.05, 0.075], 0.05);
               S.add(function (x, y, z) { var d = tor.d(x, y, z); if (z > 0.04 && y > 1.04 && y < 1.27 && Math.abs(x) < 0.09) { d += 0.0035 * Math.pow(Math.cos((y - 1.04) * 41), 8) + 0.004 * Math.exp(-(x * x) / 0.00006); } if (y > 1.29 && y < 1.33 && z > 0.06) d += 0.004 * Math.exp(-((y - 1.31) * (y - 1.31)) / 0.0002); return d; }, [0, 1.24, 0], 0.35, 0.04);
               // a cloak wrapped round the hips and thrown over the left shoulder, hanging down the back, deeply folded
-              S.add(folds(function (x, y, z) { return sdCone(x, y, z, [0.04, 0.6, 0.02], [0.0, 1.02, 0.0], 0.2, 0.17) + Math.max(0, (0.72 - y) * 0.35 * (0.5 - x * 2.5)); }, 13, 0.016), [0, 0.81, 0], 0.45, 0.03);   // falls lower on the right, up over the left thigh
+              S.add(folds(function(x,y,z){
+                var edge=.592-y-.186*x+.011*Math.cos(37*x);
+                return Math.max(edge,Math.hypot(x-.038*(1-y),z*1.09)-.168-.126*(1-y),y-1.05);
+              },12,.017),[.01,.825,0],.41,.032);
               S.add(folds(function (x, y, z) { var d = 1e9; [[0.17, 0.98, 0.07], [0.0, 1.1, 0.12], [-0.17, 1.4, 0.06], [-0.2, 1.48, -0.04], [-0.1, 1.25, -0.12], [0.02, 0.98, -0.12]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.04, 0.045)); return b; }); return d; }, 26, 0.006), [0, 1.2, 0], 0.5, 0.03);
-              S.cone([0, 1.46, -0.01], [0, 1.61, 0.008], 0.058, 0.05, 0.03);
+              S.cone([0, 1.46, -0.01], [0, 1.61, 0.008], 0.072, 0.054, 0.047);
             }
-            // arms per pose (one smooth limb from shoulder to fingers)
-            function arm(sh, el, wr, hand, k) { S.cone(sh, el, 0.052, 0.04, k || 0.04); S.cone(el, wr, 0.04, 0.03, 0.03); S.ell(hand, [0.028, 0.045, 0.022], 0.02); }
-            if (nike) {
-              arm([0.2, 1.45, 0], [0.31, 1.72, 0.07], [0.27, 1.98, 0.12], [0.265, 2.03, 0.12]); arm([-0.2, 1.45, 0], [-0.36, 1.6, 0.06], [-0.43, 1.8, 0.13], [-0.435, 1.85, 0.13]);
-            } else if (kind === "amphora") {
-              arm([-0.2, 1.45, 0], [-0.34, 1.52, 0.06], [-0.27, 1.7, 0.1], [-0.265, 1.75, 0.1]); arm([0.2, 1.45, 0], [0.27, 1.17, 0.02], [0.255, 0.93, 0.07], [0.252, 0.88, 0.075]);
-            } else {
-              arm([0.2, 1.43, 0], [0.33, 1.2, -0.07], [0.2, 1.02, 0.035], [0.18, 1.0, 0.05]); S.ell([0.27, 1.33, -0.03], [0.045, 0.08, 0.045], 0.03);   // hand on the hip, biceps
-              arm([-0.2, 1.43, 0], [-0.31, 1.2, 0.07], [-0.29, 1.32, 0.19], [-0.29, 1.33, 0.215]); S.ell([-0.27, 1.33, 0.03], [0.045, 0.08, 0.045], 0.03);
+            // The elbow, inside forearm and wrist have separate tapers.
+            function arm(sh,el,wr,hand){
+              function at(a,b,t){return a.map(function(v,k){return v+(b[k]-v)*t;});}
+              var biceps=at(sh,el,.43),fore=at(el,wr,.29);
+              biceps[2]+=.009;
+              S.chain([sh,biceps,el,fore,wr],[.053,.05,.041,.041,.026],.011);
+              S.cone(wr,hand,.026,.03,.012);
+              var dx=hand[0]-wr[0],dy=hand[1]-wr[1],dz=hand[2]-wr[2];
+              var span=Math.hypot(dx,dy,dz)||1, lateral=Math.hypot(dx,dy)||1;
+              var ux=dx/span,uy=dy/span,uz=dz/span,ax=-dy/lateral,ay=dx/lateral;
+              for(var i=0;i<4;i++){
+                var w=(i-1.5)*.014, len=[.033,.045,.043,.036][i];
+                var a=[hand[0]+ax*w,hand[1]+ay*w,hand[2]];
+                S.cone(a,[a[0]+ux*len,a[1]+uy*len,a[2]+uz*len-.01],.011,.007,.005);
+              }
+              var side=sh[0]<0?1:-1;
+              S.cone(wr,[hand[0]+ax*.031*side,hand[1]+ay*.031*side,hand[2]+.014],.016,.012,.009);
+            }
+            if(nike){
+              arm([.19,1.448,0],[.307,1.72,.072],[.269,1.964,.12],[.264,2.004,.12]);
+              arm([-.19,1.448,0],[-.356,1.6,.064],[-.426,1.782,.131],[-.452,1.821,.14]);
+            }else if(kind==='amphora'){
+              arm([-.19,1.445,0],[-.365,1.526,.093],[-.304,1.713,.18],[-.305,1.756,.178]);
+              arm([.19,1.445,0],[.277,1.166,.023],[.249,.95,.097],[.236,.902,.104]);
+            }else{
+              arm([.2,1.43,0],[.341,1.206,-.042],[.213,1.056,.057],[.177,1.025,.093]);
+              arm([-.2,1.43,0],[-.319,1.16,.073],[-.108,1.275,.179],[-.07,1.302,.176]);
             }
             return S;
           }
-          function greekStatue(x, z, s, ph, kind, ry) {
-            var ped = new T.Group(), A = casinoRelief(ped), gold = 0xe6b868, jade = 0x10383f;
-            ped.position.set(x,0,z); ped.rotation.y = ry || 0; hall.add(ped);
-            A.turned([[.49,0],[.5,.07],[.47,.1],[.42,.13],[.36,.2],[.335,.79],[.43,.88],[.47,.91],[.47,.98],[.44,ph],[0,ph]],jade);
-            A.turned([[.485,.076],[.49,.096],[.448,.128],[.41,.135]],gold);
-            A.turned([[.38,.16],[.39,.19],[.369,.222]],0x977044);
-            A.turned([[.34,.76],[.37,.8],[.414,.83],[.423,.875]],gold);
-            A.turned([[.473,.927],[.478,.943],[.473,.959]],0xffdd96);
-            for (var i=0;i<24;i++) {
-              var t=i*Math.PI/12, a=Math.sin(t), b=Math.cos(t);
-              A.span(new V3(a*.355,.21,b*.355),new V3(a*.337,.79,b*.337),.021,.021,i%3?0x25515a:gold,'rod');
-            }
-            A.add(new T.OctahedronGeometry(1),gold,0,.505,.364,null,[.135,.208,.04]);
-            A.add(new T.OctahedronGeometry(1),kind==='hero'?0x9b2843:0x0e9893,0,.505,.39,null,[.086,.145,.034]);
+          function greekStatue(x,z,s,ph,kind,ry){
+            var ped=new T.Group(),A=casinoRelief(ped);
+            ped.position.set(x,0,z);ped.rotation.y=ry||0;hall.add(ped);
+            A.turned([[.48,0],[.48,.07],[.466,.089],[.418,.108],[.402,.14],[.36,.19],[.343,ph-.193],
+              [.367,ph-.154],[.404,ph-.142],[.417,ph-.111],[.455,ph-.086],[.455,ph-.022],[.435,ph],[0,ph]],0xcac6bf);
             A.finish();
             solidC(x, z0 - z, 0.62 * Math.max(1, s * 0.85));
             GREEK.push({ x:x,z:z,s:s,ph:ph,kind:kind,ry:ry||0 });
@@ -9550,90 +9630,51 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var GREEK = [];
           function buildGreek(it) {
             var nike = it.kind === 'nike', hero = it.kind === 'hero';
-            var body = greekBody(it.kind), head = headShape(!hero,hero);
+            var body = greekBody(it.kind), head = headShape(!hero);
             var fig = marbleMesh([
-              {fn:function(x,y,z){return body.d(x,y,z);}, b0:[-.52,-.035,-.46],b1:[.52,nike?2.13:1.91,.45],h:.011},
-              {fn:function(x,y,z){return head.d(x,y,z);}, b0:[-.14,1.57,-.185],b1:[.14,1.88,.16],h:.0042,aoS:.35}
-            ],0xfff5e2);
+              {fn:function(x,y,z){return body.d(x,y,z);}, b0:[-.52,-.035,-.46],b1:[.52,nike?2.13:1.91,.45],h:.010},
+              {fn:function(x,y,z){return head.d(x+(hero ? -.105 : .075)*z,y,z-(hero ? -.105 : .075)*x);}, b0:[-.14,1.55,-.185],b1:[.14,1.88,.16],h:.0037,aoS:.35}
+            ],0xf5f1e9);
             fig.scale.setScalar(it.s); fig.position.set(it.x,it.ph,it.z); fig.rotation.y=it.ry; hall.add(fig);
-            var A=casinoRelief(fig), gold=0xe8b456, honey=0xffdc87, bronze=0x995f29, jade=0x087676;
-            // A beaded shoulder clasp pins the carved folds.
-            A.add(new T.SphereGeometry(.046,16,10),gold,-.158,1.446,.069,null,[1,1,.55]);
-            A.add(new T.OctahedronGeometry(.029),hero?0xaf3041:jade,-.158,1.446,.092);
-            if(nike) {
-              // Each quill bows out from a common shoulder. The backs stay
-              // within the 0.59 m recess in front of the bar's sunburst.
+            if(hero)return;
+            var A=casinoRelief(fig),stone=0xe8e4db;
+            if(nike){
               [-1,1].forEach(function(side){
                 for(var row=0;row<3;row++) for(var i=0;i<12;i++){
                   var u=i/11, size=1-row*.207;
                   var root=new V3(side*(.072+.08*u),1.31+.17*u,-.093-row*.012);
-                  var tip=new V3(side*(.13+size*(.48+.91*u-.37*u*u)),1.35+size*(-.34+1.41*u),-.32+.064*row-.023*u);
+                  var tip=new V3(side*(.13+size*(.43+.799*u-.415*u*u)),1.35+size*(-.34+1.28*u),-.29+.061*row-.019*u);
                   var ctrl=new V3(side*(.33+size*(.18+.43*u)),1.37+size*(-.34+.42*u),-.26+.07*row);
                   var path=new T.QuadraticBezierCurve3(root,ctrl,tip);
                   var g=new T.SphereGeometry(1,10,16), p=g.attributes.position;
                   for(var k=0;k<p.count;k++){
                     var v=(1+p.getY(k))*.5, q=path.getPoint(v), d=path.getTangent(v);
                     var edge=p.getX(k)*(.078-.011*row)*(1.32-.66*v);
-                    p.setXYZ(k,q.x+d.y*edge,q.y-d.x*edge,q.z+p.getZ(k)*.033);
+                    p.setXYZ(k,q.x+d.y*edge,q.y-d.x*edge,q.z+p.getZ(k)*.036+.009*Math.sqrt(4*v*(1-v))*Math.exp(-14*p.getX(k)*p.getX(k)));
                   }
                   g.computeVertexNormals();
-                  A.add(g,[0xcebfaa,0xeadcc5,0xfff2d8][row]);
-                  if(row===2 || i%2===1) {
-                    var spine=[.22,.42,.62,.78,.94].map(function(v){var p=path.getPoint(v);p.z+=.033*Math.sqrt(4*v*(1-v));return p;});
-                    A.add(new T.TubeGeometry(new T.CatmullRomCurve3(spine),9,.005,5,false),i%2?gold:honey);
-                  }
+                  A.add(g,[0xcac7c1,0xdad7d0,stone][row]);
                 }
               });
-              // Laurel branches meet at the hand, with paired leaves on each stem.
-              var cx=.265,cy=2.194;
-              A.add(new T.TorusGeometry(.153,.012,8,48),gold,cx,cy,.122);
-              [-1,1].forEach(function(side){
-                for(var j=0;j<11;j++){
-                  var a=.12+j*.262;
-                  [-1,1].forEach(function(s){
-                    var r=.153+s*.036;
-                    A.span(new V3(cx+side*.153*Math.sin(a),cy-.153*Math.cos(a),.122),
-                      new V3(cx+side*r*Math.sin(a+.32),cy-r*Math.cos(a+.32),.136),.014,.009,s<0?gold:honey);
-                  });
-                }
-              });
-              A.add(new T.OctahedronGeometry(.035),jade,cx,2.056,.144);
-            } else if(!hero) {
-              // Tilted enamel amphora with two swept handles and a hollow lip.
-              var vase=new T.Group(); vase.position.set(-.25,1.548,.01); vase.rotation.set(-.12,0,.43); fig.add(vase);
-              var B=casinoRelief(vase);
-              B.turned([[0,0],[.069,0],[.064,.027],[.049,.05],[.1,.135],[.127,.222],[.125,.275],[.106,.32],[.059,.356],[.048,.39],[.052,.46],[.068,.483],[.049,.483],[.04,.436],[0,.403]],0x12516a);
-              B.turned([[.071,0],[.071,.022],[.053,.045]],gold);
-              B.turned([[.052,.452],[.072,.466],[.073,.486],[.051,.491],[.047,.478]],honey);
-              B.turned([[.121,.19],[.127,.2],[.128,.212]],gold);
-              B.turned([[.127,.268],[.127,.282],[.121,.295]],gold);
-              for(var a=0;a<16;a++){
-                var th=a*Math.PI/8;
-                B.add(new T.OctahedronGeometry(1),honey,.126*Math.sin(th),.24,.126*Math.cos(th),new T.Quaternion().setFromAxisAngle(GK.up,th),[.013,.024,.007]);
+              // A continuous small carved wreath in the raised hand.
+              A.add(new T.TorusGeometry(.115,.012,9,56),stone,.264,2.154,.121);
+              for(var i=0;i<24;i++){
+                var a=i*Math.PI/12;
+                A.span(new V3(.264+.109*Math.sin(a),2.154+.109*Math.cos(a),.122),
+                  new V3(.264+.129*Math.sin(a+.33),2.154+.129*Math.cos(a+.33),.132),.012,.009,stone);
               }
+              A.finish();
+            }else{
+              var vase=new T.Group();
+              vase.position.set(-.232,1.524,.004);vase.rotation.set(-.12,0,.43);fig.add(vase);
+              var B=casinoRelief(vase);
+              B.turned([[0,0],[.069,0],[.064,.027],[.049,.05],[.1,.135],[.127,.222],[.125,.275],[.106,.32],[.059,.356],[.048,.39],[.052,.46],[.068,.483],[.049,.483],[.04,.436],[0,.403]],stone);
               [-1,1].forEach(function(q){
                 var curve=new T.CatmullRomCurve3([new V3(.05*q,.434,0),new V3(.127*q,.44,0),new V3(.15*q,.38,0),new V3(.107*q,.308,0)]);
-                B.add(new T.TubeGeometry(curve,18,.012,8,false),gold);
+                B.add(new T.TubeGeometry(curve,18,.012,8,false),stone);
               });
               B.finish();
-            } else {
-              // Bronze lance and repoussé sun shield, held at the hip.
-              A.span(new V3(-.29,.012,.205),new V3(-.29,2.30,.205),.014,.014,bronze,'rod');
-              A.turned([[.014,0],[.03,.028],[.019,.08],[.058,.17],[.037,.23],[.001,.369]],gold,-.29,2.215,.205,8);
-              for(var k=0;k<7;k++) A.add(new T.CylinderGeometry(.018,.018,.015,10),gold,-.29,1.225+k*.033,.205);
-              var x=.285,y=.987;
-              A.add(new T.SphereGeometry(.286,36,16),0x124456,x,y,.131,null,[1,1,.32]);
-              A.add(new T.TorusGeometry(.279,.017,8,48),gold,x,y,.155);
-              A.add(new T.TorusGeometry(.208,.008,6,48),honey,x,y,.196);
-              for(var j=0;j<16;j++){
-                var a=j*Math.PI/8;
-                A.add(new T.SphereGeometry(.011,8,6),gold,x+.245*Math.sin(a),y+.245*Math.cos(a),.183);
-                A.add(new T.OctahedronGeometry(1),j%2?gold:honey,x+.111*Math.sin(a),y+.111*Math.cos(a),.218,new T.Quaternion().setFromAxisAngle(new V3(0,0,1),-a),[.028,j%2?.054:.09,.013]);
-              }
-              A.add(new T.SphereGeometry(.073,18,12),gold,x,y,.22,null,[1,1,.52]);
-              A.add(new T.IcosahedronGeometry(.045,0),0xc23b42,x,y,.247);
             }
-            A.finish();
           }
           setTimeout(function step() { var it = GREEK.shift(); if (!it) return; try { buildGreek(it); } catch (e) { if (window.console) console.error("statue", e); } setTimeout(step, 60); }, 900);
         // Central Lucky Bar. Work in coordinates relative to the centre of the semicircle.
