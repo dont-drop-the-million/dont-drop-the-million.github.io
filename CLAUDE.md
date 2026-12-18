@@ -262,3 +262,6 @@ The keypad words, colours and the little screen appeared only when you stood at 
 
 ### 2026-12-18 · First-person movement
 Walking and running hide empty hand swing in setCamera. Looking down beyond 0.5 radians shows the local avatar's arms at any speed in setAvatar, including in the lobby. Preserve deliberate reaches, held items, basketball, seated hands and third-person animations.
+
+### 2026-12-18 · The trivia waits while somebody is in the casino
+The user: going to the casino in the middle of a game must not count as a loss. While any player who is still connected is out of the studio (`outOfShow`: past the casino door at x < -19.4, or in the lobby), `showHeld()` is true: `holdTick` (in `update`) freezes the countdown and the topic clock, and `hostDrive` and its timers do nothing, so there is no lock, reveal, next question or end screen. When everybody is back it goes on from the same spot with at least `HOLD_MIN` (15) seconds. The one who left gets a small message, friends in the studio see a tip with the name. `resetRound` no longer pulls a player who is out back to the studio.

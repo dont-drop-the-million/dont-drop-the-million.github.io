@@ -186,7 +186,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 @keyframes vigCrit { 50% { opacity: .95; } }
 .gatetip { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 12; max-width: 90%; padding: 8px 18px; border-radius: 999px; background: rgba(10,6,36,.85); border: 2px solid var(--neon); color: #fff; font-weight: 800; font-size: clamp(.85rem, 2.4cqw, 1.2rem); text-align: center; pointer-events: none; box-shadow: 0 0 18px rgba(243,210,127,.35); }
 .gatetip[hidden] { display: none; }
-#game.offstage .pot, #game.offstage .question, #game.offstage .answers, #game.offstage .deck, #game.offstage .hudtop, #game.offstage .timer, #game.offstage .carrypill, #game.offstage .gonepill, #game.offstage .howto, #game.offstage .gatetip, #game.offstage .qov { visibility: hidden; }
+#game.offstage .pot, #game.offstage .question, #game.offstage .answers, #game.offstage .deck, #game.offstage .hudtop, #game.offstage .timer, #game.offstage .carrypill, #game.offstage .gonepill, #game.offstage .howto, #game.offstage .gatetip, #game.offstage .qov, #game.offstage #tpick { visibility: hidden; }
 .cashpill { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: none; padding: 6px 14px; border-radius: 999px; background: rgba(12,6,40,.85); border: 2px solid #ffd23f; color: #ffe27a; font-weight: 800; z-index: 5; }
 #game.offstage .cashpill { display: block; }
 /* v192: story mode */
@@ -5083,7 +5083,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function topicOf(k) { for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].k === k) return TOPICS[i]; return null; }
   // whoever picks (or the host when time runs out) swaps this round's question for an unused one from that topic, at the same level
   // v198: is it my turn to pick a topic, and pick topic number ix (from the TV, a card or keys 1-4)
-  function topicMine() { return !!(doc && doc.status === "play" && doc.phase === "topic" && !tvSel && (doc.tby === role || (doc.solo && role === "host"))); }
+  function topicMine() { return !!(doc && !outOfShow(me) && doc.status === "play" && doc.phase === "topic" && !tvSel && (doc.tby === role || (doc.solo && role === "host"))); }
   function topicPickIx(ix) {
     if (!topicMine() || !doc.tops || !doc.tops[ix]) return;
     tvSel = doc.tops[ix]; Array.prototype.forEach.call($("tpCards").children, function (x, j) { x.disabled = true; x.classList.toggle("on", j === ix); });
@@ -5445,9 +5445,33 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     enqueue(function () { return ref.update(f); });
   }
 
+  // ---------- the trivia waits while somebody is out of the studio (in the casino, its corridor or the lobby) ----------
+  // Nothing moves on meanwhile: no countdown, no locking, no reveal, no end of the game. It goes on from the same spot when everybody is back.
+  var HOLD = { on: false, last: 0, mine: false }, HOLD_MIN = 15;   // HOLD_MIN: at least this many seconds are left when you come back
+  function outOfShow(c) { return !!c && (!!c.inLobby || c.x < -19.4 || c.x > 100); }   // the lobby stands at x = 300
+  function showAway() { if (outOfShow(me)) return me; for (var i = 0; i < others.length; i++) if (!others[i].left && outOfShow(others[i])) return others[i]; return null; }
+  function showHeld() { return !!(doc && doc.status === "play" && showAway()); }
+  function holdTick(d, t) {
+    var who = d.status === "play" ? showAway() : null, was = HOLD.on, el = HOLD.last ? t - HOLD.last : 0, going = !gateNeeded(d);
+    HOLD.last = t; HOLD.on = !!who;
+    if (who) {
+      if (betStart) betStart = Math.min(t, betStart + el);
+      if (topicT0) topicT0 = Math.min(t, topicT0 + el);
+      if (who === me && !HOLD.mine && going && !me.inLobby) btoast(L("⏸️ המשחק עצר ומחכה לכם. הוא ימשיך כשתחזרו לאולפן.", "⏸️ The game is paused. It goes on when you come back to the studio."), true);
+      if (who !== me && going) { setHid($("gateTip"), false); setTxt($("gateTip"), L("⏸️ המשחק עצר עד ש", "⏸️ The game is paused until ") + nameOf(d, who.r) + L(" יחזור/תחזור לאולפן", " comes back to the studio")); }
+      else if (!readyGate) setHid($("gateTip"), true);
+    } else if (was) {
+      if (!readyGate) setHid($("gateTip"), true);
+      if (betStart) betStart = Math.max(betStart, t - (TIMER_SEC - HOLD_MIN) * 1000);
+      if (HOLD.mine && going) btoast(L("▶️ המשחק ממשיך!", "▶️ The game goes on!"), true);
+      hostDrive(d);
+    }
+    HOLD.mine = who === me && !!who;
+  }
+
   // ---------- host drives the state machine ----------
   function hostDrive(d) {
-    if (role !== "host" || d.status !== "play") return;
+    if (role !== "host" || d.status !== "play" || showHeld()) return;
     var s = sig(d), qk = d.q + ":" + d.order.join("");
     if (d.phase === "bet" && valid(d) && (d.solo ? d.rh === s : allReady(d, s))) {
       var key = qk + ":" + s;
@@ -5460,6 +5484,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       topicGuard = qk;
       later(function () {
         var c = doc; if (!c || c.phase !== "topic" || (c.q + ":" + c.order.join("")) !== qk) return;
+        if (showHeld()) { topicGuard = null; return; }   // somebody is out: holdTick starts this again when they are back
         var tp = c.tops || []; chooseTopic(tp[rand(tp.length)] || TOPICS[0].k);
       }, 15500);
     }
@@ -5468,6 +5493,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       later(function () {
         var c = doc;
         if (!c || c.phase !== "locked" || (c.q + ":" + c.order.join("")) !== qk) return;
+        if (showHeld()) { revealGuard = null; return; }
         var lost = lostOf(c);
         enqueue(function () { return ref.update({ phase: "reveal", lost: lost, potAfter: c.pot - lost }); });
       }, 1200);   // v199: shorter wait after locking (was 2.2 s)
@@ -5477,6 +5503,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       later(function () {
         var c = doc;
         if (!c || c.phase !== "reveal" || (c.q + ":" + c.order.join("")) !== qk) return;
+        if (showHeld()) { advanceGuard = null; return; }
         if (c.potAfter === 0 || c.q === TOTAL - 1) {
           enqueue(function () { return ref.update({ status: "end", pot: c.potAfter }); });
         } else {
@@ -6096,7 +6123,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     everyone().forEach(function (c) {
       var s = spawn(c.r);
       c.carry = 0; c.fall = 0; c.willFall = false; c.fallDone = false; c.dizzy = 0;
-      if (c === me && d.q === 0 && d.phase === "bet") { c.x = s[0]; c.z = s[1]; c.yaw = 0; c.pitch = 0; }
+      if (c === me && d.q === 0 && d.phase === "bet" && !outOfShow(me)) { c.x = s[0]; c.z = s[1]; c.yaw = 0; c.pitch = 0; }
     });
     verdictShown = false; revT0 = 0;
     readyGate = gateNeeded(d);
@@ -14943,6 +14970,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!gateNeeded(d)) { readyGate = false; applyQuestion(d, false); $("gateTip").hidden = true; betStart = t; timeoutSent = false; lastTimerSec = -1; }
       else syncGateUi(d);
     }
+    holdTick(d, t);
     var canMove = me.fall === 0 && !(d.phase === "reveal" && me.willFall && !me.fallDone);
 
     // look (drag and arrow keys)
@@ -15057,15 +15085,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var sec = Math.ceil(rem);
       if (sec !== lastTimerSec) { lastTimerSec = sec; $("tnum").textContent = sec; if (sec <= 5 && sec > 0) soundTick(sec); }
       tEl.hidden = false; tEl.style.setProperty("--p", (rem / TIMER_SEC).toFixed(3));
-      var low = rem <= 10 && rem > 5, crit = rem <= 5;
+      var low = rem <= 10 && rem > 5 && !HOLD.on, crit = rem <= 5 && !HOLD.on;
       tEl.classList.toggle("low", low); tEl.classList.toggle("crit", crit);
       stg.classList.toggle("low", low); stg.classList.toggle("crit", crit);
-      if (rem <= 0 && role === "host" && !timeoutSent) {
+      if (rem <= 0 && role === "host" && !timeoutSent && !HOLD.on) {
         timeoutSent = true;
         var cur = d.q + ":" + d.order.join("");
         enqueue(function () {
           var c = doc;
           if (!c || c.phase !== "bet" || (c.q + ":" + c.order.join("")) !== cur) return Promise.resolve();
+          if (showHeld()) { timeoutSent = false; return Promise.resolve(); }
           return ref.update({ phase: "locked", to: true });
         });
       }
@@ -15073,7 +15102,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       tEl.hidden = true; tEl.classList.remove("low", "crit"); stg.classList.remove("low", "crit"); lastTimerSec = -1;
     }
 
-    musicTension = rem > 0 && rem <= 10;
+    musicTension = rem > 0 && rem <= 10 && !HOLD.on;
     // pot display
     if (d.phase === "reveal" && rt >= 0) {
       var f = clamp((rt - 1.0) / 0.9, 0, 1);
