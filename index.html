@@ -18924,6 +18924,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (!slxEl) { slxEl = cge("div", "", ""); slxEl.id = "slx"; $("game").appendChild(slxEl); } slxEl.style.display = "block";
     K.press = function (act) { if (!K.alive) return; if (K.g === "vpoker" && K.seat && !(me && me.kioSat)) { kioSit(K); return; }   /* v247: video poker is played sitting down: any press first sits you on the stool */ var bm = K.byAct[act]; if (world && world.poke) world.poke(1, bm ? bm.getWorldPosition(new T.Vector3()) : null); if (bm) { bm.position.y = bm.userData.y0 - 0.022; setTimeout(function () { bm.position.y = bm.userData.y0; }, 140); } D.press(K, act); };
     try { D.build(K); } catch (e) { kioStop(); return; }
+    stillSync();
     var tPrev = performance.now();
     (function loop(now) { if (!K.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; try { if (D.tick) D.tick(K, dt, now); } catch (e) { } K.raf = requestAnimationFrame(loop); })(performance.now());
     sfx("chip");
@@ -18943,6 +18944,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     K.timers.forEach(clearTimeout); if (K.raf) cancelAnimationFrame(K.raf); if (K.tg.parent) K.tg.parent.remove(K.tg);
     K.disp.forEach(function (d) { try { d.dispose(); } catch (e) { } });
     if (slxEl) slxEl.style.display = "none"; if (slmEl) slmEl.style.opacity = 0;
+    try { if (K.g === "wheel") { WHS.win = K.lastWin || 0; WHS.last = K.last; } stillPaint("plinko"); stillPaint("wheel"); stillSync(); } catch (e) { }
   }
   setInterval(function () { try { if (!world || !me) return; var a = casOpen ? null : casinoAction(); if (a && KIOS[a.g] && a.m) { if (!KIO || KIO.mk !== a.m) { kioStop(); kioUse(a); } } else if (KIO) kioStop(); } catch (e) { } }, 140);
 
@@ -19093,8 +19095,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       WHL.pads.forEach(function (p) { var pb = K.button({ parent: dk, act: p.act, px: p.px, py: 0.112, h: 0.056, pz: p.pz, w: p.w, d: p.d, c: p.col, t: p.key, x: 0, cw: 240, draw: function (L, t, x) { whPadLabel(L, t, x || 0); } }); K.btns.splice(K.btns.indexOf(pb), 1); });   // v137: the odds pads only show the chances: they are not buttons
       WHL.ctl.forEach(function (c) { K.button({ parent: dk, act: c.act, px: c.px, py: 0.112, h: c.act === "spin" ? 0.07 : 0.06, pz: c.pz, w: c.w, d: c.d, c: c.c, t: c.t, x: c.ink }); });
       K.M = padScreen(K, dk, -1.18, -0.44, 1.05, 0.46);
-      K.chip = parseInt(store("local", "dd-wh-bet") || "", 10) || casBet || 1000; if (K.chip < BP_MIN) K.chip = BP_MIN; casBet = K.chip;
-      K.entry = null; K.bets = {}; K.free = false; K.lastWin = 0; K.last = null; K.spinning = false; K.sp = null; K.flick = 0; K.flashKey = null;
+      K.chip = whChip(); casBet = K.chip;
+      K.entry = null; K.bets = {}; K.free = false; K.lastWin = WHS.win; K.last = WHS.last; K.spinning = false; K.sp = null; K.flick = 0; K.flashKey = null;
       whRefresh(K); K.hud("מקלידים סכום על המקלדת ולוחצים SPIN · E = סיבוב");
     },
     press: function (K, act) {
@@ -19127,6 +19129,64 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   };
 
   // ----- v136: the plinko betting stand: a keypad for the bet, risk / rows / balls, DROP; a little screen shows the bet and the last results -----
+  function plcColor(col, b, busy) {
+    col.setHex(b.c); if (!b.opt) return;
+    var on = (b.opt === "risk" && b.v === PLKH.risk) || (b.opt === "rows" && b.v === PLKH.R) || (b.opt === "balls" && b.v === PLKH.n);
+    if (!on) col.multiplyScalar(busy && b.opt !== "balls" ? 0.22 : 0.38); else col.lerp(new T.Color(0xffffff), 0.18);
+  }
+  function plcLines(busy) {
+    return [[PLK.RISKN[PLKH.risk] + " · " + PLKH.R + " ROWS · ×" + PLKH.n, "#ffb3e0"], [busy ? "כדורים באוויר..." : PLKH.hist.length ? "LAST  " + PLKH.hist.slice(0, 5).map(plkFmt).join("  ") : "", "#9fc4ff"]];
+  }
+  // ----- the plinko and wheel boards stay open from far away: while nobody stands at one, a still copy of the live board (same keys, words,
+  // colours and screen) is shown in its place. One picture and 4-5 draws per game, shared by all its machines; the live board replaces it in the
+  // same spot when you walk up, and it comes back when you leave -----
+  var STILL = { kits: {}, at: [], done: false }, WHS = { win: 0, last: null };   // WHS: the wheel's last result, so it stays on the screens when you walk away
+  function whChip() { var c = parseInt(store("local", "dd-wh-bet") || "", 10) || casBet || 1000; return c < BP_MIN ? BP_MIN : c; }
+  function stillKit(g) {
+    var wheel = g === "wheel", list = wheel ? WHL.ctl : PLC.btns, root = new T.Group(), dk = new T.Group(), W = 1024, x = 0, y = 0, rowH = 0, cells = [];
+    list.forEach(function (b) { var cw = b.act === "drop" ? 160 : 192, ch = Math.max(48, Math.round(cw * b.d / b.w)); if (x + cw > W) { x = 0; y += rowH + 4; rowH = 0; } cells.push([x, y, cw, ch]); x += cw + 4; rowH = Math.max(rowH, ch); });
+    var H = y + rowH, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d"), tex = new T.CanvasTexture(cv); tex.anisotropy = 4;
+    var bp = [], bi = [], bc = [], lp = [], lu = [], li = [];
+    list.forEach(function (b, i) {
+      var q = cells[i], h = b.act === "spin" ? 0.07 : b.act === "drop" ? 0.06 : wheel ? 0.06 : 0.05, py = wheel ? 0.112 : 0.09, n, o;
+      c.save(); c.translate(q[0], q[1]); c.beginPath(); c.rect(0, 0, q[2], q[3]); c.clip(); kioLabel({ g: c, cv: { width: q[2], height: q[3] }, tex: {} }, b.t, b.ink); c.restore();
+      var box = new T.BoxGeometry(b.w, h, b.d); box.translate(b.px, py, b.pz); o = bp.length / 3; for (n = 0; n < box.attributes.position.array.length; n++) bp.push(box.attributes.position.array[n]); for (n = 0; n < box.index.array.length; n++) bi.push(box.index.array[n] + o); for (n = 0; n < 24; n++) bc.push(1, 1, 1); box.dispose();
+      var hw = b.w * 0.47, hd = b.d * 0.47, ly = py + h / 2 + 0.002; o = lp.length / 3;
+      lp.push(b.px - hw, ly, b.pz - hd, b.px + hw, ly, b.pz - hd, b.px - hw, ly, b.pz + hd, b.px + hw, ly, b.pz + hd);
+      lu.push(q[0] / W, 1 - q[1] / H, (q[0] + q[2]) / W, 1 - q[1] / H, q[0] / W, 1 - (q[1] + q[3]) / H, (q[0] + q[2]) / W, 1 - (q[1] + q[3]) / H); li.push(o, o + 2, o + 1, o + 2, o + 3, o + 1);
+    });
+    var bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(bp, 3)); bg.setAttribute("color", new T.Float32BufferAttribute(bc, 3)); bg.setIndex(bi);
+    var lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(lp, 3)); lg.setAttribute("uv", new T.Float32BufferAttribute(lu, 2)); lg.setIndex(li);
+    dk.rotation.x = wheel ? WHL.th : PLC.th; dk.position.set(0, wheel ? WHL.dy : PLC.dy, wheel ? WHL.dz : 0); root.add(dk);
+    dk.add(new T.Mesh(bg, new T.MeshBasicMaterial({ vertexColors: true }))); dk.add(new T.Mesh(lg, new T.MeshBasicMaterial({ map: tex, transparent: true })));
+    var S = { disp: [], entry: null, bets: {}, screen: function (w, h, pw, ph, parent) { var cv2 = document.createElement("canvas"); cv2.width = w; cv2.height = h; var tx = new T.CanvasTexture(cv2); tx.anisotropy = 4; var C = { cv: cv2, g: cv2.getContext("2d"), tex: tx }; C.mesh = new T.Mesh(new T.PlaneGeometry(pw, ph), new T.MeshBasicMaterial({ map: tx })); (parent || root).add(C.mesh); return C; } };
+    if (wheel) { S.P = S.screen(1024, 256, 2.4, 0.6, root); S.P.mesh.position.set(0, 0.58, 0.474); S.M = padScreen(S, dk, -1.18, -0.44, 1.05, 0.46); }
+    else S.M = padScreen(S, dk, -0.5, -0.31, 0.78, 0.36);
+    return { root: root, S: S, list: list, col: bg.attributes.color, sig: "" };
+  }
+  function stillPaint(g) {   // only when something on the board changed
+    var k = STILL.kits[g], sig, busy; if (!k) return;
+    if (g === "wheel") { sig = [whChip(), WHS.win, WHS.last, bpMax()].join(); if (sig === k.sig) return; }
+    else { busy = plkHallMine() > 0; sig = [PLKH.risk, PLKH.R, PLKH.n, plkHallBet, busy, PLKH.hist.slice(0, 5), bpMax()].join(); if (sig === k.sig) return; }
+    k.sig = sig; var q = new T.Color();
+    k.list.forEach(function (b, i) { if (g === "wheel") q.setHex(b.c); else plcColor(q, b, busy); for (var n = 0; n < 24; n++) k.col.setXYZ(i * 24 + n, q.r, q.g, q.b); }); k.col.needsUpdate = true;
+    if (g === "wheel") { k.S.chip = whChip(); k.S.lastWin = WHS.win; k.S.last = WHS.last; whInfo(k.S); }
+    else padPaint(k.S.M, plkHallBet, false, plcLines(busy));
+  }
+  function stillSync() { STILL.at.forEach(function (o) { o.o.visible = !(KIO && KIO.mk === o.m); }); }
+  setInterval(function () {
+    try {
+      if (!world || !world.casApi) return; var H = world.casApi(); if (!H || !H.hall || !H.stations) return;
+      if (!STILL.done) {
+        STILL.done = true;
+        H.stations.forEach(function (st) {
+          if ((st.g !== "plinko" && st.g !== "wheel") || !st.m) return; var k = STILL.kits[st.g] || (STILL.kits[st.g] = stillKit(st.g)), o = STILL.at.length && STILL.at.some(function (e) { return e.k === k; }) ? k.root.clone() : k.root;
+          o.position.set(st.m.x, 0, st.m.z); o.rotation.y = st.m.a || 0; o.scale.setScalar(st.m.s || 1); H.hall.add(o); STILL.at.push({ o: o, m: st.m, k: k });
+        });
+      }
+      stillSync(); stillPaint("plinko"); stillPaint("wheel");
+    } catch (e) { }
+  }, 500);
   KIOS.plinko = {
     act: "drop", seatD: 0,
     build: function (K) {
@@ -19139,14 +19199,9 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     },
     refresh: function (K) {
       var busy = plkHallMine() > 0;
-      PLC.btns.forEach(function (b) {
-        var bm = K.byAct[b.act]; if (!bm) return; bm.material.color.setHex(b.c);
-        if (b.opt) { var on = (b.opt === "risk" && b.v === PLKH.risk) || (b.opt === "rows" && b.v === PLKH.R) || (b.opt === "balls" && b.v === PLKH.n); if (!on) bm.material.color.multiplyScalar(busy && b.opt !== "balls" ? 0.22 : 0.38); else bm.material.color.lerp(new T.Color(0xffffff), 0.18); }
-      });
+      PLC.btns.forEach(function (b) { var bm = K.byAct[b.act]; if (bm) plcColor(bm.material.color, b, busy); });
       if (!K.M) return;
-      var v = padShown(K, plkHallBet), lines = [[PLK.RISKN[PLKH.risk] + " · " + PLKH.R + " ROWS · ×" + PLKH.n, "#ffb3e0"]];
-      lines.push([busy ? "כדורים באוויר..." : PLKH.hist.length ? "LAST  " + PLKH.hist.slice(0, 5).map(plkFmt).join("  ") : "", "#9fc4ff"]);
-      padPaint(K.M, v, K.entry != null && v < BP_MIN, lines);
+      var v = padShown(K, plkHallBet); padPaint(K.M, v, K.entry != null && v < BP_MIN, plcLines(busy));
     },
     press: function (K, act) {
       var c0 = act.charAt(0), v = +act.slice(1);
