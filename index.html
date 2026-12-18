@@ -6728,6 +6728,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   var world = null;
   function buildWorld() {
     var T = window.THREE;
+    // sharp from far: every picture with small copies (mipmaps) is read at full anisotropy, whatever its maker asked for (most asked for 4 or nothing, so signs and floors seen at a slant smeared).
+    // Only the best quality setting pays for 16; the others get at least 8
+    if (!T.Texture.prototype.ddAniso) { T.Texture.prototype.ddAniso = 1; Object.defineProperty(T.Texture.prototype, "anisotropy", { configurable: true, get: function () { return this.generateMipmaps ? Math.max(this._an || 1, settings.gfx === "high" ? 16 : 8) : 1; }, set: function (v) { this._an = v; } }); }
     var renderer = new T.WebGLRenderer({ canvas: els.cv, antialias: true });
     var PR0 = Math.min(2, window.devicePixelRatio || 1), RW = 0, RH = 0, GFX = "high", PRC = PR0, GSC = 1;
     renderer.setPixelRatio(PR0);
@@ -6745,25 +6748,50 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     // so lights, neon and gold really glow. Falls back to the plain render if anything is missing (or on very slow devices)
     var POST = (function () {
       var on = true, ready = false, rtM, rtA, rtB, qs, qc, quad, mBr, mBl, mCo, W = 0, H = 0, v2 = new T.Vector2();
+      // sharp from far: the scene is drawn up to 2x bigger in each direction and averaged down, so small faraway things (faces, ink lines, letters) keep their detail.
+      // It goes up one step at a time and only while the graphics card has time to spare (measured with a GPU timer); one step that costs too much is taken back for good
+      var SS = 1, WS = 0, PTK = 1, SSQ = { x: null, q: null, n: 0, a: [], fi: [], lt: 0, fb: 0, t0: 0, cap: 2, chk: false };
+      try { SSQ.x = renderer.capabilities.isWebGL2 && renderer.getContext().getExtension("EXT_disjoint_timer_query_webgl2"); } catch (e) { SSQ.x = null; }
+      T.Points.prototype.onBeforeRender = function (r0, s0, c0, g0, m) { if (!m.isPointsMaterial) return; if (m.userData.sz == null) m.userData.sz = m.size; m.size = m.userData.sz * PTK; };   // three.js sizes points by the screen, not by the bigger picture
+      function med(a) { a = a.slice().sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }
+      function ssTop() { return Math.min(2, SSQ.cap, Math.sqrt(8.5e6 / Math.max(1, W * H))); }
+      function ssTick() {   // after every picture
+        var g = renderer.getContext(), x = SSQ.x, now = performance.now(), d = now - SSQ.lt; SSQ.lt = now; if (d > 400) { SSQ.a = []; SSQ.fi = []; SSQ.t0 = now; return; }
+        if (!SSQ.t0) SSQ.t0 = now; SSQ.fi.push(d); if (SSQ.fi.length > 60) SSQ.fi.shift();
+        if (GSC < 1 && SS > 1) { SS = 1; SSQ.cap = 1; SSQ.a = []; return; }   // a weak computer is already drawing smaller
+        if (SSQ.a.length < 14 || now - SSQ.t0 < 2500) return;
+        var ms = med(SSQ.a), fi = med(SSQ.fi), bad = ms > 12 || (SSQ.chk && fi > SSQ.fb * 1.2 + 0.7), top = ssTop(); SSQ.a = []; SSQ.fi = []; SSQ.chk = false;
+        if (SS > 1 && bad) { SS = SS > 1.5 && top >= 1.5 ? 1.5 : 1; SSQ.cap = SS; }
+        else if (ms < 9 && GSC >= 1 && top >= 1.2 && SS < top - 0.05) { SS = SS < 1.5 ? Math.min(1.5, top) : top; SSQ.fb = fi; SSQ.chk = true; SSQ.t0 = now - 1500; }
+      }
+      function ssBegin() {
+        var x = SSQ.x, g; if (!x) return false; g = renderer.getContext();
+        if (SSQ.q) { if (!g.getQueryParameter(SSQ.q, g.QUERY_RESULT_AVAILABLE)) return false; if (!g.getParameter(x.GPU_DISJOINT_EXT)) SSQ.a.push(g.getQueryParameter(SSQ.q, g.QUERY_RESULT) / 1e6); g.deleteQuery(SSQ.q); SSQ.q = null; }
+        if (++SSQ.n % (SSQ.chk || SS < ssTop() - 0.05 ? 3 : 12)) return false;
+        SSQ.q = g.createQuery(); g.beginQuery(x.TIME_ELAPSED_EXT, SSQ.q); return true;
+      }
       try {
         var VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
-        mBr = new T.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: 0.86 } }, vertexShader: VS, depthTest: false, depthWrite: false,
-          fragmentShader: "uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(th, th + 0.22, l); gl_FragColor = vec4(c * k, 1.0); }" });
+        mBr = new T.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: 0.86 }, px: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
+          fragmentShader: "uniform sampler2D t; uniform float th; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = px.x > 0.0 ? (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb) * 0.25 : texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(th, th + 0.22, l); gl_FragColor = vec4(c * k, 1.0); }" });
         mBl = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
           fragmentShader: "uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }" });
-        mCo = new T.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, s: { value: 0.9 }, vg: { value: 0.28 }, gr: { value: 0.45 } }, vertexShader: VS, depthTest: false, depthWrite: false,
-          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; uniform float gr; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * s; vec3 f = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0); c = mix(c, f, gr); float L = dot(c, vec3(0.299, 0.587, 0.114)); c += vec3(0.018, 0.010, -0.004) * (1.0 - smoothstep(0.0, 0.45, L)) * gr; c = mix(vec3(L), c, 1.0 + 0.08 * gr); vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });   // v215: a soft film curve (rich darks, highlights roll off instead of clipping), a warm lift in the shadows and a touch more colour
+        mCo = new T.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, s: { value: 0.9 }, vg: { value: 0.28 }, gr: { value: 0.45 }, px: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
+          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; uniform float gr; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = px.x > 0.0 ? (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb) * 0.25 : texture2D(t, vUv).rgb; c += texture2D(b, vUv).rgb * s; vec3 f = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0); c = mix(c, f, gr); float L = dot(c, vec3(0.299, 0.587, 0.114)); c += vec3(0.018, 0.010, -0.004) * (1.0 - smoothstep(0.0, 0.45, L)) * gr; c = mix(vec3(L), c, 1.0 + 0.08 * gr); vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });   // v215: a soft film curve (rich darks, highlights roll off instead of clipping), a warm lift in the shadows and a touch more colour
         qs = new T.Scene(); qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(2, 2), mCo); quad.frustumCulled = false; qs.add(quad);
         ready = true;
       } catch (e) { ready = false; }
       function fit() {
-        renderer.getDrawingBufferSize(v2); var w = v2.x | 0, h = v2.y | 0; if (w === W && h === H && rtM) return;
-        W = w; H = h; [rtM, rtA, rtB].forEach(function (r) { if (r) r.dispose(); });
+        renderer.getDrawingBufferSize(v2); var w = v2.x | 0, h = v2.y | 0; if (SS > 1 && SS > ssTop() + 0.01) SS = Math.max(1, ssTop()); if (w === W && h === H && rtM && WS === SS) return;
+        if (w === W && h === H && rtM) { WS = SS; rtM.setSize(Math.round(w * SS), Math.round(h * SS)); ssPx(w, h); return; }
+        W = w; H = h; if (SS > 1 && SS > ssTop() + 0.01) SS = Math.max(1, ssTop()); WS = SS; [rtM, rtA, rtB].forEach(function (r) { if (r) r.dispose(); });
         var gl2 = renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget;
-        rtM = gl2 ? new T.WebGLMultisampleRenderTarget(w, h) : new T.WebGLRenderTarget(w, h); if (gl2) rtM.samples = 4;
+        var sw = Math.round(w * SS), sh = Math.round(h * SS);
+        rtM = gl2 ? new T.WebGLMultisampleRenderTarget(sw, sh) : new T.WebGLRenderTarget(sw, sh); if (gl2) rtM.samples = 4; ssPx(w, h);
         var qw = Math.max(16, w >> 2), qh = Math.max(16, h >> 2);
         rtA = new T.WebGLRenderTarget(qw, qh, { depthBuffer: false }); rtB = new T.WebGLRenderTarget(qw, qh, { depthBuffer: false });
       }
+      function ssPx(w, h) { var k = SS > 1 ? 1 : 0; mCo.uniforms.px.value.set(k * 0.25 / w, k * 0.25 / h); mBr.uniforms.px.value.set(k * 0.5 / w, k * 0.5 / h); }
       function pass(mat, out) { quad.material = mat; renderer.setRenderTarget(out); renderer.render(qs, qc); }
       return {
         set: function (v) { on = !!v; },
@@ -6772,15 +6800,16 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         render: function (sc, cam) {
           if (!on || !ready) { renderer.setRenderTarget(null); renderer.render(sc, cam); return; }
           try {
-            fit();
-            renderer.setRenderTarget(rtM); renderer.render(sc, cam);
+            fit(); var tq = ssBegin();
+            PTK = SS; renderer.setRenderTarget(rtM); renderer.render(sc, cam); PTK = 1;
             mBr.uniforms.t.value = rtM.texture; pass(mBr, rtA);
             for (var i = 0; i < 2; i++) {
               var r = 1 + i * 1.5; mBl.uniforms.t.value = rtA.texture; mBl.uniforms.d.value.set(r / rtA.width, 0); pass(mBl, rtB);
               mBl.uniforms.t.value = rtB.texture; mBl.uniforms.d.value.set(0, r / rtA.height); pass(mBl, rtA);
             }
             mCo.uniforms.t.value = rtM.texture; mCo.uniforms.b.value = rtA.texture; pass(mCo, null);
-          } catch (e) { ready = false; renderer.setRenderTarget(null); renderer.render(sc, cam); }
+            if (tq) renderer.getContext().endQuery(SSQ.x.TIME_ELAPSED_EXT); if (SSQ.x) ssTick();
+          } catch (e) { PTK = 1; ready = false; renderer.setRenderTarget(null); renderer.render(sc, cam); }
         }
       };
     })();
