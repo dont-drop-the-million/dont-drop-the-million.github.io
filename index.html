@@ -14248,9 +14248,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var isMe = c === me, pee0 = isMe && me.peUntil && performance.now() < me.peUntil + 800, fp0 = isMe && settings.view !== "third" && !(typeof TS !== "undefined" && TS && TS.topView) && !pee0 && !WCMIR.fp, fp = fp0 && !lobbyOn,   /* v280: in the restroom your full body is drawn for the mirror (on a layer the main camera skips) */ shOnly = fp0 && lobbyOn, show = isMe ? (!camFn || pee0 || !!(typeof TS !== "undefined" && TS && TS.topView)) : (!d.solo && !c.left);
         root.visible = show; av.nameS.sp.visible = !isMe && !!(c.name);
         if (!show) { if (blobs[c.r]) blobs[c.r].visible = false; return; }
-        if (av.tall) av.tall(!fp && !c.sit);
+        // The lobby normally draws only your own shadow. On a downward glance the arms (and the body under them) show in exactly the casino / studio pose:
+        // without its step back they stood inside the camera as huge sleeves. The step back grows with the glance, so the shadow glides and never jumps.
+        var lobbyArms = shOnly && -(c.pitch || 0) > 0.5 && !(c.carry > 0) && !heldKind && !(BALL && (BALL.held || (BALL.relT && t - BALL.relT < LB_HANDKF.FOL)));
+        var fpB = fp || lobbyArms, back = fp || lobbyArms ? 1 : 0;
+        if (shOnly && !back && !(BALL && BALL.held)) { back = clamp((-(c.pitch || 0) - 0.2) / 0.3, 0, 1); back = back * back * (3 - 2 * back); }
+        if (av.tall) av.tall(!fpB && !c.sit);
         av.head.visible = !fp; if (isMe && av.root.userData.l1 !== shOnly) { av.root.userData.l1 = shOnly; av.root.traverse(function (o) { if (!o.isMesh) return; if (shOnly) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = SHONLY_M; } else if (o.userData.m0) { o.material = o.userData.m0; o.userData.m0 = null; } }); }   /* v249g: in the lobby in first person your whole normal body is kept for the shadow only (the camera skips layer 1), so your shadow looks like a real person, the same as in third person */
-        av.carryS.sp.visible = !fp && c.carry > 0;   /* only with money in the hands: an empty label hid the light behind it like a dark box */ if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fp ? 0.78 : 1) * (av.bwW || 1), 1, (fp ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
+        av.carryS.sp.visible = !fp && c.carry > 0;   /* only with money in the hands: an empty label hid the light behind it like a dark box */ if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fpB ? 0.78 : 1) * (av.bwW || 1), 1, (fpB ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fpB ? 0.78 : 1) * (av.bwW || 1), 1, (fpB ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
         var fall = c.fall || 0, wa = Math.min(1, c.spd / 3.2);
         // motion state per avatar: which way it moves relative to where it faces (forward / sideways), how fast, whether it rises or falls
         var ms = av._m || (av._m = { x: c.x, z: c.z, t: t, f: 1, s: 0, run: 0, jy: 0, vy: 0, air: 0, land: -1e9, cr: 0, lean: 0, side: 0 });
@@ -14268,12 +14273,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         root.rotation.order = "YXZ";
         // v184: a game-style ready crouch (not a deep squat): knees half bent, one foot a step ahead, the back one on its toes, back a little forward, hands up and ready
         var CRL = 0.2 * cr;
-        root.position.set(c.x + Math.sin(c.yaw) * 0.07 * cr, c.y + jy - fall * fall * 7 + bob - 0.22 * cr * (av.legK && !fp ? av.legK : 1) - 0.06 * landK, c.z + Math.cos(c.yaw) * 0.07 * cr);
+        root.position.set(c.x + Math.sin(c.yaw) * 0.07 * cr, c.y + jy - fall * fall * 7 + bob - 0.22 * cr * (av.legK && !fpB ? av.legK : 1) - 0.06 * landK, c.z + Math.cos(c.yaw) * 0.07 * cr);
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
         root.rotation.y = c.yaw + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
         root.visible = fall < 0.98;
         var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible && !lobbyOn; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.girth || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
-        if (fp) { root.position.x += Math.sin(c.yaw) * 0.26; root.position.z += Math.cos(c.yaw) * 0.26; root.position.y -= 0.26 * cr + 0.14 + bob; root.rotation.x = fall * 0.8; root.rotation.z = 0; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
+        if (back > 0) { root.position.x += Math.sin(c.yaw) * 0.26 * back; root.position.z += Math.cos(c.yaw) * 0.26 * back; root.position.y -= (0.26 * cr + 0.14 + bob) * back; root.rotation.x += (fall * 0.8 - root.rotation.x) * back; root.rotation.z *= 1 - back; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
         var kdA = c.kd || 0; if (kdA > 0.01 && !fp) { root.rotation.x -= kdA * 1.45; root.position.y += kdA * 0.14; root.rotation.z += Math.sin(t / 90) * 0.06 * kdA; }   // v197: a prank knocked them down: flat on the back, legs kicking a little
         // legs: swing along the direction of travel (forward/back for walking, apart/together for side steps), longer strides when running
         // side steps: the legs open and close smoothly (no snapping), the leading leg reaches a little further, both lift a touch
@@ -14314,11 +14319,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         }
         av.bundle.visible = carrying && !fp;
         var fpDown = fp0 && -(c.pitch || 0) > 0.5 && !carrying && !heldKind;
-        // The lobby normally draws only the local shadow. Reveal just the arms on a downward glance.
-        var lobbyArms = shOnly && fpDown && !(BALL && (BALL.held || (BALL.relT && t - BALL.relT < LB_HANDKF.FOL)));
         if (shOnly && av.root.userData.lobbyArms !== lobbyArms) {
-          av.arms.forEach(function (arm) {
-            arm.traverse(function (o) {
+          av.arms.concat([av.torso, av.hips], av.legs).forEach(function (arm) {   // everything but the head, the collar and the belt, like in the casino
+            if (arm) arm.traverse(function (o) {
               if (o.isMesh && o.userData.m0) o.material = lobbyArms ? o.userData.m0 : SHONLY_M;
             });
           });
@@ -14341,6 +14344,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (kn0 && kn1) { kn0.rotation.x = kn0.rotation.x * la + (-1.15 * up - 0.12 * dn) * air; kn1.rotation.x = kn1.rotation.x * la + (-0.7 * up - 0.08 * dn) * air; }
           if (!carrying && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x = av.arms[0].rotation.x * la + (0.7 * up + 0.25 * dn) * air; av.arms[1].rotation.x = av.arms[1].rotation.x * la + (0.7 * up + 0.25 * dn) * air; av.arms[0].rotation.z -= 0.55 * air; av.arms[1].rotation.z += 0.55 * air; }
         }
+        // Seen from your own eyes: long, nearly straight arms. The bent elbows of running, crouching and jumping came up at the camera as cut-off lumps.
+        if ((fpDown && fp || lobbyArms) && emo !== "cheer" && emo !== "shock") [0, 1].forEach(function (i) {
+          var A = av.arms[i], el = A.userData.elbow, sg = i ? 1 : -1, sw = (i ? sph : -sph) * 0.34 * wa * (0.35 + 0.65 * Math.abs(fwd));
+          A.rotation.x = 0.5 + sw + 0.1 * air; A.rotation.z = sg * (0.28 + 0.1 * wa + 0.12 * air);
+          if (el) el.rotation.x = 0.34;
+        });
         if (c.sit) {
           root.position.y = c.y - 0.13; root.rotation.x = 0.06; root.rotation.z = 0;
           av.legs[0].rotation.set(1.5, 0, -0.06); av.legs[1].rotation.set(1.5, 0, 0.06);
