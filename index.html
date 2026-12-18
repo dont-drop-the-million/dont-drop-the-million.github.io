@@ -12744,7 +12744,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       })();
       var boardC = document.createElement("canvas"); boardC.width = 512; boardC.height = 320; var boardTex = new T.CanvasTexture(boardC);
       var ex = LX + 1, ez = LZ + 14.4;
-      mesh(new T.BoxGeometry(2.6, 1.6, 0.08), new T.MeshBasicMaterial({ map: boardTex }), ex, 1.7, ez).rotation.y = Math.PI;
+      var bdF = new T.MeshBasicMaterial({ map: boardTex }), bdE = lm(0x5a3a22);   // the picture only on the front and the back: on the four thin edges it smeared into blurry streaks
+      mesh(new T.BoxGeometry(2.6, 1.6, 0.08), [bdE, bdE, bdE, bdE, bdF, bdF], ex, 1.7, ez).rotation.y = Math.PI;
       [-1.1, 1.1].forEach(function (q) { mesh(new T.CylinderGeometry(0.04, 0.05, 2.5, 8), lm(0x5a3a22), ex + q, 1.25, ez + 0.1); });
       var padT = cvT(512, 512, function (c, w, h) { var gr = c.createRadialGradient(256, 256, 60, 256, 256, 256); gr.addColorStop(0, "rgba(60,255,150,.25)"); gr.addColorStop(0.8, "rgba(60,255,150,.12)"); gr.addColorStop(0.92, "rgba(120,255,190,.85)"); gr.addColorStop(1, "rgba(60,255,150,0)"); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = "rgba(230,255,240,.9)"; c.font = "700 64px Fredoka, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("READY", 256, 256); });
       var px = LX + 7, pz = LZ + 6, pad = mesh(new T.PlaneGeometry(4.6, 4.6), new T.MeshBasicMaterial({ map: padT, transparent: true, depthWrite: false }), px, 0.02, pz); pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI;   /* v249s: READY reads the right way for players walking up to it */
