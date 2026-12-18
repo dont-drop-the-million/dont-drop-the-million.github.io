@@ -11988,7 +11988,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       vmHands.forEach(function (h) { h.bs = bs; });
       vmHands.forEach(function (h) {
         h.arm.visible = !long;
-        h.fabric.visible = h.cuff.visible = long;
+        h.fabric.visible = h.cuff.visible = long && !h.tablePose;
+        h.tableSleeve.visible = long && !!h.tablePose;
+        h.tableSleeve.material = [av.cuffM, av.sleeveM];
         h.fabric.material = h.cap.material = av.sleeveM;
         h.cuff.material = av.cuffM;
         h.cap.visible = cut === "short";
@@ -12075,13 +12077,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function vmTablePose(h, breath) {
       if (!h.tablePose) {
         if (h.tableArm) h.tableArm(true);
-        // Size the cloth independently of the forearm bone to avoid scaling the skin twice.
-        h.fabric.scale.x = h.fabric.scale.z = h.cuff.scale.x = h.cuff.scale.z = 1.10;
+        h.tableSleeve.visible = h.cuff.visible;
+        h.fabric.visible = h.cuff.visible = false;
         if (!h.skin) h.arm.scale.x = h.arm.scale.z = 1.12;
       }
       h.tablePose = true;
       vmInk.color.setHex(0x000000);
-      h.cuff.position.z = 0.006;
       var curl = h.s > 0 ? 0.4 : 0.27;
       h.f.forEach(function (f, k) {
         f.rotation.x = f.userData.rx - curl - 0.022 * k + 0.014 * breath;
@@ -12097,10 +12098,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!h.tablePose) return;
       h.tablePose = false;
       if (h.tableArm) h.tableArm(false);
-      h.fabric.scale.x = h.fabric.scale.z = h.cuff.scale.x = h.cuff.scale.z = 1;
+      h.fabric.visible = h.cuff.visible = h.tableSleeve.visible;
+      h.tableSleeve.visible = false;
       if (!h.skin) h.arm.scale.x = h.arm.scale.z = 1;
       vmInk.color.copy(inkMat.color);
-      h.cuff.position.z = 0;
       h.f.forEach(function (f) { f.rotation.y = f.userData.ry; f.scale.z = 1; });
       h.tg.rotation.copy(h.tr);
       h.tg.userData.j.rotation.y = 0;
@@ -12174,6 +12175,42 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var cuff = part(g, shape("cuff", [[-0.041, 0.067, 0.054], [-0.066, 0.082, 0.073], [-0.064, 0.096, 0.09],
         [-0.052, 0.1, 0.097], [0.02, 0.11, 0.106], [0.035, 0.106, 0.102], [0.038, 0.088, 0.088]]), 0.005);
       cuff.rotation.x = Math.PI / 2;
+      // One continuous seated sleeve. The front lip reaches over the back of
+      // the wrist, with room for the thumb. Both fabrics share the seam ring.
+      var tableSleeve = part(g, CHAR.geoc("vm-table-sleeve" + s, function () {
+        // Wrist depth, half-width, thickness, offset toward thumb, lip slope.
+        var rings = [
+          [0.020, 0.066, 0.038, 0.008, 0.016],
+          [-0.018, 0.100, 0.078, 0.015, 0.044],
+          [-0.027, 0.117, 0.093, 0.016, 0.054],
+          [-0.023, 0.124, 0.099, 0.016, 0.055],
+          [-0.012, 0.126, 0.101, 0.015, 0.055],
+          [0.041, 0.125, 0.105, 0.008, 0.037],
+          [0.062, 0.123, 0.104, 0.005, 0.031],
+          [0.070, 0.121, 0.103, 0.004, 0.030],
+          [0.083, 0.125, 0.108, 0.003, 0.028],
+          [0.116, 0.131, 0.115, 0, 0.018],
+          [0.195, 0.133, 0.117, 0, 0],
+          [0.390, 0.130, 0.116, 0, 0],
+          [0.640, 0.136, 0.125, 0, 0],
+          [0.800, 0.112, 0.101, 0, 0]
+        ];
+        var sides = 48, seam = 7, last = rings.length - 1;
+        var geo = CHAR.gridGeo(sides, last, function (u, v) {
+          var r = rings[Math.round(v * last)], a = 2 * Math.PI * u, c = Math.cos(a);
+          return [Math.sin(a) * r[1] - s * r[3], r[0] + c * r[4], c * r[2]];
+        });
+        var split = sides * seam * 6, uv = geo.attributes.uv;
+        for (var j = 0; j < uv.count; j++) {
+          var row = Math.floor(j / (sides + 1));
+          uv.setY(j, (rings[row][0] - rings[seam][0]) / (rings[last][0] - rings[seam][0]));
+        }
+        geo.addGroup(0, split, 0);
+        geo.addGroup(split, geo.index.count - split, 1);
+        return geo;
+      }), 0.005);
+      tableSleeve.rotation.x = Math.PI / 2;
+      tableSleeve.visible = false;
       var upper = part(up, shape("upper", [[-0.5, 0.069, 0.069], [-0.3, 0.074, 0.074], [0.5, 0.091, 0.091]]), 0.006);
       var cap = part(up, shape("short", [[-0.04, 0.074, 0.074], [-0.06, 0.103, 0.103], [-0.035, 0.111, 0.111],
         [0.26, 0.108, 0.108], [0.5, 0.1, 0.1]]), 0.007);
@@ -12220,7 +12257,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       palm.onBeforeRender = function () { vmSplit(fgs, tg); };
       g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g);
       var hand = { g: g, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone(), up: up, upper: upper,
-        arm: arm, fabric: fabric, cap: cap, cuff: cuff };
+        arm: arm, fabric: fabric, cap: cap, cuff: cuff, tableSleeve: tableSleeve };
       hand.hp = hp; hand.palm = palm;
       [g].concat(fgs, tg).forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; });
       fgs.forEach(function (f) { f.userData.rest[2] = f.scale.clone(); f.userData.j.forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; }); }); [tw, tj].forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; });
