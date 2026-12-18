@@ -268,3 +268,6 @@ The user: going to the casino in the middle of a game must not count as a loss. 
 
 ### 2026-12-18 · Every new game in a room has its own id
 After the stage 1 win the next game in the same room never showed its end screen, and any second win ("again") paid nothing: `stayWin` (`SW_KEY`) and `creditWin` (`dd-last`) recognise a game by code + `createdAt`, and `startGame` kept the old `createdAt`. Now it sets a new one.
+
+### 2026-12-18 · No dark box above the character
+In third person a dark rectangle showed over the player's head in front of lights. It was the empty money label (`av.carryS`): `setAvatar` turned it on every frame even with nothing in the hands, and its see-through picture still wrote depth, so light beams and glows behind it were not drawn. Now it shows only while `c.carry > 0`, and `makeSprite` labels have `alphaTest` so their clear corners never hide anything.
