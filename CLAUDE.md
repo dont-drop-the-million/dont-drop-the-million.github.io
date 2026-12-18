@@ -259,3 +259,6 @@ The user wanted the hotbar empty: no hands, chips or map places. `HB.it` = 4 pla
 
 ### 2026-12-18 · The plinko and wheel boards are open from far away
 The keypad words, colours and the little screen appeared only when you stood at the machine (the live kiosk). Now `STILL` puts a still copy of the board at every plinko and wheel station: one merged mesh of keys, one label picture, the screen(s); 4-5 draws each, shared per game, repainted only when the bet, options, limits or results change (`stillPaint`). `stillSync()` hides it exactly when the live board (`KIO`) is built there and shows it again in `kioStop`. Colours and lines come from the same functions as the live board (`plcColor`, `plcLines`, `whInfo`), so change the look there. `WHS` keeps the wheel's last result on the screens after you walk away.
+
+### 2026-12-18 · First-person movement
+Walking and running hide empty hands in setCamera and the local avatar's arms when looking down in setAvatar. Preserve deliberate reaches, held items, basketball, seated hands and third-person animations.
