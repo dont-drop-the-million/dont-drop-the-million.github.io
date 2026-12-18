@@ -5441,6 +5441,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     var f = freshQuestionFields(0, START, false, players(doc));
     var pk = pickQuestions(doc.used || []);
     f.status = "play"; f.qs = pk.qs; f.used = pk.used;
+    f.createdAt = Date.now();   // every game has its own id (code + createdAt): the end screen and the prize money are once per game, not once per room
     lockGuard = null; revealGuard = null; advanceGuard = null;
     enqueue(function () { return ref.update(f); });
   }
@@ -6296,7 +6297,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function meTotal() { return parseInt(store("local", "dd-total") || "0", 10) || 0; }   // your own money on this device
   function localTotal() { return TEAM && TEAM.got ? teamTotal() : meTotal(); }   // the money you play with (v196: in a team room, the team wallet)
   async function creditWin(d) {
-    var kept = d.pot || 0; if (kept <= 0) return;
+    var kept = d.pot || 0; if (kept <= 0) { els.endBank.textContent = ""; return; }
     var share = d.solo ? kept : Math.floor(kept / Math.max(1, players(d).length));
     var gid = d.code + ":" + d.createdAt;
     if (store("local", "dd-last") === gid) return;

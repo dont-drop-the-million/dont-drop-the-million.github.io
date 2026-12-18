@@ -265,3 +265,6 @@ Walking and running hide empty hand swing in setCamera. Looking down beyond 0.5 
 
 ### 2026-12-18 · The trivia waits while everybody is in the casino
 The user: going to the casino in the middle of a game must not count as a loss. With friends (the user): it stops only when ALL the connected players are out, not just one; while one is in the studio the game goes on as usual. While everybody is out of the studio (`outOfShow`: past the casino door at x < -19.4, or in the lobby), `showHeld()` is true: `holdTick` (in `update`) freezes the countdown and the topic clock, and `hostDrive` and its timers do nothing, so there is no lock, reveal, next question or end screen. When somebody is back it goes on from the same spot with at least `HOLD_MIN` (15) seconds. A small message shows when it stops and when it goes on. `resetRound` no longer pulls a player who is out back to the studio.
+
+### 2026-12-18 · Every new game in a room has its own id
+After the stage 1 win the next game in the same room never showed its end screen, and any second win ("again") paid nothing: `stayWin` (`SW_KEY`) and `creditWin` (`dd-last`) recognise a game by code + `createdAt`, and `startGame` kept the old `createdAt`. Now it sets a new one.
