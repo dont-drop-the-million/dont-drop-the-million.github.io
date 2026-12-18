@@ -234,4 +234,4 @@ The hand and forearm are one smooth skinned mesh, `hand-fp.json` (loaded by `vmH
 ### Seated card-table hands (2026-12-18)
 Blackjack, Hi-Lo and Poker use vmTablePose for a slight inward tilt, gently curled fingers, solid black outlines and the selected outfit's cuffs or bare wrists. The seated scale is 0.62. The wrists now sit slightly farther back, with the cuffs adjusted to remain visible. The loaded hand and fallback hand share the black outline color while seated. wcHud tracks the action bar height for wrapped controls. vmTableReset clears the offsets on a press or exit. Keep the walking and running poses independent.
 
-The approved closer seated pose uses a landscape pullback of 0.123, pitch 0.145 and cuff Z of 0.006. This leaves more of the table clear while keeping the same hand scale and black outline.
+The seated pose keeps landscape pullback at 0.123 and pitch at 0.145. The exposed forearms widen gradually by up to 44% toward the player. Long sleeves use a continuous tableSleeve with two materials and a shared seam, reaching forward over the wrist. Restore the regular sleeve and original hand geometry on press or exit.
