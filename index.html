@@ -5445,28 +5445,24 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     enqueue(function () { return ref.update(f); });
   }
 
-  // ---------- the trivia waits while somebody is out of the studio (in the casino, its corridor or the lobby) ----------
-  // Nothing moves on meanwhile: no countdown, no locking, no reveal, no end of the game. It goes on from the same spot when everybody is back.
-  var HOLD = { on: false, last: 0, mine: false }, HOLD_MIN = 15;   // HOLD_MIN: at least this many seconds are left when you come back
+  // ---------- the trivia waits while everybody is out of the studio (in the casino, its corridor or the lobby) ----------
+  // With friends it stops only when all the connected players are out; while even one is in the studio the game goes on.
+  // Nothing moves on meanwhile: no countdown, no locking, no reveal, no end of the game. It goes on from the same spot when somebody is back.
+  var HOLD = { on: false, last: 0 }, HOLD_MIN = 15;   // HOLD_MIN: at least this many seconds are left when you come back
   function outOfShow(c) { return !!c && (!!c.inLobby || c.x < -19.4 || c.x > 100); }   // the lobby stands at x = 300
-  function showAway() { if (outOfShow(me)) return me; for (var i = 0; i < others.length; i++) if (!others[i].left && outOfShow(others[i])) return others[i]; return null; }
-  function showHeld() { return !!(doc && doc.status === "play" && showAway()); }
+  function showHeld() { return !!(doc && doc.status === "play" && outOfShow(me) && others.every(function (c) { return c.left || outOfShow(c); })); }
   function holdTick(d, t) {
-    var who = d.status === "play" ? showAway() : null, was = HOLD.on, el = HOLD.last ? t - HOLD.last : 0, going = !gateNeeded(d);
-    HOLD.last = t; HOLD.on = !!who;
-    if (who) {
+    var on = showHeld(), was = HOLD.on, el = HOLD.last ? t - HOLD.last : 0, going = !gateNeeded(d);
+    HOLD.last = t; HOLD.on = on;
+    if (on) {
       if (betStart) betStart = Math.min(t, betStart + el);
       if (topicT0) topicT0 = Math.min(t, topicT0 + el);
-      if (who === me && !HOLD.mine && going && !me.inLobby) btoast(L("⏸️ המשחק עצר ומחכה לכם. הוא ימשיך כשתחזרו לאולפן.", "⏸️ The game is paused. It goes on when you come back to the studio."), true);
-      if (who !== me && going) { setHid($("gateTip"), false); setTxt($("gateTip"), L("⏸️ המשחק עצר עד ש", "⏸️ The game is paused until ") + nameOf(d, who.r) + L(" יחזור/תחזור לאולפן", " comes back to the studio")); }
-      else if (!readyGate) setHid($("gateTip"), true);
+      if (!was && going && !me.inLobby) btoast(L("⏸️ המשחק עצר ומחכה לכם. הוא ימשיך כשתחזרו לאולפן.", "⏸️ The game is paused. It goes on when you come back to the studio."), true);
     } else if (was) {
-      if (!readyGate) setHid($("gateTip"), true);
       if (betStart) betStart = Math.max(betStart, t - (TIMER_SEC - HOLD_MIN) * 1000);
-      if (HOLD.mine && going) btoast(L("▶️ המשחק ממשיך!", "▶️ The game goes on!"), true);
+      if (going && d.status === "play") btoast(L("▶️ המשחק ממשיך!", "▶️ The game goes on!"), true);
       hostDrive(d);
     }
-    HOLD.mine = who === me && !!who;
   }
 
   // ---------- host drives the state machine ----------
@@ -5484,7 +5480,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       topicGuard = qk;
       later(function () {
         var c = doc; if (!c || c.phase !== "topic" || (c.q + ":" + c.order.join("")) !== qk) return;
-        if (showHeld()) { topicGuard = null; return; }   // somebody is out: holdTick starts this again when they are back
+        if (showHeld()) { topicGuard = null; return; }   // everybody is out: holdTick starts this again when somebody is back
         var tp = c.tops || []; chooseTopic(tp[rand(tp.length)] || TOPICS[0].k);
       }, 15500);
     }
