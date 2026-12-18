@@ -241,3 +241,6 @@ The user: walking away from someone made their black outline disappear. Far vers
 
 ### 2026-12-18 · Sharp lines on the lobby basketball court
 The user: some of the white lines looked blurred and some not. Two causes: the floor was a 512 x 440 picture over 14 x 12 m (3 cm a pixel), and under the lanterns the white paint passed the glow threshold and got a hazy halo. The court floor is now computed per pixel in `courtM` (`onBeforeCompile`, no picture), same layout and sizes, and its brightness tops out at 0.91. Same frame time.
+
+### 2026-12-18 · The trampoline's blue ring is solid
+Landing on the blue ring dropped you inside it: only the mat (`LB_TRAMP.r`) held you. `lobbyFloor` now also holds you on the ring (`LB_TRAMP.ro` outer edge, `.top` height 0.79), and `trampWall` keeps you outside it when your feet are lower, from every side and also when you stand still. Over the mat in the air its height counts at once. The basketball bounces off the ring too. Checked with 128 scripted jumps at 30 / 60 / 140 fps: inside the ring 10 before, 0 after.

@@ -5537,11 +5537,20 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       if (!lobbyStandable(c) || h > feet + 0.45) return;
       if (Math.hypot(x - c.x, z - c.z) < c.r + 0.15 && h > top) { top = h; support = c; }
     });
+    // the trampoline's blue padded ring is solid: you land and stand on it (before, only the mat inside it held you and you dropped into the ring)
+    var TRf = world.lobbyTramp && world.lobbyTramp();
+    if (TRf && feet > TRf.top - 0.15 && TRf.top > top) { var dR = Math.hypot(x - TRf.x, z - TRf.z); if (dR >= TRf.r && dR < TRf.ro + 0.15) { top = TRf.top; support = TRf; } }
     return materialOnly ? (support && support.stepMat) : top;
+  }
+  // the side of the trampoline: with your feet below the top of the ring you are kept outside it
+  function trampWall(x, z, feet) {
+    var T0 = world && world.lobbyTramp && world.lobbyTramp(); if (!T0 || feet > T0.top - 0.15) return null;
+    var R0 = T0.ro + 0.2, dx = x - T0.x, dz = z - T0.z, d = Math.hypot(dx, dz); if (d >= R0) return null;
+    return d > 1e-4 ? [T0.x + dx / d * R0, T0.z + dz / d * R0] : [T0.x + R0, T0.z];
   }
   function limitMove(px, pz, nx, nz) {
     if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); var lift = (me.y || 0) + (me.jy || 0); LB.cols.forEach(function (c) { if (lift > (c.h || 1.2) - 0.05 || (lobbyStandable(c) && (c.h || 1.2) <= lift + 0.45)) return; var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } });
-      var TRm = world.lobbyTramp && world.lobbyTramp(); if (TRm) { var RR = TRm.r + 0.45, dI = Math.hypot(cx - TRm.x, cz - TRm.z), dO = Math.hypot(px - TRm.x, pz - TRm.z); if (dI < RR && dO >= RR - 0.02 && (me.y || 0) + (me.jy || 0) < 0.65 && dI > 1e-4) { cx = TRm.x + (cx - TRm.x) / dI * RR; cz = TRm.z + (cz - TRm.z) / dI * RR; } }   /* v249d: you get onto the trampoline only by jumping (its padded frame blocks walking in) */
+      var tw = trampWall(cx, cz, lift); if (tw) { cx = tw[0]; cz = tw[1]; }   /* v249d: you get onto the trampoline only by jumping (its padded frame blocks walking in) */
       return [cx, cz]; } }   // v247: the lobby terrace
     var dz = pz - EXIT_Z, inside = exitOpen[-1] && px < -(XMAX - 0.35) && Math.abs(dz) < (px < -(XEND - 0.2) ? CAS_W / 2 : 1.3);
     if (!inside) return [clamp(nx, XMIN, XMAX), clamp(nz, ZMIN, ZMAX)];
@@ -13211,7 +13220,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var ttgt = mesh(new T.RingGeometry(0.42, 0.5, 32), lm(0xffd23f), tpx, TRY - 0.01, tpz); ttgt.rotation.x = -Math.PI / 2;
       for (k = 0; k < 28; k++) { var sa2 = k / 28 * Math.PI * 2, spg = mesh(new T.CylinderGeometry(0.012, 0.012, 0.2, 5), legM2, tpx + Math.cos(sa2) * TRR, TRY - 0.02, tpz + Math.sin(sa2) * TRR); spg.rotation.order = "YXZ"; spg.rotation.set(Math.PI / 2, Math.atan2(Math.cos(sa2), Math.sin(sa2)), 0); }
       for (k = 0; k < 6; k++) { var la3 = k / 6 * Math.PI * 2 + 0.3; mesh(new T.CylinderGeometry(0.04, 0.05, TRY, 8), legM2, tpx + Math.cos(la3) * (TRR + 0.05), TRY / 2, tpz + Math.sin(la3) * (TRR + 0.05)); }
-      LB_TRAMP = { x: tpx, z: tpz, r: TRR, y: TRY, mat: tmat, tgt: ttgt, dip: 0, hit: function (n) { this.dip = Math.min(1, 0.5 + n * 0.1); } };
+      LB_TRAMP = { x: tpx, z: tpz, r: TRR, y: TRY, ro: TRR + 0.25, top: TRY + 0.09, stepMat: "court", /* ro = outer edge of the ring, top = its top */ mat: tmat, tgt: ttgt, dip: 0, hit: function (n) { this.dip = Math.min(1, 0.5 + n * 0.1); } };
       // v249c: 3D grass tufts all over the lawn outside the fence: each tuft is three crossed cards of thin blades (dark at the root, light at
       // the tips), turned and sized at random; their normals point up, so they light like the lawn and take the trees' shadows
       var tuftT = cvT(128, 128, function (c, w, h) { c.clearRect(0, 0, w, h); c.lineCap = "round"; for (var q = 0; q < 70; q++) { var x = 6 + Math.random() * 116, bend = (Math.random() - 0.5) * 30, hh = 50 + Math.random() * 74, gr = c.createLinearGradient(0, h, 0, h - hh); gr.addColorStop(0, "#4d8038"); gr.addColorStop(0.5, ["#5a9442", "#62994a", "#6aa04e"][q % 3]); gr.addColorStop(1, ["#9ac060", "#7ab050", "#b0c870"][q % 3]); c.strokeStyle = gr; c.lineWidth = 1.4 + Math.random() * 1.6; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + bend * 0.25, h - hh * 0.55, x + bend, h - hh); c.stroke(); } });
@@ -13960,7 +13969,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (B.x < LOB3.x0) { B.x = LOB3.x0; B.vx = Math.abs(B.vx) * 0.5; } if (B.x > LOB3.x1) { B.x = LOB3.x1; B.vx = -Math.abs(B.vx) * 0.5; } if (B.z < LOB3.z0) { B.z = LOB3.z0; B.vz = Math.abs(B.vz) * 0.5; } if (B.z > LOB3.z1) { B.z = LOB3.z1; B.vz = -Math.abs(B.vz) * 0.5; }
         for (var ci = 0; ci < LOB3.cols.length; ci++) { var cc = LOB3.cols[ci]; if (B.y - BR > (cc.h || 1.2)) continue; var cdx = B.x - cc.x, cdz = B.z - cc.z, cdd = Math.hypot(cdx, cdz), cr2 = cc.r + 0.1; if (cdd < cr2 && cdd > 1e-4) { var nx3 = cdx / cdd, nz3 = cdz / cdd, vn3 = B.vx * nx3 + B.vz * nz3; B.x = cc.x + nx3 * cr2; B.z = cc.z + nz3 * cr2; if (vn3 < 0) { B.vx -= 1.6 * vn3 * nx3; B.vz -= 1.6 * vn3 * nz3; } } }   /* v249b: the ball bounces off everything (it went through) */
         lbHitBodies(B, B.relT && nowB - B.relT < 250 ? me : null, lbBonk);   /* v272: people */
-        if (LB_TRAMP && Math.hypot(B.x - LB_TRAMP.x, B.z - LB_TRAMP.z) < LB_TRAMP.r && B.y < LB_TRAMP.y + BR && py >= LB_TRAMP.y + 0.08 && B.vy < 0) { B.y = LB_TRAMP.y + BR; B.vy = Math.min(9, -B.vy * 1.05 + 1); LB_TRAMP.dip = Math.max(LB_TRAMP.dip, 0.3); }
+        if (LB_TRAMP && Math.hypot(B.x - LB_TRAMP.x, B.z - LB_TRAMP.z) < LB_TRAMP.ro && B.y < LB_TRAMP.y + BR && py >= LB_TRAMP.y + 0.08 && B.vy < 0) { B.y = LB_TRAMP.y + BR; B.vy = Math.min(9, -B.vy * 1.05 + 1); LB_TRAMP.dip = Math.max(LB_TRAMP.dip, 0.3); }
         hoopSolid(B, H, BR);
         var dxr = B.x - H.x, dzr = B.z - H.z, rr = Math.hypot(dxr, dzr), ry = B.y - H.y, dRing = Math.hypot(rr - RIM, ry);
         if (dRing < BR + 0.018 && rr > 0.0001) { var nx2 = (rr - RIM) / dRing, ny2 = ry / dRing, vn = (B.vx * dxr / rr) * nx2 + B.vy * ny2 + (B.vz * dzr / rr) * nx2; if (vn < 0) { B.vx -= 1.6 * vn * nx2 * dxr / rr; B.vz -= 1.6 * vn * nx2 * dzr / rr; B.vy -= 1.6 * vn * ny2; if (LB_NET) LB_NET.hit = { x: B.x, z: B.z, s: Math.min(6, -vn) }; } }   /* v268: a rim hit shakes the net */
@@ -14971,6 +14980,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (me.jy <= 0 && onTr) { me.jy = 0; me.trWas = 1; me.trN = keys.c ? 0 : Math.min(6, (me.trN || 0) + 1); me.vy = keys.c ? 0 : 5.2 + me.trN * 1.25; TRb.hit(me.trN); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 160 + me.trN * 25, 380 + me.trN * 60, 0.05, 0.25, "sine"); } catch (e) { } }   /* v249c: the trampoline throws you straight back up in the same frame you touch it (no stop on the mat, no landing dip) */
       else if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(me, imp); } }
     }
+    if (TRb && me.fall === 0) { var tw2 = trampWall(me.x, me.z, (me.y || 0) + (me.jy || 0)); if (tw2) { me.x = tw2[0]; me.z = tw2[1]; onTr = false; } }
+    if (onTr && me.y < TRb.y && (me.jy > 0.001 || me.vy !== 0)) { me.jy = Math.max(0, me.jy - (TRb.y - me.y)); me.y = TRb.y; }   /* in the air over the mat: its height counts at once, so you never dip under it */
     var gy = onTr ? TRb.y : padIndexAt(me.x, me.z) >= 0 ? POD : 0;
     if (me.inLobby && !onTr) { gy = lobbyFloor(me.x, me.z, (me.y || 0) + (me.jy || 0));   /* v258: stand on top of things */
       var inAir = me.jy > 0.001 || me.vy !== 0;   /* on the ground a low step up / down is eased by the line below; in the air you land on top at once */
