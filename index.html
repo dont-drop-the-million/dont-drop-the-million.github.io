@@ -14344,12 +14344,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (kn0 && kn1) { kn0.rotation.x = kn0.rotation.x * la + (-1.15 * up - 0.12 * dn) * air; kn1.rotation.x = kn1.rotation.x * la + (-0.7 * up - 0.08 * dn) * air; }
           if (!carrying && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x = av.arms[0].rotation.x * la + (0.7 * up + 0.25 * dn) * air; av.arms[1].rotation.x = av.arms[1].rotation.x * la + (0.7 * up + 0.25 * dn) * air; av.arms[0].rotation.z -= 0.55 * air; av.arms[1].rotation.z += 0.55 * air; }
         }
-        // Seen from your own eyes: long, nearly straight arms. The bent elbows of running, crouching and jumping came up at the camera as cut-off lumps.
-        if ((fpDown && fp || lobbyArms) && emo !== "cheer" && emo !== "shock") [0, 1].forEach(function (i) {
-          var A = av.arms[i], el = A.userData.elbow, sg = i ? 1 : -1, sw = (i ? sph : -sph) * 0.34 * wa * (0.35 + 0.65 * Math.abs(fwd));
-          A.rotation.x = 0.5 + sw + 0.1 * air; A.rotation.z = sg * (0.28 + 0.1 * wa + 0.12 * air);
-          if (el) el.rotation.x = 0.34;
-        });
         if (c.sit) {
           root.position.y = c.y - 0.13; root.rotation.x = 0.06; root.rotation.z = 0;
           av.legs[0].rotation.set(1.5, 0, -0.06); av.legs[1].rotation.set(1.5, 0, 0.06);
