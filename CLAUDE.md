@@ -247,3 +247,6 @@ Landing on the blue ring dropped you inside it: only the mat (`LB_TRAMP.r`) held
 
 ### 2026-12-18 · The basketball and the trampoline's ring
 `trampBall(b, BR, py)` replaces the one-line bounce: the ring has its real round shape (26 x 18 cm) for the ball, so it bounces off the top, the sides and the inside edge and rolls off; the mat bounces as before. A friend's flying ball uses it too. 84 scripted throws: the ball sank up to 9 cm into the ring before, 2 mm at most now.
+
+### 2026-12-18 · FPS counter
+Settings > Picture has a switch "הצגת FPS על המסך" (`settings.fps`, off by default, saved, cleared by the reset button). `fpsTick(t)` in `frame()` counts the game's drawn frames and refreshes `#fpsM` twice a second: green from 50, yellow from 30, red below. Its corner changes with the screen (`.fpsm` rules): under the bank pill in the studio, top right in the hall and the lobby, beside the small map, left of the money panel at a table. `buildSettings` runs only when the settings are first opened, so `fpsTick` itself shows the counter after a reload.

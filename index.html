@@ -2071,6 +2071,14 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
 }
 
 /* v314: reset asks first */
+.fpsm { position:absolute; top:46px; right:12px; z-index:34; padding:3px 10px; border-radius:10px; background:rgba(14,10,26,.62); color:#d9d3e6; font:600 14px/1.4 Fredoka,Arial,sans-serif; font-variant-numeric:tabular-nums; pointer-events:none }
+.fpsm b { display:inline-block; min-width:1.9em; text-align:right; font-size:17px; color:#8df0a0 }
+.fpsm.mid b { color:#ffd576 }
+.fpsm.low b { color:#ff8f8f }
+#game.offstage .fpsm, #game.inlobby .fpsm { top:10px }   /* no bank pill there; the money panel starts at 64px */
+#game:has(#hbMap:not([hidden])) .fpsm { right:156px }   /* next to the small map */
+#game.seated .fpsm { top:84px; right:262px }   /* at a table: left of the money panel, under the balance and the leave button */
+.fpsm[hidden] { display:none }
 #setReset.ask { background:#7a2632; border-color:#ff8f8f; color:#fff }
 #setFoot { flex-wrap:wrap; gap:8px }
 #setFoot #setResetNo { margin-inline-start:0 }
@@ -2224,6 +2232,8 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
         <div class="setrow"><span class="sl">איכות גרפיקה</span><div class="sc"><div class="sw cyc" id="opt-gfx"></div></div><span class="sv"></span></div>
         <div class="setrow"><span class="sl">מרחק ראייה</span><div class="sc"><div class="sw cyc" id="opt-vd"></div></div><span class="sv"></span></div>
         <div class="setrow"><label class="sl" for="sBright">בהירות</label><div class="sc"><input type="range" id="sBright" min="50" max="150" step="5"></div><output class="sv" id="oBright"></output></div>
+        <label class="setrow chkrow"><span class="sl">הצגת FPS על המסך</span><span class="sc"><input type="checkbox" id="sFps"><i class="cbox" aria-hidden="true"></i></span><span class="sv onoff"></span></label>
+        <p class="sub">FPS = כמה תמונות המשחק מציג בכל שנייה. 60 ומעלה זה חלק מאוד.</p>
         <p class="sub">גרפיקה נמוכה ומרחק ראייה קרוב = המשחק רץ מהר יותר במחשבים ובטלפונים חלשים.</p>
       </div>
       <div class="tabpane setpane" id="tab-snd" hidden>
@@ -2427,6 +2437,7 @@ body:has(#wait:not([hidden]),#end:not([hidden]))::before { background:var(--show
       <div class="carrypill money" id="carryPill"></div>
       <div class="vig" id="vig"></div>
       <div class="gonepill" id="gonePill" hidden></div>
+      <div class="fpsm" id="fpsM" dir="ltr" aria-hidden="true" hidden><b>–</b> FPS</div>
       <div class="stambar" id="stamBar" aria-hidden="true"><i></i></div>
       <div class="prompt" id="prompt" hidden></div>
       <div class="xhair" id="xhair"></div>
@@ -2613,6 +2624,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   // v197: friends fun
   Object.assign(D, {"🔗 הזמנת חבר למשחק (העתקת קישור)": "🔗 Invite a friend (copy link)", "🔗 פתיחת חדר והעתקת קישור הזמנה": "🔗 Open a room and copy an invite link", "אתם משחקים לבד. רוצים חבר איתכם? לחצו על \"הזמנת חבר למשחק\" ושלחו לו את הקישור: הוא יצטרף למשחק הזה.": "You are playing solo. Want a friend with you? Click \"Invite a friend\" and send the link: they will join this game."});
   Object.assign(D, {"בטוחים? כן, לאפס הכול": "Sure? Yes, reset everything", "ביטול": "Cancel"});
+  Object.assign(D, {"הצגת FPS על המסך": "Show FPS on screen", "FPS = כמה תמונות המשחק מציג בכל שנייה. 60 ומעלה זה חלק מאוד.": "FPS = how many pictures the game shows every second. 60 and up is very smooth."});
   Object.assign(D, {"📊 מי הרוויח לנו כמה?": "📊 Who earned us what?", "מי הרוויח לנו כמה": "Who earned us what", "מי הרוויח?": "Who earned?", "התעלולים שלכם": "Your pranks", "כמה כל אחד הכניס לקופה המשותפת (או הוציא ממנה) מאז שנכנסתם לחדר.": "How much each player brought into the shared pot (or took out of it) since you entered the room.", "😈 מכונת התעלולים": "😈 Prank Machine", "מכונת התעלולים": "Prank Machine", "משלמים מהקופה המשותפת – וכולם רואים מי בזבז! התעלולים נשמרים אצלכם בכיס ומפעילים אותם מתי שרוצים.": "You pay from the shared pot – and everyone sees who spent it! Pranks stay in your pocket and you use them whenever you like.", "על מי?": "On who?", "🎮 משחק": "🎮 Gameplay", "⌨️ מקלדת ועכבר": "⌨️ Keyboard & mouse", "🖥️ תמונה": "🖥️ Video", "🔊 סאונד": "🔊 Audio", "איכות גרפיקה": "Graphics quality", "גרפיקה נמוכה ומרחק ראייה קרוב = המשחק רץ מהר יותר במחשבים ובטלפונים חלשים.": "Low graphics and a near view distance = the game runs faster on weak computers and phones.", "השינויים נשמרים אוטומטית": "Changes are saved automatically", "איפוס לברירת מחדל": "Reset to defaults", "ההגדרות חזרו לברירת המחדל.": "Settings are back to the defaults.", "פעיל": "ON", "כבוי": "OFF", "הקודם": "Previous", "הבא": "Next", "🔗 קישור הזמנה לחברים": "🔗 Invite link for friends", "🔗 הקישור הועתק! שלחו אותו לחברים – מי שלוחץ עליו נכנס ישר לחדר.": "🔗 Link copied! Send it to your friends – whoever opens it joins the room right away.", "העתיקו את הקישור ושלחו לחברים:": "Copy the link and send it to your friends:", "מרחק ראייה": "View distance", "קרוב": "Near", "רחוק": "Far", "נמכר ל־": "Sold to ", "יש בחנות המזל חפץ שאפשר לקנות עכשיו (🎟️": "The Lucky Shop has something you can buy now (🎟️", ") – מהרו לפני שהסחורה מתחלפת!": ") – hurry before the goods change!", "(ההתקדמות האישית שלך)": "(your personal progress)", "👥 הצוות ·": "👥 Team ·", "שלח/ה לך בקשת חברות! פתחו את 👥 החברים שלי כדי לאשר.": "sent you a friend request! Open 👥 My friends to accept.", "אישר/ה – אתם עכשיו חברים!": "accepted – you are friends now!", "ניגשים לחבר ודוחפים – הוא עף ונופל על הגב.": "Walk up to a friend and push – they fly and fall on their back.", "זורקים על הרצפה. מי שדורך עליה מחליק ונופל.": "Throw it on the floor. Whoever steps on it slips and falls.", "המסך של החבר מתהפך לכמה שניות.": "Your friend's screen turns upside down for a few seconds.", "המסך של החבר מתנדנד ומיטשטש לכמה שניות.": "Your friend's screen wobbles and blurs for a few seconds.", "אצל החבר קדימה הולך אחורה וימינה הולך שמאלה, לכמה שניות.": "For your friend, forward goes back and right goes left, for a few seconds."});
   Object.assign(D, { "מתנה נדירה מהחנות: 3 כרטיסי מזל בחינם. מופיעה רק לפעמים – מי שמגיע ראשון לוקח!": "A rare gift from the shop: 3 free lucky tickets. It only shows up now and then – first come, first served!",
     "מכונות מזל: כל זכייה במכונות המזל מקבלת עוד 15% מהרווח.": "Slots: every slot machine win gets 15% more.", "רולטה: כל זכייה ברולטה מקבלת עוד 15% מהרווח.": "Roulette: every roulette win gets 15% more.", "בלאק ג׳ק: כל יד שאתם מנצחים משלמת עוד 15% מהרווח.": "Blackjack: every hand you win pays 15% more.", "גבוה-נמוך: כל זכייה מקבלת עוד 15% מהרווח.": "Hi-Lo: every win gets 15% more.", "שולחן הקוביות: כל זכייה מקבלת עוד 15% מהרווח.": "Dice: every win gets 15% more.", "בקרה: כל זכייה מקבלת עוד 15% מהרווח.": "Baccarat: every win gets 15% more.", "מרוץ סוסים: זכייה במרוץ משלמת עוד 15% מהרווח.": "Horse racing: a winning race pays 15% more.", "וידאו פוקר: כל יד מנצחת משלמת עוד 15% מהרווח.": "Video poker: every winning hand pays 15% more.",
@@ -4453,7 +4465,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
 
   // ---------- settings, look ----------
   var SET_KEY = "dtm-settings-v1";
-  var settings = { bright: 100, sfx: 0.8, music: 0.5, musicOn: true, sens: 1, shake: 0.4, flash: true, view: "first", gfx: "high", vd: "normal", song: 0, keys: { fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", act: "KeyE", drop: "KeyQ", jump: "Space", crouch: "KeyC", view: "KeyV" }, lookSet: false, look: { sk: 1, hr: 1, jk: 0, hs: 0, gl: 0, sh: 0, pn: 0, sz: 0, bw: 1, g: 0, fc: 0, bd: 0, mu: 0 } };
+  var settings = { bright: 100, sfx: 0.8, music: 0.5, musicOn: true, sens: 1, shake: 0.4, flash: true, view: "first", gfx: "high", vd: "normal", fps: false, song: 0, keys: { fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", act: "KeyE", drop: "KeyQ", jump: "Space", crouch: "KeyC", view: "KeyV" }, lookSet: false, look: { sk: 1, hr: 1, jk: 0, hs: 0, gl: 0, sh: 0, pn: 0, sz: 0, bw: 1, g: 0, fc: 0, bd: 0, mu: 0 } };
   var LOOK_OPTS = {
     sk: [0xf8dcc4, 0xefc29b, 0xd9a074, 0xb97a52, 0x8a5a3a, 0x5e3b26],
     hr: [0x1a1a22, 0x2b1b12, 0x6b3f1d, 0xb8782e, 0xe3c06b, 0xb3402b, 0x9a9aa6, 0x3b6ee0, 0xb04fd8],
@@ -14792,11 +14804,22 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     else if (ADA.ms < 18 && k < 1 && t - ADA.down > 12000) k = Math.min(1, Math.round((k + 0.1) * 100) / 100);
     if (k !== ADA.sc) { ADA.sc = k; try { world.setScale(k); } catch (e) { } }
   }
+  // Settings > Picture: the real number of game pictures drawn in a second, refreshed twice a second (green from 50, yellow from 30, red below)
+  var FPS = { n: 0, at: 0 };
+  function fpsShow() { var el = $("fpsM"); if (!el) return; el.hidden = !settings.fps; FPS.n = 0; FPS.at = 0; }
+  function fpsTick(t) {
+    if (!settings.fps) return;
+    if (!FPS.at || t - FPS.at > 2000) { FPS.at = t; FPS.n = 0; $("fpsM").hidden = false; return; }   /* saved as on: it shows from the first picture, before the settings were ever opened */
+    FPS.n++; if (t - FPS.at < 500) return;
+    var v = Math.round(FPS.n * 1000 / (t - FPS.at)), el = $("fpsM"); FPS.n = 0; FPS.at = t;
+    el.firstChild.textContent = v; el.className = "fpsm" + (v < 30 ? " low" : v < 50 ? " mid" : "");
+  }
   function frame(t) {
     raf = requestAnimationFrame(frame);
     var ri = t - lastT, dt = Math.min(0.05, ri / 1000);
     lastT = t;
     if (!doc || !me || els.game.hidden || document.hidden || !world) return;
+    fpsTick(t);
     update(dt, t);
     var offs = me.x < -19.4;
     if (offs !== lastOff) { lastOff = offs; els.game.classList.toggle("offstage", offs); if (offs) casLoad().then(casShow); else if (casOpen) closeCasino(); }
@@ -20529,6 +20552,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     });
     var mo = $("sMusicOn"); mo.checked = settings.musicOn;
     mo.addEventListener("change", function () { settings.musicOn = mo.checked; saveSettings(); kickAudio(); applyVolumes(); });
+    var fpB = $("sFps"); fpB.checked = settings.fps; fpB.addEventListener("change", function () { settings.fps = fpB.checked; saveSettings(); fpsShow(); }); fpsShow();
     var fo = $("sFlash"); fo.checked = settings.flash;
     fo.addEventListener("change", function () { settings.flash = fo.checked; saveSettings(); });
     Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (tb) {
@@ -20571,7 +20595,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     $("settings").addEventListener("click", function (e) { if (rsB.classList.contains("ask") && e.target !== rsB && e.target !== rsNo) rsBack(); }, true);
     $("setReset").addEventListener("click", function () {
       [["sSfx", 80], ["sMusic", 50], ["sSens", 100], ["sShake", 40], ["sBright", 100]].forEach(function (p) { var el = $(p[0]); el.value = String(p[1]); el.dispatchEvent(new Event("input")); });
-      [["sMusicOn", true], ["sFlash", true]].forEach(function (p) { var el = $(p[0]); if (el.checked !== p[1]) { el.checked = p[1]; el.dispatchEvent(new Event("change")); } });
+      [["sMusicOn", true], ["sFlash", true], ["sFps", false]].forEach(function (p) { var el = $(p[0]); if (el.checked !== p[1]) { el.checked = p[1]; el.dispatchEvent(new Event("change")); } });
       [["opt-view", 0], ["opt-gfx", 2], ["opt-vd", 1]].forEach(function (p) { var b = $(p[0]).children[p[1]]; if (b) b.click(); });
       onoff(); btoast("ההגדרות חזרו לברירת המחדל.", true);
     });
