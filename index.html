@@ -6750,7 +6750,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       var on = true, ready = false, rtM, rtA, rtB, qs, qc, quad, mBr, mBl, mCo, W = 0, H = 0, v2 = new T.Vector2();
       // sharp from far: the scene is drawn up to 2x bigger in each direction and averaged down, so small faraway things (faces, ink lines, letters) keep their detail.
       // It goes up one step at a time and only while the graphics card has time to spare (measured with a GPU timer); one step that costs too much is taken back for good
-      var SS = 1, WS = 0, PTK = 1, SSQ = { x: null, q: null, n: 0, a: [], fi: [], lt: 0, fb: 0, t0: 0, cap: 2, chk: false };
+      var SS = 1, WS = 0, PTK = 1, SSQ = { x: null, q: null, n: 0, a: [], fi: [], lt: 0, fb: 0, t0: 0, cap: 2, chk: false, ms: NaN };
       try { SSQ.x = renderer.capabilities.isWebGL2 && renderer.getContext().getExtension("EXT_disjoint_timer_query_webgl2"); } catch (e) { SSQ.x = null; }
       T.Points.prototype.onBeforeRender = function (r0, s0, c0, g0, m) { if (!m.isPointsMaterial) return; if (m.userData.sz == null) m.userData.sz = m.size; m.size = m.userData.sz * PTK; };   // three.js sizes points by the screen, not by the bigger picture
       function med(a) { a = a.slice().sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }
@@ -6760,7 +6760,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         if (!SSQ.t0) SSQ.t0 = now; SSQ.fi.push(d); if (SSQ.fi.length > 60) SSQ.fi.shift();
         if (GSC < 1 && SS > 1) { SS = 1; SSQ.cap = 1; SSQ.a = []; return; }   // a weak computer is already drawing smaller
         if (SSQ.a.length < 14 || now - SSQ.t0 < 2500) return;
-        var ms = med(SSQ.a), fi = med(SSQ.fi), bad = ms > 12 || (SSQ.chk && fi > SSQ.fb * 1.2 + 0.7), top = ssTop(); SSQ.a = []; SSQ.fi = []; SSQ.chk = false;
+        var ms = med(SSQ.a), fi = med(SSQ.fi), bad = ms > 12 || (SSQ.chk && fi > SSQ.fb * 1.2 + 0.7), top = ssTop(); SSQ.ms = ms; SSQ.a = []; SSQ.fi = []; SSQ.chk = false;
         if (SS > 1 && bad) { SS = SS > 1.5 && top >= 1.5 ? 1.5 : 1; SSQ.cap = SS; }
         else if (ms < 9 && GSC >= 1 && top >= 1.2 && SS < top - 0.05) { SS = SS < 1.5 ? Math.min(1.5, top) : top; SSQ.fb = fi; SSQ.chk = true; SSQ.t0 = now - 1500; }
       }
@@ -6777,7 +6777,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         mBl = new T.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
           fragmentShader: "uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }" });
         mCo = new T.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, s: { value: 0.9 }, vg: { value: 0.28 }, gr: { value: 0.45 }, px: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
-          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; uniform float gr; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = px.x > 0.0 ? (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb) * 0.25 : texture2D(t, vUv).rgb; c += texture2D(b, vUv).rgb * s; vec3 f = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0); c = mix(c, f, gr); float L = dot(c, vec3(0.299, 0.587, 0.114)); c += vec3(0.018, 0.010, -0.004) * (1.0 - smoothstep(0.0, 0.45, L)) * gr; c = mix(vec3(L), c, 1.0 + 0.08 * gr); vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });   // v215: a soft film curve (rich darks, highlights roll off instead of clipping), a warm lift in the shadows and a touch more colour
+          fragmentShader: "uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float vg; uniform float gr; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = px.x > 0.0 ? (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb) * 0.25 : texture2D(t, vUv).rgb; if (px.x > 0.0) { vec2 o = px * 4.0; vec3 n1 = texture2D(t, vUv + vec2(o.x, 0.0)).rgb, n2 = texture2D(t, vUv - vec2(o.x, 0.0)).rgb, n3 = texture2D(t, vUv + vec2(0.0, o.y)).rgb, n4 = texture2D(t, vUv - vec2(0.0, o.y)).rgb; vec3 lo = min(c, min(min(n1, n2), min(n3, n4))), hi = max(c, max(max(n1, n2), max(n3, n4))); c = clamp(c + (c - (n1 + n2 + n3 + n4) * 0.25) * 0.6, lo, hi); } c += texture2D(b, vUv).rgb * s; vec3 f = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0); c = mix(c, f, gr); float L = dot(c, vec3(0.299, 0.587, 0.114)); c += vec3(0.018, 0.010, -0.004) * (1.0 - smoothstep(0.0, 0.45, L)) * gr; c = mix(vec3(L), c, 1.0 + 0.08 * gr); vec2 q = vUv - 0.5; c *= 1.0 - vg * dot(q, q) * 2.2; gl_FragColor = vec4(c, 1.0); }" });   // v215: a soft film curve (rich darks, highlights roll off instead of clipping), a warm lift in the shadows and a touch more colour
         qs = new T.Scene(); qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(2, 2), mCo); quad.frustumCulled = false; qs.add(quad);
         ready = true;
       } catch (e) { ready = false; }
@@ -6796,6 +6796,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       return {
         set: function (v) { on = !!v; },
         get on() { return on && ready; },
+        gpu: function () { return on && ready && SSQ.x && performance.now() - SSQ.lt < 3000 ? SSQ.ms : NaN; },   // the card's time for one picture (NaN = not measured)
         strength: function (v) { if (mCo) mCo.uniforms.s.value = v; },
         render: function (sc, cam) {
           if (!on || !ready) { renderer.setRenderTarget(null); renderer.render(sc, cam); return; }
@@ -7860,7 +7861,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               g.strokeStyle = col2; g.globalAlpha = 0.8; g.lineWidth = 3; g.shadowColor = col2; g.shadowBlur = 10; g.strokeRect(26, 26, W2 - 52, H2 - 52); g.globalAlpha = 1; g.shadowBlur = 0;
               g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 " + f0 + "px Fredoka, Arial, sans-serif";
               var mw = g.measureText(text).width, maxW = W2 - 100; if (mw > maxW) g.font = "700 " + Math.floor(f0 * maxW / mw) + "px Fredoka, Arial, sans-serif";
-              g.shadowColor = col; g.shadowBlur = 28; g.fillStyle = col; g.fillText(text, W2 / 2, H2 / 2 + 5); g.shadowBlur = 10; g.fillText(text, W2 / 2, H2 / 2 + 5);
+              g.shadowColor = col; g.shadowBlur = 20; g.globalAlpha = 0.4; g.fillStyle = col; g.fillText(text, W2 / 2, H2 / 2 + 5); g.shadowBlur = 0; g.globalAlpha = 1; g.fillText(text, W2 / 2, H2 / 2 + 5);
               g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = "#fff8ec"; g.fillText(text, W2 / 2, H2 / 2 + 5); g.globalAlpha = 1;
             });
           }
@@ -14380,10 +14381,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         avatars[r] = makeAvatar(lookStyle(r, lk)); scene.add(avatars[r].root);
         if (r === vmRole) setRoleLook(r);
       },
-      setGfx: function (lv) { GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); REFL.set(GFX === "high"); keyL.castShadow = GFX !== "low"; var ms = GFX === "high" ? 2048 : 1024; if (keyL.shadow.mapSize.x !== ms) { keyL.shadow.mapSize.set(ms, ms); if (keyL.shadow.map) { keyL.shadow.map.dispose(); keyL.shadow.map = null; } } shadowFlags(); this.setScale(GSC); },
+      setGfx: function (lv) { PR0 = Math.min(2, window.devicePixelRatio || 1); GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); REFL.set(GFX === "high"); keyL.castShadow = GFX !== "low"; var ms = GFX === "high" ? 2048 : 1024; if (keyL.shadow.mapSize.x !== ms) { keyL.shadow.mapSize.set(ms, ms); if (keyL.shadow.map) { keyL.shadow.map.dispose(); keyL.shadow.map = null; } } shadowFlags(); this.setScale(GSC); },
       setScale: function (k) { GSC = k; POST.set(k > 0.62 && GFX === "high"); renderer.setPixelRatio(PRC * k); if (RW) renderer.setSize(RW, RH, false); },
+      dprTick: function () { if (Math.min(2, window.devicePixelRatio || 1) !== PR0) this.setGfx(GFX); },   // the browser zoom (or the monitor) changed: draw at the new size, or the browser stretches the old picture and everything far looks blurry
+      gpuMs: function () { return POST.gpu(); },
       resize: function (w, h) {
-        RW = w; RH = h; renderer.setSize(w, h, false);
+        this.dprTick(); RW = w; RH = h; renderer.setSize(w, h, false);
         camera.aspect = w / h; camera.fov = (w / h) < 1 ? 86 : 72; camera.updateProjectionMatrix();
       },
       newRound: function (d, Q) {
@@ -15045,13 +15048,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   // keep the frame rate smooth on weak devices: when frames stay slow, quietly render at a lower resolution (down to 60%), and win it back once things calm down
   var ADA = { ms: 16.7, sc: 1, at: 0, down: 0, bad: 0 };
   function adaptRes(t, ri) {
-    var k = ADA.sc;
+    var k = ADA.sc; world.dprTick();
     if (window.__noAda || ri > 600 || ri <= 0) return;
     ADA.ms += (Math.min(ri, 250) - ADA.ms) * 0.04;
     if (t - ADA.at < 2500) return; ADA.at = t;
-    ADA.bad = ADA.ms > 38 ? ADA.bad + 1 : 0;
+    ADA.bad = ADA.ms > 38 && !(world.gpuMs() < 12) ? ADA.bad + 1 : 0;   /* a smaller picture only helps a busy graphics card; when the game is slow for another reason it would just look blurry */
     if (ADA.bad >= 2 && k > 0.6) { k = Math.max(0.6, Math.round((k - 0.15) * 100) / 100); ADA.down = t; ADA.ms = 24; ADA.bad = 0; }
-    else if (ADA.ms < 18 && k < 1 && t - ADA.down > 12000) k = Math.min(1, Math.round((k + 0.1) * 100) / 100);
+    else if ((ADA.ms < 18 || world.gpuMs() < 8) && k < 1 && t - ADA.down > 12000) k = Math.min(1, Math.round((k + 0.1) * 100) / 100);
     if (k !== ADA.sc) { ADA.sc = k; try { world.setScale(k); } catch (e) { } }
   }
   // Settings > Picture: the real number of game pictures drawn in a second, refreshed twice a second (green from 50, yellow from 30, red below)
