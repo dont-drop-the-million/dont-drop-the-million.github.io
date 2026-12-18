@@ -6734,7 +6734,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     // Only the best quality setting pays for 16; the others get at least 8
     if (!T.Texture.prototype.ddAniso) { T.Texture.prototype.ddAniso = 1; Object.defineProperty(T.Texture.prototype, "anisotropy", { configurable: true, get: function () { return this.generateMipmaps ? Math.max(this._an || 1, settings.gfx === "high" ? 16 : 8) : 1; }, set: function (v) { this._an = v; } }); }
     var renderer = new T.WebGLRenderer({ canvas: els.cv, antialias: true });
-    var PR0 = Math.min(2, window.devicePixelRatio || 1), RW = 0, RH = 0, GFX = "high", PRC = PR0, GSC = 1, RES = 0;
+    var PR0 = Math.min(2, window.devicePixelRatio || 1), RW = 0, RH = 0, GFX = "high", PRC = PR0, GSC = 1, RES = 0, PXW = 0, PXH = 0;
     renderer.setPixelRatio(PR0);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = true;
     // v164: a soft studio reflection map (made once from a little scene of light panels) for the glossy floor, gunmetal and gold
@@ -14388,19 +14388,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       },
       setGfx: function (lv) { PR0 = Math.min(2, window.devicePixelRatio || 1); GFX = lv === "low" || lv === "medium" ? lv : "high"; PRC = GFX === "low" ? Math.min(PR0, 0.8) : GFX === "medium" ? Math.min(PR0, 1.25) : Math.max(PR0, Math.min(2, (window.devicePixelRatio || 1) * 1.0)); if (studioDeco) studioDeco.setLow(GFX === "low"); REFL.set(GFX === "high"); keyL.castShadow = GFX !== "low"; var ms = GFX === "high" ? 2048 : 1024; if (keyL.shadow.mapSize.x !== ms) { keyL.shadow.mapSize.set(ms, ms); if (keyL.shadow.map) { keyL.shadow.map.dispose(); keyL.shadow.map = null; } } shadowFlags(); this.setScale(GSC); },
       setScale: function (k) {
-        GSC = RES ? 1 : k; POST.set(GSC > 0.62 && GFX === "high"); var pr = PRC * GSC; POST.man(0);
+        GSC = RES ? 1 : k; POST.set(GSC > 0.62 && GFX === "high"); var pr = PRC * GSC, mn = 0;
         if (RES && RW) {   // a resolution picked in the settings: f = its height against the real pixels of the game's window; the part above 1 is drawn bigger and averaged down
-          var f = Math.min(2, RES / Math.max(1, Math.min(RW, RH) * PR0)); if (f > 0.97 && f < 1.03) f = 1;
-          if (GFX === "high") { pr = PR0 * Math.min(1, f); POST.man(Math.max(1, f)); } else pr = PR0 * f;
+          var f = Math.min(2, RES / Math.max(1, Math.min(PXW, PXH))); if (f > 0.9 && f < 1.2) f = 1;   // close to the real size (a window with its bars): keep it exact, no resampling
+          if (GFX === "high") { pr = PR0 * Math.min(1, f); mn = Math.max(1, f); } else pr = PR0 * f;
         }
-        if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr); if (RW) renderer.setSize(RW, RH, false);
+        POST.man(mn);
+        if (!RW) { renderer.setPixelRatio(pr); return; }
+        // exactly the screen's own pixels. (Width x ratio rounded down was often one pixel short with a zoomed browser: the browser then stretched the whole picture by that pixel and the middle of the screen, where everything far away is, came out blurry)
+        var q = pr / PR0, bw = Math.max(1, Math.round(PXW * q)), bh = Math.max(1, Math.round(PXH * q)), cv = renderer.domElement;
+        if (cv.width !== bw || cv.height !== bh || renderer.getPixelRatio() !== 1) renderer.setDrawingBufferSize(bw, bh, 1);
       },
       setRes: function (v) { RES = v > 0 ? v : 0; this.setScale(RES ? 1 : GSC); },
       drawSize: function () { return POST.size(); },
       dprTick: function () { if (Math.min(2, window.devicePixelRatio || 1) !== PR0) this.setGfx(GFX); },   // the browser zoom (or the monitor) changed: draw at the new size, or the browser stretches the old picture and everything far looks blurry
       gpuMs: function () { return POST.gpu(); },
-      resize: function (w, h) {
-        this.dprTick(); RW = w; RH = h; this.setScale(GSC);
+      resize: function (w, h, pw, ph) {   // w, h: the page's units; pw, ph: the screen's real pixels under the picture
+        var d = window.devicePixelRatio || 1, cut = Math.min(2, d) / d; RW = w; RH = h; PXW = Math.round(pw * cut); PXH = Math.round(ph * cut); if (Math.min(2, d) !== PR0) this.setGfx(GFX); else this.setScale(GSC);
         camera.aspect = w / h; camera.fov = (w / h) < 1 ? 86 : 72; camera.updateProjectionMatrix();
       },
       newRound: function (d, Q) {
@@ -15050,12 +15054,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
+  var CVPX = null;   // the exact number of screen pixels under the picture (the browser's own count)
   function resizeStage() {
     if (!world) return;
     var r = els.stage.getBoundingClientRect();
-    if (r.width > 10 && r.height > 10) world.resize(Math.round(r.width), Math.round(r.height));
+    if (!(r.width > 10 && r.height > 10)) return;
+    var d = window.devicePixelRatio || 1, pw = Math.round(r.right * d) - Math.round(r.left * d), ph = Math.round(r.bottom * d) - Math.round(r.top * d);
+    if (CVPX && Math.abs(CVPX[0] - pw) <= 2 && Math.abs(CVPX[1] - ph) <= 2) { pw = CVPX[0]; ph = CVPX[1]; }   // what the browser itself says
+    world.resize(Math.round(r.width), Math.round(r.height), pw, ph);
   }
   if (window.ResizeObserver) new ResizeObserver(function () { resizeStage(); }).observe(els.stage);
+  try { new ResizeObserver(function (en) { var b = en[en.length - 1].devicePixelContentBoxSize; if (b && b[0]) { CVPX = [b[0].inlineSize, b[0].blockSize]; resizeStage(); } }).observe(els.cv, { box: "device-pixel-content-box" }); } catch (e) { }   // not in Safari: the rounding above is used
   window.addEventListener("resize", resizeStage);
 
   var lastOff = false;
