@@ -13939,9 +13939,67 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         vehicleShade(car,6.48,3.19); v.finish();
       })();
       cols.push({ x: LX + 12.29, z: LZ + 12.81, r: 1.25, h: 1.6, stepMat: "metal" }, { x: LX + 9.71, z: LZ + 13.19, r: 1.25, h: 1.6, stepMat: "metal" });
-      // beach umbrellas with two loungers each by the sea
-      var umT = cvT(256, 32, function (c, w, h) { for (var q = 0; q < 8; q++) { c.fillStyle = q % 2 ? "#f6efe0" : "#d94a3c"; c.fillRect(q * w / 8, 0, w / 8 + 1, h); } }), umM = new T.MeshLambertMaterial({ map: umT, side: T.DoubleSide }), whM = lm(0xf0ebe0), cuM = lm(0x2f7fa8);
-      [[14.3, 2.6], [14.3, 8.6]].forEach(function (p) { var ux = LX + p[0], uz = LZ + p[1]; mesh(new T.CylinderGeometry(0.035, 0.035, 2.55, 8), whM, ux, 1.27, uz); mesh(new T.ConeGeometry(1.55, 0.5, 16, 1, true), umM, ux, 2.42, uz); mesh(new T.SphereGeometry(0.06, 8, 6), whM, ux, 2.7, uz); [-0.58, 0.58].forEach(function (o) { var lo = new T.Group(); lo.position.set(ux - 0.2, 0, uz + o); g.add(lo); var bed = new T.Mesh(new T.BoxGeometry(1.35, 0.07, 0.6), cuM); bed.position.set(0.3, 0.34, 0); lo.add(bed); var bk = new T.Mesh(new T.BoxGeometry(0.7, 0.07, 0.6), cuM); bk.position.set(-0.68, 0.5, 0); bk.rotation.z = -0.5; lo.add(bk); var fr = new T.Mesh(new T.BoxGeometry(1.9, 0.05, 0.64), whM); fr.position.set(0.05, 0.28, 0); lo.add(fr); [[-0.8, -0.26], [-0.8, 0.26], [0.85, -0.26], [0.85, 0.26]].forEach(function (lq) { var lg = new T.Mesh(new T.BoxGeometry(0.05, 0.27, 0.05), whM); lg.position.set(lq[0], 0.135, lq[1]); lo.add(lg); }); }); cols.push({ x: ux, z: uz, r: 0.35, h: 2.6 }); [-0.58, 0.58].forEach(function (o) { cols.push({ x: ux - 0.85, z: uz + o, r: 0.38, h: 0.55, stepMat: "carpet" }, { x: ux + 0.35, z: uz + o, r: 0.38, h: 0.45, stepMat: "carpet" }); }); });   /* v249: you can't walk through the loungers */
+      // parasols with two sunbeds each by the sea: a teak frame with slats and a raised back, one soft mattress that bends with it, a pillow; the parasol has
+      // eight taut panels, a hanging scalloped edge, a little cap on top, wooden ribs and a stone foot. Everything is merged: one draw per material
+      (function () {
+        var GG = CHAR.gridGeo, WD = [], CU = [], PI2 = Math.PI * 2, mx = new T.Matrix4(), WOOD = lm(0xffffff), SETS = [[14.2, 2.6], [14.2, 8.6]], SP = 0.66, BA = 0.62;   // SP: half the distance between the two beds, BA: how far the back is raised
+        function pw(v, e) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e); }
+        function bar(x0, y0, z0, x1, y1, z1, w, h, e) {   // a planed wooden bar with soft edges from one point to another (w across, h high)
+          var a = new T.Vector3(x0, y0, z0), b = new T.Vector3(x1, y1, z1), L = a.distanceTo(b), n = 7, r = Math.min(w, h) * 0.35;
+          var g0 = GG(16, n, function (u, v) { var t = [0, 0, r * 0.35, r, L - r, L - r * 0.35, L, L][Math.round(v * n)], k = [0, 0.5, 0.9, 1, 1, 0.9, 0.5, 0][Math.round(v * n)], p = u * PI2; return [t, pw(Math.sin(p), 0.35) * h / 2 * k, pw(Math.cos(p), 0.35) * w / 2 * k]; });
+          var U = g0.attributes.uv, P = g0.attributes.position, q, s0 = (x0 * 7.3 + z0 * 3.1 + y0) % 1; for (q = 0; q < U.count; q++) U.setXY(q, P.getX(q) / 0.8 + s0, P.getZ(q) / 0.3 + P.getY(q) / 0.3 + s0);
+          var dx = b.clone().sub(a).normalize(), up = Math.abs(dx.y) > 0.95 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0), dz = new T.Vector3().crossVectors(dx, up).normalize(), dy = new T.Vector3().crossVectors(dz, dx); g0.applyMatrix4(mx.makeBasis(dx, dy, dz).setPosition(a)); return e ? (e.push(g0), g0) : g0;
+        }
+        // ---- one sunbed around its own middle: feet toward +x (the sea), head toward -x
+        var HX = -0.3, TOP = 0.36, BL = 0.78, ca = Math.cos(BA), sa = Math.sin(BA), B = [], q, sd, f;
+        for (sd = -1; sd <= 1; sd += 2) {
+          bar(-0.98, 0.315, sd * 0.305, 1.02, 0.315, sd * 0.305, 0.045, 0.075, B);
+          bar(HX + 0.02, TOP, sd * 0.25, HX - BL * ca, TOP + BL * sa, sd * 0.25, 0.04, 0.05, B);
+          bar(HX - 0.42 * ca, TOP + 0.42 * sa - 0.02, sd * 0.215, HX - 0.52, 0.33, sd * 0.215, 0.03, 0.035, B);   // the prop that holds the back up
+          [-0.86, 0.9].forEach(function (x) { bar(x, 0, sd * 0.3, x, 0.3, sd * 0.3, 0.06, 0.06, B); });
+        }
+        bar(0.975, 0.31, -0.3, 0.975, 0.31, 0.3, 0.04, 0.06, B); bar(-0.93, 0.31, -0.3, -0.93, 0.31, 0.3, 0.04, 0.06, B); bar(HX - 0.52, 0.33, -0.28, HX - 0.52, 0.33, 0.28, 0.035, 0.035, B);
+        for (q = 0; q < 10; q++) { f = -0.22 + q * 0.128; bar(f, 0.345, -0.29, f, 0.345, 0.29, 0.085, 0.022, B); }
+        for (q = 0; q < 6; q++) { f = 0.07 + q * 0.134; bar(HX - f * ca, TOP + f * sa, -0.26, HX - f * ca, TOP + f * sa, 0.26, 0.085, 0.022, B); }
+        // the mattress: one soft body that follows the seat and then the back, with sewn creases across it
+        var TH = 0.105, FOOT = 0.97, ARC = 0.2, S1 = FOOT - HX - ARC / 2, S3 = BL - ARC / 2 - 0.01, LEN = S1 + ARC + S3, Y0 = TOP + 0.0 + TH / 2;
+        function path(d) { var a, x, y; if (d < S1) return [FOOT - d, Y0, 0]; if (d < S1 + ARC) { a = (d - S1) / ARC * BA; var R = ARC / BA; return [FOOT - S1 - R * Math.sin(a), Y0 + R * (1 - Math.cos(a)), a]; } var R2 = ARC / BA; x = FOOT - S1 - R2 * sa; y = Y0 + R2 * (1 - ca); d -= S1 + ARC; return [x - d * ca, y + d * sa, BA]; }
+        var SEAM = [0.33, 0.66, 0.99, 1.4, 1.73];
+        var mat = GG(40, 84, function (u, v) {
+          var e = v < 0.07 ? v / 0.07 : v > 0.93 ? (1 - v) / 0.07 : 1, d = v < 0.07 ? 0.05 * (1 - Math.cos(e * Math.PI / 2)) : v > 0.93 ? LEN - 0.05 * (1 - Math.cos(e * Math.PI / 2)) : 0.05 + (v - 0.07) / 0.86 * (LEN - 0.1), k = e < 1 ? Math.sin(e * Math.PI / 2) : 1, c = path(d), dip = 0, n;
+          for (n = 0; n < SEAM.length; n++) dip += Math.exp(-Math.pow((d - SEAM[n]) / 0.022, 2));
+          var p = u * PI2, t = pw(Math.sin(p), 0.42), z = pw(Math.cos(p), 0.3), up = t > 0 ? 1 - 0.42 * dip : 1, h = t * TH / 2 * (0.35 + 0.65 * k) * up + (t > 0 ? 0.012 * (1 - z * z) * k * (1 - dip) : 0), w = 0.285 * (0.9 + 0.1 * k) * (e <= 0 ? 0.001 : 1) * (1 - 0.018 * dip); if (e <= 0) h = 0;
+          return [c[0] + Math.sin(c[2]) * h, c[1] + Math.cos(c[2]) * h, z * w];
+        });
+        var pc = path(S1 + ARC + S3 - 0.2), pil = GG(32, 20, function (u, v) { var p = u * PI2, a = (v - 0.5) * Math.PI, c = pw(Math.cos(a), 0.42), x = pw(Math.cos(p), 0.55) * c * 0.135, z = pw(Math.sin(a), 0.5) * 0.235, r = Math.max(Math.abs(x) / 0.135, Math.abs(z) / 0.235), y = pw(Math.sin(p), 0.8) * c * 0.06 * (1 - 0.3 * r * r) ; return [x, y, z]; });
+        pil.applyMatrix4(mx.makeRotationZ(-BA)); pil.translate(pc[0] + sa * 0.095, pc[1] + ca * 0.095, 0);
+        // ---- the parasol
+        var N = 8, R = 1.62, YT = 2.72, DR = 0.5, PW = [], STN = [], CAN = [];
+        function rib(a) { var ff = (a / PI2 * N) % 1; return Math.sin(Math.PI * ff); }   // 0 on a rib, 1 in the middle of a panel
+        function cloth(nu, nv, fn, v0, v1) { var g0 = GG(nu, nv, fn), U = g0.attributes.uv, n; for (n = 0; n < U.count; n++) U.setY(n, 1 - (v0 + (v1 - v0) * U.getY(n))); return g0; }   // pictures run from the top down
+        function roof(R1, y1, drop, hang, sag, out) {
+          function rim(a, t) { var m = rib(a), r = (0.02 + (R1 - 0.02) * t) * (1 - 0.06 * m * t); return [Math.cos(a) * r, y1 - drop * Math.pow(t, 1.22) - sag * m * Math.sin(t * Math.PI * 0.62), Math.sin(a) * r]; }
+          out.push(cloth(96, 16, function (u, v) { return rim(u * PI2, v); }, 0, 0.8), cloth(128, 5, function (u, v) { var a = u * PI2, m = rib(a), p = rim(a, 1), k = 1 + 0.018 * Math.sin(v * Math.PI * 0.8) + 0.006; return [p[0] * k, p[1] + 0.004 - hang * (0.55 + 0.45 * Math.pow(m, 0.55)) * v, p[2] * k]; }, 0.8, 1));
+        }
+        var RF = []; roof(R, YT, DR, 0.2, 0.05, RF); roof(0.42, YT + 0.08, 0.14, 0.06, 0.012, RF);
+        function pole(r0, r1, ya, yb) { var c = new T.CylinderGeometry(r1, r0, yb - ya, 14, 1); c.translate(0, (ya + yb) / 2, 0); var U = c.attributes.uv, P = c.attributes.position, n; for (n = 0; n < U.count; n++) U.setXY(n, P.getY(n) / 0.8, U.getX(n) * 0.6); return c; }
+        PW.push(pole(0.034, 0.03, 0.05, YT + 0.06), pole(0.048, 0.048, 1.84, 1.95), pole(0.052, 0.04, YT - 0.14, YT - 0.05)); var fin = new T.SphereGeometry(0.05, 18, 12); fin.scale(1, 1.15, 1); fin.translate(0, YT + 0.13, 0); PW.push(fin);
+        for (q = 0; q < N; q++) { var an = q / N * PI2, cx = Math.cos(an), cz = Math.sin(an), yy = function (t) { return YT - DR * Math.pow(t, 1.22) - 0.022; };
+          for (f = 0; f < 3; f++) { var t0 = 0.05 + f * 0.31, t1 = t0 + 0.315; bar(cx * R * t0, yy(t0), cz * R * t0, cx * R * t1, yy(t1), cz * R * t1, 0.02, 0.026, PW); }
+          bar(cx * 0.045, 1.9, cz * 0.045, cx * R * 0.5, yy(0.5) - 0.012, cz * R * 0.5, 0.018, 0.022, PW); }
+        STN.push(new T.LatheGeometry([[0, 0], [0.29, 0], [0.3, 0.012], [0.3, 0.062], [0.285, 0.078], [0.1, 0.092], [0.075, 0.11], [0.066, 0.28], [0.058, 0.29], [0.03, 0.292]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 36));
+        // ---- pictures: teak grain, the striped cloth with its trim
+        var wdT = cvT(512, 128, function (c, w, h) { c.fillStyle = "#b27a48"; c.fillRect(0, 0, w, h); for (var n = 0; n < 70; n++) { var y = Math.random() * h, a = 1 + Math.random() * 3; c.strokeStyle = n % 3 ? "rgba(110,64,30," + (0.1 + Math.random() * 0.16) + ")" : "rgba(226,170,112,.16)"; c.lineWidth = 0.7 + Math.random() * 1.8; c.beginPath(); for (var x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x / w * PI2 + n) * a); c.stroke(); } }); wdT.wrapS = wdT.wrapT = T.RepeatWrapping; WOOD.map = wdT;
+        var clT = cvT(1024, 256, function (c, w, h) { for (var n = 0; n < N; n++) { var x = n * w / N, red = n % 2; c.fillStyle = red ? "#cf4436" : "#efe4cf"; c.fillRect(x, 0, w / N + 1, h); var gr = c.createLinearGradient(x, 0, x + w / N, 0); gr.addColorStop(0, "rgba(60,20,20,.2)"); gr.addColorStop(0.07, "rgba(60,20,20,0)"); gr.addColorStop(0.93, "rgba(60,20,20,0)"); gr.addColorStop(1, "rgba(60,20,20,.2)"); c.fillStyle = gr; c.fillRect(x, 0, w / N, h); }
+          c.fillStyle = "rgba(70,24,20,.28)"; c.fillRect(0, h * 0.79, w, 4); for (n = 0; n < N; n++) { c.fillStyle = n % 2 ? "#f1e5cc" : "#c23c30"; c.fillRect(n * w / N, h * 0.955, w / N + 1, h * 0.05); } });   // the rim seam and an edge in the other colour
+        var clM = new T.MeshLambertMaterial({ map: clT, side: T.DoubleSide, color: 0xc4b9b2, emissive: 0x1c1210 }), cuM = new T.MeshLambertMaterial({ map: cvT(256, 256, function (c, w, h) { c.fillStyle = "#34819c"; c.fillRect(0, 0, w, h); for (var n = 0; n < 5200; n++) { c.fillStyle = n % 2 ? "rgba(255,255,255,.05)" : "rgba(0,30,50,.06)"; c.fillRect(Math.random() * w, Math.random() * h, 2, 1); } }) });
+        // ---- put two beds and a parasol at each place
+        var PL = []; function at(list, out, x, z) { list.forEach(function (gm) { var c = gm.clone(); c.translate(x, 0, z); out.push(c); }); }
+        SETS.forEach(function (p) { var ux = LX + p[0], uz = LZ + p[1];
+          [-SP, SP].forEach(function (o) { at(B, WD, ux - 0.15, uz + o); at([mat], CU, ux - 0.15, uz + o); at([pil], PL, ux - 0.15, uz + o); cols.push({ x: ux - 0.75, z: uz + o, r: 0.4, h: 0.62, stepMat: "carpet" }, { x: ux + 0.1, z: uz + o, r: 0.38, h: 0.45, stepMat: "carpet" }, { x: ux + 0.6, z: uz + o, r: 0.36, h: 0.45, stepMat: "carpet" }); });
+          at(PW, WD, ux, uz); at(RF, CAN, ux, uz); at(STN, PL.st || (PL.st = []), ux, uz); cols.push({ x: ux, z: uz, r: 0.32, h: 2.6 }); });   /* v249: you can't walk through the sunbeds */
+        mesh(mergeG(WD), WOOD, 0, 0, 0); mesh(mergeG(CU), cuM, 0, 0, 0); mesh(mergeG(PL), lm(0xc9bba4), 0, 0, 0); mesh(mergeG(CAN), clM, 0, 0, 0); mesh(mergeG(PL.st), lm(0x8d8478), 0, 0, 0);
+      })();
       // a fire pit: stone ring, a log teepee, moving flames and a warm glow, three log benches
       var fpx = LX + 9, fpz = LZ - 8;
       mesh(new T.CylinderGeometry(0.95, 1.05, 0.38, 20), lm(0x8a8078), fpx, 0.19, fpz); mesh(new T.CylinderGeometry(0.8, 0.8, 0.04, 20), lm(0x1a1210), fpx, 0.39, fpz);
