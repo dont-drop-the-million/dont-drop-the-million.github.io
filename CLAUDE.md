@@ -318,3 +318,6 @@ The user: the stand-up screen hid part of the plinko board and the wheel. `padSc
 
 ### 2026-12-19 · Half and quarter on the bet keypads
 ¼ and ½ (plinko, wheel) are of the amount on the screen, not of the whole balance (the user: typed 1,000, half = 500). ALL = everything you have, MIN = the minimum.
+
+### 2026-12-19 · Basketball seams
+The user asked for nicer lines. Real pattern now: the middle ring (y = 0), the top ring (x = 0) and a curved ring round each side (+-x), 8 panels. `BSM` measures every pixel on the sphere, so the lines keep one width (a flat drawing thinned them at the poles). The bump picture is also the specular map, so strong light does not wash the lines out. The held ball is turned so the cross of seams faces you.
