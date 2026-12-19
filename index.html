@@ -19123,18 +19123,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     SMOKE = SMOKE.filter(function (s) { return s.head.parent && s.head.parent.parent; });
     SMOKE.forEach(function (s) { var c = s.tip.parent.position; s.puffs.forEach(function (p) { var k = (t * 0.45 + p.userData.ph) % 1; p.position.set(c.x + 0.03 + Math.sin(k * 6 + p.userData.ph * 9) * 0.03 * k, c.y + 0.03 + k * 0.4, c.z - 0.07 - k * 0.05); p.scale.setScalar(0.5 + k * 1.8); p.material.opacity = 0.3 * (1 - k); }); s.tip.material.color.setHex(Math.sin(t * 3) > 0.3 ? 0xff8a2a : 0xff4a0a); });
   }, 33);
-  // v247: the secret shop: funny things to wear (no effect on money or luck). Owned on this device; what you wear is part of your look, so friends see it.
+  // v247: the secret shop: things to use up, just for fun (no effect on money or luck). The things to wear were taken out (the user, 2026-12-19).
   var SECRET = [
     { use: "cig", q: 5, e: "🚬", n: "חפיסת סיגריות (5)", en: "Pack of cigarettes (5)", d: "מדליקים סיגריה: היא בפה שלכם ומעלה עשן עד שנגמרת. אחרי 5 החפיסה ריקה.", p: 5000 },
     { use: "fw", q: 3, e: "🎆", n: "זיקוקים (3)", en: "Fireworks (3)", d: "זיקוק שמתפוצץ בצבעים מעליכם. כל החברים רואים.", p: 20000 },
     { use: "sb", q: 2, e: "💨", n: "פצצת עשן (2)", en: "Smoke bomb (2)", d: "ענן עשן סמיך מסביבכם לכמה שניות. מושלם להיעלמות דרמטית.", p: 12000 },
     { use: "cf", q: 5, e: "🎉", n: "קונפטי (5)", en: "Confetti (5)", d: "פיצוץ של ניירות צבעוניים לידכם. בדיוק בשביל ניצחון גדול.", p: 6000 },
-    { use: "bb", q: 5, e: "🫧", n: "בועות סבון (5)", en: "Soap bubbles (5)", d: "ענן של בועות שעולות לאט לאוויר ומתפוצצות.", p: 4000 },
-    { b: 8, e: "🟤", n: "סיגר עבה", en: "Fat cigar", d: "סיגר של בוסים, כמו של טוני.", p: 25000 },
-    { b: 16, e: "🕶️", n: "משקפי שמש", en: "Sunglasses", d: "שחורים כמו של טוני. אף אחד לא יודע לאן אתם מסתכלים.", p: 15000 },
-    { b: 2, e: "📿", n: "שרשרת זהב", en: "Gold chain", d: "שרשרת עבה עם מדליון. כל הקזינו יראה.", p: 50000 },
-    { b: 4, e: "🥸", n: "שפם", en: "Moustache", d: "שפם מכובד שמתאים לכל פנים.", p: 8000 },
-    { b: 32, e: "🦷", n: "שן זהב", en: "Gold tooth", d: "שן זהב שמבריקה כשאתם מחייכים.", p: 30000 }
+    { use: "bb", q: 5, e: "🫧", n: "בועות סבון (5)", en: "Soap bubbles (5)", d: "ענן של בועות שעולות לאט לאוויר ומתפוצצות.", p: 4000 }
   ];
   // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), with a small bar on screen and keys Z / X / Y
   var SINV = {}; try { SINV = JSON.parse(store("local", "dd-sinv") || "{}") || {}; } catch (e) { SINV = {}; }
@@ -19207,39 +19202,20 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     else if (e.code === "KeyX") sinvUse("fw");
     else if (e.code === "KeyY") sinvUse("sb");
   });
-  function secretOwned() { return parseInt(store("local", "dd-secret") || "0", 10) || 0; }
-  function secretWear(bit, on) {
-    if (!settings.lookSet) { settings.look = Object.assign({}, DEFAULT_LOOK[role || "host"]); settings.lookSet = true; }
-    if (bit === 4 && on) settings.look.mu = 0;
-    var x = settings.look.x | 0; if (on) { x |= bit; if (bit === 1) x &= ~8; if (bit === 8) x &= ~1; } else x &= ~bit; settings.look.x = x; saveSettings();
-    if (world) world.setLook(role || "host", curLook());
-  }
   function secretOpen() {
     var ov = $("secretOv"); if (!ov) { ov = cge("div", "secretov", ""); ov.id = "secretOv"; document.body.appendChild(ov); ov.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); }
     window.__freeAt = performance.now(); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } keys = {};
     function close() { ov.hidden = true; document.removeEventListener("keydown", onKey, true); if (window.tryLock) setTimeout(tryLock, 0); }
     function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
     function draw() {
-      var own = secretOwned(), x = curLook().x | 0;
       ov.innerHTML = '<div class="sc-box"><div class="sc-top"><b>🤫 ' + L("החנות הסודית", "The secret shop") + '</b><button type="button" class="sc-x">✕</button></div><p class="sc-say">' + L("\"ששש... לא ראית אותי. מה בא לך?\"", "\"Shh... you never saw me. What'll it be?\"") + '</p><ul class="sc-list"></ul><p class="sc-foot">' + L("רק בשביל הכיף: הדברים האלה לא משנים כסף או מזל. החברים שלכם רואים אותם.", "Just for fun: these change no money or luck. Your friends see them.") + '</p></div>';
       ov.querySelector(".sc-x").onclick = close;
       var ul = ov.querySelector(".sc-list");
       SECRET.forEach(function (it) {
-        if (it.use) {   // v247: things you use up (they go into your bag, keys Z / X / Y)
-          var lu = cge("li", "", ""); lu.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>'; lu.querySelector("b").textContent = L(it.n, it.en) + " · " + L("יש לכם: ", "you have: ") + (SINV[it.use] || 0); lu.querySelector("small").textContent = it.d;
-          var bu = cge("button", "buy", money(it.p)); bu.type = "button"; bu.onclick = function () { if (!(SINV[it.use] > 0) && hbFull()) { btoast(hbFullTxt(), false); return; } if (localTotal() - it.p < STORY_MIN) { btoast(L("אין לכם מספיק כסף.", "Not enough money."), false); return; } casApply(-it.p); SINV[it.use] = (SINV[it.use] || 0) + it.q; sinvSave(); sfx("chip"); btoast(it.e + " " + L("נכנס לאינבנטורי!", "In your inventory!"), true); draw(); };
-          lu.appendChild(bu); ul.appendChild(lu); return;
-        }
-        var li = cge("li", "", ""), has = !!(own & it.b), on = !!(x & it.b);
-        li.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>';
-        li.querySelector("b").textContent = L(it.n, it.en); li.querySelector("small").textContent = it.d;
-        var bt = cge("button", has ? (on ? "on" : "") : "buy", has ? (on ? L("להוריד", "Take off") : L("ללבוש", "Wear")) : money(it.p)); bt.type = "button";
-        bt.onclick = function () {
-          if (!has) { if (localTotal() - it.p < STORY_MIN) { btoast(L("אין לכם מספיק כסף.", "Not enough money."), false); return; } casApply(-it.p); store("local", "dd-secret", String(secretOwned() | it.b)); sfx("chip"); secretWear(it.b, true); btoast(it.e + " " + L("קניתם " + it.n + "!", "You bought: " + it.en + "!"), true); }
-          else secretWear(it.b, !on);
-          draw();
-        };
-        li.appendChild(bt); ul.appendChild(li);
+        // v247: things you use up (they go into your bag, keys Z / X / Y)
+        var lu = cge("li", "", ""); lu.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>'; lu.querySelector("b").textContent = L(it.n, it.en) + " · " + L("יש לכם: ", "you have: ") + (SINV[it.use] || 0); lu.querySelector("small").textContent = it.d;
+        var bu = cge("button", "buy", money(it.p)); bu.type = "button"; bu.onclick = function () { if (!(SINV[it.use] > 0) && hbFull()) { btoast(hbFullTxt(), false); return; } if (localTotal() - it.p < STORY_MIN) { btoast(L("אין לכם מספיק כסף.", "Not enough money."), false); return; } casApply(-it.p); SINV[it.use] = (SINV[it.use] || 0) + it.q; sinvSave(); sfx("chip"); btoast(it.e + " " + L("נכנס לאינבנטורי!", "In your inventory!"), true); draw(); };
+        lu.appendChild(bu); ul.appendChild(lu);
       });
     }
     draw(); ov.hidden = false; document.addEventListener("keydown", onKey, true);

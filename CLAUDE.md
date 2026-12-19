@@ -325,3 +325,6 @@ Second round (the user: look at a real ball and copy its lines): the side seams 
 
 ### 2026-12-19 · Sunbeds and parasols
 The user asked for nicer sunbeds and parasols in the lobby (they were flat boxes and a cone). One block in `lobbyExtras`: teak frame with slats and a propped back (`bar`), one soft mattress that follows seat and back (`path`), a pillow; the parasol has 8 taut panels, a separate hanging scalloped edge (so the rim is crisp), a cap, ribs and a stone foot. All merged: 5 draws for both sets. Colours are kept dark on purpose, the lobby light burns pale ones to white. Beds are 0.45 high in `cols`, the most you can step onto.
+
+### 2026-12-19 · Secret shop: no more things to wear
+The user asked to take out everything you wear (cigar, sunglasses, gold chain, moustache, gold tooth). Only the five things you use up are left in `SECRET`; `secretOwned` / `secretWear` / `dd-secret` are gone. The models behind the `look.x` bits stay in `makeAvatar` (other characters and a lit cigarette use them). `look.x` was never loaded from the save, so nobody keeps an old item on after a reload.
