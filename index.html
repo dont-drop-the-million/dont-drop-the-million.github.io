@@ -12597,7 +12597,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var q = a * Math.PI + Math.PI / 2, fo = o.boot && y < 0.24 ? 0.15 : 1, cr = (Math.sin((y - 0.68) * 70 + Math.cos(q) * 2.2 + si * 0.9) * 0.0052 * gauss(y, 0, 0, 0.425, 0, 0, 0.055) + (o.shorts ? 0 : Math.sin((y - 0.41) * 60 + Math.sin(q + s) * 1.8) * 0.008 * gauss(y, 0, 0, 0.2, 0, 0, 0.048) * fo) + Math.sin(q * 4 + y * 12 + s) * 0.0024 * sst(0.62, 0.5, y) * (o.shorts ? 1.6 : 1) * fo) * o.fold;
             if (y <= hemY + 0.012) cr *= 0.4; if (o.cuff) cr = cr * sst(0.17, 0.215, y) - 0.005 * sst(0.2, 0.18, y);   // lies flat under a turned-up or knitted cuff
             var x1 = cx + (rx + cr) * c2 * k2, z1 = (rz + cr) * n2 * k2, x = x0 + (x1 - x0) * m, z = z0 + (z1 - z0) * m;
-            if (j === 0 || j === N) { z = z0 * (1 - m); if (mc < 1 || y >= SLK.yc) x = 0; }
+            if (mc < 1 && A > 0.56) {   // between the two legs: the cloth runs straight across from one side to the other and tucks under only at the very bottom (the middle used to stand out as a lit ridge)
+              var tA = 0.56 * Math.PI / 2, kA = Math.pow(Math.pow(Math.cos(tA), 2.3) + Math.pow(Math.sin(tA), 2.3), -1 / 2.3), side = D * Math.sin(tA) * kA; side += (rz * Math.sin(0.56 * Math.PI) - side) * ms;
+              var mid = D + (side * 0.985 - D) * sst(0.75, 0.64, y), u0 = (A - 0.56) / 0.44, flat = side + (mid - side) * Math.sin(u0 * Math.PI / 2), tuck = 1 - Math.pow(1 - Math.pow((SLK.ys - Math.min(SLK.ys, y)) / (SLK.ys - SLK.yc), 5), 0.2);
+              z = flat + (z1 - flat) * tuck;
+            }
+            if (j === 0 || j === N) { z = mc < 1 ? z * (1 - Math.pow(mc, 12)) : 0; if (mc < 1 || y >= SLK.yc) x = 0; }
             if (R[2]) { x = mc < 1 ? x * R[2] : cx + (x - cx) * R[2]; z *= R[2]; }
             x = Math.max(x, mc < 1 ? 0 : Math.min(gap, 0.0035)); z = (back ? z : -z) + G[3] * m;
             P.push(s * x, y, z); U.push((si + (s > 0 ? j / N : 1 - j / N)) / 2, (y - hemY) / (SLK.top - hemY));
@@ -12610,7 +12615,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var base = si * NR * W; for (i = 0; i < NR - 1; i++) for (j = 0; j < N; j++) { var p = base + i * W + j, r = p + W; if (s < 0) I.push(p, p + 1, r, p + 1, r + 1, r); else I.push(p, r, p + 1, p + 1, r, r + 1); }
       });
       var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("skinIndex", new T.Uint16BufferAttribute(SI, 4)); g.setAttribute("skinWeight", new T.Float32BufferAttribute(SW, 4)); g.setIndex(I); smoothN(g);
-      var H = new T.BufferGeometry(), Q = g.attributes.normal, O = new Float32Array(P.length), t0 = 0.0095; for (i = 0; i < P.length; i++) { j = i - i % 3; O[i] = P[i] + Q.array[i] * t0 * (1 - gauss(P[j + 1], 0, 0, 0.408, 0, 0, 0.045) * Math.max(0.92 * Math.exp(-Math.pow((Q.array[j + 2] - 0.1) / 0.35, 2)), 0.55 * sst(0.3, 0.8, Q.array[j + 2]))) * (1 - 0.6 * gauss(P[j + 1], 0, 0, 0.575, 0, 0, 0.045) * sst(0.3, 0.8, Q.array[j + 2])); }   // thinner in the hollow of the knee (it would show through a bent leg) and right under the seat (a thick line there cuts the seat off the leg)
+      var H = new T.BufferGeometry(), Q = g.attributes.normal, O = new Float32Array(P.length), t0 = 0.0095; for (i = 0; i < P.length; i++) { j = i - i % 3; O[i] = P[i] + Q.array[i] * t0 * (1 - gauss(P[j + 1], 0, 0, 0.408, 0, 0, 0.045) * Math.max(0.92 * Math.exp(-Math.pow((Q.array[j + 2] - 0.1) / 0.35, 2)), 0.55 * sst(0.3, 0.8, Q.array[j + 2]))) * (1 - 0.35 * gauss(P[j + 1], P[j], 0, SLK.yc, 0, 0, 0.032)) * (1 - 0.6 * gauss(P[j + 1], 0, 0, 0.575, 0, 0, 0.045) * sst(0.3, 0.8, Q.array[j + 2])); }   // thinner in the hollow of the knee (it would show through a bent leg) and right under the seat (a thick line there cuts the seat off the leg)
       H.setAttribute("position", new T.BufferAttribute(O, 3)); ["normal", "skinIndex", "skinWeight"].forEach(function (n) { H.setAttribute(n, g.attributes[n]); }); H.setIndex(g.index); g.userData.hull0 = H; H.userData.shared = 1; return g;
     }
     function slacksTex(P, pb, cut) {   // both legs side by side, 512 units wide each: 0 and 512 = the middle seam (back, front), 256 = the side seam
