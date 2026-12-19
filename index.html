@@ -11787,7 +11787,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       tor(geoc("shirt" + (S.geo || "a") + Q, function () { return shirtGeo(SHAPES[S.geo || "a"], q); }), av.torsoM, 0.0105);
       // trousers: hips with a fly and a waistband under the shirt, loose legs with a crease behind the knee and a turned hem
       var PN = PANT_DEFS[st.pn | 0] || PANT_DEFS[0], hip = av.hips = new T.Group(); hip.scale.copy(torso.scale); hip.position.y = 1.0; root.add(hip); var HD = new T.Group(); HD.scale.z = 1 / 0.78; hip.add(HD);
-      tor(geoc("hip" + PN.fit + Q, function () { var f = PN.fit; var g = tube([[0.545, 0.05, 0.04, 0, 0, 2], [0.552, 0.16, 0.1, 0, 0, 2.2], [0.6, 0.262 + f, 0.175 + f * 0.5, 0, 0.004, 2.3], [0.67, 0.288 + f, 0.2 + f * 0.5, 0, 0.006, 2.3], [0.76, 0.284, 0.198, 0, 0.003, 2.3], [0.86, 0.27, 0.188, 0, 0, 2.3], [0.87, 0.2, 0.12, 0, 0, 2.2]], q ? 24 : 48, q ? 2 : 4); g.translate(0, -1, 0); var U = g.attributes.uv, i; for (i = 0; i < U.count; i++) U.setX(i, U.getX(i) * 2); return g; }), av.hipM, 0.009, HD);
+      if (q) tor(geoc("hip" + PN.fit + Q, function () { var f = PN.fit; var g = tube([[0.545, 0.05, 0.04, 0, 0, 2], [0.552, 0.16, 0.1, 0, 0, 2.2], [0.6, 0.262 + f, 0.175 + f * 0.5, 0, 0.004, 2.3], [0.67, 0.288 + f, 0.2 + f * 0.5, 0, 0.006, 2.3], [0.76, 0.284, 0.198, 0, 0.003, 2.3], [0.86, 0.27, 0.188, 0, 0, 2.3], [0.87, 0.2, 0.12, 0, 0, 2.2]], q ? 24 : 48, q ? 2 : 4); g.translate(0, -1, 0); var U = g.attributes.uv, i; for (i = 0; i < U.count; i++) U.setX(i, U.getX(i) * 2); return g; }), av.hipM, 0.009, HD);
       av.belt = new T.Group(); root.add(av.belt);
       var lw = av.bwL;
       [-1, 1].forEach(function (s) {
@@ -11808,8 +11808,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (PN.shorts) {
           lm(geoc("legU" + Q, function () { return tube([[-0.3, 0.02, 0.02], [-0.29, 0.07, 0.072], [-0.2, 0.082, 0.085], [-0.05, 0.09, 0.09]], q ? 14 : 26, q ? 2 : 4); }), skin, piv, 0.008);
           lm(geoc("legD" + Q, function () { return tube([[-0.31, 0.056, 0.058], [-0.24, 0.058, 0.06], [-0.14, 0.074, 0.08, 0, 0.006], [-0.04, 0.072, 0.074], [0.03, 0.068, 0.07], [0.06, 0.02, 0.02]], q ? 14 : 26, q ? 2 : 4); }), skin, knee, 0.008);
-          lm(geoc("shortL" + s + Q, function () { return tube([[-0.12, 0.08, 0.08, 0, 0], [-0.212, 0.128, 0.13, s * 0.006, 0], [-0.222, 0.142, 0.144, s * 0.008, 0], [-0.21, 0.148, 0.15, s * 0.008, 0], [-0.1, 0.139, 0.143, s * 0.002, 0], [0.0, 0.125, 0.135, 0, 0], [0.05, 0.08, 0.1, 0, 0]], q ? 18 : 40, q ? 2 : 5, function (ph, y) { return Math.sin(ph * 6 + s) * 0.004 * sst(-0.05, -0.2, y); }); }), av.legTopM || av.pantsM, piv, 0.009);
-        } else {
+          if (q) lm(geoc("shortL" + s + Q, function () { return tube([[-0.12, 0.08, 0.08, 0, 0], [-0.212, 0.128, 0.13, s * 0.006, 0], [-0.222, 0.142, 0.144, s * 0.008, 0], [-0.21, 0.148, 0.15, s * 0.008, 0], [-0.1, 0.139, 0.143, s * 0.002, 0], [0.0, 0.125, 0.135, 0, 0], [0.05, 0.08, 0.1, 0, 0]], q ? 18 : 40, q ? 2 : 5, function (ph, y) { return Math.sin(ph * 6 + s) * 0.004 * sst(-0.05, -0.2, y); }); }), av.legTopM || av.pantsM, piv, 0.009);
+        } else if (q) {
           var boot = (SHOE_DEFS[st.sz | 0] || {}).boot, f = boot ? Math.min(1, PN.leg) : PN.leg, hm = boot ? 0.076 : PN.hem;   // trousers are tucked into boots
           lm(geoc("thigh" + s + f + ":" + PN.fold + Q, function () { return tube([[-0.325, 0.03, 0.03], [-0.31, 0.085 * f, 0.085 * f], [-0.27, 0.108 * f, 0.108 * f], [-0.2, 0.113 * f, 0.114 * f], [-0.1, 0.121 * f, 0.126 * f, s * 0.002, 0.004], [0, 0.124 * f, 0.136 * f, 0, 0.004], [0.055, 0.08, 0.1]], q ? 16 : 36, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 70 + Math.cos(ph) * 2.2) * 0.0075 * gauss(y, 0, 0, -0.26, 0, 0, 0.055) + Math.sin(ph * 5 + y * 11 + s) * 0.0026) * PN.fold; }); }), av.pantsM, piv, 0.0095);
           lm(geoc("shin" + s + f + hm + ":" + PN.fold + Q, function () { return tube(boot ? [[-0.29, 0.05, 0.05], [-0.27, 0.066, 0.068], [-0.2, 0.072, 0.074], [-0.14, 0.071, 0.072], [-0.1, 0.099 * f, 0.103 * f, 0, 0.003], [0, 0.106 * f, 0.107 * f], [0.05, 0.086 * f, 0.086 * f], [0.062, 0.03, 0.03]] : [[-0.2, 0.07, 0.07, 0, -0.004], [-0.27, (hm - 0.014), (hm - 0.014), 0, -0.004], [-0.283, hm - 0.004, hm - 0.002, 0, -0.004], [-0.272, hm, hm + 0.003, 0, -0.004], [-0.2, 0.5 * (hm + 0.104 * f), 0.5 * (hm + 0.106 * f), 0, 0], [-0.1, 0.106 * f, 0.111 * f, 0, 0.004], [0, 0.108 * f, 0.108 * f], [0.05, 0.086 * f, 0.086 * f], [0.062, 0.03, 0.03]], q ? 16 : 36, q ? 2 : 4, function (ph, y) { return (Math.sin(y * 60 + Math.sin(ph * 1 + s) * 1.8) * (boot ? 0.001 : 0.009) * gauss(y, 0, 0, -0.21, 0, 0, 0.05) + Math.sin(ph * 4 + y * 13) * 0.0026) * PN.fold; }); }), av.shinM, knee, 0.0095);
@@ -12510,7 +12510,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       av.head.scale.multiplyScalar(F.head);
       av.legs.forEach(function (p) { var k = p.userData.knee, a = p.userData.ankle; J.push([k, k.position.y], [a, a.position.y]); [p, k].forEach(function (q) { q.children.forEach(function (m) { if (m.isMesh) S.push(m); }); }); });
       av.up = up; av.legK = F.long;
-      av.tall = function (v) { if (v === on) return; on = v; parts.forEach(function (o, i) { o.position.y = y0[i] + (v ? up : 0); }); av.head.position.y = hy + (v ? up : 0); J.forEach(function (j) { j[0].position.y = j[1] * (v ? F.long : 1); }); S.forEach(function (m) { m.scale.y = v ? F.long : 1; }); };
+      av.tall = function (v) { if (v === on) return; on = v; av.legTall = v ? F.long : 1; parts.forEach(function (o, i) { o.position.y = y0[i] + (v ? up : 0); }); av.head.position.y = hy + (v ? up : 0); J.forEach(function (j) { j[0].position.y = j[1] * (v ? F.long : 1); }); S.forEach(function (m) { m.scale.y = v ? F.long : 1; }); };
       av.tall(true);
     }
     // ---------- weight (v305): not a stretched box. Extra weight goes to the belly, the waist and the thighs; shoulders, wrists, ankles, hands and feet
@@ -12548,6 +12548,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function own(grp, skip) { var L = []; grp.children.forEach(function (c) { if (c.isMesh && c !== skip) L = L.concat(meshes(c)); }); return L; }
       part(meshes(av.torso), av.torso.getObjectByName("td") || av.torso, KX, KZ, 1, "b"); part(meshes(av.hips), av.hips.children[0], KX, KZ, 1, "b"); part(meshes(av.collar), av.collar, KX, KZ, 1, "b"); if (av.belt) part(meshes(av.belt), av.belt, KX, KZ, 0, "b");
       function limb(a, b, y1, y2, t1, t2) { return function (y) { var u = Math.max(0, Math.min(1, (y - y1) / (y2 - y1))); return kb > 0 ? 1 + (a + (b - a) * u - 1) * kb : 1 + (t1 + (t2 - t1) * u - 1) * kt; }; }
+      av.shape = { KX: KX, KZ: KZ, th: function (y) { return kk ? th(y) : 1; }, sn: function (y) { return kk ? sn(y) : 1; } }; av.shapeKey = g + ":" + bw;
       var up = limb(1.5, 1.26, 0, -0.28, 0.86, 0.9), lo = limb(1.26, 1.1, 0, -0.24, 0.9, 0.94), th = limb(1.42, 1.24, 0, -0.3, 0.86, 0.9), sn = limb(1.24, 1.08, 0, -0.27, 0.9, 0.95), sw = KX(1.21);
       av.arms.forEach(function (p, i) {
         var s = i ? 1 : -1, U = p.userData, hang = new T.Group(); if (kk) { part(own(p), p, up, up, 0, "u"); part(own(U.elbow), U.elbow, lo, lo, 0, "l"); }
@@ -12559,6 +12560,116 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         p.position.x *= (F ? formAt(F.w, 0.66, FS) : 1) * (F && F.stance || 1) * (1 + 0.36 * kb - 0.06 * kt); if (F) { var lk2 = 1 + (F.leg - 1) * FS; p.scale.x *= lk2; p.scale.z *= lk2; if (F.foot) { U.ankle.scale.x *= F.foot / lk2; U.ankle.scale.z *= F.foot / lk2; } }
       });
       av.head.scale.x *= 1 + 0.07 * kb - 0.02 * kt;
+    }
+    // ---------- trousers of one piece (the user: the seat looked cut off from the legs, in every pair) ----------
+    // One cloth from the waist to the hem: seat, crotch and both legs share one surface, which bends with the legs (SkinnedMesh, av.slacks). The old hips
+    // tube + thigh + shin pieces are only used by the plain crowds (q). Heights are metres above the floor for the short legs; tall legs, sitting and the slim
+    // first-person body come from the same bones. Columns run from the middle of the back round the outside to the middle of the front; below the crotch
+    // the two ends meet on the inside of the leg (the inseam), so there is no hidden wall and no join anywhere.
+    var inkSk = inkMat.clone(), SLK = { top: 0.86, ys: 0.7, yc: 0.563, n: 40 }; inkSk.skinning = true;
+    function curveAt(L, y, q) {   // a smooth line through [y, values...] with y falling
+      var i = 1; while (i < L.length - 1 && y < L[i][0]) i++; var a = L[Math.max(0, i - 2)], b = L[i - 1], c = L[i], d = L[Math.min(L.length - 1, i + 1)], h = c[0] - b[0], k = h ? Math.min(1, Math.max(0, (y - b[0]) / h)) : 0;
+      var B = b[q] || 0, C = c[q] || 0, m1 = a === b ? 0 : (C - (a[q] || 0)) / (c[0] - a[0]) * h, m2 = d === c ? 0 : ((d[q] || 0) - B) / (d[0] - b[0]) * h; return (2 * k * k * k - 3 * k * k + 1) * B + (k * k * k - 2 * k * k + k) * m1 + (-2 * k * k * k + 3 * k * k) * C + (k * k * k - k * k) * m2;
+    }
+    function slacksGeo(o) {   // o: fit, f (leg width), hm (hem), fold, boot, shorts, px (leg centre), lk (leg thickness), SH (body shape)
+      var f = o.f, hm = o.hm, S = o.SH, L, rows = [], y, i, j, s, N = SLK.n, hemY;
+      if (o.shorts) { hemY = 0.458; L = [[0.7, 0.126, 0.137, 0, 0.003], [0.62, 0.133, 0.142, 0.001, 0.002], [0.55, 0.14, 0.145, 0.003, 0], [0.5, 0.146, 0.149, 0.006, 0], [0.458, 0.15, 0.152, 0.008, 0]]; }
+      else if (o.boot) { hemY = 0.135; L = [[0.7, 0.124 * f, 0.137 * f, 0, 0.004], [0.58, 0.121 * f, 0.128 * f, 0, 0.004], [0.48, 0.113 * f, 0.115 * f], [0.41, 0.108 * f, 0.109 * f], [0.32, 0.101 * f, 0.105 * f, 0, 0.003], [0.27, 0.083, 0.086, 0, 0.002], [0.22, 0.073, 0.075], [0.135, 0.065, 0.067]]; }
+      else { hemY = 0.128; L = [[0.7, 0.124 * f, 0.137 * f, 0, 0.004], [0.58, 0.1215 * f, 0.128 * f, 0, 0.004], [0.48, 0.114 * f, 0.116 * f], [0.41, 0.109 * f, 0.11 * f, 0, 0.001], [0.31, 0.5 * (0.107 * f + 0.5 * (hm + 0.106 * f)), 0.5 * (0.111 * f + 0.5 * (hm + 0.109 * f)), 0, 0.003], [0.21, 0.5 * (hm + 0.104 * f), 0.5 * (hm + 0.107 * f), 0, 0], [0.138, hm, hm + 0.003, 0, -0.004], [0.128, hm - 0.003, hm - 0.001, 0, -0.004]]; }
+      // rows: [height, how far the seat has turned into two legs, inside]
+      rows.push([SLK.top + 0.008, 0, 0.62]); for (y = SLK.top; y > SLK.ys + 0.01; y -= 0.032) rows.push([y, 0]);
+      [0, 0.12, 0.26, 0.4, 0.54, 0.67, 0.78, 0.87, 0.94, 1].forEach(function (k) { rows.push([SLK.ys - (SLK.ys - SLK.yc) * k, k === 1 ? 1 - 1e-9 : 1 - Math.sqrt(1 - k * k)]); });   // not closer than the ink line is thick, or the outline folds over itself
+      [0.009, 0.02, 0.034, 0.052, 0.074].forEach(function (d) { if (SLK.yc - d > hemY + 0.012) rows.push([SLK.yc - d, 1]); });
+      for (y = SLK.yc - 0.096; y > hemY + 0.014; y -= 0.0175) rows.push([y, 1]);
+      rows.push([hemY + 0.01, 1], [hemY, 1], [hemY + 0.002, 1, 0.91], [hemY + 0.014, 1, 0.86], [hemY + 0.06, 1, 0.8]);   // the hem turns inside
+      function leg(y) { var k = (y > 0.41 ? S.th(y - 0.68) : S.sn(y - 0.41)) * o.lk; return [curveAt(L, y, 1) * k, curveAt(L, y, 2) * k, curveAt(L, y, 3), curveAt(L, y, 4)]; }
+      var P = [], U = [], I = [], SI = [], SW = [], W = N + 1, NR = rows.length, outY = 1e9;
+      [1, -1].forEach(function (s, si) {
+        rows.forEach(function (R) {
+          var i, y = R[0], mc = R[1], ms = y <= SLK.yc ? 1 : sst(SLK.ys + 0.02, SLK.yc, y), G = leg(Math.min(y, 0.7)), f0 = o.fit, hw = curveAt([[0.87, 0.27], [0.86, 0.27], [0.76, 0.284], [0.67, 0.288 + f0], [0.5, 0.288 + f0]], y, 1) * S.KX(y), df = curveAt([[0.87, 0.188], [0.86, 0.188], [0.76, 0.198], [0.67, 0.197 + f0 * 0.5], [0.5, 0.19 + f0 * 0.5]], y, 1) * S.KZ(y, true), db = curveAt([[0.87, 0.188], [0.86, 0.188], [0.76, 0.203], [0.68, 0.211 + f0 * 0.5], [0.5, 0.2 + f0 * 0.5]], y, 1) * S.KZ(y, false);
+          // the leg's own ring: the outer edge stays, the inner edge opens quickly below the crotch
+          var xo = o.px + G[2] + G[0], gap = Math.max(0.0035, o.px + G[2] - G[0]) * Math.sqrt(1 - Math.pow(1 - Math.min(1, Math.max(0, SLK.yc - y) / 0.075), 2)), cx = (xo + gap) / 2, rx = (xo - gap) / 2, kb = sst(0.5, 0.6, y) * (1 - sst(0.66, 0.72, y));
+          for (j = 0; j <= N; j++) {
+            var a = j / N * 2 - 1, back = a < 0, A = Math.abs(a), t = A * Math.PI / 2, c = Math.cos(t), n = Math.sin(t), k = Math.pow(Math.pow(c, 2.3) + Math.pow(n, 2.3), -1 / 2.3), D = back ? db : df;
+            var x0 = hw * c * k, z0 = D * n * k, ph = A * Math.PI, e = 2.15, c2 = Math.cos(ph), n2 = Math.sin(ph), k2 = Math.pow(Math.pow(Math.abs(c2), e) + Math.pow(Math.abs(n2), e), -1 / e), rz = G[1] * (1 + (back ? 0.1 : 0.02) * kb);
+            var m = ms + (mc - ms) * Math.pow(A, 7);   // the cloth between the legs rounds under, the rest flows down smoothly
+            // soft creases of loose cloth: behind and beside the knee, above the hem, a little life everywhere
+            var q = a * Math.PI + Math.PI / 2, fo = o.boot && y < 0.24 ? 0.15 : 1, cr = (Math.sin((y - 0.68) * 70 + Math.cos(q) * 2.2 + si * 0.9) * 0.0052 * gauss(y, 0, 0, 0.425, 0, 0, 0.055) + (o.shorts ? 0 : Math.sin((y - 0.41) * 60 + Math.sin(q + s) * 1.8) * 0.008 * gauss(y, 0, 0, 0.2, 0, 0, 0.048) * fo) + Math.sin(q * 4 + y * 12 + s) * 0.0024 * sst(0.62, 0.5, y) * (o.shorts ? 1.6 : 1) * fo) * o.fold;
+            if (y <= hemY + 0.012) cr *= 0.4; if (o.cuff) cr = cr * sst(0.17, 0.215, y) - 0.005 * sst(0.2, 0.18, y);   // lies flat under a turned-up or knitted cuff
+            var x1 = cx + (rx + cr) * c2 * k2, z1 = (rz + cr) * n2 * k2, x = x0 + (x1 - x0) * m, z = z0 + (z1 - z0) * m;
+            if (j === 0 || j === N) { z = z0 * (1 - m); if (mc < 1 || y >= SLK.yc) x = 0; }
+            if (R[2]) { x = mc < 1 ? x * R[2] : cx + (x - cx) * R[2]; z *= R[2]; }
+            x = Math.max(x, mc < 1 ? 0 : Math.min(gap, 0.0035)); z = (back ? z : -z) + G[3] * m;
+            P.push(s * x, y, z); U.push((si + (s > 0 ? j / N : 1 - j / N)) / 2, (y - hemY) / (SLK.top - hemY));
+            // how much it follows the leg: nothing at the waist and along the middle of the seat, all of it from a hand below the crotch
+            var wl = sst(0.74, 0.455, y), ce = (1 - sst(0, 0.12, x)) * sst(SLK.yc - 0.055, SLK.yc + 0.01, y), wk = sst(0.455, 0.345, y), b = 1 + si * 6, u, i0;
+            if (wk > 0) { u = wk * 3; i0 = Math.min(2, Math.floor(u)); SI.push(b + 2 + i0, b + 3 + i0, 0, 0); SW.push(1 - (u - i0), u - i0, 0, 0); }   // b + 2 = the whole leg, b + 3..5 = the knee in three steps
+            else { u = wl * 3; i0 = Math.min(2, Math.floor(u)); SI.push(i0 ? b + i0 - 1 : 0, b + i0, 0, 0); SW.push(1 - (u - i0), u - i0, 0, 0); if (ce > 0) { i = SW.length - 4; SW[i] *= 1 - ce; SW[i + 1] *= 1 - ce; SW[i + 2] = (1 - (u - i0)) * ce; SW[i + 3] = (u - i0) * ce; SI[i + 2] = i0 ? 12 + i0 : 0; SI[i + 3] = 13 + i0; } }   // the middle of the seat follows both legs together
+          }
+        });
+        var base = si * NR * W; for (i = 0; i < NR - 1; i++) for (j = 0; j < N; j++) { var p = base + i * W + j, r = p + W; if (s < 0) I.push(p, p + 1, r, p + 1, r + 1, r); else I.push(p, r, p + 1, p + 1, r, r + 1); }
+      });
+      var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("skinIndex", new T.Uint16BufferAttribute(SI, 4)); g.setAttribute("skinWeight", new T.Float32BufferAttribute(SW, 4)); g.setIndex(I); smoothN(g);
+      var H = new T.BufferGeometry(), Q = g.attributes.normal, O = new Float32Array(P.length), t0 = 0.0095; for (i = 0; i < P.length; i++) { j = i - i % 3; O[i] = P[i] + Q.array[i] * t0 * (1 - gauss(P[j + 1], 0, 0, 0.408, 0, 0, 0.045) * Math.max(0.92 * Math.exp(-Math.pow((Q.array[j + 2] - 0.1) / 0.35, 2)), 0.55 * sst(0.3, 0.8, Q.array[j + 2]))) * (1 - 0.6 * gauss(P[j + 1], 0, 0, 0.575, 0, 0, 0.045) * sst(0.3, 0.8, Q.array[j + 2])); }   // thinner in the hollow of the knee (it would show through a bent leg) and right under the seat (a thick line there cuts the seat off the leg)
+      H.setAttribute("position", new T.BufferAttribute(O, 3)); ["normal", "skinIndex", "skinWeight"].forEach(function (n) { H.setAttribute(n, g.attributes[n]); }); H.setIndex(g.index); g.userData.hull0 = H; H.userData.shared = 1; return g;
+    }
+    function slacksTex(P, pb, cut) {   // both legs side by side, 512 units wide each: 0 and 512 = the middle seam (back, front), 256 = the side seam
+      var H = P.shorts ? 280 : 512, K = 2, hemY = P.shorts ? 0.458 : 0.128, denim = P.weave === "denim";
+      return cachedTex("slacks-" + pb + "-" + cut, 1024 * K, H * K, function (g) {
+        g.scale(K, K); function Y(y) { return (SLK.top - y) / (SLK.top - hemY) * H; }
+        var col = "#" + new T.Color(pb).getHexString(), dark = denim ? "rgba(24,20,58,.5)" : "rgba(31,13,36,.34)", light = denim ? "rgba(255,200,120,.9)" : "rgba(255,247,221,.4)";
+        for (var side = 0; side < 2; side++) (function (sd) {
+          g.save(); g.beginPath(); g.rect(sd * 512, 0, 512, H); g.clip(); if (sd) { g.translate(1024, 0); g.scale(-1, 1); }   // the left leg is the mirror of the right, with its own creases
+          if (P.paint) for (var pz = 0; pz < H; pz += 160) { g.save(); g.translate(0, pz); g.scale(1, 0.8); P.paint(g, 512, 200); g.restore(); } else { g.fillStyle = col; g.fillRect(0, 0, 512, H); if (denim) [[384, 0.52, 120, 0.15], [384, 0.36, 92, 0.08], [112, 0.62, 100, 0.1]].forEach(function (q) { var gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, "rgba(255,255,255,.26)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.save(); g.translate(q[0], Y(q[1])); g.scale(q[2], q[3] * 700); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }); g.globalAlpha = 0.65; cloth(g, 512, H, P.weave); g.globalAlpha = 1; }
+          function seam(p, w) { line2(g, p, dark, w || 2.2); line2(g, p.map(function (a) { return [a[0], a[1] + 2.6]; }), light, 1.3, [4, 2.5]); }
+          function fold(x, y, dx, dy, bend, size, k) {
+            g.save(); g.translate(x, Y(y)); g.rotate(Math.atan2(dy, dx)); g.scale(Math.hypot(dx, dy), size); g.globalAlpha = k || 1;
+            [[0, 1.9, "rgba(31,12,46,.06)"], [0, 0.84, "rgba(27,12,43,.15)"], [-0.7, 0.68, "rgba(255,246,222,.13)"]].forEach(function (q) { g.beginPath(); g.moveTo(0, q[0]); g.quadraticCurveTo(0.45, bend + q[0] - q[1], 1, q[0]); g.quadraticCurveTo(0.4, bend + q[0] + q[1], 0, q[0]); g.fillStyle = q[2]; g.fill(); }); g.restore();
+          }
+          // seams: the middle of the back and front down to the crotch and on along the inside of the leg, and the side
+          line2(g, [[1, 0], [1, H]], "rgba(20,8,34,.3)", 4); line2(g, [[511, 0], [511, H]], "rgba(20,8,34,.3)", 4); line2(g, [[256, 0], [256, H]], "rgba(0,0,0,.2)", 2);
+          if (denim) { line2(g, [[8, 0], [8, Y(0.585)]], light, 1.3, [4, 2.5]); line2(g, [[261, 0], [261, H]], light, 1.3, [4, 2.5]); }
+          if (cut !== 5) {
+            // a back pocket on the seat and a slanted front pocket
+            var a = 62, b = 172, t = Y(0.702), m = Y(0.607), lo = Y(0.585); seam([[a, t], [a + 3, m], [(a + b) / 2, lo], [b - 3, m], [b, t]], 2.4); line2(g, [[a - 2, t], [b + 2, t]], dark, 3); line2(g, [[a + 1, t + 5], [b - 1, t + 5]], light, 1.3, [4, 2.5]);
+            if (denim) line2(g, [[a + 8, t + 22], [(a + b) / 2, t + 34], [b - 8, t + 22]], light, 1.3, [4, 2.5]);
+            g.beginPath(); g.moveTo(352, 0); g.quadraticCurveTo(340, Y(0.7), 258, Y(0.65)); g.strokeStyle = dark; g.lineWidth = 2.6; g.stroke(); g.beginPath(); g.moveTo(357, 0); g.quadraticCurveTo(345, Y(0.695), 258, Y(0.643)); g.strokeStyle = light; g.lineWidth = 1.3; g.setLineDash([4, 2.5]); g.stroke(); g.setLineDash([]);
+            if (!sd) line2(g, [[484, 0], [484, Y(0.68)], [492, Y(0.65)], [508, Y(0.635)]], denim ? light : dark, 1.4, [4, 2.5]);
+          } else if (!sd) line2(g, [[488, 0], [488, Y(0.65)], [508, Y(0.63)]], "rgba(60,10,20,.35)", 1.6);
+          // creases: from the crotch outward, round the knee, over the shoe
+          fold(18, 0.578, 84, 22, 1, 6, 0.9); fold(494, 0.585, -92, 14, -1, 6, 0.9); fold(497, 0.56, -70, 34, -1, 5, 0.8);
+          if (!P.shorts) { var w = sd * 0.012; fold(60, 0.43 + w, 120, 16, 1.6, 7); fold(188, 0.405 - w, -110, 12, -1.4, 6); fold(330, 0.44 - w, 104, -14, 1.3, 6, 0.8); fold(452, 0.4 + w, -108, 12, -1.5, 7, 0.8); fold(70, 0.22 + w, 140, -14, 1.3, 7); fold(300, 0.2 - w, 130, 16, 1.5, 8); fold(470, 0.24 - w, -120, 20, -1.2, 7, 0.8); fold(196, 0.175, -96, 12, 1, 5, 0.8); if (P.rib == null) seam([[0, Y(hemY) - 13], [512, Y(hemY) - 13]], 1.6); }
+          else { fold(120, 0.5, 60, -18, 1, 6); fold(330, 0.5, 76, 14, 1.2, 6); g.fillStyle = "rgba(255,245,206,.72)"; g.fillRect(0, H - 14, 512, 5); }
+          g.restore();
+        })(side);
+      });
+    }
+    var SLV = { a0: new T.Quaternion(), m1: new T.Vector3(), q: new T.Quaternion(), e: new T.Quaternion(), p: new T.Vector3(), s: new T.Vector3(), m: new T.Matrix4(), b: new T.Matrix4(), a: new T.Matrix4() };
+    function slacks(st, av, P) {   // call last: it needs the finished proportions
+      var boot = !P.shorts && (SHOE_DEFS[st.sz | 0] || {}).boot, px = Math.abs(av.legs[0].userData.x0 = av.legs[0].position.x), one = function () { return 1; }, SH = av.shape || { KX: one, KZ: one, th: one, sn: one }, fit = P.fit;
+      var o = { fit: fit, f: P.shorts ? 1 : boot ? Math.min(1, P.leg) : P.leg, hm: P.hem || 0, fold: P.fold, boot: boot, shorts: P.shorts, cuff: !boot && (P.roll != null || P.rib != null), px: px, lk: av.legs[0].scale.x, SH: SH }, key = "slacks|" + (st.pn | 0) + "|" + !!boot + "|" + (st.g | 0) + "|" + (av.shapeKey || "") + "|" + Math.round(px * 1e4) + "|" + Math.round(o.lk * 1e3);
+      var G = FGEO[key]; if (!G) { G = FGEO[key] = slacksGeo(o); G.userData.shared = 1; }
+      var mat = clam(0xffffff); mat.map = slacksTex(P, P.color != null ? P.color : P.tint != null ? P.tint : st.pants, st.pn | 0); mat.skinning = true;
+      var bones = []; for (var i = 0; i < 16; i++) bones.push(new T.Bone()); var sk = new T.Skeleton(bones), hip = av.hips;
+      // bones: 0 the seat, 13-15 the middle of the seat (halfway between the two legs), then for each leg: hip joint at 1/3, 2/3, full, knee at 1/3, 2/3, full. They all turn about the joint itself, so the cloth bends round instead of folding flat
+      function put(i, m) { m.toArray(sk.boneMatrices, i * 16); }
+      sk.update = function () {
+        var sx = hip.scale.x, sz = hip.scale.z / 0.78, hy = hip.position.y - 1, V = SLV; V.m.makeScale(sx, 1, sz).setPosition(0, hy, 0); put(0, V.m);
+        av.legs.forEach(function (p, l) {
+          var kn = p.userData.knee, tall = av.legTall || 1, x0 = (l ? 1 : -1) * px, at = l ? 1 : 7, w, i;   // the first half of the cloth is the right leg
+          for (i = 1; i <= 3; i++) {
+            w = i / 3; V.q.copy(V.e).slerp(p.quaternion, w); V.p.set(x0 * sx, 0.68 + hy, 0).lerp(p.position, w); V.s.set(sx + (1 - sx) * w, 1 + (tall - 1) * w, sz + (1 - sz) * w);
+            V.m.compose(V.p, V.q, V.s); V.b.makeTranslation(-x0, -0.68, 0); V.m.multiply(V.b); put(at + i - 1, V.m);
+          }
+          V.a.compose(p.position, p.quaternion, p.scale);   // with the leg's own thickness, so a bent shin leans exactly like its cuff and shoe
+          for (i = 1; i <= 3; i++) { w = i / 3; V.q.copy(V.e).slerp(kn.quaternion, w); V.s.set(1, tall, 1); V.m.compose(kn.position, V.q, V.s); V.b.makeScale(1 / p.scale.x, 1, 1 / p.scale.z); V.m.multiply(V.b); V.b.makeTranslation(-x0, -0.41, 0); V.m.multiply(V.b).premultiply(V.a); put(at + 2 + i, V.m); }
+        });
+        V.a0.copy(av.legs[0].quaternion).slerp(av.legs[1].quaternion, 0.5); V.m1.copy(av.legs[0].position).lerp(av.legs[1].position, 0.5);
+        for (var c = 1; c <= 3; c++) { var w = c / 3; V.q.copy(V.e).slerp(V.a0, w); V.p.set(0, 0.68 + hy, 0).lerp(V.m1, w); V.s.set(sx + (1 - sx) * w, 1 + ((av.legTall || 1) - 1) * w, sz + (1 - sz) * w); V.m.compose(V.p, V.q, V.s); V.b.makeTranslation(0, -0.68, 0); V.m.multiply(V.b); put(12 + c, V.m); }
+        if (sk.boneTexture) sk.boneTexture.needsUpdate = true;
+      };
+      function part(geo, m) { var q = new T.SkinnedMesh(geo, m); q.bindMode = "detached"; q.bind(sk, new T.Matrix4()); q.frustumCulled = false; q.raycast = function () { }; return q; }
+      var body = av.slacks = part(G, mat); body.add(part(G.userData.hull0, inkSk)); av.root.add(body); av.pantsM = mat;
     }
     // ---------- putting a person together ----------
     function cachedTex(key, w, h, fn) { var t = TXC[key]; if (!t) { t = TXC[key] = cvTex(w, h, fn); t.userData = {}; t.anisotropy = 8; } return t; }   // shared, never disposed
@@ -12594,8 +12705,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         av.pantsM = clam(pb); if (P.paint) painted(av.pantsM, P.tint, cachedTex("pn" + (st.pn | 0), 512, 256, P.paint));
         av.shinM = av.hipM = av.pantsM;
       } else {
-        av.pantsM = trouserPart(P.shorts ? "shorts" : "thigh");
-        av.hipM = trouserPart("hips"); if (!P.shorts) av.shinM = trouserPart("shin");
       }
       buildBody(st, av, q);
       av.head.position.y = q ? 1.725 : 1.754; av.head.scale.setScalar(1.28); root.add(av.head); buildHead(st, av, q);
@@ -12614,7 +12723,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         av.tor(geoc("chain", function () { return new T.TubeGeometry(new T.CatmullRomCurve3([-1, -0.8, -0.4, 0, 0.4, 0.8, 1].map(function (k) { var y = 1.36 - 0.2 * Math.cos(k * Math.PI / 2), x = k * 0.135; return new T.Vector3(x, y - 1, frontZ(x, Math.min(1.34, y), 0.04)); })), 40, 0.0085, 8, false); }), gm, 0);
         var md = av.tor(geoc("medal", function () { return new T.CylinderGeometry(0.042, 0.042, 0.012, 24); }), gm, 0); md.rotation.x = Math.PI / 2; md.position.set(0, 0.125, frontZ(0, 1.125, 0.045));
       }
-      if (!q) bodyShape(av, st.g | 0, BWI); if (FORMS[st.g] && !q) tallBuild(av, FORMS[st.g]); av.g = st.g | 0; av.bwI = BWI;
+      if (!q) bodyShape(av, st.g | 0, BWI); if (!q) slacks(st, av, P); if (FORMS[st.g] && !q) tallBuild(av, FORMS[st.g]); av.g = st.g | 0; av.bwI = BWI;
       return av;
     }
     return { make: makeAvatar, shirts: SHIRT_DEFS, torsoAt: torsoAt, frontZ: frontZ, faceZ: faceZ, shirtGeo: shirtGeo, tube: tube, gridGeo: gridGeo, geoc: geoc, inkN: inkN };
@@ -12626,7 +12735,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.45, "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
     var blobs = {};
     ROLES.forEach(function (r) { var m = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; scene.add(m); blobs[r] = m; });
-    function shadowFlags() { var on = keyL.castShadow; ROLES.map(function (r) { return avatars[r] && avatars[r].root; }).concat([desk, ped]).concat(pads.map(function (p) { return p.g; })).forEach(function (o) { if (o) o.traverse(function (m) { if (m.isMesh) m.castShadow = on && m.material !== inkMat; }); }); }
+    function shadowFlags() { var on = keyL.castShadow; ROLES.map(function (r) { return avatars[r] && avatars[r].root; }).concat([desk, ped]).concat(pads.map(function (p) { return p.g; })).forEach(function (o) { if (o) o.traverse(function (m) { if (m.isMesh) m.castShadow = on && m.material !== inkMat && !(m.isSkinnedMesh && m.parent.isSkinnedMesh); }); }); }
     ROLES.forEach(function (r) { avatars[r].root.visible = false; scene.add(avatars[r].root); });
 
     // first-person hands and carried cash
@@ -14504,7 +14613,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       })();
       return cols;
     }
-    var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   /* drawn invisible, still casts its shadow */
+    var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), SHONLY_SK = SHONLY_M.clone(); SHONLY_SK.skinning = true;   /* drawn invisible, still casts its shadow */
     function lobbySet(on) {
       if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null; lobbyOn = !!on; LOB3.g.visible = lobbyOn;
       if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix();   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
@@ -14758,7 +14867,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         drawPill(lockSign, txt, (st === 1 || st === 4) ? "rgba(10,60,40,.92)" : (st === 2 || st === 5 ? "rgba(70,50,0,.92)" : "rgba(14,8,44,.9)"), (st === 1 || st === 4) ? "#9bffcf" : ((st === 2 || st === 5) ? "#ffe9a0" : "#f1ead2"), (st === 1 || st === 4) ? "#35e08a" : "#ffd23f", '800 44px Fredoka, "Arial Hebrew", Arial, sans-serif');
       },
       setLook: function (r, lk) {
-        var old = avatars[r]; scene.remove(old.root);
+        var old = avatars[r]; scene.remove(old.root); if (old.slacks) old.slacks.skeleton.dispose();
         avatars[r] = makeAvatar(lookStyle(r, lk)); scene.add(avatars[r].root);
         if (r === vmRole) setRoleLook(r);
       },
@@ -14870,7 +14979,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var fpB = fp || lobbyArms, back = fp || lobbyArms ? 1 : 0;
         if (shOnly && !back && !(BALL && BALL.held)) { back = clamp((-(c.pitch || 0) - 0.2) / 0.3, 0, 1); back = back * back * (3 - 2 * back); }
         if (av.tall) av.tall(!fpB && !c.sit);
-        av.head.visible = !fp; if (isMe && av.root.userData.l1 !== shOnly) { av.root.userData.l1 = shOnly; av.root.traverse(function (o) { if (!o.isMesh) return; if (shOnly) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = SHONLY_M; } else if (o.userData.m0) { o.material = o.userData.m0; o.userData.m0 = null; } }); }   /* v249g: in the lobby in first person your whole normal body is kept for the shadow only (the camera skips layer 1), so your shadow looks like a real person, the same as in third person */
+        av.head.visible = !fp; if (isMe && av.root.userData.l1 !== shOnly) { av.root.userData.l1 = shOnly; av.root.traverse(function (o) { if (!o.isMesh) return; if (shOnly) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = o.isSkinnedMesh ? SHONLY_SK : SHONLY_M; } else if (o.userData.m0) { o.material = o.userData.m0; o.userData.m0 = null; } }); }   /* v249g: in the lobby in first person your whole normal body is kept for the shadow only (the camera skips layer 1), so your shadow looks like a real person, the same as in third person */
         av.carryS.sp.visible = !fp && c.carry > 0;   /* only with money in the hands: an empty label hid the light behind it like a dark box */ if (av.collar) av.collar.visible = !fp; if (av.torso) av.torso.scale.set((fpB ? 0.78 : 1) * (av.bwW || 1), 1, (fpB ? 0.6 : 0.78) * (av.bwD || 1)); if (av.hips) av.hips.scale.set((fpB ? 0.78 : 1) * (av.bwW || 1), 1, (fpB ? 0.6 : 0.78) * (av.bwD || 1)); if (av.belt) av.belt.visible = !fp;   // seen from your own eyes the body is slimmer, so the hands at your sides show
         var fall = c.fall || 0, wa = Math.min(1, c.spd / 3.2);
         // motion state per avatar: which way it moves relative to where it faces (forward / sideways), how fast, whether it rises or falls
@@ -14936,9 +15045,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         av.bundle.visible = carrying && !fp;
         var fpDown = fp0 && -(c.pitch || 0) > 0.5 && !carrying && !heldKind;
         if (shOnly && av.root.userData.lobbyArms !== lobbyArms) {
-          av.arms.concat([av.torso, av.hips], av.legs).forEach(function (arm) {   // everything but the head, the collar and the belt, like in the casino
+          av.arms.concat([av.torso, av.hips, av.slacks], av.legs).forEach(function (arm) {   // everything but the head, the collar and the belt, like in the casino
             if (arm) arm.traverse(function (o) {
-              if (o.isMesh && o.userData.m0) o.material = lobbyArms ? o.userData.m0 : SHONLY_M;
+              if (o.isMesh && o.userData.m0) o.material = lobbyArms ? o.userData.m0 : o.isSkinnedMesh ? SHONLY_SK : SHONLY_M;
             });
           });
         }
@@ -15357,7 +15466,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function pvBuild() {
       if (!PV.sc || !PV.style) return;
-      if (PV.av) PV.sc.remove(PV.av.root);
+      if (PV.av) { PV.sc.remove(PV.av.root); if (PV.av.slacks) PV.av.slacks.skeleton.dispose(); }
       var st = PV.style;
       if (PV.field === "hs" || PV.field === "fc" || PV.field === "bd") st = Object.assign({}, st, {gl:"none"});
       PV.av = makeAvatar(st); quietPortrait(PV.av);
@@ -15415,7 +15524,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         framePortrait(TH.c, pose, false);
         av.root.rotation.y = Math.PI + pose[4]; TH.s.add(av.root);
         TH.r.render(TH.s, TH.c); var url = TH.r.domElement.toDataURL("image/png");
-        TH.s.remove(av.root); av.root.traverse(function (o) { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.userData && o.material.map.userData.mine) o.material.map.dispose(); });
+        TH.s.remove(av.root); if (av.slacks) av.slacks.skeleton.dispose(); av.root.traverse(function (o) { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.userData && o.material.map.userData.mine) o.material.map.dispose(); });
         return url;
       } catch (e) { return ""; }
     };
