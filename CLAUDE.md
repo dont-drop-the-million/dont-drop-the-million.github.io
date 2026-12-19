@@ -347,3 +347,6 @@ The user asked for physical items: you see your hand take them out, light them, 
 
 ### 2026-12-19 · Bubble gun: bigger, many more bubbles, 250 in a pack
 The user: the gun felt tiny, wanted far more bubbles and a bigger magazine. Scale 2.25 in the hand (2.9 for friends), a big bottle under the barrel, 25 shots a second with two bubbles each (about 4 times as many), 250 in a pack (about 10 seconds); `SINV.v` 3 grows what people already had. The pool is 600 bubbles. Highlights are small and soft on purpose: many strong ones glued into a white blob in the bright hall.
+
+### 2026-12-19 · Bubble gun: a 1500 tank shown as a gauge
+The user wanted about 1500 bubbles and no number, only a gauge that goes down. `BB_FULL` = 1500 (about a minute of shooting). The gauge: a wide bar above the inventory while you hold the gun (`.bubg`), a small one in its place (`.tk`), pink under 15%, and the soap in the bottle of your own gun sinks (`GH.soap`). Never show the number anywhere. Buying fills the tank (not adds), a full one can't be bought again. `SINV.v` 4 converts old amounts.
