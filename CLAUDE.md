@@ -353,3 +353,6 @@ The user wanted about 1500 bubbles and no number, only a gauge that goes down. `
 
 ### 2026-12-19 · A flashbang blinds completely
 The user threw one at a friend who still saw a little. Causes: with "flashes" off in the settings the screen whitened only 60%, and not facing the can weakened it even right next to you. Now up to 10 m you see nothing for 2 s whichever way you look, then it fades for 1.5 s; from 10 to 24 m it weakens (looking away or a tall thing in between helps there). With flashes off it also covers everything, as a soft grey that comes up gently (`.fbflash.soft`), never a bright flash: keep that for people sensitive to flashes.
+
+### 2026-12-19 · A much bigger smoke cloud
+The user asked for a bigger smoke (the cloud only, the bomb in the hand stays its size: a bigger one was rejected at once). `FX.smoke`: about 9 m wide (was 5) and 4-5 m high, 10-12 s (was 7.5-9). The spots come from three independent fractions of `i` (angle, height, radius); tying height to angle left a hole in the middle. Inside a cloud only the nearest 52 puffs are drawn (`fill`): on a 2560x1440 screen all the layers cut the fps in half.

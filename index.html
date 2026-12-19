@@ -19589,7 +19589,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function init() {
       if (sc) return true; if (!world || !world.scene3 || !window.THREE) return false; sc = world.scene3(); V = { a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), m: new T.Matrix4() };
-      S = cloud(420, tex(function (c) {   // a soft puff, lighter on top
+      S = cloud(640, tex(function (c) {   // a soft puff, lighter on top
         [[64, 66, 44], [42, 72, 30], [86, 74, 30], [54, 46, 28], [80, 48, 26]].forEach(function (q) { var g = c.createRadialGradient(q[0], q[1], 1, q[0], q[1], q[2]); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(0.6, "rgba(255,255,255,.42)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
         c.globalCompositeOperation = "source-atop"; var s = c.createLinearGradient(0, 18, 0, 112); s.addColorStop(0, "rgba(255,255,255,1)"); s.addColorStop(1, "rgba(186,184,204,1)"); c.fillStyle = s; c.fillRect(0, 0, 128, 128);
       }), false);
@@ -19617,7 +19617,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function fill(W, dt, cam) {
       var i, o, n = 0, l = W.l; for (i = 0; i < l.length; i++) { o = l[i]; o.t += dt; if (o.t >= o.life) continue; var k = Math.exp(-o.d * dt); o.vx *= k; o.vy = o.vy * k - o.g * dt; o.vz *= k; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.g && o.y < 0.03) { o.y = 0.03; o.vy *= -0.3; } o.r += o.w * dt; l[n++] = o; } l.length = n;
       W.m.visible = n > 0; W.g.instanceCount = n; if (!n) return;
-      if (!W.add && n > 1) { l.forEach(function (q) { q.q = (q.x - cam.x) * (q.x - cam.x) + (q.y - cam.y) * (q.y - cam.y) + (q.z - cam.z) * (q.z - cam.z); }); l.sort(function (a, b) { return b.q - a.q; }); }
+      if (!W.add && n > 1) { l.forEach(function (q) { q.q = (q.x - cam.x) * (q.x - cam.x) + (q.y - cam.y) * (q.y - cam.y) + (q.z - cam.z) * (q.z - cam.z); }); l.sort(function (a, b) { return b.q - a.q; });
+        // inside a cloud the nearest puffs fill the view, and the far side of it can not be seen: only the nearest 52 are drawn (layers of smoke are what costs speed on big screens)
+        var near = 0; for (i = n - 1; i >= 0 && l[i].q < 3.2; i--) if (l[i].hold && l[i].t > 0.5 && l[i].t / l[i].life < l[i].hold) near++; if (near > 3 && n > 52) { l = l.slice(n - 52); n = 52; W.g.instanceCount = n; } }
       for (i = 0; i < n; i++) { o = l[i]; var u = o.t / o.life, e = 1 - Math.pow(1 - Math.min(1, u * (o.q2 || 1)), 2), al = o.a * Math.min(1, o.t / o.life / o.i) * (o.hold ? (u < o.hold ? 1 : (1 - u) / (1 - o.hold)) : 1 - u); W.P[i * 4] = o.x; W.P[i * 4 + 1] = o.y; W.P[i * 4 + 2] = o.z; W.P[i * 4 + 3] = o.s0 + (o.s1 - o.s0) * e; W.C[i * 4] = o.c[0]; W.C[i * 4 + 1] = o.c[1]; W.C[i * 4 + 2] = o.c[2]; W.C[i * 4 + 3] = al * (o.tw ? 0.55 + 0.45 * Math.sin(o.t * o.tw + i) : 1); W.R[i] = o.r; }
       W.at.forEach(function (a) { a.needsUpdate = true; a.updateRange.count = n * a.itemSize; });
     }
@@ -19652,12 +19654,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function bomb(k, x, y, z, vx, vy, vz) { if (!init()) return; var m = world.gearModel(k); m.scale.setScalar(1.5); m.position.set(x, y, z); sc.add(m); BOMB.push({ k: k, m: m, x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, t: 0, ac: 0, land: -1, sx: 5 + Math.random() * 4, sz: rnd(5) }); if (BOMB.length > 12) { sc.remove(BOMB.shift().m); } }
     function smoke(x, y, z) {
-      if (!init()) return; gearSnd("smoke", x, z); glow(x, y + 0.2, z, 0.4, 2.6, 0.22, [1, 0.9, 0.75], 0.9); var i, a, r;
-      for (i = 0; i < 14; i++) { a = Math.random() * 6.28; put(S, { x: x, y: y + 0.15, z: z, vx: Math.cos(a) * (4 + Math.random() * 3), vy: 0.4 + Math.random(), vz: Math.sin(a) * (4 + Math.random() * 3), life: 0.9, s0: 0.4, s1: 1.5, a: 0.55, c: [0.9, 0.9, 0.94], d: 4, w: rnd(1), i: 0.05 }); }
-      for (i = 0; i < 9; i++) { a = i * 0.698; put(S, { x: x, y: y + 0.3, z: z, vx: Math.cos(a) * 11.5, vy: 0, vz: Math.sin(a) * 11.5, life: 6.6 + Math.random() * 1.6, s0: 0.4, s1: 1.5, q2: 9, a: 0.75, c: [0.68, 0.67, 0.74], d: 6, w: rnd(0.2), i: 0.035, hold: 0.6 }); }   // a low skirt on the floor
-      for (i = 0; i < 34; i++) {   // a round heap of puffs: where each one ends up, reached in a third of a second, then they hang there and thin out
-        a = i * 2.4; var q = (i + 0.5) / 34, hy = 0.5 + 2.1 * Math.pow(((i * 7) % 34) / 34, 1.3); r = Math.sqrt(q) * 2.6 * Math.sqrt(Math.max(0.12, 1 - Math.pow(hy / 3.2, 2))); var sh = 0.7 + 0.2 * (hy - 0.5) / 2.1 + 0.06 * ((i * 5) % 7) / 7;
-        put(S, { x: x, y: y + 0.4, z: z, vx: Math.cos(a) * r * 6, vy: (hy - 0.4) * 6, vz: Math.sin(a) * r * 6, life: 7.4 + Math.random() * 1.6, s0: 0.5, s1: 2.0 + 0.7 * Math.random(), q2: 9, a: 0.9, c: [sh, sh * 0.985, sh * 1.06], d: 6, w: rnd(0.2), i: 0.035, hold: 0.62 });
+      if (!init()) return; gearSnd("smoke", x, z); glow(x, y + 0.3, z, 0.6, 4.4, 0.26, [1, 0.9, 0.75], 0.9); var i, a, r, N = 56;
+      for (i = 0; i < 18; i++) { a = Math.random() * 6.28; put(S, { x: x, y: y + 0.2, z: z, vx: Math.cos(a) * (8 + Math.random() * 5), vy: 0.5 + Math.random(), vz: Math.sin(a) * (8 + Math.random() * 5), life: 1, s0: 0.6, s1: 2.4, a: 0.5, c: [0.9, 0.9, 0.94], d: 4, w: rnd(1), i: 0.05 }); }
+      for (i = 0; i < 12; i++) { a = i * 0.5236; put(S, { x: x, y: y + 0.5, z: z, vx: Math.cos(a) * 23, vy: 0, vz: Math.sin(a) * 23, life: 9.4 + Math.random() * 1.8, s0: 0.6, s1: 2.5, q2: 10, a: 0.78, c: [0.68, 0.67, 0.74], d: 6, w: rnd(0.16), i: 0.03, hold: 0.66 }); }   // a low skirt on the floor
+      for (i = 0; i < N; i++) {   // a big round heap of puffs, about 9 m wide and taller than people: where each one ends up, reached in a third of a second, then they hang there and thin out
+        a = ((i * 0.8192) % 1) * 6.283; var q = (i * 0.5497 + 0.5) % 1, t = Math.pow((i * 0.671 + 0.5) % 1, 1.2), hy = 0.8 + 3 * t; r = Math.sqrt(q) * 4.5 * Math.sqrt(Math.max(0.1, 1 - Math.pow(hy / 4.7, 2))); var sh = 0.7 + 0.21 * t + 0.06 * ((i * 5) % 7) / 7;
+        put(S, { x: x, y: y + 0.5, z: z, vx: Math.cos(a) * r * 6, vy: (hy - 0.5) * 6, vz: Math.sin(a) * r * 6, life: 10 + Math.random() * 2, s0: 0.7, s1: 3.2 + Math.random(), q2: 10, a: 0.92, c: [sh, sh * 0.985, sh * 1.06], d: 6, w: rnd(0.15), i: 0.03, hold: 0.66 });
       }
     }
     function bang(x, y, z) {
