@@ -21423,7 +21423,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       b.addEventListener("click", function () { settings.res = q[0]; saveSettings(); refreshResUi(); if (world && world.setRes) world.setRes(q[0]); }); $("opt-res").appendChild(b);
     });
     refreshResUi();
-    [0, 30, 60, 120, 144, 240].forEach(function (q) {   // the most pictures a second the game draws (0 = as many as the screen shows): a quieter, cooler computer
+    [0, 30, 60, 120, 144, 240, 360].forEach(function (q) {   // the most pictures a second the game draws (0 = as many as the screen shows): a quieter, cooler computer
       var b = document.createElement("button"); b.type = "button"; b.className = "txt"; b.textContent = q ? String(q) : "ללא הגבלה"; b.setAttribute("data-c", q);
       b.addEventListener("click", function () { settings.cap = q; saveSettings(); refreshCapUi(); }); $("opt-cap").appendChild(b);
     });
