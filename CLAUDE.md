@@ -321,3 +321,4 @@ The user: the stand-up screen hid part of the plinko board and the wheel. `padSc
 
 ### 2026-12-19 · Basketball seams
 The user asked for nicer lines. Real pattern now: the middle ring (y = 0), the top ring (x = 0) and a curved ring round each side (+-x), 8 panels. `BSM` measures every pixel on the sphere, so the lines keep one width (a flat drawing thinned them at the poles). The bump picture is also the specular map, so strong light does not wash the lines out. The held ball is turned so the cross of seams faces you.
+Second round (the user: look at a real ball and copy its lines): the side seams are not round. Measured from photos: `oval()` is 72 degrees long toward front / back and 45 degrees up / down, so from the front they are two deep U shapes beside the middle line, ending on the diagonals; from the side, two long arcs over the middle line.
