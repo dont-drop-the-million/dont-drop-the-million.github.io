@@ -9407,252 +9407,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             luxAdd(luxMesh(new T.BoxGeometry(1.0, 0.12, 1.0), GOLDC), x, hgt - 0.05, z); solidC(x, z0 - z, 0.45);
           }
           // ---------- v193: Greek marble statues ----------
-          // Monochrome marble. Carve the clothes, limbs and hair into the same stone.
-          var GK = { up: new V3(0, 1, 0) };
-          function gkLimb(grp, a, b, r0, r1, seg) {   // a capsule from a to b (r0 at a, r1 at b)
-            var d = new V3().subVectors(b, a), L = d.length(); var m = new T.Mesh(capsuleGeo(r0, r1, Math.max(0.001, L), seg || 18));
-            m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(GK.up, d.normalize()); grp.add(m); return m;
-          }
-          function gkBall(grp, x, y, z, r, sx, sy, sz, seg) { var m = new T.Mesh(new T.SphereGeometry(r, seg || 18, Math.max(8, (seg || 18) * 0.7 | 0))); m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1); grp.add(m); return m; }
-          function gkLathe(grp, pts, seg, folds, fdepth, y, sz) {   // a turned shape; folds: vertical drapery folds pushed into the surface
-            var g = new T.LatheGeometry(pts.map(function (q) { return new T.Vector2(q[0], q[1]); }), seg || 48), p = g.attributes.position;
-            if (folds) for (var i = 0; i < p.count; i++) { var x = p.getX(i), z = p.getZ(i), yy = p.getY(i), r = Math.hypot(x, z); if (r < 1e-4) continue; var an = Math.atan2(z, x), k = 1 + fdepth * (Math.sin(an * folds + Math.sin(yy * 3.1) * 0.9) * 0.7 + Math.sin(an * folds * 2.3 + yy * 5.0) * 0.3) / Math.max(0.12, r) * 0.12; p.setX(i, x * k); p.setZ(i, z * k); }
-            g.computeVertexNormals(); var m = new T.Mesh(g); if (y) m.position.y = y; if (sz) m.scale.z = sz; grp.add(m); return m;
-          }
-          function gkBake(grp, base) {   // merge every part into one geometry and bake marble light + veins into its colours
-            grp.updateMatrixWorld(true); var P = [], N = [], I = [], n = 0;
-            grp.traverse(function (o) {
-              if (!o.isMesh) return; var g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
-              var p = g.attributes.position, nn = g.attributes.normal; for (var i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(nn.getX(i), nn.getY(i), nn.getZ(i)); }
-              if (g.index) { for (var k = 0; k < g.index.count; k++) I.push(g.index.getX(k) + n); } else { for (var k2 = 0; k2 < p.count; k2++) I.push(k2 + n); }
-              n += p.count; g.dispose(); o.geometry.dispose();
-            });
-            var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); geo.setIndex(n > 65000 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1));
-            geo.computeBoundingBox(); var bb = geo.boundingBox, hgt = Math.max(0.01, bb.max.y - bb.min.y), col = new Float32Array(n * 3), c = new T.Color(base || 0xf1ece2), warm = new T.Color(0xe7d9c4), shade = new T.Color(0x6d6a74), vein = new T.Color(0x8d8c96), tmp = new T.Color(), nv = new V3(), L1 = new V3(0.35, 0.85, 0.5).normalize(), L2 = new V3(-0.6, 0.3, 0.4).normalize();
-            for (var j = 0; j < n; j++) {
-              var x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2]; nv.set(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]);
-              var d = Math.max(0, nv.dot(L1)) * 0.75 + Math.max(0, nv.dot(L2)) * 0.25, ao = 0.68 + 0.32 * Math.pow((y - bb.min.y) / hgt, 0.6), rim = Math.pow(1 - Math.abs(nv.z), 3) * 0.12;
-              var sp = Math.pow(Math.max(0, nv.y * 0.5 + nv.z * 0.85), 18) * 0.35;
-              var vn = Math.abs(Math.sin(x * 9.0 + Math.sin(y * 4.3 + z * 2.1) * 2.2 + z * 6.0)), vv = vn < 0.05 ? (1 - vn / 0.05) * 0.35 : 0;   // thin grey veins
-              tmp.copy(shade).lerp(c, Math.min(1, (0.32 + 0.68 * d) * ao + rim)); tmp.lerp(warm, 0.12); tmp.lerp(vein, vv);
-              col[j * 3] = Math.min(1, tmp.r + sp); col[j * 3 + 1] = Math.min(1, tmp.g + sp); col[j * 3 + 2] = Math.min(1, tmp.b + sp);
-            }
-            geo.setAttribute("color", new T.BufferAttribute(col, 3)); geo.computeBoundingSphere();
-            return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true }));
-          }
-          // ---------- v194: Greek marble statues, sculpted ----------
-          // Each figure is one continuous carved surface, not a set of parts: its shape is a smooth blend of many soft volumes (a signed
-          // distance field), with drapery folds, carved eyes, lips and curls cut into it, then turned into a mesh (surface nets) at a fine
-          // resolution - the head on its own extra-fine grid. Marble light, soft shadow in every crease (ambient occlusion measured from the
-          // shape itself), warm translucency and thin grey veins are baked into the vertex colours: one mesh and one draw call per statue.
-          // The figures are built a few moments after the world (one per tick, while you are still in the menu), never during play.
-          var SQ = { v: new V3() };
-          function sdSph(x, y, z, c, r) { var dx = x - c[0], dy = y - c[1], dz = z - c[2]; return Math.sqrt(dx * dx + dy * dy + dz * dz) - r; }
-          function sdEll(x, y, z, c, r) { var px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2], k0 = Math.sqrt(px * px + py * py + pz * pz), qx = px / r[0], qy = py / r[1], qz = pz / r[2], k1 = Math.sqrt(qx * qx + qy * qy + qz * qz); return k1 < 1e-9 ? -Math.min(r[0], r[1], r[2]) : k0 * (k0 - 1) / k1; }
-          function sdCone(px0, py0, pz0, a, b, r1, r2) {   // round cone between two spheres (iq)
-            var bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], l2 = bx * bx + by * by + bz * bz, rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1 / l2;
-            var px = px0 - a[0], py = py0 - a[1], pz = pz0 - a[2], y = px * bx + py * by + pz * bz, z = y - l2;
-            var xx = px * l2 - bx * y, xy = py * l2 - by * y, xz = pz * l2 - bz * y, x2 = xx * xx + xy * xy + xz * xz, y2 = y * y * l2, z2 = z * z * l2, k = Math.sign(rr) * rr * rr * x2;
-            if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - r2;
-            if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - r1;
-            return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
-          }
-          function smin(a, b, k) { var h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
-          // a shape is a list of soft volumes; each has a bounding sphere so far-away volumes are skipped quickly
-          function SH() { this.p = []; }
-          SH.prototype.add = function (f, c, R, k, sub) { this.p.push({ f: f, c: c, R: R, k: k || 0.02, sub: !!sub }); return this; };
-          SH.prototype.sph = function (c, r, k) { return this.add(function (x, y, z) { return sdSph(x, y, z, c, r); }, c, r, k); };
-          SH.prototype.ell = function (c, r, k) { return this.add(function (x, y, z) { return sdEll(x, y, z, c, r); }, c, Math.max(r[0], r[1], r[2]), k); };
-          SH.prototype.cone = function (a, b, r1, r2, k) { var c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], h = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; return this.add(function (x, y, z) { return sdCone(x, y, z, a, b, r1, r2); }, c, h + Math.max(r1, r2), k); };
-          SH.prototype.chain = function (pts, r, k) { for (var i = 0; i < pts.length - 1; i++) this.cone(pts[i], pts[i + 1], typeof r === "number" ? r : r[i], typeof r === "number" ? r : r[i + 1], k); return this; };
-          SH.prototype.cut = function (f, c, R, k) { return this.add(f, c, R, k, true); };
-          SH.prototype.d = function (x, y, z) {
-            var d = 1e9, i, p, n = this.p.length;
-            for (i = 0; i < n; i++) { p = this.p[i]; if (p.sub) continue; var dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2], lb = Math.sqrt(dx * dx + dy * dy + dz * dz) - p.R; if (lb > d + p.k) continue; d = d > 1e8 ? p.f(x, y, z) : smin(d, p.f(x, y, z), p.k); }
-            for (i = 0; i < n; i++) { p = this.p[i]; if (!p.sub) continue; var ex = x - p.c[0], ey = y - p.c[1], ez = z - p.c[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - p.R > p.k) continue; d = -smin(-d, p.f(x, y, z), p.k); }
-            return d;
-          };
-          // surface nets: sample the field on a grid (coarse first, fine only near the surface), one vertex per crossing cell, quads across crossing edges
-          function sNets(fn, b0, b1, h) {
-            var nx = Math.ceil((b1[0] - b0[0]) / h) + 1, ny = Math.ceil((b1[1] - b0[1]) / h) + 1, nz = Math.ceil((b1[2] - b0[2]) / h) + 1, V = new Float32Array(nx * ny * nz), C = 4;
-            var cx = Math.ceil(nx / C) + 1, cy = Math.ceil(ny / C) + 1, cz = Math.ceil(nz / C) + 1, CV = new Float32Array(cx * cy * cz), i, j, k;
-            for (k = 0; k < cz; k++) for (j = 0; j < cy; j++) for (i = 0; i < cx; i++) CV[i + cx * (j + cy * k)] = fn(b0[0] + i * C * h, b0[1] + j * C * h, b0[2] + k * C * h);
-            var far = C * h * 1.9;
-            for (k = 0; k < nz; k++) for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
-              var cv = CV[Math.round(i / C) + cx * (Math.round(j / C) + cy * Math.round(k / C))];
-              V[i + nx * (j + ny * k)] = Math.abs(cv) > far ? cv : fn(b0[0] + i * h, b0[1] + j * h, b0[2] + k * h);
-            }
-            var P = [], I = [], idx = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], g = new Float32Array(8);
-            function vi(a, b2, c) { return a + nx * (b2 + ny * c); }
-            for (k = 0; k < nz - 1; k++) for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) {
-              var m = 0; for (var q = 0; q < 8; q++) { g[q] = V[vi(i + (q & 1), j + ((q >> 1) & 1), k + ((q >> 2) & 1))]; if (g[q] < 0) m |= 1 << q; }
-              if (m === 0 || m === 255) continue;
-              var sx = 0, sy = 0, sz = 0, cnt = 0;
-              for (var e = 0; e < 12; e++) { var a0 = E[e][0], a1 = E[e][1], v0 = g[a0], v1 = g[a1]; if ((v0 < 0) === (v1 < 0)) continue; var t = v0 / (v0 - v1); sx += (a0 & 1) + t * ((a1 & 1) - (a0 & 1)); sy += ((a0 >> 1) & 1) + t * (((a1 >> 1) & 1) - ((a0 >> 1) & 1)); sz += ((a0 >> 2) & 1) + t * (((a1 >> 2) & 1) - ((a0 >> 2) & 1)); cnt++; }
-              idx[i + (nx - 1) * (j + (ny - 1) * k)] = P.length / 3; P.push(b0[0] + (i + sx / cnt) * h, b0[1] + (j + sy / cnt) * h, b0[2] + (k + sz / cnt) * h);
-            }
-            function ci(a, b2, c) { return idx[a + (nx - 1) * (b2 + (ny - 1) * c)]; }
-            for (k = 1; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) { var s0 = V[vi(i, j, k)] < 0; if (s0 === (V[vi(i + 1, j, k)] < 0)) continue; var A = ci(i, j - 1, k - 1), B = ci(i, j, k - 1), Cc = ci(i, j, k), D = ci(i, j - 1, k); if (A < 0 || B < 0 || Cc < 0 || D < 0) continue; if (s0) I.push(A, B, Cc, A, Cc, D); else I.push(A, Cc, B, A, D, Cc); }
-            for (k = 1; k < nz - 1; k++) for (j = 0; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) { var s1 = V[vi(i, j, k)] < 0; if (s1 === (V[vi(i, j + 1, k)] < 0)) continue; var A2 = ci(i - 1, j, k - 1), B2 = ci(i, j, k - 1), C2 = ci(i, j, k), D2 = ci(i - 1, j, k); if (A2 < 0 || B2 < 0 || C2 < 0 || D2 < 0) continue; if (s1) I.push(A2, C2, B2, A2, D2, C2); else I.push(A2, B2, C2, A2, C2, D2); }
-            for (k = 0; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) { var s2 = V[vi(i, j, k)] < 0; if (s2 === (V[vi(i, j, k + 1)] < 0)) continue; var A3 = ci(i - 1, j - 1, k), B3 = ci(i, j - 1, k), C3 = ci(i, j, k), D3 = ci(i - 1, j, k); if (A3 < 0 || B3 < 0 || C3 < 0 || D3 < 0) continue; if (s2) I.push(A3, B3, C3, A3, C3, D3); else I.push(A3, C3, B3, A3, D3, C3); }
-            return { P: P, I: I };
-          }
-          // marble shading baked from the field: light, soft occlusion in creases, a warm glow where the stone is thin, grey veins
-          function marbleMesh(parts, base) {
-            var P = [], N = [], Cl = [], I = [], L1 = new V3(0.35, 0.85, 0.55).normalize(), L2 = new V3(-0.65, 0.35, 0.45).normalize(), c = new T.Color(base || 0xf3eee6), shade = new T.Color(0x504e5a), warm = new T.Color(0xeedcc6), vein = new T.Color(0x8e8d97), t = new T.Color(), n = new V3();
-            parts.forEach(function (pt) {
-              var r = sNets(pt.fn, pt.b0, pt.b1, pt.h), off = P.length / 3, e = pt.h * 0.6, fn = pt.fn;
-              for (var v = 0; v < r.P.length; v += 3) {
-                var x = r.P[v], y = r.P[v + 1], z = r.P[v + 2];
-                n.set(fn(x + e, y, z) - fn(x - e, y, z), fn(x, y + e, z) - fn(x, y - e, z), fn(x, y, z + e) - fn(x, y, z - e)).normalize();
-                var occ = 0, aos = pt.aoS || 1; [0.012, 0.03, 0.065].forEach(function (dd0, q) { var dd = dd0 * aos; occ += Math.max(0, dd - fn(x + n.x * dd, y + n.y * dd, z + n.z * dd)) / dd * [0.5, 0.3, 0.2][q]; });
-                var ao = Math.max(0.18, 1 - occ * 1.55), dif = Math.max(0, n.dot(L1)) * 0.78 + Math.max(0, n.dot(L2)) * 0.16 + 0.02, sp = Math.pow(Math.max(0, n.y * 0.45 + n.z * 0.89), 32) * 0.14;   /* v247: deeper creases and a stronger key light, so the carving reads (they looked flat white) */
-                var thin = Math.max(0, Math.min(1, -fn(x - n.x * 0.04, y - n.y * 0.04, z - n.z * 0.04) / 0.04)), vn = Math.abs(Math.sin(x * 8.7 + Math.sin(y * 3.9 + z * 2.3) * 2.4 + z * 5.1 + Math.sin(x * 23 + y * 17) * 0.25)), vv = vn < 0.045 ? (1 - vn / 0.045) * 0.3 : 0;
-                t.copy(shade).lerp(c, Math.min(1, dif * 1.08 + 0.1) * ao); t.lerp(warm, 0.06 + 0.13 * (1 - thin) + 0.08 * Math.max(0, n.y)); t.lerp(vein, vv);   // v247: the light from above is warm, like a spotlight
-                P.push(x, y, z); N.push(n.x, n.y, n.z); Cl.push(Math.min(1, t.r + sp), Math.min(1, t.g + sp), Math.min(1, t.b + sp));
-              }
-              for (var w = 0; w < r.I.length; w++) I.push(r.I[w] + off);
-            });
-            var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); geo.setAttribute("color", new T.Float32BufferAttribute(Cl, 3));
-            geo.setIndex(P.length / 3 > 65000 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1)); geo.computeBoundingSphere();
-            return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
-          }
-          // drapery: folds cut into a volume, deeper towards the hem; fl = how many folds round the body
-          function folds(base, fl, amp, ax, az) {
-            return function(x,y,z){
-              var a=Math.atan2(z-(az||0),x-(ax||0)),phase=a*fl+.88*Math.sin(3*y+2*a);
-              return base(x,y,z)+amp*(.72*Math.sin(phase)+.28*Math.sin(2*phase+.8));
-            };
-          }
-          // the head (shared): an oval skull, brow, carved eye sockets with blank eyes, a straight nose, full lips, chin, ears; hair per figure
-          function headShape(fem) {
-            var S = new SH(), hy = 1.683;   // a shorter neck: the head sits lower on the shoulders
-            S.ell([0, hy + 0.012, -0.005], [0.083, 0.102, 0.098], 0.03);
-            S.ell([0, hy - 0.04, 0.028], [0.066, 0.075, 0.075], 0.035);
-            S.ell([0, hy - 0.085, 0.058], [0.032, 0.026, 0.026], 0.025);                       // chin
-            [-1, 1].forEach(function (q) { S.sph([q * 0.044, hy - 0.022, 0.062], 0.022, 0.025); S.ell([q * 0.083, hy - 0.005, -0.005], [0.011, 0.027, 0.018], 0.008); });   // cheekbones, ears
-            S.cone([-0.05, hy + 0.022, 0.076], [0.05, hy + 0.022, 0.076], 0.013, 0.013, 0.025);  // brow
-            S.cone([0, hy + 0.018, 0.09], [0, hy - 0.028, 0.111], 0.01, 0.014, 0.012);         // nose
-            [-1, 1].forEach(function (q) { S.sph([q * 0.009, hy - 0.03, 0.104], 0.007, 0.008); });
-            S.ell([0, hy - 0.056, 0.086], [0.019, 0.005, 0.0075], 0.008); S.ell([0, hy - 0.065, 0.084], [0.017, 0.006, 0.0075], 0.008);   // lips
-            S.cone([0, hy - 0.098, -0.015], [0, hy - 0.06, 0.0], 0.05, 0.048, 0.02);              // top of the neck
-            [-1, 1].forEach(function (q) {
-              S.cut(function(x,y,z){
-                var a=x-q*.033, arch=.006*Math.max(0,1-a*a/.0004);
-                return sdEll(a,y,z,[0,hy+.001+arch,.097],[.021,.005,.009]);
-              },[q*.033,hy+.005,.097],.026,.003);
-              S.ell([q * 0.033, hy + 0.002, 0.083], [0.016, 0.0092, 0.011], 0.005);   // smooth blank eyes, as in marble
-              S.cone([q * 0.05, hy + 0.012, 0.087], [q * 0.016, hy + 0.011, 0.091], 0.0045, 0.004, 0.006);
-            });
-            S.cut(function (x, y, z) { return sdEll(x, y, z, [0, hy - 0.0605, 0.092], [0.018, 0.0024, 0.007]); }, [0, hy - 0.0605, 0.092], 0.02, 0.002);      // the line between the lips
-            // Modulate a continuous hair mass. Swept ridges vary in width towards
-            // the ears, with a centre part and a recessed line above the brow.
-            var hair=function(x,y,z){
-              var u=y-hy, a=Math.atan2(x,-z);
-              var h=sdEll(x,y,z,[0,hy+.026,-.019],[.101,.112,.112]);
-              var edge=z-.033-.72*(u-.057)-2.2*x*x;
-              var wave=fem ? .005*Math.sin(18*a+27*u+2*Math.sin(30*u))+.002*Math.cos(36*a+60*u)
-                           : .005*Math.sin(x*125+Math.cos(64*u))*Math.sin(z*97+79*u);
-              return Math.max(h+wave,edge);
-            };
-            S.add(hair,[0,hy+.025,-.016],.133,.009);
-            if(fem)S.ell([0,hy+.013,-.117],[.061,.059,.05],.013);
-            [-1,1].forEach(function(q){
-              // Soft cheek planes, lower eyelid, compressed ridge at the outer brow.
-              S.ell([q*.046,hy-.024,.060],[.029,.028,.017],.023);
-              S.cone([q*.014,hy-.005,.091],[q*.05,hy-.004,.088],.004,.003,.004);
-              S.ell([q*.028,hy-.066,.061],[.021,.022,.017],.018);
-              for(var j=0;j<3;j++){
-                var dy=j*.016;
-                S.chain([[0,hy+.066+dy,.076-dy*.5],[q*.04,hy+.071+dy,.069-dy*.5],
-                  [q*.075,hy+.052+dy,.045-dy],[q*.092,hy+.025+dy,.008-dy*1.6],
-                  [q*.089,hy+.001,-.038-dy*1.7]],[.011,.014,.014,.012,.009],.006);
-              }
-              if(fem)S.chain([[q*.075,hy+.035,-.05],[q*.088,hy-.023,-.054],
-                 [q*.06,hy-.076,-.08],[q*.047,hy-.128,-.054]],[.025,.02,.017,.006],.009);
-            });
-            return S;
-          }
-          function greekBody(kind) {
-            var S = new SH(), fem = kind !== "hero", nike = kind === "nike";
-            if (fem) {
-              var step = nike ? 0.18 : 0.08;
-              S.ell([0.09, 0.045, 0.07], [0.05, 0.035, 0.105], 0.02); S.ell([-0.1, 0.05, 0.08 + step], [0.05, 0.035, 0.105], 0.02);   // feet under the hem
-              // the gown: a long round cone with deep folds, swept back by the wind on the Victory; it clings over the leg that steps forward
-              // Long folds fall from the hip, curving round the forward knee.
-              var gown=function(x,y,z){
-                var t=Math.max(0,Math.min(1,1-y)), sway=.022*Math.sin(y*3.14);
-                var X=x-sway,Z=z+.029*t-(nike ? .099:.032)*Math.sin(t*3.14)*Math.exp(-48*(x+.09)*(x+.09)),angle=Math.atan2(X,Z);
-                var angleFold=angle*13+.86*Math.sin(y*3+angle)+1.9*sway;
-                var pleat=.72*Math.sin(angleFold)+.28*Math.sin(2*angleFold+.8);
-                var radius=.152+.122*t*t+.02*Math.sin(t*5.6)-.044*Math.max(0,y-.91)*5;
-                var side=Math.hypot(X,Z*1.05)-radius+(.006+.017*t)*pleat;
-                return Math.max(side,y-1.065,.012+.009*Math.sin(angleFold)-y);
-              };
-              S.add(gown,[0,.54,0],.66,.052);
-              S.cone([-0.09, 0.98, 0.03], [-0.1, 0.52, 0.06 + step * 0.66], 0.1, 0.075, 0.096); S.cone([-0.1, 0.52, 0.06 + step * 0.66], [-0.1, 0.12, 0.04 + step * 0.5], 0.068, 0.05, 0.105);
-              if(nike) S.cone([.048,.076,-.176],[.03,.82,-.066],.112,.096,.055);
-              // body under the chiton: hips, waist, rib cage, a soft bust, shoulders, with fine folds over it all
-              var torso = new SH(); torso.ell([0, 1.03, 0], [0.165, 0.12, 0.115], 0.04); torso.cone([0, 1.05, 0], [0, 1.27, 0.0], 0.13, 0.145, 0.05); torso.ell([0, 1.33, -0.005], [0.155, 0.135, 0.105], 0.05);
-              [-1, 1].forEach(function (q) { torso.sph([q * 0.062, 1.32, 0.06], 0.058, 0.045); torso.cone([q * 0.06, 1.46, -0.01], [q * 0.19, 1.445, -0.01], 0.05, 0.055, 0.05); });
-              torso.ell([0, 1.455, -0.025], [0.15, 0.05, 0.075], 0.05);
-              S.add(folds(function (x, y, z) { return torso.d(x, y, z); }, 14, 0.002), [0, 1.24, 0], 0.32, 0.04);
-              S.add(function (x, y, z) { var px = x, pz = z / 0.75, q = Math.sqrt(px * px + pz * pz) - 0.15; return Math.sqrt(q * q + (y - 1.255) * (y - 1.255)) - 0.012; }, [0, 1.255, 0], 0.18, 0.01);   // girdle under the bust
-              // the mantle across the body: from the left shoulder over the chest to the right hip, with its own folds
-              S.add(folds(function (x, y, z) { var d = 1e9; [[-0.16, 1.47, 0.03], [-0.04, 1.34, 0.115], [0.1, 1.15, 0.12], [0.2, 0.98, 0.07], [0.25, 0.6, 0.03]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.045, 0.05)); return b; }); return d; }, 18, 0.004), [0.05, 1.05, 0.07], 0.55, 0.03);
-              S.ell([0,1.492,-.03],[.128,.06,.069],.039);
-              S.cone([0, 1.46, -0.005], [0, 1.628, 0.008], 0.068, 0.049, 0.045);   // neck
-            } else {
-              // a youth in contrapposto: the right leg carries the weight, the left relaxed and turned out with the heel raised
-              S.ell([0.085, 0.04, 0.06], [0.048, 0.035, 0.105], 0.02); S.ell([-0.125, 0.06, 0.075], [0.048, 0.035, 0.1], 0.02);
-              S.cone([0.09, 0.96, 0], [0.085, 0.52, 0.01], 0.085, 0.056, 0.04); S.ell([0.093, 0.78, 0.035], [0.062, 0.13, 0.058], 0.05); S.sph([0.087, 0.52, 0.03], 0.042, 0.03);
-              S.cone([0.085, 0.52, 0.01], [0.08, 0.09, -0.02], 0.056, 0.034, 0.03); S.ell([0.086, 0.37, -0.025], [0.046, 0.095, 0.047], 0.04);
-              S.cone([-0.09, 0.95, 0.01], [-0.115, 0.53, 0.085], 0.085, 0.056, 0.04); S.ell([-0.1, 0.77, 0.06], [0.06, 0.125, 0.056], 0.05); S.sph([-0.115, 0.53, 0.11], 0.042, 0.03);
-              S.cone([-0.115, 0.53, 0.085], [-0.125, 0.12, 0.0], 0.056, 0.034, 0.03); S.ell([-0.12, 0.38, 0.03], [0.046, 0.09, 0.046], 0.04);
-              S.ell([0, 0.985, -0.005], [0.158, 0.11, 0.1], 0.04); [-1, 1].forEach(function (q) { S.sph([q * 0.07, 0.95, -0.07], 0.075, 0.05); });
-              // torso: abdomen, rib cage, chest, shoulders; the six-pack and the line down the middle are carved in
-              var tor = new SH(); tor.cone([0, 1.0, 0.012], [0, 1.22, 0.02], 0.128, 0.14, 0.06); tor.ell([0, 1.32, -0.005], [0.162, 0.14, 0.104], 0.06);
-              [-1, 1].forEach(function (q) { tor.ell([q * 0.07, 1.355, 0.068], [0.078, 0.052, 0.04], 0.035); tor.sph([q * 0.2, 1.43, 0.0], 0.065, 0.045); tor.ell([q * 0.12, 1.12, 0.06], [0.04, 0.07, 0.04], 0.04); });
-              tor.ell([0, 1.455, -0.03], [0.15, 0.05, 0.075], 0.05);
-              S.add(function (x, y, z) { var d = tor.d(x, y, z); if (z > 0.04 && y > 1.04 && y < 1.27 && Math.abs(x) < 0.09) { d += 0.0035 * Math.pow(Math.cos((y - 1.04) * 41), 8) + 0.004 * Math.exp(-(x * x) / 0.00006); } if (y > 1.29 && y < 1.33 && z > 0.06) d += 0.004 * Math.exp(-((y - 1.31) * (y - 1.31)) / 0.0002); return d; }, [0, 1.24, 0], 0.35, 0.04);
-              // a cloak wrapped round the hips and thrown over the left shoulder, hanging down the back, deeply folded
-              S.add(folds(function(x,y,z){
-                var edge=.592-y-.186*x+.011*Math.cos(37*x);
-                return Math.max(edge,Math.hypot(x-.038*(1-y),z*1.09)-.168-.126*(1-y),y-1.05);
-              },12,.017),[.01,.825,0],.41,.032);
-              S.add(folds(function (x, y, z) { var d = 1e9; [[0.17, 0.98, 0.07], [0.0, 1.1, 0.12], [-0.17, 1.4, 0.06], [-0.2, 1.48, -0.04], [-0.1, 1.25, -0.12], [0.02, 0.98, -0.12]].reduce(function (a, b) { d = Math.min(d, sdCone(x, y, z, a, b, 0.04, 0.045)); return b; }); return d; }, 26, 0.006), [0, 1.2, 0], 0.5, 0.03);
-              S.cone([0, 1.46, -0.01], [0, 1.61, 0.008], 0.072, 0.054, 0.047);
-            }
-            // The elbow, inside forearm and wrist have separate tapers.
-            function arm(sh,el,wr,hand){
-              function at(a,b,t){return a.map(function(v,k){return v+(b[k]-v)*t;});}
-              var biceps=at(sh,el,.43),fore=at(el,wr,.29);
-              biceps[2]+=.009;
-              S.chain([sh,biceps,el,fore,wr],[.053,.05,.041,.041,.026],.011);
-              S.cone(wr,hand,.026,.03,.012);
-              var dx=hand[0]-wr[0],dy=hand[1]-wr[1],dz=hand[2]-wr[2];
-              var span=Math.hypot(dx,dy,dz)||1, lateral=Math.hypot(dx,dy)||1;
-              var ux=dx/span,uy=dy/span,uz=dz/span,ax=-dy/lateral,ay=dx/lateral;
-              for(var i=0;i<4;i++){
-                var w=(i-1.5)*.014, len=[.033,.045,.043,.036][i];
-                var a=[hand[0]+ax*w,hand[1]+ay*w,hand[2]];
-                S.cone(a,[a[0]+ux*len,a[1]+uy*len,a[2]+uz*len-.01],.011,.007,.005);
-              }
-              var side=sh[0]<0?1:-1;
-              S.cone(wr,[hand[0]+ax*.031*side,hand[1]+ay*.031*side,hand[2]+.014],.016,.012,.009);
-            }
-            if(nike){
-              arm([.19,1.448,0],[.307,1.72,.072],[.269,1.964,.12],[.264,2.004,.12]);
-              arm([-.19,1.448,0],[-.356,1.6,.064],[-.426,1.782,.131],[-.452,1.821,.14]);
-            }else if(kind==='amphora'){
-              arm([-.19,1.445,0],[-.365,1.526,.093],[-.304,1.713,.18],[-.305,1.756,.178]);
-              arm([.19,1.445,0],[.277,1.166,.023],[.249,.95,.097],[.236,.902,.104]);
-            }else{
-              arm([.2,1.43,0],[.341,1.206,-.042],[.213,1.056,.057],[.177,1.025,.093]);
-              arm([-.2,1.43,0],[-.319,1.16,.073],[-.108,1.275,.179],[-.07,1.302,.176]);
-            }
-            return S;
-          }
+          // The three carvings retain their original bases, placement and scale.
           function greekStatue(x,z,s,ph,kind,ry){
             var ped=new T.Group(),A=casinoRelief(ped);
             ped.position.set(x,0,z);ped.rotation.y=ry||0;hall.add(ped);
@@ -9663,55 +9418,676 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             GREEK.push({ x:x,z:z,s:s,ph:ph,kind:kind,ry:ry||0 });
           }
           var GREEK = [];
-          function buildGreek(it) {
-            var nike = it.kind === 'nike', hero = it.kind === 'hero';
-            var body = greekBody(it.kind), head = headShape(!hero);
-            var fig = marbleMesh([
-              {fn:function(x,y,z){return body.d(x,y,z);}, b0:[-.52,-.035,-.46],b1:[.52,nike?2.13:1.91,.45],h:.010},
-              {fn:function(x,y,z){return head.d(x+(hero ? -.105 : .075)*z,y,z-(hero ? -.105 : .075)*x);}, b0:[-.14,1.55,-.185],b1:[.14,1.88,.16],h:.0037,aoS:.35}
-            ],0xf5f1e9);
-            fig.scale.setScalar(it.s); fig.position.set(it.x,it.ph,it.z); fig.rotation.y=it.ry; hall.add(fig);
-            if(hero)return;
-            var A=casinoRelief(fig),stone=0xe8e4db;
-            if(nike){
-              [-1,1].forEach(function(side){
-                for(var row=0;row<3;row++) for(var i=0;i<12;i++){
-                  var u=i/11, size=1-row*.207;
-                  var root=new V3(side*(.072+.08*u),1.31+.17*u,-.093-row*.012);
-                  var tip=new V3(side*(.13+size*(.43+.799*u-.415*u*u)),1.35+size*(-.34+1.28*u),-.29+.061*row-.019*u);
-                  var ctrl=new V3(side*(.33+size*(.18+.43*u)),1.37+size*(-.34+.42*u),-.26+.07*row);
-                  var path=new T.QuadraticBezierCurve3(root,ctrl,tip);
-                  var g=new T.SphereGeometry(1,10,16), p=g.attributes.position;
-                  for(var k=0;k<p.count;k++){
-                    var v=(1+p.getY(k))*.5, q=path.getPoint(v), d=path.getTangent(v);
-                    var edge=p.getX(k)*(.078-.011*row)*(1.32-.66*v);
-                    p.setXYZ(k,q.x+d.y*edge,q.y-d.x*edge,q.z+p.getZ(k)*.036+.009*Math.sqrt(4*v*(1-v))*Math.exp(-14*p.getX(k)*p.getX(k)));
+          function* buildGreek(it) {
+            var nike=it.kind==='nike', hero=it.kind==='hero', jar=!nike&&!hero;
+            var tau=Math.PI*2, sin=Math.sin,cos=Math.cos,pow=Math.pow,abs=Math.abs;
+            var joins=[], pos=[], index=[], distant=[], crease=[], transform=null;
+            function sat(x){return Math.max(0,Math.min(1,x));}
+            function smooth(x){x=sat(x);return x*x*(3-2*x);}
+            function bell(x){return Math.exp(-x*x);}
+            function mix(a,b,x){return a+(b-a)*x;}
+            function cat(a,b,c,d,t){return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));}
+            // Interpolate a set of cross-sections, including radius and eccentricity.
+            function section(path,v){
+              var n=path.length-1, q=sat(v)*n, j=Math.min(n-1,q|0), r=[];
+              var a=path[Math.max(0,j-1)],b=path[j],c=path[j+1],d=path[Math.min(n,j+2)];
+              for(var i=0;i<b.length;i++)r[i]=cat(a[i],b[i],c[i],d[i],q-j);
+              return r;
+            }
+            // u travels around a section. v follows the long axis of the carving.
+            function surface(cols,rows,closed,build){
+              var stride=closed?cols:cols+1,origin=pos.length/3;
+              // Coarser indexing of the same sections. The two levels share their
+              // position and shading buffers, including the boundaries of each patch.
+              var du=cols>=26?3:2,dv=rows>=26?3:2;
+              for(var row=0;row<rows;row+=dv)for(var col=0;col<cols;col+=du){
+                var right=Math.min(cols,col+du),next=Math.min(rows,row+dv);
+                if(closed&&right===cols)right=0;
+                var a=origin+stride*row+col,b=origin+stride*row+right;
+                var c=origin+stride*next+right,d=origin+stride*next+col;
+                distant.push(a,b,c,c,d,a);
+              }
+              for(var j=0;j<=rows;j++){
+                var sample=build(j/rows),base=pos.length/3;
+                for(var i=0;i<stride;i++){
+                  var p=sample(i/cols);
+                  if(transform)transform(p);
+                  pos.push(p[0],p[1],p[2]);crease.push(p[3]==null?1:p[3]);
+                  if(j && i<cols){
+                    var k=base+i,l=base+(i+1)%stride;
+                    index.push(k-stride,l-stride,l,l,k,k-stride);
                   }
-                  g.computeVertexNormals();
-                  A.add(g,[0xcac7c1,0xdad7d0,stone][row]);
+                }
+              }
+            }
+            // y, width, depth, centre x, centre z.
+            function loft(path,n,m,carve){
+              surface(n,m,true,function(v){
+                var r=section(path,v);
+                return function(u){
+                  var a=tau*u,s=sin(a),c=cos(a);
+                  var p=[r[3]+Math.max(.00002,r[1])*s,r[0],r[4]+Math.max(.00002,r[2])*c];
+                  if(carve)carve(p,a,s,c,v,r);return p;
+                };
+              });
+            }
+            // Parallel transport keeps the oval cross-section stable round the bends
+            // in a finger, a lock of hair or the shoulder of a wing.
+            function sweep(path,n,m,front,carve){
+              var normal=new V3().fromArray(front||[0,0,1]);
+              surface(n,m,true,function(v){
+                var p=section(path,v),ta=section(path,v-.001),tb=section(path,v+.001);
+                var tangent=new V3(tb[0]-ta[0],tb[1]-ta[1],tb[2]-ta[2]).normalize();
+                var X=new V3().crossVectors(tangent,normal);
+                if(X.lengthSq()<.00001)X.crossVectors(tangent,abs(tangent.x)<.8?new V3(1,0,0):new V3(0,1,0));
+                X.normalize();normal.crossVectors(X,tangent).normalize();
+                return function(u){
+                  var a=tau*u,s=sin(a),c=cos(a),w=s*Math.max(.00002,p[3]),d=c*Math.max(.00002,p[4]==null?p[3]:p[4]);
+                  var pt=[p[0]+X.x*w+normal.x*d,p[1]+X.y*w+normal.y*d,p[2]+X.z*w+normal.z*d];
+                  if(carve)carve(pt,a,s,c,v,p,normal,X);
+                  return pt;
+                };
+              });
+            }
+            function oval(x,y,z,w,h,d,n,m,carve){
+              surface(n||12,m||8,true,function(v){
+                var b=(v-.5)*Math.PI,r=cos(b);
+                return function(u){
+                  var a=tau*u,p=[x+w*r*sin(a),y+h*sin(b),z+d*r*cos(a)];
+                  if(carve)carve(p,a,sin(a),cos(a),v);return p;
+                };
+              });
+            }
+            function move(p,v,d){p[0]+=v.x*d;p[1]+=v.y*d;p[2]+=v.z*d;}
+            function mirror(path,q){return path.map(function(r){var a=r.slice();a[0]*=q;return a;});}
+            // A continuous facial mask. The nose, philtrum, lips and chin are
+            // relief in the same surface, without seams around the mouth or jaw.
+            var yaw=hero?-.24:jar? .27:.115, pitch=nike?-.092:jar? .104:.159, roll=jar?-.109:hero? .055:-.056;
+            var hy=hero?1.66:1.665;
+            transform=function(p){
+              var x=p[0]*cos(roll)-p[1]*sin(roll),y=p[1]*cos(roll)+p[0]*sin(roll);
+              var z=p[2]*cos(pitch)+y*sin(pitch);
+              p[1]=hy+y*cos(pitch)-p[2]*sin(pitch);
+              p[0]=x*cos(yaw)+z*sin(yaw);p[2]=z*cos(yaw)-x*sin(yaw)+.012;
+            };
+            var profile=[
+              [-.108,.003,.003,0,.063],[-.104,.023,.028,0,.044],[-.093,.042,.048,0,.031],
+              [-.073,hero? .068:jar ? .061:.057,.066,0,.015],[-.05,.071,.079,0,.005],[-.028,.08,.088,0,-.002],
+              [-.011,.083,.095,0,-.009],[.003,.084,.096,0,-.011],[.019,.085,.100,0,-.011],
+              [.034,.086,.102,0,-.012],[.061,.086,.099,0,-.012],[.084,.075,.088,0,-.014],
+              [.105,.056,.063,0,-.014],[.121,.025,.029,0,-.013],[.124,.001,.001,0,-.012]
+            ];
+            function faceRelief(p,a,s,c){
+              if(c<0)return;
+              var x=abs(p[0]),y=p[1],d=x-.034,eye=y-.003-.074*d;
+              var z=.006*bell((x-.044)/.022)*bell((y+.019)/.023);
+              z-=.0052*bell(d/.025)*bell(eye/.014);
+              z+=(hero? .009:.006)*bell(d/.031)*bell((eye-.016+.006*pow(d/.029,2))/.007);
+              z-=.004*bell((x-.065)/.014)*bell((y+.047)/.022);
+              // A straight bridge with a round tip, nostril wings and undercuts.
+              var bridge=smooth((y+.047)/.014)*smooth((.046-y)/.074);
+              z+=(hero? .026:.024)*bridge*bell(x/(.0105+.004*smooth((y+.03)/.05)));
+              z+=.005*bell(x/.009)*bell((y+.032)/.009);
+              z+=.013*bell((x-.011)/.006)*bell((y+.036)/.0068);
+              z-=.006*bell((x-.009)/.004)*bell((y+.041)/.0027);
+              z+=.0028*bell((x-.004)/.003)*bell((y+.048)/.007);
+              var lipWidth=hero? .027:jar? .025:.023, f=x/lipWidth,line=y+.062+.0007*bell((f-.46)/.36)+(jar? .003:.001)*f;
+              var lip=bell(f*f);
+              z+=lip*(.007*bell((line-.004-.0016*bell((f-.27)/.22))/.0046)+.007*bell((line+.0043)/.0047));
+              z-=.0035*bell(line/.0023)*bell(x/.026)+.003*bell((x-lipWidth)/.004)*bell(line/.004);
+              z+=.006*bell((y+.091)/.011)*bell(x/.024)-.0038*bell((y+.077)/.004)*bell(x/.018);
+              // The upper and lower lids merge directly into the socket at each corner.
+              var t=d/(hero? .0198:jar? .021:.0204), corner=smooth((1.08-abs(t))/.32), arch=Math.max(0,1-t*t);
+              var upper=eye-.0072*arch,lower=eye+.0049*arch;
+              z+=.0044*bell(d/.016)*bell(eye/.009);
+              z+=corner*(.0037*bell(upper/.0028)+.0024*bell(lower/.0027)-.002*bell((upper-.004)/.0024));
+              p[2]+=z*smooth(c*2);
+              p[3]=1-.44*bell(line/.0024)*lip-.33*bell((x-.009)/.004)*bell((y+.041)/.003)-.1*bell(d/.023)*bell(eye/.013);
+              p[3]*=1-corner*(.34*bell((upper-.004)/.0021)+.20*bell((lower+.003)/.002));
+            }
+            // Concentrate sampling at the front of the mask, particularly the lips and eyelids.
+            surface(136,106,true,function(v){
+              var r=section(profile,v);
+              return function(u){
+                var a=tau*u-.736*sin(tau*u),s=sin(a),c=cos(a);
+                var p=[s*r[1],r[0],r[4]+r[2]*c];
+                faceRelief(p,a,s,c);return p;
+              };
+            });
+            [-1,1].forEach(function(q){
+              oval(q*.081,-.012,-.006,.013,.029,.016,16,14,function(p,a,s,c,v){
+                var b=bell((v-.56)/.182)*bell(c/.59);
+                if(q*s>0){p[0]-=q*b*.006;p[3]=1-.33*b;}
+              });
+              sweep(mirror([[.085,-.028,.002,.003],[.092,-.012,-.014,.0036],[.091,.01,-.013,.004],
+                [.088,.013,.002,.003],[.087,-.005,.006,.001]],q),7,16,[q,0,0]);
+            });
+            yield;
+            // Locks travel over the skull from the parting to the nape. Three
+            // flutes on each curved lock catch the light at different angles.
+            function lock(pts,q,axis){
+              sweep(mirror(pts,q),18,14,axis,function(p,a,s,c,v,r,normal){
+                var ridge=cos(8*s+1.6*sin(5*v)+v*2);
+                move(p,normal,r[3]*.114*ridge*Math.max(0,c));
+                p[3]=.894+.102*ridge-.14*pow(abs(s),5);
+              });
+            }
+            oval(0,.034,-.032,.098,.108,.097,36,24,function(p,a,s,c,v){
+              p[2]-=.012*bell((v-.6)/.22)*Math.max(0,c);
+            });
+            for(var q=-1;q<=1;q+=2){
+              yield;
+              if(!hero){
+                for(var j=0;j<6;j++){
+                  var t=j/5,z=.08-.15*t,w=.0165+.003*cos(4*t),b=.073+.058*sin(2.69*t)+.003*q;
+                  lock([[.001,b,z,.007],[.022,b+.009,z-.002,w],[.052,b+.001,z-.004,w*1.05],
+                    [.083,b-.018,z-.021,w],[.094,b-.063,z-.04,w*.95],
+                    [.072,b-.101,z-.064,w],[.031,.013,-.122,.009]],q,[0,.7,.75]);
+                }
+                for(var j=0;j<3;j++){
+                  var y=.049+j*.014+.003*q;
+                  lock([[.002,y+.005,.084-j*.011,.007],[.024,y-.004,.083-j*.01,.012],
+                    [.056,y-.002,.068-j*.01,.015],[.079,y-.019,.04-j*.011,.014],
+                    [.089,y-.042,.017-j*.014,.009],[.08,y-.055,.006-j*.016,.002]],q,[q*.3,.34,1]);
+                }
+                lock([[.083,.029,.02,.005],[.091,.004,.016,.008],[.086,-.012,.022,.006],
+                  [.083,-.027,.015,.0035],[.084,-.033,.02,.0003]],q,[q,0,.35]);
+                lock([[.081,.023,-.046,.01],[.09,-.006,-.052,.02],[.077,-.032,-.08,.023],
+                  [.052,-.05,-.09,.019],[.037,-.079,-.072,.012],[.051,-.093,-.062,.002]],q,[q,.1,0]);
+              }else{
+                for(var j=0;j<4;j++){
+                  var a=2.13+.318*j;
+                  lock([[.077*sin(a),.077,.089*cos(a)-.026,.01],
+                    [.098*sin(a+.11),.051,.102*cos(a+.11)-.028,.019],
+                    [.096*sin(a-.08),.025,.101*cos(a-.08)-.028,.019],
+                    [.089*sin(a-.15),-.002,.092*cos(a-.15)-.026,.018],
+                    [.084*sin(a),-.037,.09*cos(a)-.023,.007]],q,[q*sin(a),.08,cos(a)]);
+                }
+                for(var j=0;j<4;j++){
+                  var y=.124-.003*j+.005*sin(4*j+q),z=.017-.032*j;
+                  lock([[-.019,y-.001,z,.01],[.018,y+.001,z+.008,.015],[.043,y-.012,z,.019],
+                    [.058,y-.023,z-.027,.015],[.037,y-.034,z-.037,.004]],q,[0,1,.05]);
+                }
+                for(var j=0;j<4;j++){
+                  var a=.085+j*.46+.07*sin(j*3+q);
+                  lock([[.072*sin(a),.081,.068*cos(a),.007],
+                    [.094*sin(a+.18),.067,.089*cos(a+.18)-.012,.016],
+                    [.098*sin(a+.28),.051,.1*cos(a+.28)-.014,.015],
+                    [.098*sin(a+.13),.037+.004*q,.096*cos(a+.13)-.01,.012],
+                    [.086*sin(a),.045,.091*cos(a)-.008,.003]],q,[q*sin(a),0,cos(a)]);
+                }
+                for(var j=0;j<5;j++)for(var row=0;row<3;row++){
+                  var a=.11+j*.6+row*.22,h=.075+.016*row+.008*sin(j*6.9+q*3+row);
+                  var curl=[];
+                  for(var k=0;k<=6;k++){
+                    var t=k/6,r=(.094-row*row*.011)*(.75+.24*sin(t*3.14));
+                    var angle=a+.21*sin(5.6*t+.64*j+q*.37);
+                    curl.push([r*sin(angle),h+.031*cos(t*3.5)-.05*j/5,r*cos(angle)-.012,.0015+.018*sin(Math.PI*t)]);
+                  }
+                  lock(curl,q,[q*sin(a),.48,cos(a)]);
+                }
+              }
+            }
+            if(!hero){
+              oval(0,.019,-.127,.069,.063,.051,36,24,function(p,a,s,c,v){
+                var f=sin(14*a+v*8);p[0]+=.004*s*f;p[2]+=.005*c*f;p[3]=.91+.09*f;
+              });
+            }
+            transform=null;
+            yield;
+            // Pelvis, thorax, shoulder slope and neck share a continuous set of sections.
+            // The supporting leg raises one hip. The collarbones counter that tilt.
+            var waist=hero? .137:.124,chest=hero? .187:.155;
+            var trunk=[
+              [.894,.112,.089,.018,0],[.964,.164,.115,.022,-.006],
+              [1.035,.154,.108,.018,-.003],[1.121,waist,.097,.009,.001],
+              [1.201,waist+.005,.1,0,.001],[1.258,chest-.017,.104,-.004,.001],
+              [1.321,chest,.113,-.008,.0],[1.376,chest+.009,.114,-.009,-.004],
+              [1.416,hero? .217:.183,.101,-.009,-.011],[1.454,hero? .199:.181,.084,-.006,-.016],
+              [1.481,.151,.07,-.005,-.019],[1.501,.099,.065,-.003,-.019],
+              [1.526,hero? .068:.059,.06,0,-.015],[1.567,hero? .059:.051,.058,0,-.005],
+              [1.602,.055,.05,0,.003],[1.626,.039,.037,0,.006]
+            ];
+            function chestCarve(p,a,s,c){
+              var x=p[0],y=p[1],d=abs(x+.008),front=smooth(c*2.1),z=0;
+              var across=y-(1.445+.031*sin(9*d)+.046*x);
+              var tendon=bell((d-(.015+.39*(y-1.464)))/.009)*bell((y-1.523)/.069);
+              z+=.008*bell(across/.008)*bell((d-.079)/.079)-.005*bell(d/.019)*bell((y-1.469)/.017);
+              z+=.0045*tendon-.006*bell((across-.02)/.012)*bell((d-.095)/.044);
+              if(hero){
+                // Rib cage and relaxed pectorals taper into the deltoid and obliques.
+                var peck=y-1.355-.074*x;
+                z+=.026*bell(pow((d-.083)/.067,2))*bell(peck/.056);
+                z-=.008*bell((peck+.052-.14*d)/.01)*bell((d-.073)/.072);
+                z-=.009*bell(d/.009)*bell((y-1.284)/.142);
+                for(var b=0;b<3;b++)z+=.016*bell((d-.043)/.039)*bell((y-1.258+b*.073-.14*x)/.037);
+                z+=.012*bell((d-.096-.29*(y-1.17))/.023)*bell((y-1.177)/.119);
+                z-=.006*bell((x-.008)/.008)*bell((y-1.074)/.011);
+              }else{
+                var drape=bell((y-1.346)/.071),line=x-.17*(y-1.268);
+                z+=.028*bell((d-.064)/.052)*drape;
+                var gather=81*line+6*cos(6*x+3*y)+8*y;
+                z+=(.006*sin(gather)+.0025*cos(2*gather))*bell((y-1.331)/.086);
+              }
+              p[2]+=front*z-(c<0? .011*bell((d-.09)/.046)*bell((y-1.387)/.085):0);
+              p[1]+=(hero?-.09:.085)*x*bell((y-1.411)/.089);
+            }
+            loft(trunk,72,67,chestCarve);
+            // Long hanging folds divide into shorter nested folds where the fabric
+            // catches at the hip. The curved return of the hem gives the stone thickness.
+            var hipSlope=hero?-.07:.114;
+            function pleat(a,y){
+              var t=hero?(1.045-y)*2.08:1.04-y;
+              var turn=a+.097*sin(a*3+1.3*t)+.05*sin(a*5-2*t)-.11*sin(t*3+a);
+              var group=hero?10:13;
+              var phase=group*turn+.63*cos(a*2-t*6)+1.27*bell((t-.24)/.2)*sin(a*3);
+              var trough=pow(.5+.5*cos(phase),2.45);
+              var weight=.58+.28*sat(t)+.14*cos(4*a+t*5);
+              return weight*(.013-.054*trough+.007*cos(phase*2.0-.98)+.006*sin(a*7+t*4));
+            }
+            function skirtPoint(a,v){
+              var s=sin(a),c=cos(a),front=smooth(c*2),u=sat(v);
+              var hem=hero? .589-.057*s+.023*sin(3*a+.56):.016+.012*(1+sin(7*a+.4))+.036*front*bell((s+.4)/.33)+.014*front*bell((s-.36)/.24);
+              var top=hero?1.046:1.247;
+              var y=mix(hem,top,u),w=hero? .178+.067*(1-u):.146+.132*pow(1-u,1.43);
+              var load=bell((y-.968)/.126);
+              y+=hipSlope*s*w*load*(1-smooth((u-.78)/.19));
+              var dx=hero? .006+.006*(1-u):.022*sin(u*3.14);
+              var fold=pleat(a,y)*(hero ? .66:1)*(1-.86*smooth((u-.872)/.095));
+              var x=dx+s*(w+fold),z=c*(w*(hero? .90:.82)+fold);
+              if(!hero){
+                var knee=bell((x+.103)/.103)*bell((y-.528)/.264)*front;
+                var train=(nike? .088:.032)*(1-u);
+                z-=train*pow(sat(-c),2);
+                z+=front*((nike? .104:.048)*knee+.018*load)-.89*fold*knee;
+                var tension=y-(.674+.69*x+1.45*x*x);
+                z+=(.018*bell(tension/.063)-.013*bell((tension-.058)/.023)+.015*bell((tension-.12)/.047))*front*(1-.8*knee);
+                x+=.025*s*load;
+                if(jar)x-=.021*(1-u)*sin(u*5);
+              }else{
+                var diagonal=y-.80-.59*x-.84*x*x;
+                var gather=bell((x-.037)/.194)*smooth((y-.599)/.185);
+                var foldLine=diagonal+.012*sin(x*13);
+                z+=front*(.008+.009*(1-u)+.022*gather*(sin(54*foldLine)-.36*cos(108*foldLine))-fold*(.69+.31*gather));
+                if(c>0){
+                  y+=front*.035*(s-.32)*sin(3.14*u);
+                  z+=front*.009*sin(12*a+1.9*cos(a*2)+4*u)*smooth((.79-y)/.18);
+                }
+              }
+              return [x,y,z,.95+.05*sat(29*(fold+.023))];
+            }
+            yield;
+            surface(124,63,true,function(v){
+              return function(u){
+                var a=tau*u,k=sat((v-.047)*1.067),p=skirtPoint(a,k);
+                var inset=v<.047? .028*(1-v/.047):v>.971? .03*smooth((v-.971)/.029):0;
+                p[0]-=sin(a)*inset;p[2]-=cos(a)*inset;
+                if(v<.047)p[1]+=inset*.69;
+                return p;
+              };
+            });
+            // Gathered lip along the top of the wrap.
+            loft([[-.023,.134,.104,0,0],[-.016,.157,.115,0,0],[-.01,.167,.136,0,0],
+                 [0,.166,.134,0,0],[.008,.167,.136,0,0],[.018,.134,.104,0,0]],72,13,function(p,a,s,c){
+              p[1]+=(hero?1.033:1.237)+.005*s-.005*c+.004*cos(3*a);
+              if(hero){p[0]+=.008+.021*s;p[2]+=.039*c+.005;}else{p[0]-=.01*s;p[2]-=.008*c;}
+            });
+            yield;
+            // Fold the existing diagonal mantle over the shoulder, around the rib
+            // cage and into the hip. Sweep a pleated, rolled edge, not a round cord.
+            var mantle=hero?
+              [[.018,1.007,-.116,.065,.021],[-.085,1.19,-.114,.081,.021],[-.139,1.318,-.093,.057,.029],[-.17,1.44,-.057,.059,.027],[-.188,1.493,.003,.063,.038],
+              [-.17,1.444,.087,.054,.028],[-.128,1.33,.122,.052,.026],
+              [-.051,1.204,.112,.066,.031],[.07,1.114,.123,.074,.03],
+              [.167,1.057,.085,.059,.027],[.182,.979,.046,.04,.019],[.153,.917,.05,.01,.006]]:
+              [[.018,1.235,-.105,.069,.02],[-.076,1.29,-.114,.063,.024],[-.143,1.389,-.077,.061,.023],[-.162,1.486,-.021,.061,.036],[-.158,1.472,.055,.062,.034],
+              [-.101,1.396,.124,.053,.03],[-.03,1.319,.145,.068,.028],[.04,1.253,.121,.084,.031],
+              [.119,1.164,.083,.08,.04],[.154,1.07,.046,.063,.036],[.182,.973,.03,.07,.048],
+              [.185,.823,.03,.084,.047],[.201,.685,.046,.097,.044],[.191,.609,.033,.087,.026],[.177,.582,.018,.074,.006]];
+            sweep(mantle,48,68,[0,-1,-.1],function(p,a,s,c,v,r,N){
+              var phase=a*7+1.29*sin(v*7+2*a)+v*4;
+              var d=.009*sin(phase)-.003*cos(2*phase+.44);
+              move(p,N,d*c);
+              p[3]=.919+.078*sin(phase);
+              if(!hero && v>.7)p[1]+=.035*s*smooth((v-.7)/.3);
+            });
+            yield;
+            // The weight-bearing foot rests flat. The free foot turns out and
+            // advances with the bent knee, with its heel lifted off the plinth.
+            [-1,1].forEach(function(q){
+              var free=q<0,bx=free?(hero?-.118:-.085):.085,step=hero?(free? .036:-.025):(free?(nike? .112:.104):.012);
+              var lift=free && hero? .014:0,theta=free?-.241:.136;
+              if(hero){
+                var L=free?-.101:.082,knee=free? .061:.007,low=free? .037:-.015;
+                loft([[.047+lift,.025,.03,bx,step],[.096+lift,.033,.034,bx,step],
+                  [.125+lift,.034,.035,bx,step],[.185,.034,.041,bx*.961,step+.013],
+                  [.27,.043,.054,L+.003,low-.008],[.35,.053,.064,L+.004,low-.012],
+                  [.395,.054,.06,L-.002,low+.002],[.453,.049,.053,L,knee-.01],
+                  [.492,.054,.055,L,knee-.004],[.529,.059,.061,L,knee],
+                  [.585,.067,.076,L*.94,knee-.008],[.67,.073,.088,L*.78,knee*.48],
+                  [.762,.071,.087,L*.78,knee*.28]],32,42,function(p,a,s,c){
+                  var y=p[1],d=p[0]-L;
+                  p[2]+=smooth(c*2)*(.009*bell(d/.024)*bell((y-.52)/.032)+.007*bell((d-.012*q)/.018)*bell((y-.322)/.133));
+                  p[0]+=s*(.004*bell((y-.125-.012*s*q-lift)/.013)+.0045*bell((y-.388+.024*q*s)/.062));
+                });
+              }
+              transform=function(p){
+                var x=p[0],z=p[2];p[0]=bx+cos(theta)*x+sin(theta)*z;p[2]=step+cos(theta)*z-sin(theta)*x;
+                p[1]+=lift*(1-smooth(z/.159));
+              };
+              // Cross-sections from the back of the heel to the ball of the foot.
+              sweep([[0,.043,-.049,.002,.001],[0,.045,-.038,.026,.034],[0,.051,-.01,.036,.054],
+                [0,.049,.021,.036,.05],[0,.047,.048,.038,.044],[-.003*q,.04,.082,.044,.033],
+                [0,.028,.11,.054,.026],[.002*q,.023,.127,.052,.021],[0,.021,.143,.04,.008]],
+                24,24,[0,1,0],function(p){var bridge=smooth((p[2]-.083)/.052)*smooth(p[1]/.045);
+                  p[1]+=.003*bridge*cos(p[0]*292);
+                  p[1]=Math.max(.00025,p[1]);});
+              for(var d=0;d<5;d++){
+                var x=q*[-.035,-.01,.009,.026,.041][d],w=[.0145,.0105,.009,.0085,.0075][d];
+                var tip=.185-.003*d-.0021*d*d;
+                sweep([[x,.029,.101,w*.85,.014],[x,.023,.131,w*1.13,.018],[x*1.03,.015,tip-.013,w,.014],
+                  [x*1.02,.014,tip-.004,w*.8,.011],[x,.014,tip,.0001,.0001]],10,11,[0,1,0]);
+              }
+              transform=null;
+            });
+            yield;
+            // Cross-sections through the deltoid, triceps, inner elbow, forearm and wrist.
+            function limb(sh,el,wr,hand,q,pose){
+              function between(a,b,t,w,d,bump){
+                return [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)+(bump||0),w,d];
+              }
+              var k=hero?1.06:.98;
+              // Ease around the elbow along a quadratic fillet with a gradual
+              // change in tangent. Turning too tightly pinches the inner crease.
+              var path=[], rise=el[1]>sh[1];
+              var start=[sh[0]-.105*q,sh[1]-(rise? .022:.012),-.018];
+              var crown=between(sh,el,rise? .106:.065,0,0);
+              joins.push([sh[0],sh[1],sh[2],.112,.026],[wr[0],wr[1],wr[2],.055,.012]);
+              var p0=between(sh,el,.70,0,0),p1=between(el,wr,.32,0,0);
+              var hinge=el.map(function(x,j){return x+.13*(x-(p0[j]+p1[j])*.5);});
+              function arc(a,b,c,t,w,d){
+                var u=1-t;return [u*u*a[0]+2*u*t*b[0]+t*t*c[0],u*u*a[1]+2*u*t*b[1]+t*t*c[1],
+                  u*u*a[2]+2*u*t*b[2]+t*t*c[2],w,d];
+              }
+              var upper=between(sh,el,.32,0,0);
+              path.push(start.concat([.023,.032]));
+              for(var i=1;i<=6;i++){
+                var t=i/6;
+                path.push(arc(start,crown,upper,t,.045+.009*sin(Math.PI*t),.051+.01*sin(Math.PI*t)));
+              }
+              path.push(between(sh,el,.47,.046,.05,.007),between(sh,el,.58,.044,.048,.004));
+              for(var i=0;i<=8;i++){
+                var t=i/8;path.push(arc(p0,hinge,p1,t,.039+.002*cos(t*tau),.039+.004*cos(t*tau)));
+              }
+              path.push(between(el,wr,.465,.038,.036),between(el,wr,.645,.032,.03),
+                between(el,wr,.87,.025,.023),between(el,wr,1,.028,.022),between(wr,hand,.31,.019,.013));
+              path.forEach(function(p,i){p[3]*=k;p[4]*=k;});
+              sweep(path,24,57,[0,0,1],function(p,a,s,c,v,r,N){
+                move(p,N,.0038*c*bell((v-.35)/.103)*cos(3*a)+.0022*bell((v-.83)/.112)*sin(3*a+.7));
+              });
+              // The palm has a thicker thenar edge and tapers to the knuckles.
+              var dir=new V3().fromArray(hand).sub(new V3().fromArray(wr)).normalize();
+              var out=new V3(0,0,1);
+              if(pose==='hip')out.set(.47,0,1);
+              if(pose==='rest')out.set(.72,.04,1);
+              var side=new V3().crossVectors(dir,out).normalize();out.crossVectors(side,dir).normalize();
+              function local(x,y,z){
+                var p=wr.slice();move(p,side,x*k);move(p,dir,y*k);move(p,out,z*k);return p;
+              }
+              function digit(x,y,z,w,h){return local(x,y,z).concat([w*k,h*k]);}
+              var close=pose==='grasp',soft=pose==='rest'||pose==='open';
+              sweep([digit(0,-.026,0,.017,.015),digit(0,.004,0,.026,.02),
+                digit(0,.028,.002,.031,.021),digit(0,.049,.003,.034,.018),digit(0,.061,.002,.029,.013),
+                digit(0,.06,0,.012,.004)],22,16,out.toArray(),function(p,a,s,c,v,r,N){
+                  move(p,N,.00175*cos(s*12)*bell((v-.585)/.21)*Math.max(0,c));
+                });
+              var thumbSide=pose==='hip'||pose==='rest'?1:-1;
+              if(pose==='jar')thumbSide=1;
+              for(var i=0;i<4;i++){
+                var x=(1.5-i)*.016*thumbSide,len=[.062,.071,.063,.052][i],w=.0093-i*.00052;
+                var curl=close? .94:pose==='jar'? .62:soft? .28+i*.079:.19;
+                var reach=len*(1-.60*curl),fan=soft?1.37:1.09;
+                sweep([digit(x*.86,.036,.002,w*.53,.006),digit(x*.96,.052,.004,w*1.09,.013),digit(x,.060,.005,w,.011),
+                  digit(x*1.06,.062+len*.33,.005-curl*.007,w*.935,.0092),
+                  digit(x*fan,.064+len*(.68-.28*curl),.003-curl*.023,w*.91,.0088),
+                  digit(x*fan,.062+reach,-.003-curl*.034,w*.77,.0071),
+                  digit(x*fan,.066+reach,-.005-curl*.038,.0001,.0001)],12,18,out.toArray(),function(p,a,s,c,v,r,N){
+                    var nail=bell((v-.79)/.102)*smooth(c);
+                    var arc=bell((v-.73-.084*s*s)/.034);
+                    move(p,N,.0014*c*bell((v-.38)/.073)-.0011*arc*nail);
+                    p[3]=1-.12*arc*nail;
+                  });
+              }
+              var b=thumbSide;
+              sweep([digit(b*.012,.011,-.003,.006,.006),digit(b*.027,.025,-.007,.015,.014),
+                digit(b*.04,.04,-.012,.011,.012),digit(b*(close? .029:.046),.056,-.018,.01,.009),
+                digit(b*(close? .015:.049),.07,-.017,.008,.008),digit(b*(close? .012:.048),.076,-.016,.0002,.0002)],12,17,out.toArray());
+            }
+            if(nike){
+              limb([.149,1.46,0],[.307,1.72,.072],[.274,1.955,.125],[.265,2.006,.124],1,'grasp');
+              limb([-.188,1.448,0],[-.356,1.6,.064],[-.421,1.772,.131],[-.451,1.821,.14],-1,'open');
+            }else if(jar){
+              limb([-.196,1.443,0],[-.365,1.526,.093],[-.305,1.694,.166],[-.325,1.754,.17],-1,'jar');
+              limb([.158,1.441,0],[.278,1.17,.02],[.259,.964,.097],[.243,.902,.104],1,'rest');
+            }else{
+              limb([.162,1.423,0],[.341,1.206,-.042],[.226,1.061,.063],[.182,1.025,.103],1,'hip');
+              limb([-.204,1.433,0],[-.315,1.157,.067],[-.11,1.263,.156],[-.057,1.304,.143],-1,'chest');
+            }
+            yield;
+            if(nike){
+              // Each flight feather follows a cubic bow from the shoulder blade.
+              // Rounder coverts overlap the quills and share the same leading edge.
+              for(var q=-1;q<=1;q+=2){
+                sweep(mirror([[.068,1.341,-.065,.041,.041],[.154,1.426,-.171,.074,.049],
+                  [.316,1.46,-.221,.071,.047],[.536,1.538,-.266,.048,.037],
+                  [.691,1.684,-.289,.044,.032],[.776,1.864,-.274,.008,.013]],q),18,32,[0,0,1]);
+                for(var row=0;row<3;row++){
+                  yield;
+                  var count=[12,11,8][row];
+                  for(var j=0;j<count;j++){
+                    var t=j/(count-1),span=[1,.752,.493][row];
+                    var x=.12+span*(.378+.80*t-.365*t*t);
+                    var y=1.391+span*(-.37+.538*t+.717*t*t)-row*(.035+.094*t*t*t);
+                    var z=-.231-.106*t+.062*row;
+                    var rootX=.09+.082*t,rootY=1.354+.105*t-.023*row;
+                    var w=(.067+.027*t+.011*sin(Math.PI*t))*(1-.19*row);
+                    var cx=rootX+(x-rootX)*(.68+.23*t),cy=rootY-.159*span+.135*t*span+.115*t*t;
+                    var path=[];
+                    for(var k=0;k<=8;k++){
+                      var v=k/8,u=1-v;
+                      var width=w*(.37+.63*sin(Math.PI*pow(v,1.21)))*pow(1-pow(v,5),row===0? .74:.48);
+                      var depth=.026*(1-.12*row)*(.71+.29*sin(Math.PI*v))*Math.sqrt(1-v*v);
+                      path.push([q*(rootX*u*u+2*v*u*cx+x*v*v),rootY*u*u+2*v*u*cy+y*v*v,
+                        mix(-.111-.045*t+.016*row,z,v)+.031*v*(1-v)+.009*sin(4*v+t),width,depth]);
+                    }
+                    sweep(path,20,24,[0,0,1],function(p,a,s,c,v,r,N){
+                      var rachis=bell(s/.159),edge=pow(abs(s),5),barb=sin(61*v-abs(s)*6);
+                      move(p,N,c*(.013*rachis+.002*edge+.0013*barb)*sin(Math.PI*v));
+                      p[3]=.797+.144*smooth((v-.27)/.39)+.122*rachis-.215*edge+.023*barb;
+                    });
+                  }
+                }
+              }
+            }
+            yield;
+            if(nike){
+              // The two branches meet between the curled fingers.
+              [-1,1].forEach(function(q){
+                function laurel(a,r,z){return [.265+q*r*sin(a),2.145-r*cos(a),.109+z];}
+                var stem=[];
+                for(var i=0;i<=16;i++)stem.push(laurel(i*Math.PI/16,.115,.001).concat([.009,.009]));
+                sweep(stem,9,32);
+                for(var i=0;i<10;i++)for(var j=-1;j<=1;j+=2){
+                  var a=.088+i*.281+(j>0? .055:0);
+                  sweep([laurel(a,.114,.001).concat([.002,.002]),
+                    laurel(a+.117,.114+.012*j,.009).concat([.011,.005]),
+                    laurel(a+.23,.114+.019*j,.012).concat([.008,.004]),
+                    laurel(a+.327,.114+.025*j,.009).concat([.0002,.0002])],8,7);
                 }
               });
-              // A continuous small carved wreath in the raised hand.
-              A.add(new T.TorusGeometry(.115,.012,9,56),stone,.264,2.154,.121);
-              for(var i=0;i<24;i++){
-                var a=i*Math.PI/12;
-                A.span(new V3(.264+.109*Math.sin(a),2.154+.109*Math.cos(a),.122),
-                  new V3(.264+.129*Math.sin(a+.33),2.154+.129*Math.cos(a+.33),.132),.012,.009,stone);
-              }
-              A.finish();
-            }else{
-              var vase=new T.Group();
-              vase.position.set(-.232,1.524,.004);vase.rotation.set(-.12,0,.43);fig.add(vase);
-              var B=casinoRelief(vase);
-              B.turned([[0,0],[.069,0],[.064,.027],[.049,.05],[.1,.135],[.127,.222],[.125,.275],[.106,.32],[.059,.356],[.048,.39],[.052,.46],[.068,.483],[.049,.483],[.04,.436],[0,.403]],stone);
-              [-1,1].forEach(function(q){
-                var curve=new T.CatmullRomCurve3([new V3(.05*q,.434,0),new V3(.127*q,.44,0),new V3(.15*q,.38,0),new V3(.107*q,.308,0)]);
-                B.add(new T.TubeGeometry(curve,18,.012,8,false),stone);
-              });
-              B.finish();
             }
+            if(jar){
+              // Revolve the vessel continuously from the foot over the rolled mouth
+              // and down the interior. Both handles join the belly and the throat.
+              transform=function(p){
+                var x=p[0],y=p[1],z=p[2];
+                p[0]=-.222+.942*x-.336*y;p[1]=1.51+.336*x+.942*y+.071*z;
+                p[2]=.027+.997*z-.071*y;
+              };
+              var vessel=[[.002,.001],[.002,.072],[.012,.073],[.023,.058],[.042,.047],
+                [.078,.067],[.145,.104],[.216,.127],[.257,.131],[.291,.125],[.326,.104],
+                [.363,.064],[.39,.051],[.446,.05],[.463,.058],[.469,.07],[.48,.072],
+                [.486,.065],[.485,.05],[.471,.045],[.436,.041],[.39,.042],
+                [.331,.091],[.26,.115],[.212,.112],[.141,.087],[.086,.05],[.084,.001]];
+              loft(vessel.map(function(r){return [r[0],r[1],r[1],0,0];}),54,78,function(p,a,s,c,v){
+                if(v>.67)p[3]=.42+.58*smooth((p[1]-.372)/.115);
+                if(v>.21&&v<.37){
+                  var f=.0021*cos(24*a)*sin(Math.PI*(v-.21)/.16);
+                  p[0]+=s*f;p[2]+=c*f;
+                }
+              });
+              [-1,1].forEach(function(q){
+                sweep(mirror([[.044,.419,0,.017,.019],[.084,.429,0,.014,.015],[.134,.408,0,.015,.015],
+                 [.146,.364,0,.013,.014],[.133,.323,0,.012,.015],[.107,.304,0,.019,.023]],q),14,27);
+              });
+              transform=null;
+            }
+            yield;
+            // All parts, even the undercut folds and curls, share one stone finish.
+            var geo=new T.BufferGeometry(), P=new T.Float32BufferAttribute(pos,3);
+            geo.setAttribute('position',P);geo.setIndex(index);geo.computeVertexNormals();
+            yield;
+            var N=geo.attributes.normal.array,C=new Float32Array(pos.length);
+            // Fair the normals across the joins between separately swept surfaces.
+            // Only vertices in a small neighbourhood with similar normals contribute.
+            if(hero)joins.push([-.118,.096,.036,.08,.017],[.085,.082,-.025,.076,.017]);
+            for(var joint of joins){
+              yield;
+              var j=joint;
+              var radius=j[3],h=j[4],near=[],avg=[],cells=new Map(),keys=[];
+              // Bin positions within each joint so rounding the seam is local.
+              for(var i=0;i<pos.length;i+=3){
+                var x=pos[i]-j[0],y=pos[i+1]-j[1],z=pos[i+2]-j[2];
+                if(x*x+y*y+z*z>=radius*radius)continue;
+                var key=Math.floor(x/h)+64*Math.floor(y/h)+4096*Math.floor(z/h);
+                near.push(i);keys.push(key);
+                if(!cells.has(key))cells.set(key,[]);
+                cells.get(key).push(i);
+              }
+              for(var a=0;a<near.length;a++){
+                var i=near[a],sx=N[i],sy=N[i+1],sz=N[i+2];
+                for(var l=-1;l<=1;l++)for(var r=-1;r<=1;r++)for(var o=-1;o<=1;o++){
+                  var bucket=cells.get(keys[a]+l+r*64+o*4096);
+                  if(!bucket)continue;
+                  for(var b=0;b<bucket.length;b++){
+                    var k=bucket[b],dx=pos[k]-pos[i],dy=pos[k+1]-pos[i+1],dz=pos[k+2]-pos[i+2];
+                    var d=dx*dx+dy*dy+dz*dz;
+                    if(d>=h*h)continue;
+                    var same=N[i]*N[k]+N[i+1]*N[k+1]+N[i+2]*N[k+2];
+                    if(same<.05)continue;
+                    var w=(1-d/(h*h))*smooth(same*2);
+                    sx+=w*N[k];sy+=w*N[k+1];sz+=w*N[k+2];
+                  }
+                }
+                var len=Math.sqrt(sx*sx+sy*sy+sz*sz)||1;
+                avg.push(sx/len,sy/len,sz/len);
+              }
+              for(var a=0;a<near.length;a++){
+                var i=near[a],amt=.79*smooth(2-2*Math.hypot(pos[i]-j[0],pos[i+1]-j[1],pos[i+2]-j[2])/radius);
+                for(var b=0;b<3;b++)N[i+b]=mix(N[i+b],avg[3*a+b],amt);
+              }
+            }
+            var shadow=new Float32Array(P.count);
+            // Occlusion is computed once in object space and stays still as the camera moves.
+            function shelter(dx,dy,dz,weight){
+              var Z=new V3(dx,dy,dz).normalize(),X=new V3(Z.z,0,-Z.x).normalize();
+              var Y=new V3().crossVectors(Z,X),dim=384,scale=dim/2.98;
+              var depth=new Float32Array(dim*dim).fill(-5),at=new Int32Array(P.count),dist=new Float32Array(P.count);
+              for(var i=0,j=0;i<P.count;i++,j+=3){
+                var x=pos[j],y=pos[j+1]-1.13,z=pos[j+2];
+                var l=(dim/2+scale*(X.x*x+X.z*z))|0,r=(dim/2+scale*(Y.x*x+Y.y*y+Y.z*z))|0;
+                var d=Z.x*x+Z.y*y+Z.z*z,k=r*dim+l;
+                if(d>depth[k])depth[k]=d;
+                at[i]=k;dist[i]=d;
+              }
+              for(var i=0,j=0;i<P.count;i++,j+=3){
+                var dot=N[j]*Z.x+N[j+1]*Z.y+N[j+2]*Z.z;
+                if(dot<.03)continue;
+                var occ=0,bias=.003+.008*(1-dot),k=at[i];
+                for(var b=-1;b<=1;b++)for(var a=-1;a<=1;a++){
+                  var diff=depth[k+b*dim+a]-dist[i]-bias;
+                  if(diff>0)occ+=sat(diff*70)/(1+diff*2);
+                }
+                shadow[i]+=weight*dot*occ/9;
+              }
+            }
+            shelter(.55,1,.68,.51);
+            yield;
+            shelter(-.72,.6,.65,.35);
+            yield;
+            shelter(.18,.5,-.87,.28);
+            yield;
+            shelter(-.15,.1,1,.3);
+            yield;
+            shelter(.86,-.15,.43,.24);
+            yield;
+            shelter(-.81,-.26,.49,.22);
+            // Diffuse the visibility term along adjacent triangles, never across
+            // a narrow air gap between two fingers or overlapping feathers.
+            var tmp=new Float32Array(P.count),deg=new Uint16Array(P.count);
+            for(var pass=0;pass<3;pass++){
+              yield;
+              tmp.fill(0);
+              for(var i=0;i<index.length;i+=3){
+                var a=index[i],b=index[i+1],c=index[i+2];
+                tmp[a]+=shadow[b]+shadow[c];tmp[b]+=shadow[a]+shadow[c];tmp[c]+=shadow[a]+shadow[b];
+                if(!pass){deg[a]+=2;deg[b]+=2;deg[c]+=2;}
+              }
+              for(var i=0;i<P.count;i++)shadow[i]=.32*shadow[i]+.68*tmp[i]/(deg[i]||1);
+            }
+            for(var i=0,k=0;i<P.count;i++,k+=3){
+              var x=N[k],y=N[k+1],z=N[k+2],vx=pos[k],vy=pos[k+1],vz=pos[k+2];
+              var main=.41*x+.76*y+.49*z,fill=-.75*x+.33*y+.57*z;
+              var wrap=.27+.57*pow(sat((main+.36)/1.36),1.35)+.2*sat(fill)+.07*sat(y)+.14*sat(-z*.86+.4*y);
+              var spec=.105*pow(sat(.246*x+.406*y+.88*z),25);
+              var grain=abs(sin(vx*8.7+sin(vy*3.9+vz*2.3)*2.4+vz*5.1+sin(vx*23+vy*17)*.25));
+              var value=(wrap+spec)*Math.max(.39,1-shadow[i])*(1-.055*bell(grain/.068))*crease[i];
+              value*=.74+.26*smooth(vy/.061);
+              C[k]=sat(.096+.955*value);C[k+1]=sat(.093+.931*value);C[k+2]=sat(.133+.852*value);
+            }
+            yield;
+            geo.setAttribute('color',new T.BufferAttribute(C,3));geo.computeBoundingSphere();
+            var far=new T.BufferGeometry();
+            far.setAttribute('position',P);far.setAttribute('color',geo.attributes.color);
+            far.setIndex(distant);far.boundingSphere=geo.boundingSphere;
+            var material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+            var fig=new T.LOD();
+            fig.addLevel(new T.Mesh(geo,material),0);
+            fig.addLevel(new T.Mesh(far,material),it.s*13);
+            fig.scale.setScalar(it.s);fig.position.set(it.x,it.ph,it.z);fig.rotation.y=it.ry;hall.add(fig);
           }
-          setTimeout(function step() { var it = GREEK.shift(); if (!it) return; try { buildGreek(it); } catch (e) { if (window.console) console.error("statue", e); } setTimeout(step, 60); }, 900);
+          // Yield between carving passes so the game can keep drawing while the
+          // figures are prepared. Build one statue at a time, using the original queue.
+          setTimeout(function beginGreek(){
+            var job;
+            function advance(){
+              var end=performance.now()+7;
+              try{
+                if(!job){
+                  if(!GREEK.length)return;
+                  job=buildGreek(GREEK.shift());
+                }
+                do{
+                  if(job.next().done){job=null;break;}
+                }while(performance.now()<end);
+              }catch(e){
+                job=null;
+                if(window.console)console.error('statue',e);
+              }
+              if(job||GREEK.length)setTimeout(advance,8);
+            }
+            advance();
+          },900);
         // Central Lucky Bar. Work in coordinates relative to the centre of the semicircle.
         (function () {
           tableId++;
