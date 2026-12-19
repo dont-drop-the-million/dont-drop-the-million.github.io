@@ -5670,14 +5670,14 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   // counter-local metres (origin: middle of the counter top, +z toward the player): a slanted console with six sector pads (back row) and the controls (front row)
   var WHL = { th: 0.3, dy: 1.2236, dz: -0.0236, pads: [], ctl: [] };
   // v136: a physical keypad console on the counter. Left: number keys (1-9, C, 0, 000) and the gold quick keys (MIN ¼ ½ ALL);
-  // right: a big SPIN. A little screen stands above the keypad (built live, see KIOS.wheel)
+  // right: a big SPIN with a screen lying under it (built live, see KIOS.wheel)
   // v138: no odds pads any more (WHL.pads stays empty): you just type the bet and press SPIN
   var PAD_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "000"], PAD_CREAM = 0xf0e6d2, PAD_RED = 0xd42a20, PAD_GOLD = 0xf0a81c;
   PAD_KEYS.forEach(function (k, i) { WHL.ctl.push({ act: "k" + k, px: -1.66 + (i % 3) * 0.23, pz: -0.3 + Math.floor(i / 3) * 0.17, w: 0.21, d: 0.15, t: k, c: k === "C" ? PAD_RED : PAD_CREAM, ink: k === "C" ? "#fff" : "#2a1f14" }); });
   [["qmin", "MIN"], ["q4", "¼"], ["q2", "½"], ["qall", "ALL"]].forEach(function (q, i) { WHL.ctl.push({ act: q[0], px: -0.88 + (i % 2) * 0.27, pz: -0.22 + Math.floor(i / 2) * 0.22, w: 0.25, d: 0.19, t: q[1], c: PAD_GOLD, ink: "#3a2200" }); });
-  WHL.ctl.push({ act: "spin", px: 0.82, pz: -0.03, w: 1.62, d: 0.6, t: "SPIN", c: 0x1f9a3a });
+  WHL.ctl.push({ act: "spin", px: 0.82, pz: -0.165, w: 1.62, d: 0.37, t: "SPIN", c: 0x1f9a3a });
   // v136: the plinko machine's betting stand: a pedestal PLC.Z m in front of the board with a slanted deck. Left: keypad + quick keys,
-  // middle: risk / rows / balls (one row each, the picked one lit), right: a big DROP; a little screen stands on the back edge
+  // middle: risk / rows / balls (one row each, the picked one lit), right: a big DROP; under them a screen lies on the deck
   var PLC = { th: 0.34, dy: 1.0, Z: 2.15, btns: [] };
   PAD_KEYS.forEach(function (k, i) { PLC.btns.push({ act: "k" + k, px: -0.82 + (i % 3) * 0.15, pz: -0.21 + Math.floor(i / 3) * 0.13, w: 0.135, d: 0.115, t: k, c: k === "C" ? PAD_RED : PAD_CREAM, ink: k === "C" ? "#fff" : "#2a1f14" }); });
   [["qmin", "MIN"], ["q4", "¼"], ["q2", "½"], ["qall", "ALL"]].forEach(function (q, i) { PLC.btns.push({ act: q[0], px: -0.33 + (i % 2) * 0.16, pz: -0.17 + Math.floor(i / 2) * 0.17, w: 0.145, d: 0.15, t: q[1], c: PAD_GOLD, ink: "#3a2200" }); });
@@ -19863,23 +19863,22 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return;
     try { var t = audioCtx.currentTime + 0.005; softTone(t, gold ? 660 : 760, gold ? 520 : 600, 0.08, 0.07, "sine"); softBurst(t, 2600, 2.2, 0.035, 0.018); } catch (e) { /* sound is optional */ }
   }
-  // the little stand-up screen above a keypad: limits top-left, the amount in glowing green, and extra lines under it
+  // the screen that lies on the deck among the buttons (it used to stand up and hid the plinko board and the wheel): limits on the left, the amount in
+  // glowing green, and the extra lines along the bottom
   function padPaint(C, amount, low, lines) {
-    var g = C.g, w = C.cv.width, h = C.cv.height, t = "₪" + amount.toLocaleString("en-US"), f = h * 0.38;
-    g.fillStyle = "#050407"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2a2433"; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
-    g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = "#e8e8e8"; g.font = "700 " + Math.round(h * 0.1) + "px 'Courier New', monospace";
-    g.fillText("Min: ₪" + BP_MIN, w * 0.06, h * 0.08); g.fillText("Max: ₪" + bpMax().toLocaleString("en-US"), w * 0.06, h * 0.2);
-    g.textAlign = "center"; g.textBaseline = "middle";
-    do { g.font = "900 " + Math.round(f) + "px 'Courier New', monospace"; if (g.measureText(t).width <= w * 0.86) break; f -= 4; } while (f > 14);
-    g.fillStyle = low ? "#ff5a6e" : "#3dff7a"; g.shadowColor = g.fillStyle; g.shadowBlur = 18; g.fillText(t, w / 2, h * 0.56); g.shadowBlur = 0;
-    g.fillStyle = "#9fc4ff"; g.font = "800 " + Math.round(h * 0.085) + "px Fredoka, Arial, sans-serif";
-    (lines || []).forEach(function (ln, i) { g.fillStyle = ln[1] || "#9fc4ff"; g.fillText(ln[0], w / 2, h * (0.8 + i * 0.1)); });
+    var g = C.g, w = C.cv.width, h = C.cv.height, t = "₪" + amount.toLocaleString("en-US"), f = h * 0.56;
+    g.fillStyle = "#050407"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2a2433"; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#e8e8e8"; g.font = "700 " + Math.round(h * 0.135) + "px 'Courier New', monospace";
+    g.fillText("Min: ₪" + BP_MIN, w * 0.03, h * 0.24); g.fillText("Max: ₪" + bpMax().toLocaleString("en-US"), w * 0.03, h * 0.44);
+    g.textAlign = "center"; do { g.font = "900 " + Math.round(f) + "px 'Courier New', monospace"; if (g.measureText(t).width <= w * 0.64) break; f -= 4; } while (f > 14);
+    g.fillStyle = low ? "#ff5a6e" : "#3dff7a"; g.shadowColor = g.fillStyle; g.shadowBlur = 14; g.fillText(t, w * 0.655, h * 0.38); g.shadowBlur = 0;
+    lines = (lines || []).filter(function (l) { return l[0]; }); g.font = "800 " + Math.round(h * 0.15) + "px Fredoka, Arial, sans-serif";
+    lines.forEach(function (ln, k) { g.fillStyle = ln[1] || "#9fc4ff"; g.fillText(ln[0], w * (lines.length === 1 ? 0.5 : k ? 0.7 : 0.24), h * 0.82, w * (lines.length === 1 ? 0.94 : k ? 0.54 : 0.42)); });
     C.tex.needsUpdate = true;
   }
-  function padScreen(K, parent, px, pz, w, hgt) {   // a small monitor standing on the back edge of a slanted deck, facing the player
-    var C = K.screen(640, 300, w, hgt, parent), fr = new T.Mesh(new T.BoxGeometry(w + 0.05, hgt + 0.05, 0.03), new T.MeshPhongMaterial({ color: 0x15121c, shininess: 60 })); K.disp.push(fr.geometry, fr.material);
-    var st = new T.Group(); st.position.set(px, 0.06, pz); st.rotation.x = -parent.rotation.x + 0.12; parent.add(st);
-    C.mesh.position.set(0, hgt / 2 + 0.04, 0.018); fr.position.set(0, hgt / 2 + 0.04, 0); st.add(fr); st.add(C.mesh); return C;
+  function padScreen(K, parent, px, pz, w, hgt, top) {   // lies flat on the slanted deck (top = the deck's upper face), facing up like the buttons
+    var C = K.screen(1140, 240, w, hgt, parent), fr = new T.Mesh(new T.BoxGeometry(w + 0.03, 0.014, hgt + 0.03), new T.MeshPhongMaterial({ color: 0x15121c, shininess: 60 })); K.disp.push(fr.geometry, fr.material);
+    fr.position.set(px, top + 0.007, pz); C.mesh.rotation.x = -Math.PI / 2; C.mesh.position.set(px, top + 0.0165, pz); parent.add(fr); parent.add(C.mesh); return C;
   }
   function whMon(K) { if (!K.M) return; var v = padShown(K, K.chip); padPaint(K.M, v, K.entry != null && v < BP_MIN, [[K.spinning ? "הגלגל מסתובב..." : K.free ? "↻ סיבוב חינם! לחצו SPIN" : "LAST WIN ₪" + Math.round(K.lastWin || 0).toLocaleString("en-US"), K.free ? "#ff8ad8" : "#9fc4ff"]]); }
   KIOS.wheel = {
@@ -19890,7 +19889,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       K.W = ws.filter(function (w) { return w.tbl === K.mk.tbl; })[0] || ws[0]; K.dealer = K.H.bots.filter(function (b) { return b.kind === "dealer" && b.tbl === K.mk.tbl; })[0];
       WHL.pads.forEach(function (p) { var pb = K.button({ parent: dk, act: p.act, px: p.px, py: 0.112, h: 0.056, pz: p.pz, w: p.w, d: p.d, c: p.col, t: p.key, x: 0, cw: 240, draw: function (L, t, x) { whPadLabel(L, t, x || 0); } }); K.btns.splice(K.btns.indexOf(pb), 1); });   // v137: the odds pads only show the chances: they are not buttons
       WHL.ctl.forEach(function (c) { K.button({ parent: dk, act: c.act, px: c.px, py: 0.112, h: c.act === "spin" ? 0.07 : 0.06, pz: c.pz, w: c.w, d: c.d, c: c.c, t: c.t, x: c.ink }); });
-      K.M = padScreen(K, dk, -1.18, -0.44, 1.05, 0.46);
+      K.M = padScreen(K, dk, 0.82, 0.235, 1.6, 0.337, 0.08);
       K.chip = whChip(); casBet = K.chip;
       K.entry = null; K.bets = {}; K.free = false; K.lastWin = WHS.win; K.last = WHS.last; K.spinning = false; K.sp = null; K.flick = 0; K.flashKey = null;
       whRefresh(K); K.hud("מקלידים סכום על המקלדת ולוחצים SPIN · E = סיבוב");
@@ -19956,8 +19955,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     dk.rotation.x = wheel ? WHL.th : PLC.th; dk.position.set(0, wheel ? WHL.dy : PLC.dy, wheel ? WHL.dz : 0); root.add(dk);
     dk.add(new T.Mesh(bg, new T.MeshBasicMaterial({ vertexColors: true }))); dk.add(new T.Mesh(lg, new T.MeshBasicMaterial({ map: tex, transparent: true })));
     var S = { disp: [], entry: null, bets: {}, screen: function (w, h, pw, ph, parent) { var cv2 = document.createElement("canvas"); cv2.width = w; cv2.height = h; var tx = new T.CanvasTexture(cv2); tx.anisotropy = 4; var C = { cv: cv2, g: cv2.getContext("2d"), tex: tx }; C.mesh = new T.Mesh(new T.PlaneGeometry(pw, ph), new T.MeshBasicMaterial({ map: tx })); (parent || root).add(C.mesh); return C; } };
-    if (wheel) { S.P = S.screen(1024, 256, 2.4, 0.6, root); S.P.mesh.position.set(0, 0.58, 0.474); S.M = padScreen(S, dk, -1.18, -0.44, 1.05, 0.46); }
-    else S.M = padScreen(S, dk, -0.5, -0.31, 0.78, 0.36);
+    if (wheel) { S.P = S.screen(1024, 256, 2.4, 0.6, root); S.P.mesh.position.set(0, 0.58, 0.474); S.M = padScreen(S, dk, 0.82, 0.235, 1.6, 0.337, 0.08); }
+    else S.M = padScreen(S, dk, 0.405, 0.212, 0.86, 0.181, 0.06);
     return { root: root, S: S, list: list, col: bg.attributes.color, sig: "" };
   }
   function stillPaint(g) {   // only when something on the board changed
@@ -19988,7 +19987,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     build: function (K) {
       var dk = new T.Group(); dk.position.set(0, PLC.dy, 0); dk.rotation.x = PLC.th; K.tg.add(dk);
       PLC.btns.forEach(function (b) { K.button({ parent: dk, act: b.act, px: b.px, py: 0.09, h: b.act === "drop" ? 0.06 : 0.05, pz: b.pz, w: b.w, d: b.d, c: b.c, t: b.t, x: b.ink, cw: b.act === "drop" ? 160 : 192 }); });
-      K.M = padScreen(K, dk, -0.5, -0.31, 0.78, 0.36);
+      K.M = padScreen(K, dk, 0.405, 0.212, 0.86, 0.181, 0.06);
       K.entry = null; PLKH.tbl = K.mk.tbl; K.rt = 0;
       plkHallRepaint(); KIOS.plinko.refresh(K);
       K.hud("מקלידים סכום, בוחרים סיכון ושורות ולוחצים DROP · E = הפלה");
