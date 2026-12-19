@@ -356,3 +356,6 @@ The user threw one at a friend who still saw a little. Causes: with "flashes" of
 
 ### 2026-12-19 · A much bigger smoke cloud
 The user asked for a bigger smoke (the cloud only, the bomb in the hand stays its size: a bigger one was rejected at once). `FX.smoke`: about 9 m wide (was 5) and 4-5 m high, 10-12 s (was 7.5-9). The spots come from three independent fractions of `i` (angle, height, radius); tying height to angle left a hole in the middle. Inside a cloud only the nearest 52 puffs are drawn (`fill`): on a 2560x1440 screen all the layers cut the fps in half.
+
+### 2026-12-19 · Inside the smoke you see nothing
+The user still saw shapes from inside the cloud. `fog()` in `FX` hangs a sheet of smoke 1.15 m in front of the camera, opaque once you are about a metre inside, so only your own hands show; it thins at the edge and fades with the cloud (full for about 7 s).
