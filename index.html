@@ -1392,17 +1392,46 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 .ans, #game .ans { border-radius: 20px !important; }
 #wc .wcmain, #hbToast, .story-now, .story-reward, .story-steps li, .vpay, .note { border-radius: 18px !important; }
 .chkrow .cbox { border-radius: 999px !important; }
-.secretov { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(4, 2, 6, .55); font-family: Fredoka, Arial, sans-serif; }
-.secretov .sc-box { width: min(460px, 92vw); max-height: 86vh; overflow: auto; padding: 16px 18px; border-radius: 22px; background: linear-gradient(180deg, #1c1310, #0e0907); border: 1px solid rgba(201, 161, 74, .45); box-shadow: 0 24px 60px rgba(0, 0, 0, .7); color: #f1e6cc; }
-.secretov .sc-top { display: flex; justify-content: space-between; align-items: center; font-size: 1.25rem; }
-.secretov .sc-x { border: 0; background: rgba(255, 255, 255, .08); color: #f1e6cc; width: 34px; height: 34px; border-radius: 999px; }
-.secretov .sc-say { margin: 6px 0 10px; color: #c9b48a; font-style: italic; }
-.secretov .sc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.secretov li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: rgba(255, 255, 255, .04); }
-.secretov .sc-e { font-size: 1.8rem; } .secretov .sc-t { flex: 1; display: grid; } .secretov .sc-t small { color: #b8a888; font-size: .82rem; }
-.secretov li button { min-width: 92px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(201, 161, 74, .6); background: rgba(201, 161, 74, .15); color: #ffe6a8; font-family: inherit; font-weight: 700; }
-.secretov li button.on { background: rgba(80, 200, 120, .2); border-color: rgba(80, 200, 120, .6); color: #b8f0c8; }
-.secretov .sc-foot { margin: 10px 0 0; font-size: .8rem; color: #9a8a6a; }
+.secretov { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: radial-gradient(ellipse at 50% 45%, rgba(40, 10, 30, .45), rgba(6, 2, 8, .78)); font-family: Fredoka, Arial, sans-serif; }
+/* the secret shop's window looks like its booth: a plum frame with a gold edge, a velvet valance, keyhole wallpaper, the goods on a shelf, price tags as buttons */
+.secretov .sc-box { position: relative; width: min(1060px, 95vw); max-height: 94vh; overflow: hidden auto; border-radius: 30px; background: #5d1f40; border: 3px solid #e2ac45; box-shadow: inset 0 0 0 9px #46152f, 0 30px 70px rgba(0, 0, 0, .6); padding: 9px; color: #fff0da; }
+.secretov .sc-in { position: relative; border-radius: 19px; overflow: hidden; background: #2b6f68 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88'%3E%3Cg fill='%23f0c873' fill-opacity='.17'%3E%3Cpath d='M22 13a6 6 0 0 0-3 11l-3 10h12l-3-10a6 6 0 0 0-3-11zM66 57a6 6 0 0 0-3 11l-3 10h12l-3-10a6 6 0 0 0-3-11z'/%3E%3C/g%3E%3C/svg%3E"); }
+.secretov .sc-in::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 62% 74% at 50% 34%, rgba(255, 205, 130, .42), rgba(255, 190, 110, 0) 70%), radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(10, 20, 26, .5)); pointer-events: none; }
+.secretov .sc-top { position: relative; z-index: 3; height: 116px; display: flex; align-items: flex-start; justify-content: center; padding-top: 17px; filter: drop-shadow(0 7px 7px rgba(0, 0, 0, .38)); }
+.secretov .sc-top::before, .secretov .sc-top::after { content: ""; position: absolute; z-index: -1; inset: 0 0 5px; -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 25px) no-repeat, radial-gradient(ellipse 50% 100% at 50% 0, #000 97%, transparent) 50% 100% / 10% 26px repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 25px) no-repeat, radial-gradient(ellipse 50% 100% at 50% 0, #000 97%, transparent) 50% 100% / 10% 26px repeat-x; background: linear-gradient(90deg, rgba(60, 0, 20, .42), rgba(255, 120, 130, .2) 38%, rgba(60, 0, 20, 0) 62%, rgba(60, 0, 20, .42)) 0 0 / 5% 100%, linear-gradient(#c12a45, #9c1d35); }
+.secretov .sc-top::before { inset: 0; z-index: -2; background: #e9b44e; }
+.secretov .sc-top h2 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 2.1rem; line-height: 1.25; font-weight: 700; color: #ffe6ae; text-shadow: 0 2px 0 rgba(70, 5, 20, .75); }
+.secretov .sc-top svg { width: 42px; height: 42px; flex: none; }
+.secretov .sc-x { position: absolute; top: 15px; inset-inline-end: 16px; width: 42px; height: 42px; padding: 0; border: 2px solid #e9b44e; background: #46152f; color: #ffe6ae; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.secretov .sc-list { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0 18px 20px; display: grid; grid-template-columns: repeat(5, 1fr); }
+.secretov li { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.secretov .sc-pic { position: relative; width: 100%; height: 178px; display: grid; place-items: end center; margin-bottom: 26px; }
+.secretov .sc-pic::after { content: ""; position: absolute; inset: 100% 0 auto; height: 31px; background: linear-gradient(#b87443, #8a5230 9px, #e2ac45 9px, #b98428 13px, #6d3d22 13px, #6d3d22 17px, rgba(0, 0, 0, .36) 17px, transparent); }
+.secretov .sc-pic img { position: relative; z-index: 1; width: 178px; height: 178px; margin-bottom: -17px; filter: drop-shadow(0 5px 3px rgba(0, 0, 0, .34)); transform-origin: 50% 88%; }
+.secretov .sc-pic em { position: absolute; z-index: 2; top: 2px; inset-inline-end: 4px; padding: 3px 11px; border-radius: 999px; background: #ffe6ae; color: #5a1a38; font-style: normal; font-weight: 700; font-size: .9rem; box-shadow: 0 2px 0 rgba(0, 0, 0, .28); }
+.secretov .sc-t { flex: 1; padding: 8px 10px 14px; }
+.secretov .sc-t b { display: block; font-size: 1.28rem; line-height: 1.25; color: #fff3dc; }
+.secretov .sc-t i { display: block; font-style: normal; font-weight: 600; color: #ffd27a; font-size: .95rem; }
+.secretov .sc-t small { display: block; margin-top: 5px; color: #dcefe8; font-size: .93rem; line-height: 1.38; text-wrap: balance; }
+.secretov li .buy { position: relative; min-width: 122px; padding: 10px 14px 10px 32px; border: 0; border-radius: 12px !important; background: #f6dda6; color: #4c1730; font: 700 1.14rem Fredoka, Arial, sans-serif; cursor: pointer; clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 70%, 0 30%); transform-origin: 14px 50%; transition: background .15s, transform .15s; }
+.secretov li .buy::before { content: ""; position: absolute; left: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #215a54; }
+.secretov li .buy:hover { background: #ffedc4; transform: rotate(-3deg); }
+.secretov li .buy:active { transform: scale(.96); }
+.secretov li .buy.no { background: #b9ad92; color: #5e4c4c; }
+.secretov button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.secretov .sc-foot { position: relative; z-index: 1; margin: 0; padding: 11px 20px 12px; background: #46152f; color: #f0d4c2; font-size: 1rem; text-align: center; transition: background .2s, color .2s; }
+.secretov .sc-foot.good { background: #e9b44e; color: #46152f; font-weight: 600; }
+.secretov .sc-foot.bad { background: #b3233c; color: #fff3dc; font-weight: 600; }
+.secretov .sc-cur { position: absolute; z-index: 2; top: 0; bottom: 0; width: 51%; background: linear-gradient(90deg, rgba(60, 0, 20, .5), rgba(255, 120, 130, .18) 38%, rgba(60, 0, 20, 0) 62%, rgba(60, 0, 20, .5)) 0 0 / 46px 100%, #a9213a; visibility: hidden; pointer-events: none; }
+.secretov .sc-cur.a { right: 0; transform: translateX(102%); }
+.secretov .sc-cur.b { left: 0; transform: translateX(-102%); }
+.secretov.opening .sc-cur { visibility: visible; animation: scOpen .75s cubic-bezier(.6, 0, .2, 1) .12s backwards; }
+@keyframes scOpen { from { transform: none; } }
+.secretov li.got img { animation: scHop .45s ease-out; }
+@keyframes scHop { 35% { transform: translateY(-20px) scale(1.06); } 70% { transform: scale(1.05, .93); } }
+@media (max-width: 900px) { .secretov .sc-list { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); row-gap: 14px; } .secretov .sc-pic { height: 140px; } .secretov .sc-pic img { width: 140px; height: 140px; } .secretov .sc-top h2 { font-size: 1.5rem; } }
+@media (max-height: 640px) { .secretov .sc-top { height: 88px; padding-top: 8px; } .secretov .sc-pic { height: 130px; } .secretov .sc-pic img { width: 138px; height: 138px; } }
+@media (prefers-reduced-motion: reduce) { .secretov.opening .sc-cur { visibility: hidden; animation: none; } .secretov li.got img { animation: none; } }
 .sibar { position: absolute; left: 12px; bottom: 96px; z-index: 6; display: flex; gap: 6px; pointer-events: none; }
 .sibar span { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: rgba(12, 9, 18, .78); border: 1px solid rgba(243, 210, 127, .35); color: #f1e6cc; font: 700 .85rem Fredoka, Arial, sans-serif; }
 .sibar b { font-size: 1.1rem; } .sibar kbd { font: 700 .7rem Fredoka, Arial; padding: 0 6px; border-radius: 999px; background: rgba(243, 210, 127, .25); color: #ffe6a8; }
@@ -9196,23 +9225,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             // the rest of the solid things: the vanity
             solidR(VX0 - 0.05, VX1 + 0.05, U0, IU0 + VD + 0.04); solidR(X0 - 0.12, X0 + 0.12, U0, DU0); solidR(X0 - 0.12, X0 + 0.12, DU1, U1); solidR(X0, X1, U0 - 0.12, U0 + 0.12); solidR(X0, X1, U1 - 0.12, U1 + 0.12); solidR(XI - 0.05, X1, U0, U1);
           })();
-          // v247: the secret shop, hidden at the far end of the casino (back wall, east corner, far from the entrance): a dim little booth half hidden
-          // behind a heavy velvet curtain, a shady seller in black, a tiny counter, boxes on a shelf and one weak lamp. E at the gap opens it.
+          // the secret shop, tucked into the far corner of the casino (back wall, east corner): a small velvet kiosk (scBooth) with a seller in a tan coat. E opens it.
           (function () {
-            var A = 47.6, B = 50.8, V0 = 135.8, V1 = 133.6, HH = 2.7, WD2 = 0x1c120c, VEL = 0x5a0c18, i, mid = (V0 + V1) / 2;
-            tableId++;
-            box(WD2, A, HH / 2, Zu(mid), 0.12, HH, V0 - V1); box(WD2, B, HH / 2, Zu(mid), 0.12, HH, V0 - V1); box(0x120a08, (A + B) / 2, HH + 0.05, Zu(mid), B - A + 0.24, 0.1, V0 - V1 + 0.1);
-            box(0x2a1a10, (A + B) / 2, HH - 0.12, Zu(V1), B - A + 0.24, 0.24, 0.12); box(0x8a6a2a, (A + B) / 2, HH - 0.25, Zu(V1 - 0.02), B - A + 0.2, 0.02, 0.06);
-            for (i = 0; i < 10; i++) prim(G.cyl16, "v", i % 2 ? 0x4a0a14 : VEL, A + 0.2 + i * 0.2, (HH - 0.25) / 2, Zu(V1 + 0.05) + (i % 2 ? 0.04 : -0.04), 0, 0.12, HH - 0.25, 0.12, false);
-            box(0x2a1a10, (A + B) / 2, 0.5, Zu(V1 + 0.9), B - A - 0.2, 1.0, 0.5); box(0x3a2416, (A + B) / 2, 1.02, Zu(V1 + 0.9), B - A - 0.15, 0.05, 0.6);
-            box(0x2a1a10, (A + B) / 2, 1.5, Zu(V0 - 0.1), B - A - 0.2, 0.05, 0.4); box(0x2a1a10, (A + B) / 2, 2.0, Zu(V0 - 0.1), B - A - 0.2, 0.05, 0.4);
-            [[0x6a2a1a, -0.9], [0xd8c8a0, -0.5], [0x2a2a40, 0.6], [0x8a7a3a, 1.0]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 1.62, Zu(V0 - 0.12), 0.24, 0.2, 0.18); });
-            [[0xb8913a, -0.7], [0x4a2a6a, 0.2], [0x1a1a1a, 0.9]].forEach(function (p) { box(p[0], (A + B) / 2 + p[1], 2.12, Zu(V0 - 0.12), 0.18, 0.18, 0.16); });
-            cyl(0x2a2a2a, B - 0.5, 1.06, Zu(V1 + 0.9), 0.06, 0.04); cyl(0x2a2a2a, B - 0.5, 1.2, Zu(V1 + 0.9), 0.012, 0.28); cyl(0x3a2a1a, B - 0.5, 1.36, Zu(V1 + 0.9), 0.09, 0.1); ball(0xffc070, B - 0.5, 1.33, Zu(V1 + 0.9), 0.04, 1, true);
-            box(0x111111, B - 0.28, HH - 0.45, Zu(V1 - 0.07), 0.24, 0.24, 0.02); ball(0xffe9b0, B - 0.28, HH - 0.45, Zu(V1 - 0.085), 0.035, 1, true);
-            DEALERS.push({ x: (A + B) / 2 - 0.3, z: Zu(V0 - 0.55), ry: 0, tbl: tableId, role: "guard" });
-            solidR(A - 0.1, B + 0.1, V1 + 0.1, V0 + 0.2); pool((A + B) / 2, V1 + 0.4, 2.2, 0x3a1a10);
-            STS.push({ g: "secret", tbl: tableId, label: "🤫 ...", x: B - 0.6, u: V1 - 0.6, r: 1.2 });
+            var A = 47.5, B = 50.9, V0 = 135.85, V1 = 133.6, mid = (A + B) / 2; tableId++; if (CHAR) scBooth(hall, mid, Zu(V1)); else SCB = [hall, mid, Zu(V1)];
+            DEALERS.push({ x: mid, z: Zu(V1 + 1.2), ry: 0, tbl: tableId, role: "shady" });
+            solidR(A - 0.1, B + 0.1, V1 - 0.3, V0 + 0.2); pool(mid, V1 - 0.7, 2.4, 0x8a6038);
+            STS.push({ g: "secret", tbl: tableId, label: "🤫 ...", x: mid, u: V1 - 0.8, r: 1.5 });
           })();
           // v247: the cashier cage with its LOAN buttons is gone (there are no loans at all); the east wall by the entrance is free
           if (false) (function () {
@@ -10418,7 +10436,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var SKIN = [0xf1c9a5, 0xe0ac86, 0xc68642, 0x8d5524, 0xffdbb4, 0x6f4426], HAIR = [0x1b1209, 0x3b2314, 0x6b4423, 0xc9a23c, 0xa13a1c, 0x8f8f8f, 0x111111, 0xe6e6e6];
           var SUIT = [0x1b1b2a, 0x23232a, 0x3a2a1a, 0x4a1018, 0x1a2a4a, 0x2a2a2a, 0x5a5a66, 0x2a4a7a], DRESS = [0xc4122e, 0x1a6ad0, 0x7a1ab0, 0x118a5a, 0xe0b020, 0x111111, 0xff5aa0, 0xf0e0d0, 0x00a5a5], PANTS = [0x1b1b2a, 0x2a2a38, 0x3a3a46, 0x5a4a3a, 0x20304a], HAWAII = [0xff7a1a, 0x1ab0d0, 0xff4a8a, 0x7adf3a];
           // ---------- people: baked copies of the game's own avatar (same toon look + outlines) ----------
-          var NPC_S = 0.9, LOOKID = 0, NEED = {}, PEND = [], BAKED = {}, FLATM = null, POOLS = { guest: [], dealer: [], teller: [], bar: [], waitress: [], guard: [], tony: [] }, TEXM = {}, extrasDone = false;
+          var NPC_S = 0.9, LOOKID = 0, NEED = {}, PEND = [], BAKED = {}, FLATM = null, POOLS = { guest: [], dealer: [], teller: [], bar: [], waitress: [], guard: [], tony: [], shady: [] }, TEXM = {}, extrasDone = false;
           function pickI(n) { return Math.floor(R() * n); }
           var HS_M = ["short", "short", "short", "short", "bedhead", "afro", "bald"], HS_F = ["halfup", "braid", "bob", "bob", "short"];
           var G_SUIT = [0x1b1b2a, 0x23232a, 0x4a1018, 0x1a2a4a, 0x2a2a2a, 0x5a5a66, 0x2a4a7a, 0x3a2a1a, 0xe8e0d0, 0x14301f], G_DRESS = [0xc4122e, 0x1a6ad0, 0x7a1ab0, 0x118a5a, 0xe0b020, 0x111111, 0xff5aa0, 0xf0e0d0, 0x00a5a5, 0x8a1030], G_PANTS = [0x15151c, 0x22222c, 0x2a2420, 0x2a3040];
@@ -10434,6 +10452,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             else if (role === "bar") { L.sh = 8; L.jacket = 0xf4f0e6; L.pants = 0x15151c; L.hs = fem ? "braid" : "short"; }
             else if (role === "waitress") { L.fem = true; L.jacket = 0x15151c; L.pants = 0x15151c; L.sh = 9; L.hs = pick(["braid", "bob"]); L.tray = true; }
             else if (role === "guard") { L.fem = false; L.jacket = 0x0d0d12; L.pants = 0x0d0d12; L.hs = "short"; L.hr = 0; L.sh = 7; L.tie = 0x15151c; }
+            else if (role === "shady") { L.fem = false; L.sk = 2; L.hr = 2; L.hs = "bald"; L.sh = 7; L.tie = 0x9a2238; L.jacket = 0xb98a52; L.pants = 0x3a2a22; L.sz = 5; }
             else if (role === "tony") { L.fem = false; L.sk = 1; L.hr = 0; L.hs = "bald";   /* v249m: no hair sticking out under the hat */ L.gl = "shades"; L.sh = 7; L.tie = 0xe0b020; L.pn = 0; L.sz = 5; L.jacket = 0x5a0e1c; L.pants = 0x15151c; }
             if (ex) for (var k in ex) L[k] = ex[k];
             return L;
@@ -10442,7 +10461,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             // every game gets its own uniform colours (waistcoat + bow tie), so you can tell the tables apart from across the hall
             var DEAL_STYLE = { blackjack: [0x15151c, 0xcc1133, 4], hilo: [0x2a1550, 0x3dff8a, 2], roulette: [0x4a0f22, 0xe0b020, 3], baccarat: [0x2a2a34, 0x7a3cff, 2], craps: [0x10244a, 0xff8a1a, 2], mines: [0x0e2a1e, 0x3dff9a, 2], poker: [0x0f3a24, 0xd8dde4, 3], horse: [0x5a2a0a, 0xffe066, 2], shop: [0x123a5a, 0x3dff9a, 1], prank: [0x3a0f4a, 0xff49d8, 1] };
             Object.keys(DEAL_STYLE).forEach(function (g) { var ds = DEAL_STYLE[g]; POOLS["dealer_" + g] = []; for (i = 0; i < ds[2]; i++) POOLS["dealer_" + g].push(mkLook("dealer", i % 2 === 1, { vest: ds[0], tie: ds[1] })); });
-            for (i = 0; i < 3; i++) POOLS.teller.push(mkLook("teller", i % 2 === 1)); for (i = 0; i < 4; i++) POOLS.bar.push(mkLook("bar", i % 2 === 1)); for (i = 0; i < 6; i++) POOLS.waitress.push(mkLook("waitress", true)); for (i = 0; i < 4; i++) POOLS.guard.push(mkLook("guard", false)); POOLS.tony.push(mkLook("tony", false)); })();
+            for (i = 0; i < 3; i++) POOLS.teller.push(mkLook("teller", i % 2 === 1)); for (i = 0; i < 4; i++) POOLS.bar.push(mkLook("bar", i % 2 === 1)); for (i = 0; i < 6; i++) POOLS.waitress.push(mkLook("waitress", true)); for (i = 0; i < 4; i++) POOLS.guard.push(mkLook("guard", false)); POOLS.tony.push(mkLook("tony", false)); POOLS.shady.push(mkLook("shady", false)); })();
           function npc(o) { var g = new T.Group(), pose = o.walk ? "walk" : o.dealer || o.role === "bar" || o.role === "teller" ? "deal" : o.seat ? "seat" : o.pose || "stand"; o.pose = pose; g.userData.spec = o; var key = o.L.id; (NEED[key] || (NEED[key] = { L: o.L, poses: {} })).poses[pose] = 1; PEND.push(g); return g; }
           function look(role, poolKey) { var pool = POOLS[poolKey && POOLS[poolKey] ? poolKey : role === "guest" ? "guest" : role] || POOLS.guest; var L = pick(pool); return { role: role, fem: L.fem, L: L, dealer: role === "dealer" || role === "tony", walk: role === "waitress" || role === "guard" ? true : false }; }
           function bandLook(ex) { return mkLook("guest", !!ex.fem, ex); }
@@ -10543,6 +10562,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 var bm2 = lam(0x1a120c); [-1, 1].forEach(function (s) { var br = new T.Mesh(new T.BoxGeometry(0.12, 0.024, 0.02), bm2); br.position.set(s * 0.104, 0.095, CHAR.faceZ(s * 0.104, 0.095) - 0.004); br.rotation.set(0, s * 0.38, s * 0.38); br.userData.face = 1; hd.add(br); });
                 var mo = new T.Mesh(new T.BoxGeometry(0.085, 0.014, 0.014), new T.MeshBasicMaterial({ color: 0x5a2323 })); mo.position.set(0, -0.115, CHAR.faceZ(0, -0.115) - 0.004); mo.userData.face = 1; hd.add(mo); })();
               add(new T.Mesh(new T.SphereGeometry(0.02, 8, 6), lam(0xffffff)), 0.385, 1.7, -0.02);
+            }
+            if (L.role === "shady") {   // the secret shop's seller: a brown felt hat pulled down a little
+              var sf = lam(0x6a4428), sc2 = ink(new T.Mesh(new T.CylinderGeometry(0.25, 0.33, 0.27, 28), sf), 0.012), sb2 = ink(new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.03, 34), sf), 0.012);
+              add(sc2, 0, 2.08, 0.01); sb2.rotation.x = 0.1; add(sb2, 0, 1.975, 0); add(new T.Mesh(new T.CylinderGeometry(0.332, 0.336, 0.06, 28), lam(0x9a2238)), 0, 1.995, 0.01);
             }
             if (L.role === "tony") {
               // wide-brim fedora with a red band, shirt front, gold tie, pocket square and a lit cigar
@@ -15586,6 +15609,157 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (PV.on) pvBuild();
     };
     api.previewTurn = function (d) { PV.tgt = PV.rot + d; PV.resume = performance.now() + 2500; PV.drag = null; };
+    // ---- the secret shop: its five goods (one set of little models, used both on the counter in the casino and for the pictures in the shop's window) and its booth
+    function scKit() {
+      var GG = CHAR.gridGeo, PI2 = Math.PI * 2, K = {};
+      K.rev = function (pts, n) { var m = pts.length - 1; return GG(n || 28, m, function (u, v) { var p = pts[Math.round(v * m)], a = u * PI2; return [Math.cos(a) * p[0], p[1], Math.sin(a) * p[0]]; }); };
+      K.rb = function (w, h, d, r) {   // a box with really rounded edges
+        var S = [[0, 0, 1], [0, 0], [0.3, 0.71], [1, 1], [1, 1, 2], [0.3, 0.71, 2], [0, 0, 2], [0, 0, 3]];
+        return GG(20, 7, function (u, v) { var i = Math.round(u * 20) % 20, c = Math.floor(i / 5), a = (c + (i % 5) / 4) * Math.PI / 2, s = S[Math.round(v * 7)], top = s[2] >= 2, y = top ? h / 2 - r * s[0] : -h / 2 + r * s[0], k = s[2] === 1 || s[2] === 3 ? 0 : 1; return [k * ((c === 0 || c === 3 ? 1 : -1) * (w / 2 - r) + Math.cos(a) * r * s[1]), y, k * ((c < 2 ? 1 : -1) * (d / 2 - r) + Math.sin(a) * r * s[1])]; });
+      };
+      K.tube = function (pts, r, closed, n) { return new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(function (p) { return new T.Vector3(p[0], p[1], p[2]); }), !!closed, closed ? "centripetal" : "catmullrom", 0.5), n || pts.length * 6, r, 8, !!closed); };
+      K.ball = function (r, n) { return new T.SphereGeometry(r, n || 20, Math.round((n || 20) * 0.7)); };
+      K.at = function (g, x, y, z, rx, ry, rz) { if (ry) g.rotateY(ry); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x || 0, y || 0, z || 0); return g; };
+      // parts [geometry, colour, {e: shines by itself, f: cloth that faces the front, nk: no ink line}] -> one geometry; light(normal, position) -> [r, g, b] bakes the light in
+      K.join = function (parts, light, hull) {
+        var P = [], N = [], C = [], I = [], off = 0, c = new T.Color(), L = [1, 1, 1];
+        parts.forEach(function (q) {
+          var g = q[0], o = q[2] || {}, p = g.attributes.position, n = g.attributes.normal, ix = g.index, i; c.setHex(q[1]); if (hull && o.nk) return;
+          for (i = 0; i < p.count; i++) {
+            var nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (o.f && nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            if (hull) { x += nx * hull; y += ny * hull; z += nz * hull; } P.push(x, y, z); N.push(nx, ny, nz);
+            if (!hull) { L = light && !o.e ? light(nx, ny, nz, x, y, z) : [1, 1, 1]; C.push(c.r * L[0], c.g * L[1], c.b * L[2]); }
+          }
+          for (i = 0; i < (ix ? ix.count : p.count); i++) I.push((ix ? ix.getX(i) : i) + off); off += p.count;
+        });
+        var r = new T.BufferGeometry(); r.setAttribute("position", new T.Float32BufferAttribute(P, 3)); r.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); if (!hull) r.setAttribute("color", new T.Float32BufferAttribute(C, 3)); r.setIndex(I); return r;
+      };
+      return K;
+    }
+    // every good stands on y = 0 and is about 0.2 high. p = solid parts, b = soap bubbles [x, y, z, r]
+    function scGoods(K) {
+      var rev = K.rev, rb = K.rb, at = K.at, tube = K.tube, ball = K.ball, G = {}, GOLD = 0xf2bd4b, i;
+      (function () {   // an open pack of cigarettes
+        var p = [[at(rb(0.112, 0.125, 0.052, 0.009), 0, 0.0625, 0), 0xd23b35], [at(rb(0.1145, 0.03, 0.0545, 0.009), 0, 0.048, 0), 0xfff4e2], [at(rb(0.106, 0.04, 0.046, 0.008), 0, 0.128, 0), 0xfff4e2], [at(rb(0.112, 0.05, 0.05, 0.009), 0, 0.152, -0.044, -0.95), 0xd23b35]];
+        p.push([at(rev([[0, 0], [0.017, 0], [0.019, 0.002], [0.017, 0.004], [0, 0.004]], 24), 0, 0.094, 0.0255, Math.PI / 2), GOLD, { nk: 1 }]);
+        [[-0.034, 0.03], [-0.012, 0.052], [0.011, 0.036], [0.034, 0.022]].forEach(function (q) { p.push([at(rev([[0, 0], [0.0098, 0], [0.0105, 0.001], [0.0105, 0.05]], 16), q[0], 0.095 + q[1] - 0.015, 0.004), 0xfffaf0], [at(rev([[0.0107, 0], [0.0107, 0.032], [0.0095, 0.034], [0, 0.034]], 16), q[0], 0.13 + q[1], 0.004), 0xf0a04a]); });
+        G.cig = { p: p, b: [] };
+      })();
+      (function () {   // three rockets in a small tin
+        var p = [[rev([[0, 0], [0.04, 0], [0.043, 0.003], [0.05, 0.07], [0.053, 0.072], [0.053, 0.078], [0.048, 0.079], [0.044, 0.06], [0, 0.06]], 32), 0x2f7f86], [at(rev([[0.0455, 0], [0.0475, 0.002], [0.0482, 0.014], [0.0468, 0.016]], 32), 0, 0.026, 0), GOLD, { nk: 1 }]];
+        [[-0.03, 0.0, 0.3, 0xe8423f, 0xffe9c4, 0xf2bd4b], [0.031, -0.004, -0.27, 0x3f7fe0, 0xffe9c4, 0xe8423f], [0.0, 0.012, 0.02, 0xf6b631, 0xe8423f, 0x7a3fb0]].forEach(function (q, n) {
+          var up = n === 2 ? 0.102 : 0.078, M = function (g, y) { g.translate(0, y + up, 0); g.rotateZ(q[2]); g.translate(q[0] * 0.3, 0.0, q[1]); return g; };
+          p.push([M(rev([[0, 0], [0.004, 0], [0.004, 0.07], [0, 0.07]], 8), -0.055), 0xc08a52], [M(rev([[0, 0], [0.019, 0], [0.021, 0.002], [0.021, 0.074], [0, 0.074]], 24), 0), q[3]], [M(rev([[0.0208, 0], [0.0217, 0.001], [0.0217, 0.016], [0.0208, 0.017]], 24), 0.014), q[4], { nk: 1 }], [M(rev([[0.0208, 0], [0.0217, 0.001], [0.0217, 0.016], [0.0208, 0.017]], 24), 0.046), q[4], { nk: 1 }], [M(rev([[0, 0], [0.027, 0], [0.028, 0.002], [0.027, 0.005], [0.004, 0.045], [0, 0.047]], 24), 0.074), q[5]]);
+        });
+        G.fw = { p: p, b: [] };
+      })();
+      (function () {   // a round smoke bomb with a little cloud on it
+        var b = ball(0.072, 36); b.translate(0, 0.071, 0); var p = [[b, 0x5b4a86], [at(rev([[0, 0], [0.027, 0], [0.029, 0.003], [0.029, 0.018], [0.026, 0.021], [0, 0.021]], 28), -0.028, 0.133, 0, 0, 0, 0.4), GOLD]];
+        p.push([tube([[-0.034, 0.15, 0], [-0.046, 0.176, 0], [-0.03, 0.194, 0.004], [-0.006, 0.19, 0.006], [0.008, 0.202, 0.004]], 0.0042, false, 24), 0xd9c39a], [at(ball(0.0095, 12), 0.01, 0.205, 0.004), 0xffd35a, { e: 1 }]);
+        [[0, 0.064, 0.026], [-0.024, 0.056, 0.019], [0.025, 0.057, 0.021], [0.008, 0.081, 0.018]].forEach(function (q) { var z = Math.sqrt(0.072 * 0.072 - q[0] * q[0] - Math.pow(q[1] - 0.071, 2)), c = ball(q[2], 18); c.scale(1, 1, 0.3); c.rotateY(q[0] * 12); c.translate(q[0], q[1], z - 0.001); p.push([c, 0xf1ecff, { nk: 1 }]); });
+        G.sb = { p: p, b: [] };
+      })();
+      (function () {   // a party popper in mid-pop
+        var p = [], T0 = function (g) { g.rotateZ(-0.5); g.translate(-0.045, 0.012, 0); return g; }, cl = [0xe84f8a, 0xfff0cf], r = function (t) { return 0.011 + 0.034 * t; };
+        for (i = 0; i < 6; i++) { var a = i / 6, b2 = (i + 1) / 6; p.push([T0(rev([[i ? r(a) - 0.001 : 0, a * 0.12], [r(a), a * 0.12 + 0.0006], [r(b2), b2 * 0.12 - 0.0006], [i < 5 ? r(b2) - 0.001 : 0, b2 * 0.12]], 30)), cl[i % 2]]); }
+        p.push([T0(at(rev([[0.044, 0], [0.049, 0.001], [0.05, 0.005], [0.049, 0.009], [0.04, 0.01], [0, 0.006]], 30), 0, 0.117, 0)), GOLD]);
+        var C2 = [0x43b6e8, 0xffd23f, 0x7ad06a, 0xe8423f, 0xb06ae0];
+        [[0.03, 0.15, 0.02, 0], [0.058, 0.17, -0.01, 1], [0.08, 0.142, 0.016, 2], [0.02, 0.186, 0.004, 3], [0.06, 0.205, 0.012, 4], [0.094, 0.18, 0.004, 0], [0.1, 0.112, 0.01, 3], [0.036, 0.212, -0.008, 1], [0.088, 0.21, -0.004, 2]].forEach(function (q, n) { p.push([at(rb(0.017, 0.013, 0.004, 0.0019), q[0], q[1], q[2], n * 0.9, n * 0.7, n * 1.3), C2[q[3]]]); });
+        [[[0.018, 0.13, 0.01], [0.006, 0.152, 0.014], [0.018, 0.17, 0.004], [0.002, 0.188, 0.01], [0.01, 0.208, 0.002]], [[0.05, 0.118, 0.012], [0.074, 0.12, 0.02], [0.084, 0.1, 0.012], [0.108, 0.096, 0.016], [0.114, 0.078, 0.01]]].forEach(function (q, n) { p.push([tube(q, 0.0034, false, 28), n ? 0x43b6e8 : 0xffd23f]); });
+        G.cf = { p: p, b: [] };
+      })();
+      (function () {   // a bottle of soap bubbles with its wand
+        var p = [[rev([[0, 0], [0.038, 0], [0.043, 0.004], [0.044, 0.012], [0.044, 0.074], [0.041, 0.088], [0.03, 0.1], [0.025, 0.106], [0.025, 0.112], [0, 0.112]], 32), 0x4fb4e6], [at(rev([[0.0435, 0], [0.0449, 0.001], [0.0449, 0.036], [0.0435, 0.037]], 32), 0, 0.022, 0), 0xfff4e2, { nk: 1 }], [at(rev([[0, 0], [0.029, 0], [0.0305, 0.002], [0.0305, 0.02], [0.029, 0.022], [0, 0.022]], 28), 0, 0.108, 0), 0xf07aa8]];
+        p.push([rev([[0, 0.12], [0.0045, 0.12], [0.0045, 0.168], [0, 0.168]], 10), 0xf07aa8], [at(new T.TorusGeometry(0.019, 0.0045, 10, 28), 0, 0.185, 0), 0xf07aa8]);
+        [0, 1, 2].forEach(function (n) { var d = ball([0.0095, 0.007, 0.005][n], 14); d.scale(1, 1, 0.3); d.translate([-0.006, 0.01, 0.004][n], [0.036, 0.047, 0.031][n], 0.0442); p.push([d, 0x8fd2f2, { nk: 1 }]); });
+        G.bb = { p: p, b: [[0.062, 0.15, 0.006, 0.026], [-0.056, 0.172, -0.004, 0.019], [0.05, 0.205, -0.004, 0.014], [-0.067, 0.122, 0.016, 0.012]] };
+      })();
+      return G;
+    }
+    var SCP = null, SCB;
+    api.secretPics = function () {   // pictures of the goods for the shop's window: drawn once, then the small renderer is given back
+      if (SCP) return SCP; SCP = {};
+      try {
+        var cv = document.createElement("canvas"), r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new T.Scene(), c = new T.PerspectiveCamera(24, 1, 0.05, 10), K = scKit(), G = scGoods(K), l1 = new T.DirectionalLight(0xfff0d8, 0.72), l2 = new T.DirectionalLight(0xffc27a, 0.3), dsp = [];
+        r.setPixelRatio(1); r.setSize(340, 340, false); r.setClearColor(0, 0); l1.position.set(-0.6, 1.2, 1); l2.position.set(1, 0.3, 0.3); s.add(l1, l2, new T.HemisphereLight(0xffffff, 0x9a6f86, 0.52)); c.position.set(0, 0.19, 0.62); c.lookAt(0, 0.112, 0);
+        var m = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x4a4038, shininess: 46 }), bm = new T.MeshPhongMaterial({ color: 0xdff6ff, emissive: 0x4a8fb0, transparent: true, opacity: 0.55, specular: 0xffffff, shininess: 120, depthWrite: false }), wm = new T.MeshBasicMaterial({ color: 0xffffff }), im = inkMat.clone();
+        Object.keys(G).forEach(function (k) {
+          var g = new T.Group(), a = K.join(G[k].p), h = K.join(G[k].p, null, 0.0024); g.add(new T.Mesh(a, m), new T.Mesh(h, im)); dsp.push(a, h);
+          G[k].b.forEach(function (q) { var b = new T.Mesh(new T.SphereGeometry(q[3], 28, 20), bm), w = new T.Mesh(new T.SphereGeometry(q[3] * 0.2, 10, 8), wm); b.position.set(q[0], q[1], q[2]); w.position.set(q[0] - q[3] * 0.42, q[1] + q[3] * 0.45, q[2] + q[3] * 0.7); g.add(b, w); dsp.push(b.geometry, w.geometry); });
+          g.rotation.y = k === "cig" ? -0.42 : k === "cf" ? 0 : -0.2; s.add(g); r.render(s, c); SCP[k] = cv.toDataURL("image/png"); s.remove(g);
+        });
+        dsp.concat([m, bm, wm, im]).forEach(function (g) { g.dispose(); }); r.dispose(); r.forceContextLoss();
+      } catch (e) { /* the window works without pictures too */ }
+      return SCP;
+    };
+    // the booth: a small puppet-theatre kiosk. An arched window in a plum front with velvet drapes tied to its sides, the goods on the counter, a warm papered
+    // room with shelves behind the seller, and one sign: a gold keyhole. The light is baked into the colours, so it stays warm whatever the hall does. 5 draws in all
+    function scBooth(parent, X, Z) {
+      var K = scKit(), G = scGoods(K), rev = K.rev, rb = K.rb, at = K.at, tube = K.tube, GG = CHAR.gridGeo, OUT = [], IN = [], HUL = [], BUB = [], GOLD = 0xe2ac45, PLUM = 0x6b2348, PLUM2 = 0x521936, VEL = 0xb3233c, WAL = 0x8a5230, g0 = new T.Group(), i;
+      var HW = 1.27, Y0 = 1.0, YS = 1.82, RI = 0.62, W2 = 1.68, TOP = 2.84, D = 2.15;
+      function arch(x) { var k = Math.max(0, 1 - x * x / (HW * HW)); return YS + RI * Math.sqrt(k); }
+      function lamp(nx, ny, nz, x, y, z) { var dx = -x * 0.8, dy = 2.3 - y, dz = -0.5 - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, w = Math.max(0, (nx * dx + ny * dy + nz * dz) / d * 0.75 + 0.25) * 1.5 / (1 + d * d * 0.34), a = 0.26 + 0.05 * ny + 0.16 * Math.max(0, nz); return [a + w, a * 0.9 + w * 0.8, a * 0.9 + w * 0.56]; }
+      function hallL(nx, ny, nz, x, y) { var k = 0.5 + 0.1 * ny + 0.42 * Math.max(0, nx * -0.34 + ny * 0.6 + nz * 0.72), f = 0.72 + 0.28 * Math.min(1, Math.max(0, y) / 0.7); k *= f; return [k * 1.04, k, k * 0.98]; }
+      function out(g, c, o) { OUT.push([g, c, o]); }
+      function ins(g, c, o) { IN.push([g, c, o]); }
+      function ringPts(a0, a1, b0, b1) {   // a rectangle with round corners, points close together so the curve through them stays straight
+        var e = 0.045, o = [], C = [[a1 - e, b1 - e], [a0 + e, b1 - e], [a0 + e, b0 + e], [a1 - e, b0 + e]], q, n, a, p0, p1;
+        for (q = 0; q < 4; q++) { for (n = 0; n < 5; n++) { a = (q + n / 4) * Math.PI / 2; o.push([C[q][0] + Math.cos(a) * e, C[q][1] + Math.sin(a) * e]); } p0 = o[o.length - 1]; a = (q + 1) * Math.PI / 2; p1 = [C[(q + 1) % 4][0] + Math.cos(a) * e, C[(q + 1) % 4][1] + Math.sin(a) * e]; [0.05, 0.35, 0.65, 0.95].forEach(function (k) { o.push([p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k]); }); }
+        return o;
+      }
+      // the front with its arched window
+      var sh = new T.Shape(), ho = new T.Path(); sh.moveTo(-W2, 0); sh.lineTo(W2, 0); sh.lineTo(W2, TOP); sh.lineTo(-W2, TOP); sh.closePath(); ho.moveTo(-HW, Y0); ho.lineTo(-HW, YS); ho.absellipse(0, YS, HW, RI, Math.PI, 0, true, 0); ho.lineTo(HW, Y0); ho.closePath(); sh.holes.push(ho);
+      out(at(new T.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 40 }), 0, 0, -0.1), PLUM);
+      var ap = [[-HW, Y0, 0.012], [-HW, (Y0 + YS) / 2, 0.012]]; for (i = 0; i <= 20; i++) { var an = Math.PI * (1 - i / 20); ap.push([Math.cos(an) * HW, YS + Math.sin(an) * RI, 0.012]); } ap.push([HW, (Y0 + YS) / 2, 0.012], [HW, Y0, 0.012]); out(tube(ap, 0.034, false, 110), GOLD);
+      out(at(rb(2 * W2 + 0.12, 0.16, 0.2, 0.03), 0, 0.08, -0.02), PLUM2);
+      [-1, 0, 1].forEach(function (q) { var c = q * 1.07, w = 0.47; out(at(rb(w * 2 - 0.05, 0.58, 0.03, 0.012), c, 0.56, 0.0), PLUM2); out(tube(ringPts(c - w, c + w, 0.26, 0.86).map(function (p) { return [p[0], p[1], 0.016]; }), 0.016, true, 144), GOLD); });
+      // corner posts, the sides, the roof and its cornice
+      [-1, 1].forEach(function (q) {
+        out(at(rb(0.16, TOP, 0.16, 0.04), q * W2, TOP / 2, -0.04), PLUM2); out(at(rev([[0, 0], [0.12, 0], [0.13, 0.02], [0.1, 0.05], [0.09, 0.08], [0, 0.08]], 24), q * W2, 0.16, -0.04), GOLD); out(at(rev([[0, 0], [0.09, 0], [0.1, 0.03], [0.13, 0.06], [0.13, 0.08], [0, 0.08]], 24), q * W2, TOP - 0.1, -0.04), GOLD);
+        out(at(rb(0.1, TOP, D, 0.02), q * (W2 - 0.03), TOP / 2, -D / 2 - 0.05), PLUM);
+        [-0.62, -1.55].forEach(function (z) { [[0.26, 0.86], [1.02, 2.5]].forEach(function (h) { out(at(rb(0.03, h[1] - h[0] - 0.06, 0.74, 0.012), q * (W2 + 0.02), (h[0] + h[1]) / 2, z), PLUM2); out(tube(ringPts(z - 0.4, z + 0.4, h[0], h[1]).map(function (p) { return [q * (W2 + 0.034), p[1], p[0]]; }), 0.016, true, 144), GOLD); }); });
+      });
+      out(at(rb(2 * W2 + 0.26, 0.15, D + 0.34, 0.04), 0, TOP + 0.05, -D / 2), PLUM2); out(at(rb(2 * W2 + 0.32, 0.045, D + 0.4, 0.02), 0, TOP + 0.14, -D / 2), GOLD); out(at(rb(2 * W2 + 0.2, 0.035, D + 0.28, 0.015), 0, TOP - 0.03, -D / 2), GOLD);
+      // the sign: a gold medal with a keyhole that lets the light out
+      var md = function (g, z) { g.rotateX(Math.PI / 2); g.translate(0, TOP + 0.05, z); return g; }, kh = new T.Shape();
+      out(md(rev([[0, 0], [0.33, 0], [0.35, 0.02], [0.35, 0.05], [0.33, 0.07], [0.3, 0.075], [0.285, 0.06], [0, 0.06]], 56), 0.12), GOLD); out(md(rev([[0, 0], [0.28, 0], [0.282, 0.006], [0, 0.008]], 56), 0.176), PLUM2);
+      kh.absarc(0, 0.055, 0.085, -0.95, Math.PI + 0.95, false); kh.lineTo(-0.095, -0.17); kh.quadraticCurveTo(0, -0.19, 0.095, -0.17); kh.closePath(); out(at(new T.ExtrudeGeometry(kh, { depth: 0.008, bevelEnabled: false, curveSegments: 28 }), 0, TOP + 0.05, 0.186), 0xffd98a, { e: 1 });
+      // the counter
+      ins(at(rb(2 * HW + 0.2, 0.07, 0.66, 0.025), 0, Y0 + 0.005, 0.03), WAL); out(at(rb(2 * HW + 0.22, 0.022, 0.02, 0.008), 0, Y0 - 0.005, 0.362), GOLD);
+      // velvet: a drape tied to each side, a scalloped one across the top with a gold fringe
+      [-1, 1].forEach(function (q) {
+        ins(GG(70, 34, function (u, v) { var y = 2.46 - v * (2.46 - Y0 - 0.04), w = y > 1.46 ? 0.25 + 0.66 * Math.pow((y - 1.46) / 1.0, 1.6) : 0.25 + 0.14 * Math.sin((1.46 - y) / 0.42 * Math.PI / 2), k = Math.min(1, w / 0.5); return [q * (HW + 0.06 - u * w), y, -0.17 + 0.036 * Math.sin(u * Math.PI * 11) * (0.55 + 0.45 * k) + 0.05 * Math.sin(u * Math.PI)]; }, { closed: false }), VEL, { f: 1 });
+        ins(tube([[q * (HW + 0.05), 1.5, -0.1], [q * (HW - 0.1), 1.45, -0.06], [q * (HW - 0.215), 1.455, -0.1]], 0.02, false, 20), GOLD); ins(at(rev([[0, 0], [0.028, 0.004], [0.022, 0.085], [0.014, 0.095], [0.019, 0.11], [0.012, 0.125], [0, 0.128]], 18), q * (HW - 0.16), 1.31, -0.05), GOLD);
+      });
+      var NS = 7, vb = function (x, u) { return arch(x * 0.985) - 0.1 - 0.13 * Math.pow(Math.abs(Math.sin(u * Math.PI * NS)), 0.75); }, fr = [];
+      ins(GG(168, 10, function (u, v) { var x = (u * 2 - 1) * HW * 0.995, t = arch(x * 0.985) + 0.08, b = vb(x, u); return [x, t + (b - t) * v, -0.115 + 0.018 * Math.sin(u * Math.PI * NS * 4) * v + 0.02 * v]; }, { closed: false }), VEL, { f: 1 });
+      for (i = 0; i <= 168; i++) { var fu = i / 168, fx = (fu * 2 - 1) * HW * 0.995; fr.push([fx, vb(fx, fu), -0.09]); } ins(tube(fr, 0.013, false, 340), GOLD);
+      // the room behind: floor, ceiling, shelves and what stands on them
+      ins(at(rb(2 * W2 - 0.1, 0.04, D, 0.01), 0, 0.02, -D / 2 - 0.1), 0x3a2014); ins(at(rb(2 * W2 - 0.1, 0.06, D, 0.01), 0, TOP - 0.1, -D / 2 - 0.1), 0x3a1a2a);
+      [1.24, 1.68, 2.12].forEach(function (y) { [-1, 1].forEach(function (q) { ins(at(rb(0.98, 0.045, 0.34, 0.015), q * 1.1, y, -D + 0.2), WAL); ins(at(rb(0.98, 0.014, 0.012, 0.004), q * 1.1, y, -D + 0.375), GOLD); }); });
+      var Zs = -D + 0.22, Y1 = 1.263, Y2 = 1.703, Y3 = 2.143;
+      function jar(x, y, c, h) { ins(at(rev([[0, 0], [0.06, 0], [0.072, 0.008], [0.074, h * 0.7], [0.06, h * 0.86], [0.045, h * 0.9], [0.045, h * 0.95], [0, h * 0.95]], 28), x, y, Zs), c); ins(at(rev([[0, 0], [0.052, 0], [0.056, 0.006], [0.056, 0.03], [0.05, 0.036], [0, 0.036]], 24), x, y + h * 0.93, Zs), GOLD); }
+      function parcel(x, y, c, w, h, r) { ins(at(rb(w, h, w * 0.8, 0.014), x, y + h / 2, Zs, 0, r), c); ins(at(rb(w * 0.16, h + 0.006, w * 0.8 + 0.006, 0.006), x, y + h / 2, Zs, 0, r), GOLD); }
+      jar(-1.36, Y1, 0x4f9fd0, 0.27); parcel(-1.06, Y1, 0xd2553f, 0.22, 0.17, 0.2); jar(-0.8, Y1, 0xe7b04a, 0.2); parcel(-1.32, Y2, 0x7a55a8, 0.24, 0.22, -0.15); jar(-1.0, Y2, 0x5fb27a, 0.24); jar(-0.8, Y2, 0xe27aa0, 0.19);
+      parcel(0.82, Y1, 0x3f8f95, 0.2, 0.2, -0.2); jar(1.1, Y1, 0xe27aa0, 0.25); jar(1.36, Y1, 0x8a6ad0, 0.2); jar(0.82, Y2, 0xe0693f, 0.25); parcel(1.14, Y2, 0xe7b04a, 0.25, 0.16, 0.12); jar(1.4, Y2, 0x4f9fd0, 0.22); parcel(-1.05, Y3, 0x3f8f95, 0.26, 0.15, 0.1); parcel(1.08, Y3, 0xd2553f, 0.26, 0.16, -0.1);
+      // the goods on the counter, each on a little round stand
+      ["cig", "fw", "sb", "cf", "bb"].forEach(function (k, n) {
+        var x = (2 - n) * 0.4, S = 1.5, M = new T.Matrix4().makeRotationY(k === "cf" ? 0 : -x * 0.35 - 0.12).scale(new T.Vector3(S, S, S)).setPosition(x, Y0 + 0.07, 0.12);
+        ins(at(rev([[0, 0], [0.135, 0], [0.145, 0.008], [0.145, 0.022], [0.135, 0.03], [0, 0.03]], 36), x, Y0 + 0.04, 0.12), PLUM2); ins(at(rev([[0.143, 0], [0.149, 0.003], [0.149, 0.009], [0.143, 0.012]], 36), x, Y0 + 0.049, 0.12), GOLD);
+        G[k].p.forEach(function (q) { q[0].applyMatrix4(M); IN.push(q); HUL.push(q); });
+        G[k].b.forEach(function (b) { var v = new T.Vector3(b[0], b[1], b[2]).applyMatrix4(M), r = b[3] * S, bg = new T.SphereGeometry(r, 24, 16), sg = new T.SphereGeometry(r * 0.2, 8, 6); bg.translate(v.x, v.y, v.z); BUB.push([bg, 0xcfeeff]); sg.translate(v.x - r * 0.42, v.y + r * 0.45, v.z + r * 0.7); IN.push([sg, 0xffffff, { e: 1 }]); });
+      });
+      // the wallpaper: small gold keyholes on warm green
+      var wc = document.createElement("canvas"), c = wc.getContext("2d"); wc.width = wc.height = 256; c.fillStyle = "#2f7a72"; c.fillRect(0, 0, 256, 256); c.fillStyle = "rgba(255,255,255,.045)"; c.fillRect(0, 0, 64, 256); c.fillRect(128, 0, 64, 256); c.fillStyle = "#d9b25e";
+      [[32, 64], [96, 192], [160, 64], [224, 192]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1] - 6, 9, 0, 6.3); c.fill(); c.beginPath(); c.moveTo(p[0] - 4, p[1]); c.lineTo(p[0] + 4, p[1]); c.lineTo(p[0] + 8, p[1] + 20); c.lineTo(p[0] - 8, p[1] + 20); c.fill(); });
+      var wt = new T.CanvasTexture(wc); wt.wrapS = wt.wrapT = T.RepeatWrapping; wt.anisotropy = 8;
+      function wall(w, x, z, ry) { var g = new T.PlaneGeometry(w, TOP, 16, 14), U = g.attributes.uv, q; for (q = 0; q < U.count; q++) U.setXY(q, U.getX(q) * w / 0.62, U.getY(q) * TOP / 0.62); g.rotateY(ry); g.translate(x, TOP / 2, z); return g; }
+      var WL = [wall(2 * W2, 0, -D, 0), wall(D, -W2 + 0.09, -D / 2, Math.PI / 2), wall(D, W2 - 0.09, -D / 2, -Math.PI / 2)], wg = K.join(WL.map(function (g) { return [g, 0xffffff]; }), lamp), wu = []; WL.forEach(function (g) { var a = g.attributes.uv.array; for (var q = 0; q < a.length; q++) wu.push(a[q]); }); wg.setAttribute("uv", new T.Float32BufferAttribute(wu, 2));
+      var vm = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+      [[K.join(OUT.filter(function (q) { return q; }), hallL), vm], [K.join(IN, lamp), vm], [wg, new T.MeshBasicMaterial({ vertexColors: true, map: wt })], [K.join(HUL, null, 0.0032), inkMat], [K.join(BUB), new T.MeshBasicMaterial({ color: 0xd8f2ff, transparent: true, opacity: 0.42, depthWrite: false })]].forEach(function (q) { g0.add(new T.Mesh(q[0], q[1])); });
+      g0.position.set(X, 0, Z); parent.add(g0); return g0;
+    }
+    if (SCB) scBooth(SCB[0], SCB[1], SCB[2]);   // the hall is built before the shape helpers (CHAR) exist
     var TH = null;
     api.thumb = function (role, look, field, i) {
       try {
@@ -19125,11 +19299,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }, 33);
   // v247: the secret shop: things to use up, just for fun (no effect on money or luck). The things to wear were taken out (the user, 2026-12-19).
   var SECRET = [
-    { use: "cig", q: 5, e: "🚬", n: "חפיסת סיגריות (5)", en: "Pack of cigarettes (5)", d: "מדליקים סיגריה: היא בפה שלכם ומעלה עשן עד שנגמרת. אחרי 5 החפיסה ריקה.", p: 5000 },
-    { use: "fw", q: 3, e: "🎆", n: "זיקוקים (3)", en: "Fireworks (3)", d: "זיקוק שמתפוצץ בצבעים מעליכם. כל החברים רואים.", p: 20000 },
-    { use: "sb", q: 2, e: "💨", n: "פצצת עשן (2)", en: "Smoke bomb (2)", d: "ענן עשן סמיך מסביבכם לכמה שניות. מושלם להיעלמות דרמטית.", p: 12000 },
-    { use: "cf", q: 5, e: "🎉", n: "קונפטי (5)", en: "Confetti (5)", d: "פיצוץ של ניירות צבעוניים לידכם. בדיוק בשביל ניצחון גדול.", p: 6000 },
-    { use: "bb", q: 5, e: "🫧", n: "בועות סבון (5)", en: "Soap bubbles (5)", d: "ענן של בועות שעולות לאט לאוויר ומתפוצצות.", p: 4000 }
+    { use: "cig", q: 5, e: "🚬", n: "סיגריות", en: "Cigarettes", d: "מדליקים, והיא מעלה עשן עד שהיא נגמרת.", p: 5000 },
+    { use: "fw", q: 3, e: "🎆", n: "זיקוקים", en: "Fireworks", d: "מתפוצצים בהמון צבעים מעליכם.", p: 20000 },
+    { use: "sb", q: 2, e: "💨", n: "פצצת עשן", en: "Smoke bomb", d: "ענן סמיך לכמה שניות, להיעלמות דרמטית.", p: 12000 },
+    { use: "cf", q: 5, e: "🎉", n: "קונפטי", en: "Confetti", d: "ניירות צבעוניים באוויר, לניצחון גדול.", p: 6000 },
+    { use: "bb", q: 5, e: "🫧", n: "בועות סבון", en: "Soap bubbles", d: "עולות לאט לאוויר ומתפוצצות.", p: 4000 }
   ];
   // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), with a small bar on screen and keys Z / X / Y
   var SINV = {}; try { SINV = JSON.parse(store("local", "dd-sinv") || "{}") || {}; } catch (e) { SINV = {}; }
@@ -19207,16 +19381,27 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     window.__freeAt = performance.now(); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } keys = {};
     function close() { ov.hidden = true; document.removeEventListener("keydown", onKey, true); if (window.tryLock) setTimeout(tryLock, 0); }
     function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
+    var KEY = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5" fill="#e9b44e"/><circle cx="22" cy="22" r="16" fill="#46152f"/><path d="M22 11a6.2 6.2 0 0 0-3.2 11.5L16 33h12l-2.8-10.5A6.2 6.2 0 0 0 22 11z" fill="#ffe6ae"/></svg>', rows = [], sayT = 0, pics = world && world.secretPics ? world.secretPics() : {};
+    function fresh() { rows.forEach(function (r) { var n = SINV[r.it.use] || 0; r.em.hidden = !n; r.em.textContent = L("יש לכם " + n, "You have " + n); r.bu.classList.toggle("no", localTotal() - r.it.p < STORY_MIN); }); }
+    function say(t, bad) {   // the seller answers at the bottom of the window (the game's own messages are hidden behind it)
+      var f = ov.querySelector(".sc-foot"); clearTimeout(sayT); f.className = "sc-foot" + (t ? bad ? " bad" : " good" : ""); f.textContent = t || L("ששש... לא ראיתם אותי. זה רק בשביל הכיף, והחברים שלכם רואים הכול.", "Shh... you never saw me. It's just for fun, and your friends see it all.");
+      if (t) sayT = setTimeout(function () { say(); }, 2600);
+    }
     function draw() {
-      ov.innerHTML = '<div class="sc-box"><div class="sc-top"><b>🤫 ' + L("החנות הסודית", "The secret shop") + '</b><button type="button" class="sc-x">✕</button></div><p class="sc-say">' + L("\"ששש... לא ראית אותי. מה בא לך?\"", "\"Shh... you never saw me. What'll it be?\"") + '</p><ul class="sc-list"></ul><p class="sc-foot">' + L("רק בשביל הכיף: הדברים האלה לא משנים כסף או מזל. החברים שלכם רואים אותם.", "Just for fun: these change no money or luck. Your friends see them.") + '</p></div>';
-      ov.querySelector(".sc-x").onclick = close;
-      var ul = ov.querySelector(".sc-list");
-      SECRET.forEach(function (it) {
-        // v247: things you use up (they go into your bag, keys Z / X / Y)
-        var lu = cge("li", "", ""); lu.innerHTML = '<span class="sc-e">' + it.e + '</span><div class="sc-t"><b></b><small></small></div>'; lu.querySelector("b").textContent = L(it.n, it.en) + " · " + L("יש לכם: ", "you have: ") + (SINV[it.use] || 0); lu.querySelector("small").textContent = it.d;
-        var bu = cge("button", "buy", money(it.p)); bu.type = "button"; bu.onclick = function () { if (!(SINV[it.use] > 0) && hbFull()) { btoast(hbFullTxt(), false); return; } if (localTotal() - it.p < STORY_MIN) { btoast(L("אין לכם מספיק כסף.", "Not enough money."), false); return; } casApply(-it.p); SINV[it.use] = (SINV[it.use] || 0) + it.q; sinvSave(); sfx("chip"); btoast(it.e + " " + L("נכנס לאינבנטורי!", "In your inventory!"), true); draw(); };
-        lu.appendChild(bu); ul.appendChild(lu);
+      ov.innerHTML = '<div class="sc-box" role="dialog"><div class="sc-in"><div class="sc-top"><h2>' + KEY + '<span></span></h2><button type="button" class="sc-x">✕</button></div><ul class="sc-list"></ul><i class="sc-cur a"></i><i class="sc-cur b"></i><p class="sc-foot" role="status"></p></div></div>';
+      var ttl = L("החנות הסודית", "The secret shop"), ul = ov.querySelector(".sc-list"), x = ov.querySelector(".sc-x"); ov.querySelector("h2 span").textContent = ttl; ov.firstChild.setAttribute("aria-label", ttl); x.setAttribute("aria-label", L("סגירה", "Close")); x.onclick = close;
+      say();
+      SECRET.forEach(function (it) {   // things you use up (they go into your bag, keys Z / X / Y)
+        var li = document.createElement("li"); li.innerHTML = '<div class="sc-pic"><img alt=""><em></em></div><div class="sc-t"><b></b><i></i><small></small></div><button type="button" class="buy"></button>';
+        var bu = li.querySelector(".buy"), nm = L(it.n, it.en);
+        if (pics[it.use]) li.querySelector("img").src = pics[it.use]; li.querySelector("b").textContent = nm; li.querySelector(".sc-t i").textContent = L(it.q + " בחבילה", it.q + " in a pack"); li.querySelector("small").textContent = it.d; bu.textContent = money(it.p); bu.setAttribute("aria-label", L("לקנות ", "Buy ") + nm + ", " + money(it.p));
+        bu.onclick = function () {
+          if (!(SINV[it.use] > 0) && hbFull()) { say(hbFullTxt(), true); return; } if (localTotal() - it.p < STORY_MIN) { say(L("אין לכם מספיק כסף בשביל זה.", "You don't have enough money for this."), true); return; }
+          casApply(-it.p); SINV[it.use] = (SINV[it.use] || 0) + it.q; sinvSave(); sfx("chip"); say(L("נוסף לאינבנטורי שלכם: " + nm, "Added to your inventory: " + nm)); li.classList.remove("got"); void li.offsetWidth; li.classList.add("got"); fresh();
+        };
+        rows.push({ it: it, em: li.querySelector("em"), bu: bu }); ul.appendChild(li);
       });
+      fresh(); ov.classList.add("opening"); setTimeout(function () { ov.classList.remove("opening"); }, 950);
     }
     draw(); ov.hidden = false; document.addEventListener("keydown", onKey, true);
   }

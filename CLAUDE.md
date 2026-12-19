@@ -328,3 +328,9 @@ The user asked for nicer sunbeds and parasols in the lobby (they were flat boxes
 
 ### 2026-12-19 · Secret shop: no more things to wear
 The user asked to take out everything you wear (cigar, sunglasses, gold chain, moustache, gold tooth). Only the five things you use up are left in `SECRET`; `secretOwned` / `secretWear` / `dd-secret` are gone. The models behind the `look.x` bits stay in `makeAvatar` (other characters and a lit cigarette use them). `look.x` was never loaded from the save, so nobody keeps an old item on after a reload.
+
+### 2026-12-19 · Secret shop redesigned (booth and window)
+The user asked for a really high-quality look. One idea for both: a small velvet puppet-theatre kiosk with a gold keyhole (plum, gold, red velvet, green keyhole wallpaper).
+- `scKit` (rounded shapes, `join` merges parts and bakes light into vertex colours), `scGoods` (the five goods as little models), `scBooth` (the kiosk, 5 draws; built at the end of `buildWorld` through `SCB` because the hall is built before `CHAR` exists), `api.secretPics` (pictures of the same models, drawn once on first open with a temporary renderer, about 0.1 s behind the closed curtain).
+- Seller: new NPC role `shady` (tan coat, brown hat). The station is in front of the middle of the counter.
+- Window (`secretOpen`, `.secretov`): curtains open once, goods on a shelf, price tags are the buy buttons (greyed when you can't afford it), a "you have N" badge, and the seller's line at the bottom shows every message (`say`), because the game's own messages are hidden behind the window.
