@@ -303,3 +303,6 @@ The user: the thinnest man was too big, the thinnest woman too thin; chose man 3
 
 ### 2026-12-19 · Stubble without a patch
 The user: only the little hairs, no cream layer behind them. `buildFacialHair` skips the beard sheet for `b === 1` (plain crowds keep it, they have no hairs) and the hairs lie on the skin.
+
+### 2026-12-19 · The inventory is on screen everywhere
+The user: the 4 places (1-4) should show in the casino, the lobby and the studio. `hbHere()` replaced `hbInHall()`; the held drink stays in the hand between places. `hbHands()` (carrying money or the basketball) puts the glass away and refuses a new one. In the studio and lobby the bar sits above the players' name chips (CSS `#game:not(.offstage) #hb`). While you pick a topic, 1-4 still pick the topic.

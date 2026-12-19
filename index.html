@@ -871,7 +871,10 @@ body::after {
 .hbs.emp:hover { transform: none; border-color: rgba(255, 255, 255, .12); }
 .hbs.on { border-color: var(--gold-2); background: linear-gradient(180deg, rgba(86, 64, 18, .92), rgba(40, 28, 8, .92)); box-shadow: 0 0 16px rgba(243, 210, 127, .45), inset 0 1px 0 rgba(255, 255, 255, .22); }
 #hbToast { background: rgba(12, 9, 18, .88); border: 1px solid rgba(243, 210, 127, .3); border-radius: 12px; }
-@media (min-width: 521px) { #hbToast { bottom: 94px; } }   /* clears the hotbar on wide phones in landscape (was overlapping by a few px) */
+@media (min-width: 521px) { #hbToast { bottom: 94px; } }
+/* studio and lobby: the players' name chips sit at the very bottom, the inventory goes above them */
+@media (min-width: 521px) { #game:not(.offstage) #hb { bottom: 44px; } #game:not(.offstage) #hbToast { bottom: 128px; } }
+@media (min-width: 521px) and (hover: hover) { #game:not(.offstage) .stambar { bottom: 126px; } }   /* clears the hotbar on wide phones in landscape (was overlapping by a few px) */
 #slmsg { background: rgba(12, 9, 18, .84); border: 1px solid rgba(243, 210, 127, .3); border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 #slmsg.win { color: var(--gold-1); border-color: rgba(243, 210, 127, .75); }
 #slmsg.lose { color: #ff9aa8; border-color: rgba(255, 93, 115, .55); }
@@ -19092,7 +19095,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function sinvBar() {
     var bar = $("siBar"); if (!bar) { bar = cge("div", "sibar", ""); bar.id = "siBar"; $("game").appendChild(bar); }
     var it = SINV_K.filter(function (q) { return q[2] && SINV[q[0]] > 0; });
-    bar.innerHTML = it.map(function (q) { return '<span><b>' + q[1] + '</b><i>' + SINV[q[0]] + '</i><kbd>' + q[2] + '</kbd></span>'; }).join(""); bar.hidden = !it.length || els.game.hidden || hbInHall();   /* in the casino these are in the inventory */
+    bar.innerHTML = it.map(function (q) { return '<span><b>' + q[1] + '</b><i>' + SINV[q[0]] + '</i><kbd>' + q[2] + '</kbd></span>'; }).join(""); bar.hidden = !it.length || els.game.hidden || hbHere();   /* these are in the inventory */
   }
   setInterval(sinvBar, 1000);
   var SMOKING = 0;
@@ -21110,7 +21113,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (tn === "INPUT" || tn === "TEXTAREA") return;
     if (/^Digit[1-4]$/.test(e.code) && topicMine()) { if (!e.repeat) topicPickIx(+e.code.charAt(5) - 1); return; }   // v198: 1-4 picks a topic
     if (/^Digit[1-4]$/.test(e.code) && KIO && KIO.g === "bar") return;   // v247: at the bar 1-4 order drinks (the bar's own key handler)
-    if (/^Digit[1-4]$/.test(e.code)) { if (!e.repeat && hbInHall() && !hbBusy()) hbSelect(+e.code.charAt(5) - 1); return; }
+    if (/^Digit[1-4]$/.test(e.code)) { if (!e.repeat && hbHere() && !hbBusy()) hbSelect(+e.code.charAt(5) - 1); return; }
     if (e.code === "KeyB" && !codeKey(e.code)) { if (!e.repeat) danceNext(); return; }   // v247: dances
     if (e.code === "KeyN" && !codeKey(e.code)) { if (!e.repeat) btoast("♪ " + musicNextTrack(e.shiftKey ? -1 : 1), true); return; }
     var k = codeKey(e.code);
@@ -21979,12 +21982,13 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     return { say: say };
   })();
 
-  // ---------- the inventory in the casino: 4 empty places (keys 1-4). Only drinks and the things you use up from the secret shop go in. Pressing a
+  // ---------- the inventory (on screen everywhere): 4 empty places (keys 1-4). Only drinks and the things you use up from the secret shop go in. Pressing a
   // place takes what is in it, pressing it again uses it (a sip / light / throw); pressing an empty place (or nothing held) = bare hands.
   // HB.it[i] = null | { k: "drink", name, em, sips, col } | { k: one of SINV_K }; the amounts of the shop things are in SINV (saved on this device)
   var HB = { sel: -1, it: [null, null, null, null], el: null, slots: [], toastEl: null };
   var DRINK_COL = { "🥤": 0x4a2410, "🍹": 0xff6a3a, "🥂": 0xf6e6a0, "🥃": 0xc8741a };
-  function hbInHall() { return !!(world && me && els.game && !els.game.hidden && -me.x > XEND + 0.8); }
+  function hbHere() { return !!(world && me && els.game && !els.game.hidden); }   // everywhere in the game: casino, lobby and studio (it was only in the casino)
+  function hbHands() { try { return !!(me && (me.carry > 0 || (me.inLobby && world.lobbyBall("held")))); } catch (e) { return false; } }   // money or the basketball in the hands: no glass as well
   function hbBusy() { return !!(TS || SLV || (KIO && KIO.g !== "bar") || casOpen || kpOpen); }
   function hbToast(t) { var e = HB.toastEl; if (!e) return; e.textContent = t; e.classList.add("on"); clearTimeout(HB.tt); HB.tt = setTimeout(function () { e.classList.remove("on"); }, 2200); }
   function hbFull() { return !!(HB && HB.it.indexOf(null) < 0); }
@@ -22022,6 +22026,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       if (o.sips <= 0) setTimeout(function () { var at = HB.it.indexOf(o); if (at >= 0) hbDrop(at); }, 1100);
       hbRender(); return;
     }
+    if (o.k === "drink" && hbHands()) { hbToast(L("הידיים תפוסות 🙌", "Your hands are full 🙌")); return; }
     HB.sel = i; if (o.k === "drink") world.setHeld(2, o.col, o.sips / 3); else world.setHeld(0);
     if (!quiet) { sfx("chip"); var d = o.k === "drink" ? null : hbDef(o); hbToast((d ? d[1] + " " + L(d[3], d[4]) : o.em + " " + o.name) + L(" · עוד לחיצה על " + (i + 1) + (d ? " = להשתמש" : " = לגימה"), " · press " + (i + 1) + (d ? " again to use" : " again for a sip"))); }
     hbRender();
@@ -22032,7 +22037,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     HB.it.forEach(function (d, i) { var b = cge("button", "hbs", '<span class="n">' + (i + 1) + '</span><span class="q"></span><span class="ic"></span><span class="lb"></span>'); b.type = "button"; b.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); hbSelect(i); }); el.appendChild(b); HB.slots.push(b); });
     st.appendChild(el); HB.el = el;
     var t = cge("div", ""); t.id = "hbToast"; st.appendChild(t); HB.toastEl = t; hbSync();
-    setInterval(function () { var inh = hbInHall(); HB.el.hidden = !inh || hbBusy(); if (!inh && HB.sel >= 0) hbSelect(-1, true); }, 250);
+    setInterval(function () { var inh = hbHere(); HB.el.hidden = !inh || hbBusy(); if ((!inh || (hbDrink() && hbHands())) && HB.sel >= 0) hbSelect(-1, true); }, 250);
   })();
   async function boot() {
     if (!window.THREE) { setGate("לא הצלחנו לטעון את מנוע התלת-ממד. בדקו את החיבור ורעננו את הדף."); return; }
