@@ -359,3 +359,4 @@ The user asked for a bigger smoke (the cloud only, the bomb in the hand stays it
 
 ### 2026-12-19 · Inside the smoke you see nothing
 The user still saw shapes from inside the cloud. `fog()` in `FX` hangs a sheet of smoke 1.15 m in front of the camera, opaque once you are about a metre inside, so only your own hands show; it thins at the edge and fades with the cloud (full for about 7 s).
+The sheet stays plain: moving billows drawn on it were rejected at once ("too much").
