@@ -306,3 +306,6 @@ The user: only the little hairs, no cream layer behind them. `buildFacialHair` s
 
 ### 2026-12-19 · The inventory is on screen everywhere
 The user: the 4 places (1-4) should show in the casino, the lobby and the studio. `hbHere()` replaced `hbInHall()`; the held drink stays in the hand between places. `hbHands()` (carrying money or the basketball) puts the glass away and refuses a new one. In the studio and lobby the bar sits above the players' name chips (CSS `#game:not(.offstage) #hb`). While you pick a topic, 1-4 still pick the topic.
+
+### 2026-12-19 · Throwing the basketball while walking backwards
+The user: walking back and throwing, the ball hardly moves. 30 % of the backward speed was taken off the ball, and on the steep hoop arc little was left (2.5 m/s became 1.4). Walking backwards now takes nothing off (`mk = -mf`). The scoring power is measured where the button is let go (`B.star` in "release"), not at the end of the 0.4 s lift: before, every well-powered shot on the move backwards fell short. Checked: right power backwards scores from 3, 5 and 7 m; wrong power still misses.
