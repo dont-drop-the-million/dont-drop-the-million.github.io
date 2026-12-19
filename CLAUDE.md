@@ -300,3 +300,6 @@ Jumping has two ways in (`jbuf` for a tap, `spaceDown` while held): `cov` must s
 
 ### 2026-12-19 · The thinnest man and woman
 The user: the thinnest man was too big, the thinnest woman too thin; chose man 3, woman 1. In `bodyShape`, `kt` (how thin) is x2.2 for a man and x0.4 for a woman; a man uses `WGT.man`, which narrows shoulders and chest too (the old `thin` factors gave him a woman's waist). Normal and heavy are unchanged.
+
+### 2026-12-19 · Stubble without a patch
+The user: only the little hairs, no cream layer behind them. `buildFacialHair` skips the beard sheet for `b === 1` (plain crowds keep it, they have no hairs) and the hairs lie on the skin.

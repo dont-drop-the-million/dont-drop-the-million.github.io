@@ -12446,7 +12446,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       }
       if (b) {
         var low = !!(F && (F.mouth === "tongue" || F.id === "laugh"));
-        tuft(geoc("beard-"+b+Q+low, function () { return beardGeo(b,q,low); }),
+        if (b !== 1 || q) tuft(geoc("beard-"+b+Q+low, function () { return beardGeo(b,q,low); }),
           b === 1 ? mixHex(st.skin,tone,.28) : tone, b === 1 ? 0 : .005);
         if (b === 1 && !q) add(geoc("beard-flecks",function () {
           var P = [], I = [], random = rng(48);
@@ -12455,7 +12455,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var lat = .835-.38*sst(.34,1,Math.abs(a)) + .099*Math.floor(i/24)+.046*random();
             var k = P.length/3, slant = .03*(random()-.5)-.023*a;
             var dot = function (dx,dy) {
-              var d = hDir(a+dx,-Math.sin(lat+dy)), r = headR(d.x,d.y,d.z)+.0065;
+              var d = hDir(a+dx,-Math.sin(lat+dy)), r = headR(d.x,d.y,d.z)+.0022;   // stubble is only the little hairs, straight on the skin (the user: no cream patch behind them)
               P.push(d.x*r,d.y*r,d.z*r);
             };
             dot(-.015,0); dot(.015,0); dot(slant+.008,.041); dot(slant-.008,.041);
