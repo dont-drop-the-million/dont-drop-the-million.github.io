@@ -297,3 +297,6 @@ The middle of the seat is flat: `slacksGeo` lays the cloth straight across betwe
 ### 2026-12-19 · Nothing moves behind the loading screen
 The user: walking while the loading screen is up, you arrive further ahead. `LOADSCR.covers()` is true until 0.22 s into the fade; `ldCover()` then blocks walking, looking, jumping and crouching in `update`, and capture listeners swallow every other key and canvas click. Held movement keys are still remembered, so you walk off as soon as the game shows.
 Jumping has two ways in (`jbuf` for a tap, `spaceDown` while held): `cov` must stop both, so it sits in `spaceDown`.
+
+### 2026-12-19 · The thinnest man and woman
+The user: the thinnest man was too big, the thinnest woman too thin; chose man 3, woman 1. In `bodyShape`, `kt` (how thin) is x2.2 for a man and x0.4 for a woman; a man uses `WGT.man`, which narrows shoulders and chest too (the old `thin` factors gave him a woman's waist). Normal and heavy are unchanged.

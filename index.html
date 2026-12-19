@@ -12517,10 +12517,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // change very little, the arms hang further out so they clear the belly, the neck and the cheeks get fuller. Factors by height for the two ends of the slider
     var WGT = {
       thin: { w: [[0.56, 0.9], [0.72, 0.89], [0.92, 0.84], [1.1, 0.9], [1.25, 0.94], [1.34, 0.95], [1.6, 0.92]], f: [[0.56, 0.9], [0.72, 0.86], [0.9, 0.8], [1.1, 0.87], [1.25, 0.94], [1.6, 0.94]], b: [[0.56, 0.92], [0.72, 0.88], [0.95, 0.86], [1.15, 0.92], [1.6, 0.95]] },
+      man: { w: [[0.56, 0.87], [0.72, 0.85], [0.92, 0.84], [1.1, 0.83], [1.25, 0.83], [1.34, 0.87], [1.6, 0.93]], f: [[0.56, 0.88], [0.72, 0.84], [0.9, 0.81], [1.1, 0.83], [1.25, 0.88], [1.6, 0.94]], b: [[0.56, 0.9], [0.72, 0.86], [0.95, 0.84], [1.15, 0.87], [1.6, 0.94]] },   // a thin man gets narrower all over (shoulders and chest too), so he never gets a woman's waist
       big: { w: [[0.56, 1.3], [0.7, 1.42], [0.86, 1.52], [0.98, 1.46], [1.12, 1.28], [1.25, 1.15], [1.34, 1.14], [1.6, 1.2]], f: [[0.56, 1.15], [0.66, 1.5], [0.76, 1.86], [0.88, 2.08], [0.98, 1.98], [1.12, 1.55], [1.25, 1.22], [1.34, 1.16], [1.6, 1.2]], b: [[0.56, 1.2], [0.7, 1.36], [0.9, 1.36], [1.1, 1.28], [1.25, 1.16], [1.6, 1.2]] }
     };
     function bodyShape(av, g, bw) {
-      bw = Math.round(bw * 20) / 20; var F = FORMS[g], kb = Math.max(0, (bw - 1) / 3), kt = Math.max(0, 1 - bw), WP = kb > 0 ? WGT.big : WGT.thin, kk = kb > 0 ? kb : kt; av.girth = 1 + 0.45 * kb - 0.1 * kt;
+      bw = Math.round(bw * 20) / 20; var F = FORMS[g], kb = Math.max(0, (bw - 1) / 3), kt = Math.max(0, 1 - bw) * (g === 1 ? 2.2 : g === 2 ? 0.4 : 1), WP = kb > 0 ? WGT.big : g === 1 ? WGT.man : WGT.thin, kk = kb > 0 ? kb : kt; av.girth = 1 + 0.45 * kb - 0.1 * kt;
       if (!F && !kk) return; var FS = F ? Math.round(F.s / (1 + 1.1 * kb) * 100) / 100 : 0, names = Object.keys(FGEO);
       if (names.length > 700) { names.forEach(function (n) { FGEO[n].dispose(); }); FGEO = {}; }   // dragging the slider makes many shapes
       function mix(L, y) { return 1 + (at(L, y) - 1) * kk; } function at(L, y) { return y <= L[0][0] ? L[0][1] : lineAt(L, y); }
@@ -12530,7 +12531,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function part(list, frame, kx, kz, y0, id) {   // frame: the group whose numbers are real sizes; y0 = its height above the profile's zero
         var inv = new T.Matrix4().copy(frame.matrixWorld).invert();
         list.forEach(function (o) {
-          var G = o.geometry, M = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), sh = G.userData.shared, key = G.uuid + "|" + g + "|" + bw + "|" + id + "|" + M.elements.map(function (e) { return Math.round(e * 1e4); }).join(","), H = sh ? FGEO[key] : null;
+          var G = o.geometry, M = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), sh = G.userData.shared, key = G.uuid + "|" + g + "|" + bw + ":" + kt + "|" + id + "|" + M.elements.map(function (e) { return Math.round(e * 1e4); }).join(","), H = sh ? FGEO[key] : null;
           if (!H) {
             H = new T.BufferGeometry(); var N; for (N in G.attributes) H.setAttribute(N, G.attributes[N]); if (G.index) H.setIndex(G.index); G.groups.forEach(function (q) { H.addGroup(q.start, q.count, q.materialIndex); });
             var P = G.attributes.position, Q = G.attributes.normal, A = new Float32Array(P.count * 3), C = new Float32Array(P.count * 3), B = new T.Matrix4().copy(M).invert(), nm = new T.Matrix3().getNormalMatrix(M), nb = new T.Matrix3().getNormalMatrix(B), v = new T.Vector3(), n = new T.Vector3(), i, e = 0.004;
@@ -12548,7 +12549,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function own(grp, skip) { var L = []; grp.children.forEach(function (c) { if (c.isMesh && c !== skip) L = L.concat(meshes(c)); }); return L; }
       part(meshes(av.torso), av.torso.getObjectByName("td") || av.torso, KX, KZ, 1, "b"); part(meshes(av.hips), av.hips.children[0], KX, KZ, 1, "b"); part(meshes(av.collar), av.collar, KX, KZ, 1, "b"); if (av.belt) part(meshes(av.belt), av.belt, KX, KZ, 0, "b");
       function limb(a, b, y1, y2, t1, t2) { return function (y) { var u = Math.max(0, Math.min(1, (y - y1) / (y2 - y1))); return kb > 0 ? 1 + (a + (b - a) * u - 1) * kb : 1 + (t1 + (t2 - t1) * u - 1) * kt; }; }
-      av.shape = { KX: KX, KZ: KZ, th: function (y) { return kk ? th(y) : 1; }, sn: function (y) { return kk ? sn(y) : 1; } }; av.shapeKey = g + ":" + bw;
+      av.shape = { KX: KX, KZ: KZ, th: function (y) { return kk ? th(y) : 1; }, sn: function (y) { return kk ? sn(y) : 1; } }; av.shapeKey = g + ":" + bw + ":" + kt;
       var up = limb(1.5, 1.26, 0, -0.28, 0.86, 0.9), lo = limb(1.26, 1.1, 0, -0.24, 0.9, 0.94), th = limb(1.42, 1.24, 0, -0.3, 0.86, 0.9), sn = limb(1.24, 1.08, 0, -0.27, 0.9, 0.95), sw = KX(1.21);
       av.arms.forEach(function (p, i) {
         var s = i ? 1 : -1, U = p.userData, hang = new T.Group(); if (kk) { part(own(p), p, up, up, 0, "u"); part(own(U.elbow), U.elbow, lo, lo, 0, "l"); }
@@ -12557,7 +12558,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       });
       av.legs.forEach(function (p) {
         var U = p.userData; if (kk) { part(own(p), p, th, th, 0, "t"); part(own(U.knee), U.knee, sn, sn, 0, "s"); U.ankle.scale.x *= sn(-0.3); U.ankle.scale.z *= 1 + (sn(-0.3) - 1) * 0.6; }
-        p.position.x *= (F ? formAt(F.w, 0.66, FS) : 1) * (F && F.stance || 1) * (1 + 0.36 * kb - 0.06 * kt); if (F) { var lk2 = 1 + (F.leg - 1) * FS; p.scale.x *= lk2; p.scale.z *= lk2; if (F.foot) { U.ankle.scale.x *= F.foot / lk2; U.ankle.scale.z *= F.foot / lk2; } }
+        p.position.x *= (F ? formAt(F.w, 0.66, FS) : 1) * (F && F.stance || 1) * (1 + 0.36 * kb - (g === 1 ? 0.13 : 0.06) * kt); if (F) { var lk2 = 1 + (F.leg - 1) * FS; p.scale.x *= lk2; p.scale.z *= lk2; if (F.foot) { U.ankle.scale.x *= F.foot / lk2; U.ankle.scale.z *= F.foot / lk2; } }
       });
       av.head.scale.x *= 1 + 0.07 * kb - 0.02 * kt;
     }
