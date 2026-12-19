@@ -12626,9 +12626,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             g.save(); g.translate(x, Y(y)); g.rotate(Math.atan2(dy, dx)); g.scale(Math.hypot(dx, dy), size); g.globalAlpha = k || 1;
             [[0, 1.9, "rgba(31,12,46,.06)"], [0, 0.84, "rgba(27,12,43,.15)"], [-0.7, 0.68, "rgba(255,246,222,.13)"]].forEach(function (q) { g.beginPath(); g.moveTo(0, q[0]); g.quadraticCurveTo(0.45, bend + q[0] - q[1], 1, q[0]); g.quadraticCurveTo(0.4, bend + q[0] + q[1], 0, q[0]); g.fillStyle = q[2]; g.fill(); }); g.restore();
           }
-          // seams: the middle of the back and front down to the crotch and on along the inside of the leg, and the side
-          line2(g, [[1, 0], [1, H]], "rgba(20,8,34,.3)", 4); line2(g, [[511, 0], [511, H]], "rgba(20,8,34,.3)", 4); line2(g, [[256, 0], [256, H]], "rgba(0,0,0,.2)", 2);
-          if (denim) { line2(g, [[8, 0], [8, Y(0.585)]], light, 1.3, [4, 2.5]); line2(g, [[261, 0], [261, H]], light, 1.3, [4, 2.5]); }
+          // seams: the middle of the front, the inside of the leg, and the side
+          line2(g, [[1, Y(0.545)], [1, H]], "rgba(20,8,34,.3)", 4); line2(g, [[511, 0], [511, H]], "rgba(20,8,34,.3)", 4); line2(g, [[256, 0], [256, H]], "rgba(0,0,0,.2)", 2);
+          // the middle of the seat stays plain cloth: no line and no stitches (the user: the line looked very strange)
+          if (denim) { line2(g, [[261, 0], [261, H]], light, 1.3, [4, 2.5]); }
           if (cut !== 5) {
             // a back pocket on the seat and a slanted front pocket
             var a = 62, b = 172, t = Y(0.702), m = Y(0.607), lo = Y(0.585); seam([[a, t], [a + 3, m], [(a + b) / 2, lo], [b - 3, m], [b, t]], 2.4); line2(g, [[a - 2, t], [b + 2, t]], dark, 3); line2(g, [[a + 1, t + 5], [b - 1, t + 5]], light, 1.3, [4, 2.5]);
