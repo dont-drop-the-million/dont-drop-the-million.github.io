@@ -344,3 +344,6 @@ The user asked for physical items: you see your hand take them out, light them, 
 - **Effects:** `FX`: smoke and sparks = two instanced clouds of pictures, bubbles = one InstancedMesh, the aiming ribbon and ring, bombs, rockets. `step()` draws the line and moves the real thing, so it lands on the ring. `casHall.solid` gives heights (tables 1 m, the rest 2.4). Sparks are created per second, never per frame (the user plays at ~480 fps).
 - **Flash:** white screen by distance and by whether you look at it; with "flashes" off in the settings it whitens softly to about half.
 - **Friends:** presence `gk` / `gs` (what is held, 0 held / 1 in use / 2 thrown), events `sm`, `fb` (start + speed) and `rk` (start + end). `gearAvatar` poses the arm.
+
+### 2026-12-19 · Bubble gun: bigger, many more bubbles, 250 in a pack
+The user: the gun felt tiny, wanted far more bubbles and a bigger magazine. Scale 2.25 in the hand (2.9 for friends), a big bottle under the barrel, 25 shots a second with two bubbles each (about 4 times as many), 250 in a pack (about 10 seconds); `SINV.v` 3 grows what people already had. The pool is 600 bubbles. Highlights are small and soft on purpose: many strong ones glued into a white blob in the bright hall.

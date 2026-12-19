@@ -15687,7 +15687,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       p.push([at(rb(0.036, 0.088, 0.044, 0.014), 0, 0.0, 0.008, 0.24), PINK], [at(rb(0.052, 0.056, 0.146, 0.02), 0, 0.062, -0.034), BLUE]);
       p.push([fw(rev([[0, 0], [0.021, 0], [0.021, 0.046], [0.03, 0.062], [0.036, 0.068], [0.036, 0.076], [0.031, 0.079], [0.027, 0.072], [0.012, 0.06], [0, 0.06]], 30), 0.062, -0.1), YEL]);
       p.push([fw(rev([[0.034, 0], [0.04, 0.001], [0.0415, 0.006], [0.04, 0.011], [0.034, 0.012]], 30), 0.062, -0.166), PINK]);
-      p.push([at(rev([[0, 0], [0.02, 0], [0.026, 0.005], [0.0275, 0.03], [0.025, 0.044], [0.015, 0.052], [0, 0.052]], 30), 0, -0.032, -0.094), 0x9fe6ee], [at(rev([[0.0268, 0], [0.0284, 0.001], [0.0284, 0.016], [0.0268, 0.017]], 30), 0, -0.018, -0.094), 0x4fc3d6, { nk: 1 }], [at(rev([[0, 0], [0.0155, 0], [0.0165, 0.002], [0.0165, 0.016], [0, 0.016]], 24), 0, 0.02, -0.094), PINK]);   // the bottle of soap hangs under the barrel
+      p.push([at(rev([[0, 0], [0.028, 0], [0.037, 0.006], [0.0395, 0.034], [0.037, 0.056], [0.022, 0.068], [0, 0.068]], 32), 0, -0.052, -0.102), 0x9fe6ee], [at(rev([[0.0386, 0], [0.0404, 0.001], [0.0404, 0.026], [0.0386, 0.027]], 32), 0, -0.032, -0.102), 0x4fc3d6, { nk: 1 }], [at(rev([[0, 0], [0.0195, 0], [0.0205, 0.002], [0.0205, 0.018], [0, 0.018]], 24), 0, 0.016, -0.102), PINK]);   // the big bottle of soap hangs under the barrel
       p.push([tube([[0, 0.036, -0.02], [0, 0.012, -0.024], [0, -0.002, -0.044], [0, 0.008, -0.066], [0, 0.034, -0.07]], 0.0045, false, 30), BLUE], [at(rb(0.01, 0.026, 0.009, 0.004), 0, 0.02, -0.04, -0.2), YEL]);
       [-1, 1].forEach(function (s) { [[-0.004, 0.0115], [-0.04, 0.0085], [-0.066, 0.006]].forEach(function (q) { var d = K.ball(q[1], 16); d.scale(0.3, 1, 1); d.translate(s * 0.0262, 0.064, q[0]); p.push([d, 0xfff4e2, { nk: 1 }]); }); });
       p.push([at(rb(0.016, 0.014, 0.05, 0.006), 0, 0.093, 0.004), YEL]); return p;
@@ -15765,13 +15765,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         back: gP([0.46, -0.1, -0.66], [-0.22, 0.95, 0.12], [0.42, -0.1, 0.9], 1.2, 0.1, big), fling: gP([0.2, -0.06, -0.92], [-0.3, 0.55, -0.78], [0.35, 0.8, 0.45], 0.4, 0, big), follow: gP([0.0, -0.4, -0.84], [-0.55, 0.3, -0.78], [0.4, 0.9, 0.05], 0.55, 0, big), flungOff: gP([0.16, -1.0, -0.62], [-0.55, 0.3, -0.78], [0.4, 0.9, 0.05], 0.6, 0, big),
         pinOffL: gP([-0.5, -0.8, -0.55], [0.8, 0.25, -0.5], [-0.3, 0.9, -0.2], [0.9, 1.0, 1.3, 1.5], 0.35, [0.052, -0.07, -0.3]), pinL: gP([0.17, -0.2, -0.78], [0.82, 0.05, -0.5], [-0.15, 0.95, -0.15], [1.05, 1.15, 1.4, 1.55], 0.4, [0.052, -0.07, -0.3]), pinOut: gP([-0.2, -0.14, -0.66], [0.78, 0.25, -0.5], [-0.25, 0.92, -0.2], [1.05, 1.15, 1.4, 1.55], 0.4, [0.052, -0.07, -0.3]),
         // the bubble gun
-        gun: gP([0.29, -0.3, -0.66], [-0.3, 0.12, -0.94], [0.93, 0.05, -0.3], [1.0, 1.6, 1.7, 1.75], 0.45, [0, -0.08, -0.175]), gunOff: gP([0.4, -0.98, -0.55], [-0.3, 0.12, -0.94], [0.93, 0.05, -0.3], [1.0, 1.6, 1.7, 1.75], 0.45, [0, -0.08, -0.175])
+        gun: gP([0.33, -0.36, -0.74], [-0.3, 0.12, -0.94], [0.93, 0.05, -0.3], [1.0, 1.6, 1.7, 1.75], 0.45, [0, -0.08, -0.175]), gunOff: gP([0.4, -0.98, -0.55], [-0.3, 0.12, -0.94], [0.93, 0.05, -0.3], [1.0, 1.6, 1.7, 1.75], 0.45, [0, -0.08, -0.175])
       };
       // how each thing sits in the hand: its own turn in the resting pose, kept while the hand moves
       function rel(pose, e) { return GH.P[pose].q.clone().invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(e[0], e[1], e[2], "YXZ"))); }
       GH.rel = { pack: rel("packL", [-0.12, 0.2, 0.1]), rocket: rel("rocket", [-0.22, 0, 0.3]), sb: rel("bomb", [0.1, -0.3, 0.12]), fb: rel("can", [0.08, -0.2, 0.1]), gun: rel("gun", [0.03, 0.2, 0.0]), litM: rel("litL", [-0.25, 0.2, -0.18]), litF: rel("fuseL", [-0.2, 0.2, -0.2]) };
       GH.cigH = new T.Quaternion();   // between the fingers: the cigarette stands on the back of the hand
-      var c = GH.m; c.pack.scale.setScalar(1.42); c.filter.scale.setScalar(1.42); c.lighter.scale.setScalar(1.3); c.rocket.scale.setScalar(1.5); c.sb.scale.setScalar(1.22); c.fb.scale.setScalar(1.42); c.pin.scale.setScalar(1.42); c.gun.scale.setScalar(1.55);
+      var c = GH.m; c.pack.scale.setScalar(1.42); c.filter.scale.setScalar(1.42); c.lighter.scale.setScalar(1.3); c.rocket.scale.setScalar(1.5); c.sb.scale.setScalar(1.22); c.fb.scale.setScalar(1.42); c.pin.scale.setScalar(1.42); c.gun.scale.setScalar(2.25);
     }
     function gPut(m, P, rel, ax, ay, az) {   // a thing in a hand: its point (ax, ay, az) sits where the hand holds
       m.visible = true; m.quaternion.copy(P.q).multiply(rel); GV0.set(ax || 0, ay || 0, az || 0).multiplyScalar(m.scale.x).applyQuaternion(m.quaternion); m.position.copy(P.g).sub(GV0);
@@ -15828,7 +15828,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       } else if (k === "bb") {
         if (st === "draw") gMix(R, P.gunOff, P.gun, up); else gMix(R, P.gun, P.gun, 0);
         if (st === "fire") { var b = Math.exp(-(t - (GR.shotT || 0)) / 60); R.g.z += 0.012 * b; R.g.y += 0.004 * b; R.g.x += Math.sin(t / 23) * 0.0012; R.c[0] += 0.45; }
-        gPut(M0.gun, R, GH.rel.gun, 0, -0.016, 0.01); GH.nz.set(0, 0.062, -0.21).multiplyScalar(1.55).applyQuaternion(M0.gun.quaternion).add(M0.gun.position);
+        gPut(M0.gun, R, GH.rel.gun, 0, -0.016, 0.01); GH.nz.set(0, 0.062, -0.21).multiplyScalar(2.25).applyQuaternion(M0.gun.quaternion).add(M0.gun.position);
       }
       GH.off.set(ox, oy, oz); for (n in M0) if (n !== "lid" && n !== "paper" && M0[n].visible) M0[n].position.add(GH.off); GH.tip.add(GH.off); GH.nz.add(GH.off); R.g.add(GH.off); L.g.add(GH.off);
     }
@@ -15848,14 +15848,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       }
       var av = avatars[c.r], wr = av && av.arms[1].userData.wrist, y0 = (c.y || 0) + (c.jy || 0), fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
       if (what === "mouth" || !wr) return out.set(c.x + fx * 0.42, y0 + 1.42, c.z + fz * 0.42);
-      av.root.updateMatrixWorld(true); wr.getWorldPosition(out); out.y += what === "throw" ? 0.1 : what === "fuse" ? 0.06 : what === "cig" ? 0.06 : 0.02; var k = what === "gun" ? 0.34 : 0.14; out.x += fx * k; out.z += fz * k; return out;
+      av.root.updateMatrixWorld(true); wr.getWorldPosition(out); out.y += what === "throw" ? 0.1 : what === "fuse" ? 0.06 : what === "cig" ? 0.06 : 0.02; var k = what === "gun" ? 0.5 : 0.14; out.x += fx * k; out.z += fz * k; return out;
     };
     api.gearWarm = function () {   // build the models and their shaders ahead of time, so taking something out never stutters
       if (GH && GH.warm) return; if (!GH) gearInit(); GH.warm = true; var keep = [];
       try { var v = vm.visible; vm.visible = true; for (var n in GH.m) { keep.push([GH.m[n], GH.m[n].visible]); GH.m[n].visible = true; } [GH.fl, GH.ember, GH.spark].forEach(function (m) { keep.push([m, m.visible]); m.visible = true; }); renderer.compile(scene, camera); keep.forEach(function (q) { q[0].visible = q[1]; }); vm.visible = v; } catch (e) { }
     };
     // what friends see (and you, in third person): the thing in the right hand, and the arm's pose. c.gk = which, c.gs = 0 held / 1 in use / 2 just thrown
-    var GAV = { cig: ["filter", 1.5], fw: ["rocket", 1.9], sb: ["sb", 1.75], fb: ["fb", 1.9], bb: ["gun", 2.0] };
+    var GAV = { cig: ["filter", 1.5], fw: ["rocket", 1.9], sb: ["sb", 1.75], fb: ["fb", 1.9], bb: ["gun", 2.9] };
     function gearAvatar(av, c, t, hide, el1) {
       var k = c === me ? GR.k : c.gk || "", s = c === me ? (GR.st === "gone" ? 2 : GR.st === "hold" || GR.st === "draw" ? 0 : 1) : c.gs | 0, w = av.arms[1].userData.wrist, n;
       if (!w || !GAV[k] || hide) { if (av.gearG) av.gearG.visible = false; return; }
@@ -15940,7 +15940,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       parcel(0.82, Y1, 0x3f8f95, 0.2, 0.2, -0.2); jar(1.1, Y1, 0xe27aa0, 0.25); jar(1.36, Y1, 0x8a6ad0, 0.2); jar(0.82, Y2, 0xe0693f, 0.25); parcel(1.14, Y2, 0xe7b04a, 0.25, 0.16, 0.12); jar(1.4, Y2, 0x4f9fd0, 0.22); parcel(-1.05, Y3, 0x3f8f95, 0.26, 0.15, 0.1); parcel(1.08, Y3, 0xd2553f, 0.26, 0.16, -0.1);
       // the goods on the counter, each on a little round stand
       ["cig", "fw", "sb", "fb", "bb"].forEach(function (k, n) {
-        var x = (2 - n) * 0.4, S = k === "bb" ? 1.32 : k === "fb" ? 1.75 : 1.5, M = new T.Matrix4().makeRotationY(k === "bb" ? 0.1 : -x * 0.35 - 0.12).scale(new T.Vector3(S, S, S)).setPosition(x, Y0 + 0.07, 0.12);
+        var x = (2 - n) * 0.4, S = k === "bb" ? 1.5 : k === "fb" ? 1.75 : 1.5, M = new T.Matrix4().makeRotationY(k === "bb" ? 0.1 : -x * 0.35 - 0.12).scale(new T.Vector3(S, S, S)).setPosition(x, Y0 + 0.07, 0.12);
         ins(at(rev([[0, 0], [0.135, 0], [0.145, 0.008], [0.145, 0.022], [0.135, 0.03], [0, 0.03]], 36), x, Y0 + 0.04, 0.12), PLUM2); ins(at(rev([[0.143, 0], [0.149, 0.003], [0.149, 0.009], [0.143, 0.012]], 36), x, Y0 + 0.049, 0.12), GOLD);
         G[k].p.forEach(function (q) { q[0].applyMatrix4(M); IN.push(q); HUL.push(q); });
         G[k].b.forEach(function (b) { var v = new T.Vector3(b[0], b[1], b[2]).applyMatrix4(M), r = b[3] * S, bg = new T.SphereGeometry(r, 24, 16), sg = new T.SphereGeometry(r * 0.2, 8, 6); bg.translate(v.x, v.y, v.z); BUB.push([bg, 0xcfeeff]); sg.translate(v.x - r * 0.42, v.y + r * 0.45, v.z + r * 0.7); IN.push([sg, 0xffffff, { e: 1 }]); });
@@ -19499,13 +19499,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     { use: "fw", q: 3, e: "🎆", n: "זיקוקים", en: "Fireworks", d: "מדליקים ביד, והוא טס ומתפוצץ בצבעים.", p: 20000 },
     { use: "sb", q: 2, e: "💨", n: "פצצת עשן", en: "Smoke bomb", d: "מכוונים וזורקים, ובום: ענן סמיך.", p: 12000 },
     { use: "fb", q: 2, e: "⚡", n: "פלשבנג", en: "Flashbang", d: "מכוונים וזורקים. מי שמסתכל מסתנוור!", p: 12000 },
-    { use: "bb", q: 60, e: "🫧", n: "רובה בועות", en: "Bubble gun", d: "מחזיקים את ההדק, והוא יורה בועות.", p: 4000 }
+    { use: "bb", q: 250, e: "🫧", n: "רובה בועות", en: "Bubble gun", d: "מחזיקים את ההדק, והוא יורה בועות.", p: 4000 }
   ];
   // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), with a small bar on screen and keys Z / X / Y
   var SINV = {}; try { SINV = JSON.parse(store("local", "dd-sinv") || "{}") || {}; } catch (e) { SINV = {}; }
   if (settings.look && (settings.look.x | 0) & 1) settings.look.x &= ~1;   // a cigarette never stays lit across visits
-  // the confetti became a flashbang and the soap bubbles a bubble gun (60 bubbles in a pack): what you already had is changed once
-  if (SINV.v !== 2) { if (SINV.cf) SINV.fb = (SINV.fb || 0) + SINV.cf; delete SINV.cf; if (SINV.bb) SINV.bb *= 12; SINV.v = 2; store("local", "dd-sinv", JSON.stringify(SINV)); }
+  // the confetti became a flashbang and the soap bubbles a bubble gun (250 bubbles in a pack now): what you already had is changed once
+  if (!(SINV.v >= 2)) { if (SINV.cf) SINV.fb = (SINV.fb || 0) + SINV.cf; delete SINV.cf; if (SINV.bb) SINV.bb *= 12; SINV.v = 2; store("local", "dd-sinv", JSON.stringify(SINV)); }
+  if (SINV.v < 3) { if (SINV.bb) SINV.bb = Math.ceil(SINV.bb * 250 / 60); SINV.v = 3; store("local", "dd-sinv", JSON.stringify(SINV)); }   // a pack of bubbles grew from 60 to 250
   var SINV_K = [["cig", "🚬", "Z", "סיגריות", "Cigarettes"], ["fw", "🎆", "X", "זיקוקים", "Fireworks"], ["sb", "💨", "Y", "עשן", "Smoke"], ["fb", "⚡", "", "פלשבנג", "Flashbang"], ["bb", "🫧", "", "בועות", "Bubbles"]];
   function sinvSave() { store("local", "dd-sinv", JSON.stringify(SINV)); sinvBar(); hbSync(); }
   // ---------- the secret shop's things are real things in your hand: you take one out, light it, aim it or fire it ----------
@@ -19581,9 +19582,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       G = cloud(1500, tex(function (c) { var g = c.createRadialGradient(64, 64, 0, 64, 64, 62); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.34, "rgba(255,255,255,.95)"); g.addColorStop(0.6, "rgba(255,255,255,.3)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), true);
       var bm = new T.ShaderMaterial({ transparent: true, depthWrite: false,
         vertexShader: "attribute float ph; varying vec3 vN; varying vec3 vE; varying float vP; void main() { vP = ph; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); vE = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
-        fragmentShader: "varying vec3 vN; varying vec3 vE; varying float vP; void main() { vec3 n = normalize(vN); float f = pow(1.0 - clamp(dot(n, normalize(vE)), 0.0, 1.0), 1.9); vec3 c = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + f * 0.9 + n.y * 0.3 + vP)); c = mix(vec3(0.62, 0.84, 1.0), c, 0.5); float h = smoothstep(0.93, 0.965, dot(n, normalize(vec3(-0.45, 0.6, 0.66)))), h2 = smoothstep(0.965, 0.985, dot(n, normalize(vec3(0.5, -0.45, 0.74)))); gl_FragColor = vec4(mix(c, vec3(1.0), max(h, h2 * 0.7)), clamp(0.08 + f * 0.8 + h * 0.85 + h2 * 0.4, 0.0, 0.95)); }" });
-      var bg = new T.SphereGeometry(1, 22, 16), ph = new Float32Array(150), i; for (i = 0; i < 150; i++) ph[i] = Math.random(); bg.setAttribute("ph", new T.InstancedBufferAttribute(ph, 1));
-      B = { m: new T.InstancedMesh(bg, bm, 150), l: [] }; B.m.frustumCulled = false; B.m.renderOrder = 5; B.m.count = 0; B.m.visible = false; sc.add(B.m);
+        fragmentShader: "varying vec3 vN; varying vec3 vE; varying float vP; void main() { vec3 n = normalize(vN); float f = pow(1.0 - clamp(dot(n, normalize(vE)), 0.0, 1.0), 1.9); vec3 c = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + f * 0.9 + n.y * 0.3 + vP)); c = mix(vec3(0.62, 0.84, 1.0), c, 0.5); float h = smoothstep(0.955, 0.985, dot(n, normalize(vec3(-0.45, 0.6, 0.66)))), h2 = smoothstep(0.98, 0.995, dot(n, normalize(vec3(0.5, -0.45, 0.74)))); gl_FragColor = vec4(mix(c, vec3(0.9, 0.95, 1.0), max(h, h2 * 0.7)), clamp(0.06 + f * 0.8 + h * 0.6 + h2 * 0.3, 0.0, 0.9)); }" });
+      var bg = new T.SphereGeometry(1, 18, 13), ph = new Float32Array(600), i; for (i = 0; i < 600; i++) ph[i] = Math.random(); bg.setAttribute("ph", new T.InstancedBufferAttribute(ph, 1));
+      B = { m: new T.InstancedMesh(bg, bm, 600), l: [] }; B.m.frustumCulled = false; B.m.renderOrder = 5; B.m.count = 0; B.m.visible = false; sc.add(B.m);
       // the aiming line: a thin ribbon of moving dashes, and a ring where it comes down
       var N = 56, ag = new T.BufferGeometry(), ap = new Float32Array(N * 6), au = new Float32Array(N * 4), ix = []; for (i = 0; i < N - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
       ag.setAttribute("position", new T.BufferAttribute(ap, 3)); ag.setAttribute("uv", new T.BufferAttribute(au, 2)); ag.setIndex(ix);
@@ -19658,7 +19659,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       gearSnd("boom", x, z); glow(x, y, z, 0.8, 5, 0.3, [1, 0.93, 0.8], 0.9); var C = COL[ci % 5], i, n = 120, j;
       for (i = 0; i < n; i++) { var cy = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - cy * cy), a = i * 2.39996, v = (i % 3 === 0 ? 4 : 8) * (0.92 + Math.random() * 0.16), c = C[i % 3 === 0 ? 1 : 0]; for (j = 0; j < 5; j++) put(G, { x: x, y: y, z: z, vx: Math.cos(a) * r * v * (1 - j * 0.06), vy: cy * v * (1 - j * 0.06), vz: Math.sin(a) * r * v * (1 - j * 0.06), life: 1.7 + Math.random() * 0.5 - j * 0.12, s0: 0.34 - j * 0.055, s1: 0.12, a: 1 - j * 0.17, c: c, g: 1.6, d: 1.5, i: 0.01, tw: j ? 0 : 22 }); }
     }
-    function bubble(x, y, z, fx, fy, fz) { if (!init()) return; if (B.l.length >= 150) B.l.shift(); var v = 2.7 + Math.random() * 2; B.l.push({ x: x, y: y, z: z, vx: fx * v + rnd(0.55), vy: fy * v + rnd(0.4) + 0.25, vz: fz * v + rnd(0.55), r: 0.045 + Math.pow(Math.random(), 1.5) * 0.12, t: 0, life: 3 + Math.random() * 2.8, ph: Math.random() * 6.28 }); }
+    function bubble(x, y, z, fx, fy, fz) { if (!init()) return; if (B.l.length >= 600) B.l.shift(); var v = 3 + Math.random() * 4; B.l.push({ x: x + rnd(0.03), y: y + rnd(0.03), z: z + rnd(0.03), vx: fx * v + rnd(1.25), vy: fy * v + rnd(0.95) + 0.35, vz: fz * v + rnd(1.25), r: 0.045 + Math.pow(Math.random(), 1.5) * 0.12, t: 0, life: 3 + Math.random() * 2.8, ph: Math.random() * 6.28 }); }
     function tick(t) {
       var dt = Math.min(0.05, (t - (tl || t)) / 1000); tl = t; if (!sc) return; var cam = world.cam().position, i, o, n, q;
       for (i = 0; i < BOMB.length; i++) {
@@ -19671,7 +19672,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         V.a.set(o.m.position.x - px, o.m.position.y - py, o.m.position.z - pz); if (V.a.lengthSq() > 1e-7) o.m.quaternion.setFromUnitVectors(V.c.set(0, 1, 0), V.a.normalize()); for (o.sp = (o.sp || 0) + dt * 150; o.sp > 1; o.sp--) spark(px + rnd(0.02), py - 0.05, pz + rnd(0.02), 0.5, 0.3, 0.03 + 0.1 * u, [1, 0.66, 0.22], 2); if (Math.random() < dt * 45) puff(px, py - 0.1, pz, rnd(0.15), -0.2, rnd(0.15), 1.1, 0.1, 0.42, 0.45);
         if (u >= 1) { sc.remove(o.m); ROCK.splice(i--, 1); burst(o.b[0], o.b[1], o.b[2], o.c); }
       }
-      n = 0; for (i = 0; i < B.l.length; i++) { o = B.l[i]; o.t += dt; if (o.t >= o.life) { if (t - popT > 60) { popT = t; gearSnd("pop", o.x, o.z); } for (q = 0; q < 4; q++) spark(o.x, o.y, o.z, 0.5, 0.18, 0.035, [0.6, 0.85, 1], 1); continue; } var k = Math.exp(-1.5 * dt); o.vx *= k; o.vz *= k; o.vy = o.vy * k + 0.36 * dt; o.x += (o.vx + Math.sin(o.t * 2.1 + o.ph) * 0.1) * dt; o.y += o.vy * dt; o.z += (o.vz + Math.cos(o.t * 1.8 + o.ph) * 0.1) * dt; var wb = Math.sin(o.t * 9 + o.ph) * 0.07 * Math.max(0.25, 1 - o.t), s = o.r * Math.min(1, 0.35 + o.t * 4) * (o.life - o.t < 0.07 ? 1.25 : 1); V.m.makeScale(s * (1 + wb), s * (1 - wb), s); V.m.setPosition(o.x, o.y, o.z); B.m.setMatrixAt(n, V.m); B.l[n++] = o; } B.l.length = n; B.m.count = n; B.m.visible = n > 0; if (n) B.m.instanceMatrix.needsUpdate = true;
+      n = 0; for (i = 0; i < B.l.length; i++) { o = B.l[i]; o.t += dt; if (o.t >= o.life) { if (t - popT > 150) { popT = t; gearSnd("pop", o.x, o.z); } for (q = 0; q < 4; q++) spark(o.x, o.y, o.z, 0.5, 0.18, 0.035, [0.6, 0.85, 1], 1); continue; } var k = Math.exp(-1.15 * dt); o.vx *= k; o.vz *= k; o.vy = o.vy * k + 0.36 * dt; o.x += (o.vx + Math.sin(o.t * 2.1 + o.ph) * 0.1) * dt; o.y += o.vy * dt; o.z += (o.vz + Math.cos(o.t * 1.8 + o.ph) * 0.1) * dt; var wb = Math.sin(o.t * 9 + o.ph) * 0.07 * Math.max(0.25, 1 - o.t), s = o.r * Math.min(1, 0.35 + o.t * 4) * (o.life - o.t < 0.07 ? 1.25 : 1); V.m.makeScale(s * (1 + wb), s * (1 - wb), s); V.m.setPosition(o.x, o.y, o.z); B.m.setMatrixAt(n, V.m); B.l[n++] = o; } B.l.length = n; B.m.count = n; B.m.visible = n > 0; if (n) B.m.instanceMatrix.needsUpdate = true;
       fill(S, dt, cam); fill(G, dt, cam);
       if (flashA > 0 || (flEl && flEl.style.opacity !== "0")) { if (!flEl) { flEl = document.createElement("div"); flEl.className = "fbflash"; els.stage.appendChild(flEl); } flashA = Math.max(0, flashA - dt * (flashA > 1 ? 0.75 : 0.62)); flashV = flashK < 1 ? Math.min(1, flashV + dt * 3) : 1; flEl.style.opacity = flashA > 0 ? String(Math.round(Math.pow(Math.min(1, flashA), 0.8) * flashK * flashV * 1000) / 1000) : "0"; }
     }
@@ -19706,15 +19707,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         FX.arc(K); if (e > 95) { FX.arc(null); var o = FX.aim(); gearSnd("throw"); FX.bomb(K, o.x, o.y, o.z, o.vx, o.vy, o.vz); gearUsed(); gearSt("gone"); if (TEAM) prSend(K === "fb" ? "fb" : "sm", "", [o.x, o.y, o.z].map(gr2).join(","), [o.vx, o.vy, o.vz].map(gr2).join(",")); }
       } else if (GR.st === "gone" && e > (K === "fw" ? 700 : 560)) gearNext();
       else if (K === "bb" && GR.st === "fire") {
-        if (!(SINV.bb > 0)) { gearRelease(); gearNext(); } else if (now - GR.shotT > 80) {
-          GR.shotT = now; p = at("gun"); var cp = Math.cos((me.pitch || 0) + 0.06); FX.bubble(p.x, p.y, p.z, -Math.sin(me.yaw) * cp, Math.sin((me.pitch || 0) + 0.06), -Math.cos(me.yaw) * cp); SINV.bb--; hbRender(); if (GR.bt !== Math.floor(now / 130)) { GR.bt = Math.floor(now / 130); gearSnd("bub"); }
+        if (!(SINV.bb > 0)) { gearRelease(); gearNext(); } else if (now - GR.shotT > 40) {
+          GR.shotT = now; p = at("gun"); var cp = Math.cos((me.pitch || 0) + 0.06); for (i = 0; i < 2; i++) FX.bubble(p.x, p.y, p.z, -Math.sin(me.yaw) * cp, Math.sin((me.pitch || 0) + 0.06), -Math.cos(me.yaw) * cp); SINV.bb--; hbRender(); if (GR.bt !== Math.floor(now / 130)) { GR.bt = Math.floor(now / 130); gearSnd("bub"); }
         }
       }
     }
     // a friend's bubble gun, cigarette and fuse
     others.forEach(function (c) {
       if (!c.gk || Math.hypot(c.x - me.x, c.z - me.z) > 45) return; var q;
-      if (c.gk === "bb" && c.gs === 1 && now - (c.gT || 0) > 80) { c.gT = now; q = world.gearAt("gun", new T.Vector3(), c); FX.bubble(q.x, q.y, q.z, -Math.sin(c.yaw), 0.08, -Math.cos(c.yaw)); gearSnd("bub", c.x, c.z); }
+      if (c.gk === "bb" && c.gs === 1 && now - (c.gT || 0) > 40) { c.gT = now; q = world.gearAt("gun", new T.Vector3(), c); for (i = 0; i < 2; i++) FX.bubble(q.x, q.y, q.z, -Math.sin(c.yaw), 0.08, -Math.cos(c.yaw)); if (now - (c.gB || 0) > 130) { c.gB = now; gearSnd("bub", c.x, c.z); } }
       else if (c.gk === "cig" && c.gs === 1 && now - (c.gT || 0) > 130) { c.gT = now; q = world.gearAt("cig", new T.Vector3(), c); FX.puff(q.x, q.y + 0.05, q.z, 0, 0.25, 0, 1.5, 0.03, 0.2, 0.35); }
       else if (c.gs === 1 && (c.gk === "fw" || c.gk === "sb") && now - (c.gT || 0) > 40) { c.gT = now; q = world.gearAt("fuse", new T.Vector3(), c); FX.spark(q.x, q.y, q.z, 0.7, 0.2, 0.06); }
     });
