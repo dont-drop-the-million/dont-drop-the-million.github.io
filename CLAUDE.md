@@ -315,3 +315,6 @@ Settings > Picture > `#opt-cap` (`settings.cap`: 0 none, 30, 60, 120, 144, 240, 
 
 ### 2026-12-19 · The bet screens lie on the decks
 The user: the stand-up screen hid part of the plinko board and the wheel. `padScreen` now lies flat on the slanted deck: under the coloured buttons and DROP (plinko), under a shorter SPIN (wheel). `padPaint` draws a wide, low picture (1140 x 240). Nothing may stand up above the decks.
+
+### 2026-12-19 · Half and quarter on the bet keypads
+¼ and ½ (plinko, wheel) are of the amount on the screen, not of the whole balance (the user: typed 1,000, half = 500). ALL = everything you have, MIN = the minimum.

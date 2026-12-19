@@ -19798,8 +19798,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         var v = +entry || 0; if (v > bpMax()) { v = bpMax(); entry = String(bpMax()); }
         if (v >= BP_MIN) set(v);
       } else if (q) {
-        entry = null;
-        set(q === "min" ? BP_MIN : Math.max(BP_MIN, Math.min(bpMax(), Math.floor(q === "q4" ? casBal / 4 : q === "q2" ? casBal / 2 : casBal))));
+        var cur = entry === null ? get() : (+entry || 0); entry = null;
+        set(q === "min" ? BP_MIN : Math.max(BP_MIN, Math.min(bpMax(), Math.floor(q === "q4" ? cur / 4 : q === "q2" ? cur / 2 : casBal))));
       }
       render();
     });
@@ -19830,7 +19830,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   // ---- v136: physical keypad shared by the wheel console and the plinko stand: the keys type into K.entry; any amount from the minimum up is the bet ----
   function padKey(K, key, get, set) {
     if (key === "qmin" || key === "q4" || key === "q2" || key === "qall") {
-      K.entry = null; set(key === "qmin" ? BP_MIN : Math.max(BP_MIN, Math.min(bpMax(), Math.floor(key === "q4" ? casBal / 4 : key === "q2" ? casBal / 2 : casBal)))); return;
+      var cur = padShown(K, get()); K.entry = null; set(key === "qmin" ? BP_MIN : Math.max(BP_MIN, Math.min(bpMax(), Math.floor(key === "q4" ? cur / 4 : key === "q2" ? cur / 2 : casBal)))); return;   // half and quarter are of the amount on the screen, not of all your money
     }
     if (key === "C") K.entry = "";
     else { K.entry = ((K.entry == null ? "" : K.entry) + key).replace(/^0+/, ""); if (K.entry.length > 7) K.entry = K.entry.slice(0, 7); }
