@@ -15698,6 +15698,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
 
   function angDiff(a, b) { var d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); }
 
+  // while the loading screen hides the game nothing moves: no walking, jumping, looking round or pressing things (the user arrived further ahead than
+  // he should). Keys that are held down are remembered, so you walk off as soon as you can see
+  function ldCover() { return !!(window.LOADSCR && LOADSCR.covers()); }
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" || els.game.hidden || !ldCover()) return;
+    var k = codeKey(e.code); if (k && k !== "e" && k !== "q" && k !== "v" && !e.metaKey && !e.altKey) { keys[k] = true; e.preventDefault(); }
+    e.stopImmediatePropagation();
+  }, true);
+  ["pointerdown", "mousedown", "click"].forEach(function (n) { window.addEventListener(n, function (e) { if (e.target === els.cv && !els.game.hidden && ldCover()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });
   function update(dt, t) {
     var d = doc;
     var rt = revT0 ? (t - revT0) / 1000 : -1;
@@ -15708,10 +15717,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       else syncGateUi(d);
     }
     holdTick(d, t);
-    var canMove = me.fall === 0 && !(d.phase === "reveal" && me.willFall && !me.fallDone);
+    var cov = ldCover(), canMove = !cov && me.fall === 0 && !(d.phase === "reveal" && me.willFall && !me.fallDone);
 
     // look (drag and arrow keys)
-    var turn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
+    if (cov) { lookDelta.x = 0; lookDelta.y = 0; me.vx = 0; me.vz = 0; }
+    var turn = cov ? 0 : (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
     me.yaw += turn * 1.9 * settings.sens * dt + lookDelta.x; me.pitch = clamp(me.pitch + lookDelta.y, -0.9, 0.9);
     lookDelta.x = 0; lookDelta.y = 0;
 
@@ -15770,9 +15780,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     me.lat = me.vx * Math.cos(me.yaw) - me.vz * Math.sin(me.yaw);   // sideways speed (right is positive): the camera leans into a strafe
     // jump (Space) and crouch (C): a firm, snappy arc, a short tap is a short hop, a press just before landing is remembered, landing has weight
     var spaceDown = !!keys[" "];
-    if (spaceDown && !me.spPrev) me.jbuf = 0.15;
+    if (spaceDown && !me.spPrev && !cov) me.jbuf = 0.15;
     me.spPrev = spaceDown; me.jbuf = Math.max(0, (me.jbuf || 0) - dt);
-    dampTo(me, "cr", keys.c && me.fall === 0 ? 1 : 0, dt, 15); me.cr = clamp(me.cr, 0, 1);   // an eased crouch: it starts and stops smoothly
+    dampTo(me, "cr", keys.c && !cov && me.fall === 0 ? 1 : 0, dt, 15); me.cr = clamp(me.cr, 0, 1);   // an eased crouch: it starts and stops smoothly
     if ((me.jbuf > 0 || spaceDown) && grounded && me.fall === 0 && me.cr < 0.4) { me.vy = 6.1; me.jbuf = 0; me.jumpT = t; sndJump(HALLMUSIC); }
     var TRb = me.inLobby && world && world.lobbyTramp ? world.lobbyTramp() : null, onTr = !!(TRb && Math.hypot(me.x - TRb.x, me.z - TRb.z) < TRb.r);   /* v249b: the trampoline bounces you, higher on every landing */
     if (onTr && grounded && me.fall === 0 && me.cr < 0.4 && Math.abs(me.y - TRb.y) < 0.12) { me.trN = Math.min(6, (me.trN || 0) + (me.trWas ? 1 : 0)); me.vy = 5.2 + me.trN * 1.5; me.trWas = 1; me.jbuf = 0; TRb.hit(me.trN); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 160 + me.trN * 25, 380 + me.trN * 60, 0.05, 0.25, "sine"); } catch (e) { } }
@@ -21896,13 +21906,13 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     function setMoney(v, full) { if (!pct) return; pct.textContent = "₪" + v.toLocaleString("en-US"); pct.classList.toggle("full", !!full); }
     function setTip(i) { if (i === tipI) return; tipI = i; tip.classList.add("fade"); setTimeout(function () { tip.textContent = TIPS[i]; tip.classList.remove("fade"); }, 180); }
     // v226: done() first lets the last bundles rain down until the stack holds the whole million, then fades out (closeNow)
-    var closing = false, closeT = 0, fullT = 0;
+    var closing = false, closeT = 0, fullT = 0, outT = 0;
     function done() {
       window.__ldOn = false; if (!raf) return; if (closing) return; closing = true; fullT = 0; closeT = performance.now(); tip.textContent = "יאללה!";
     }
     function closeNow() {
       cancelAnimationFrame(raf); raf = 0; closing = false;
-      el.classList.add("out"); setTimeout(function () { el.hidden = true; el.classList.remove("out"); }, 460);
+      el.classList.add("out"); outT = performance.now(); setTimeout(function () { el.hidden = true; el.classList.remove("out"); }, 460);
       var wasBoot = mode === "boot"; el.classList.remove("boot"); mode = "game"; TIPS = GAME_TIPS;
       if (wasBoot) { if (window.__splashWait && window.MM && MM.splash) MM.splash(false); return; }
       if (window.tryLock) setTimeout(tryLock, 0);
@@ -21928,7 +21938,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       if (hintEl) hintEl.textContent = HINTS[Math.floor(Math.random() * HINTS.length)]; dustInit();
       t0 = performance.now(); last = 0; good = 0; hist = []; prog = 0.08; raf = requestAnimationFrame(frame);
     }
-    return { start: start, done: done };
+    function covers() { return !el.hidden && !(el.classList.contains("out") && performance.now() - outT > 220); }   // true until the game shows through
+    return { start: start, done: done, covers: covers };
   })();
   if ($("loadScr").classList.contains("boot")) { if (!els.game.hidden) $("loadScr").classList.remove("boot"); LOADSCR.start($("loadScr").classList.contains("boot") ? "boot" : "game"); }
 
