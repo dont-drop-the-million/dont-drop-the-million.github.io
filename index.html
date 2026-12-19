@@ -15722,8 +15722,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       out(at(rb(2 * W2 + 0.26, 0.15, D + 0.34, 0.04), 0, TOP + 0.05, -D / 2), PLUM2); out(at(rb(2 * W2 + 0.32, 0.045, D + 0.4, 0.02), 0, TOP + 0.14, -D / 2), GOLD); out(at(rb(2 * W2 + 0.2, 0.035, D + 0.28, 0.015), 0, TOP - 0.03, -D / 2), GOLD);
       // the sign: a gold medal with a keyhole that lets the light out
       var md = function (g, z) { g.rotateX(Math.PI / 2); g.translate(0, TOP + 0.05, z); return g; }, kh = new T.Shape();
-      out(md(rev([[0, 0], [0.33, 0], [0.35, 0.02], [0.35, 0.05], [0.33, 0.07], [0.3, 0.075], [0.285, 0.06], [0, 0.06]], 56), 0.12), GOLD); out(md(rev([[0, 0], [0.28, 0], [0.282, 0.006], [0, 0.008]], 56), 0.176), PLUM2);
-      kh.absarc(0, 0.055, 0.085, -0.95, Math.PI + 0.95, false); kh.lineTo(-0.095, -0.17); kh.quadraticCurveTo(0, -0.19, 0.095, -0.17); kh.closePath(); out(at(new T.ExtrudeGeometry(kh, { depth: 0.008, bevelEnabled: false, curveSegments: 28 }), 0, TOP + 0.05, 0.186), 0xffd98a, { e: 1 });
+      out(md(rev([[0, 0], [0.33, 0], [0.35, 0.02], [0.35, 0.05], [0.33, 0.07], [0.3, 0.075], [0.285, 0.06], [0, 0.06]], 56), 0.165), GOLD); out(md(rev([[0, 0], [0.28, 0], [0.282, 0.006], [0, 0.008]], 56), 0.221), PLUM2);
+      kh.absarc(0, 0.055, 0.085, -0.95, Math.PI + 0.95, false); kh.lineTo(-0.095, -0.17); kh.quadraticCurveTo(0, -0.19, 0.095, -0.17); kh.closePath(); out(at(new T.ExtrudeGeometry(kh, { depth: 0.008, bevelEnabled: false, curveSegments: 28 }), 0, TOP + 0.05, 0.231), 0xffd98a, { e: 1 });
       // the counter
       ins(at(rb(2 * HW + 0.2, 0.07, 0.66, 0.025), 0, Y0 + 0.005, 0.03), WAL); out(at(rb(2 * HW + 0.22, 0.022, 0.02, 0.008), 0, Y0 - 0.005, 0.362), GOLD);
       // velvet: a drape tied to each side, a scalloped one across the top with a gold fringe
