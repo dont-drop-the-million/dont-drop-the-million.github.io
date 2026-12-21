@@ -19611,15 +19611,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     { use: "fb", q: 2, e: "⚡", n: "פלשבנג", en: "Flashbang", d: "מכוונים וזורקים. מי שמסתכל מסתנוור!", p: 12000 },
     { use: "bb", q: BB_FULL, e: "🫧", n: "רובה בועות", en: "Bubble gun", d: "מחזיקים את ההדק, והוא יורה בועות.", p: 4000 }
   ];
-  // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), with a small bar on screen and keys Z / X / Y
+  // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), in the inventory (keys 1-4; the old Z / X / Y keys and their little bar were taken out, the user 2026-12-21)
   var SINV = {}; try { SINV = JSON.parse(store("local", "dd-sinv") || "{}") || {}; } catch (e) { SINV = {}; }
   if (settings.look && (settings.look.x | 0) & 1) settings.look.x &= ~1;   // a cigarette never stays lit across visits
   // the confetti became a flashbang and the soap bubbles a bubble gun (250 bubbles in a pack now): what you already had is changed once
   if (!(SINV.v >= 2)) { if (SINV.cf) SINV.fb = (SINV.fb || 0) + SINV.cf; delete SINV.cf; if (SINV.bb) SINV.bb *= 12; SINV.v = 2; store("local", "dd-sinv", JSON.stringify(SINV)); }
   if (SINV.v < 3) { if (SINV.bb) SINV.bb = Math.ceil(SINV.bb * 250 / 60); SINV.v = 3; store("local", "dd-sinv", JSON.stringify(SINV)); }   // a pack of bubbles grew from 60 to 250
   if (SINV.v < 4) { if (SINV.bb) SINV.bb = Math.min(BB_FULL, SINV.bb * 6); SINV.v = 4; store("local", "dd-sinv", JSON.stringify(SINV)); }   // ... and then to 1500, shown as a gauge
-  var SINV_K = [["cig", "🚬", "Z", "סיגריות", "Cigarettes"], ["fw", "🎆", "X", "זיקוקים", "Fireworks"], ["sb", "💨", "Y", "עשן", "Smoke"], ["fb", "⚡", "", "פלשבנג", "Flashbang"], ["bb", "🫧", "", "בועות", "Bubbles"]];
-  function sinvSave() { store("local", "dd-sinv", JSON.stringify(SINV)); sinvBar(); hbSync(); }
+  var SINV_K = [["cig", "🚬", "", "סיגריות", "Cigarettes"], ["fw", "🎆", "", "זיקוקים", "Fireworks"], ["sb", "💨", "", "עשן", "Smoke"], ["fb", "⚡", "", "פלשבנג", "Flashbang"], ["bb", "🫧", "", "בועות", "Bubbles"]];
+  function sinvSave() { store("local", "dd-sinv", JSON.stringify(SINV)); hbSync(); }
   // ---------- the secret shop's things are real things in your hand: you take one out, light it, aim it or fire it ----------
   // GR.k = what is in your hand, GR.st = what you are doing with it (draw, hold, then light / smoke / aim / throw / fire / gone), GR.t0 = since when.
   // The hands and the models are drawn by gearStep / gearAvatar in the world code; here are the rules, the flying things and the effects (FX)
@@ -19857,20 +19857,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function gearFrom(a, b, fn) { var q = (String(a) + "," + String(b)).split(",").map(Number); if (q.length === 6 && q.every(isFinite)) fn(q[0], q[1], q[2], q[3], q[4], q[5]); }   // a friend's throw or rocket
   els.cv.addEventListener("pointerdown", function (e) { if (e.button === 0 && pLocked && hbDrink() && !casOpen && !hbBusy() && !(doc && doc.phase === "topic" && world.tvPick && world.tvPick(0, 0) >= 0)) { hbSip(); return; } if (GR.k && !casOpen && !hbBusy() && pLocked) { if (e.button === 0) { if (doc && doc.phase === "topic" && world.tvPick && world.tvPick(0, 0) >= 0) return; gearPress(); } else if (e.button === 2) gearRelease(true); } });
   window.addEventListener("pointerup", function (e) { if (GR.down && e.button === 0) gearRelease(); }, true);
-  window.addEventListener("keyup", function (e) { if (GR.down && /^(Digit[1-4]|Key[XYZ])$/.test(e.code)) gearRelease(); });
+  window.addEventListener("keyup", function (e) { if (GR.down && /^Digit[1-4]$/.test(e.code)) gearRelease(); });
   window.addEventListener("blur", function () { gearRelease(true); });
   function gearGs() { return !GR.k ? 0 : GR.st === "gone" ? 2 : GR.st === "hold" || GR.st === "draw" ? 0 : 1; }
-  function gearKey(k) { for (var i = 0; i < 4; i++) if (HB.it[i] && HB.it[i].k === k) { hbSelect(i); return; } }   // Z / X / Y: take it out, the next press uses it
-  function sinvBar() {
-    var bar = $("siBar"); if (!bar) { bar = cge("div", "sibar", ""); bar.id = "siBar"; $("game").appendChild(bar); }
-    var it = SINV_K.filter(function (q) { return q[2] && SINV[q[0]] > 0; });
-    bar.innerHTML = it.map(function (q) { return '<span><b>' + q[1] + '</b><i>' + SINV[q[0]] + '</i><kbd>' + q[2] + '</kbd></span>'; }).join(""); bar.hidden = !it.length || els.game.hidden || hbHere();   /* these are in the inventory */
-  }
-  setInterval(sinvBar, 1000);
-  window.addEventListener("keydown", function (e) {
-    if (e.repeat || els.game.hidden || casOpen || !me) return; var tg = e.target, tn = tg && tg.tagName; if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT") return;
-    if (hbBusy() || !hbHere()) return; if (e.code === "KeyZ") gearKey("cig"); else if (e.code === "KeyX") gearKey("fw"); else if (e.code === "KeyY") gearKey("sb");
-  });
   function secretOpen() {
     var ov = $("secretOv"); if (!ov) { ov = cge("div", "secretov", ""); ov.id = "secretOv"; document.body.appendChild(ov); ov.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); }
     window.__freeAt = performance.now(); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } keys = {};
@@ -19886,7 +19875,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       ov.innerHTML = '<div class="sc-box" role="dialog"><div class="sc-in"><div class="sc-top"><h2>' + KEY + '<span></span></h2><button type="button" class="sc-x">✕</button></div><ul class="sc-list"></ul><i class="sc-cur a"></i><i class="sc-cur b"></i><p class="sc-foot" role="status"></p></div></div>';
       var ttl = L("החנות הסודית", "The secret shop"), ul = ov.querySelector(".sc-list"), x = ov.querySelector(".sc-x"); ov.querySelector("h2 span").textContent = ttl; ov.firstChild.setAttribute("aria-label", ttl); x.setAttribute("aria-label", L("סגירה", "Close")); x.onclick = close;
       say();
-      SECRET.forEach(function (it) {   // things you use up (they go into your bag, keys Z / X / Y)
+      SECRET.forEach(function (it) {   // things you use up (they go into the inventory)
         var li = document.createElement("li"); li.innerHTML = '<div class="sc-pic"><img alt=""><em></em></div><div class="sc-t"><b></b><i></i><small></small></div><button type="button" class="buy"></button>';
         var bu = li.querySelector(".buy"), nm = L(it.n, it.en);
         if (pics[it.use]) li.querySelector("img").src = pics[it.use]; li.querySelector("b").textContent = nm; li.querySelector(".sc-t i").textContent = it.use === "bb" ? L("מיכל מלא", "A full tank") : L(it.q + " בחבילה", it.q + " in a pack"); li.querySelector("small").textContent = it.d; bu.textContent = money(it.p); bu.setAttribute("aria-label", L("לקנות ", "Buy ") + nm + ", " + money(it.p));

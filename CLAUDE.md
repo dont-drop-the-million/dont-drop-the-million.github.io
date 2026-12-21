@@ -372,3 +372,6 @@ Down = the next thing, up = the one before, wrapping round; empty places are ski
 
 ### 2026-12-21 · The same number again puts it away
 The user: pressing the number of what you hold again should leave the hands empty. `hbSelect` on the selected place now puts it away (any shop thing or a drink); using is only a left click: the shop things through `gearPress`, a drink through `hbSip` (the drink toast says "click for a sip"). Z / X / Y behave the same (they call `hbSelect`). A cigarette being smoked is gone if you put it away.
+
+### 2026-12-21 · No more Z / X / Y
+The user asked to remove the Z / X / Y keys for cigarettes, fireworks and smoke. Gone with their little bar (`sinvBar`, `#siBar`); the shop things are reached only through the inventory (1-4, the wheel).
