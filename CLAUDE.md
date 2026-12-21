@@ -375,3 +375,6 @@ The user: pressing the number of what you hold again should leave the hands empt
 
 ### 2026-12-21 · No more Z / X / Y
 The user asked to remove the Z / X / Y keys for cigarettes, fireworks and smoke. Gone with their little bar (`sinvBar`, `#siBar`); the shop things are reached only through the inventory (1-4, the wheel).
+
+### 2026-12-21 · The head looks where the player looks
+Friends (and you in third person) see your head turn with your view: up / down from the mouse (presence `pt`, smoothed in `c.lookP`; your own `me.pitch`), sideways because the body now follows the look with a lag (`ms.by`): walking it turns quickly, standing it follows only past ~20 degrees and slowly, and it is pulled round past ~60. Head `rotation.order` YXZ; + x on the head tilts the face up. No lag for your own body in first person, sitting, dancing, knocked down, falling or during an emote.

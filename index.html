@@ -15116,7 +15116,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var CRL = 0.2 * cr;
         root.position.set(c.x + Math.sin(c.yaw) * 0.07 * cr, c.y + jy - fall * fall * 7 + bob - 0.22 * cr * (av.legK && !fpB ? av.legK : 1) - 0.06 * landK, c.z + Math.cos(c.yaw) * 0.07 * cr);
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
-        root.rotation.y = c.yaw + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
+        // v: the head looks where the player looks. Standing, the head turns first and the body follows slowly (only once you look more than ~20 degrees away);
+        // walking it follows quickly; past ~60 degrees the body is pulled round. Your own body in first person, sitting, dancing or falling: no lag
+        var lkP = c === me ? (me.pitch || 0) : (c.lookP || 0), free = !(c === me && fp0) && !c.sit && !c.dn && !((c.kd || 0) > 0.02) && fall < 0.02 && !c.emo;
+        if (ms.by == null || !free) ms.by = c.yaw; else { var dB = Math.atan2(Math.sin(c.yaw - ms.by), Math.cos(c.yaw - ms.by)), kB = wa > 0.15 ? 10 : Math.abs(dB) > 0.35 ? 1.6 : 0; ms.by += dB * (1 - Math.exp(-dtm * kB)); dB = Math.atan2(Math.sin(c.yaw - ms.by), Math.cos(c.yaw - ms.by)); if (Math.abs(dB) > 1.05) ms.by = c.yaw - Math.sign(dB) * 1.05; }
+        var hdY = free ? Math.atan2(Math.sin(c.yaw - ms.by), Math.cos(c.yaw - ms.by)) : 0;
+        root.rotation.y = ms.by + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
         root.visible = fall < 0.98;
         var bl = blobs[c.r]; if (bl) { var hgt = Math.max(0, jy); bl.visible = root.visible && !lobbyOn; bl.position.set(c.x, (c.y || 0) + 0.018, c.z); bl.scale.setScalar((c.sit ? 1.2 : 1) * (1 - Math.min(0.5, hgt * 0.35)) * (0.85 + 0.15 * (av.girth || 1))); bl.material.opacity = 0.75 * (1 - Math.min(0.6, hgt * 0.5)) * (1 - fall); }
         if (back > 0) { root.position.x += Math.sin(c.yaw) * 0.26 * back; root.position.z += Math.cos(c.yaw) * 0.26 * back; root.position.y -= (0.26 * cr + 0.14 + bob) * back; root.rotation.x += (fall * 0.8 - root.rotation.x) * back; root.rotation.z *= 1 - back; }   // seen from your own eyes the body stays upright and a bit lower, so the camera never ends up inside it (running, crouching, looking down)   // the eyes sit in front of the chest, and the chest stays under the eyes when crouching
@@ -15171,7 +15176,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (fp && !fpDown) { av.arms[0].visible = av.arms[1].visible = false; } else { av.arms[0].visible = av.arms[1].visible = true; if ((fp || lobbyArms) && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x += 0.38; av.arms[1].rotation.x += 0.38; av.arms[0].rotation.z -= 0.16; av.arms[1].rotation.z += 0.16; } }   // the first-person hands hold it; your own arms hang a touch forward and out, so you see them when you look down
         if (carrying) { var cnt = clamp(Math.ceil(c.carry / UNIT), 1, 6); if (av.bundleCount !== cnt) { av.bundleCount = cnt; avatarSetCount(av, cnt); } }
         av.head.rotation.z = emo === "sad" ? 0.18 : (emo === "cheer" ? Math.sin(t / 120) * 0.08 : 0);
-        av.head.rotation.x = (emo === "sad" ? 0.2 : 0) + ms.lean * 0.75 + CRL * 0.85;   // the head stays level while the body leans into a run
+        av.head.rotation.order = "YXZ"; av.head.rotation.y = hdY; av.head.rotation.x = (emo === "sad" ? 0.2 : 0) + ms.lean * 0.75 + CRL * 0.85 + (free ? clamp(lkP, -0.9, 0.9) * 0.6 : 0);   // the head stays level while the body leans into a run, and looks up / down / to the side with the player
         av.smile.visible = emo === "smile" || emo === "happy" || emo === "cheer" || emo === "focus";
         av.frown.visible = emo === "sad" || emo === "worried";
         av.oh.visible = emo === "shock";
@@ -16220,7 +16225,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (B.length && st0 - B[B.length - 1].t > 300) { var lb = B[B.length - 1]; B.push({ t: st0 - 45, x: lb.x, z: lb.z, yaw: lb.yaw }); }   // starting again after standing: begin from where they stood
         if (!B.length || st0 > B[B.length - 1].t) { B.push({ t: st0, x: px, z: pz, yaw: pyaw }); if (B.length > 40) B.shift(); }
       }
-      c.trun = Number(peer.r) || 0;
+      c.trun = Number(peer.r) || 0; c.tpt = clamp(Number(peer.pt) || 0, -1, 1); c.lookP = (c.lookP || 0) + (c.tpt - (c.lookP || 0)) * (1 - Math.exp(-dt * 12));   // where a friend looks, up or down
       c.tkd = Number(peer.kd) || 0; c.dn = Number(peer.dn) || 0; c.pe = peer.pe ? 1 : 0;   // v247: dancing / at a urinal
       c.bh = Number(peer.bh) || 0; c.bl = peer.bl && typeof peer.bl === "object" ? peer.bl : null;   // v265: the lobby ball in a friend's hands / their throw
       c.gk = GEAR_ST[peer.gk] ? peer.gk : ""; c.gs = Number(peer.gs) || 0;
@@ -16463,10 +16468,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // goes out on this very frame, marked urgent so the connection sends it without waiting its turn
     var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0) + "|" + vcSig() + "|" + (WN_OUT.length ? WN_OUT[WN_OUT.length - 1].id : "") + "|" + (me.dn || 0) + "|" + lbSt() + "|" + GR.k + gearGs() + GR.st + (GR.n || 0) + "|" + (lbLn() ? lbLn().id : ""), urgentEv = evSig !== lastEvSig;
     if (roomNs && (urgentEv || t - lastSend > 35)) {
-      var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + myLk + "," + ((me.inLobby ? me.y || 0 : 0) + me.jy).toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
+      var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + (me.pitch || 0).toFixed(2) + "," + myLk + "," + ((me.inLobby ? me.y || 0 : 0) + me.jy).toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: hbDrink() ? hbDrink().col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, bh: lbSt(), bl: lbLn() || 0, gk: GR.k, gs: gearGs(), gq: GR.st, gt: GR.k ? Math.round(performance.now() - GR.t0) : 0, gp: GR.st === "smoke" ? Math.round(performance.now() - GR.puffT) : 0, gn: GR.n || 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, pt: Math.round((me.pitch || 0) * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: hbDrink() ? hbDrink().col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, bh: lbSt(), bl: lbLn() || 0, gk: GR.k, gs: gearGs(), gq: GR.st, gt: GR.k ? Math.round(performance.now() - GR.t0) : 0, gp: GR.st === "smoke" ? Math.round(performance.now() - GR.puffT) : 0, gn: GR.n || 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
