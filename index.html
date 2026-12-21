@@ -22779,6 +22779,20 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var t = cge("div", ""); t.id = "hbToast"; st.appendChild(t); HB.toastEl = t; hbSync();
     setInterval(function () { var inh = hbHere(); HB.el.hidden = !inh || hbBusy(); if ((!inh || hbHands() || (GR.k && hbBusy())) && HB.sel >= 0) hbSelect(-1, true); if (inh && !HB.pics && SINV_K.some(function (q) { return SINV[q[0]] > 0; })) { HB.pics = world.secretPics(); world.gearWarm(); hbRender(); } }, 250);
   })();
+  // the mouse wheel moves through the inventory, like in other games: down = the next thing, up = the one before. Empty places are skipped, and it never
+  // uses what you hold (the same number twice does). Not while you aim or hold the trigger, nor at a table (a game there uses the wheel)
+  (function () {
+    var acc = 0, last = 0;
+    window.addEventListener("wheel", function (e) {
+      if (els.game.hidden || !hbHere() || hbBusy() || casOpen || GR.down || ldCover()) return;
+      var tg = e.target; if (!(pLocked || tg === els.cv || (tg && tg.closest && tg.closest("#hb")))) return;
+      acc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY; if (Math.abs(acc) < 40) return;
+      var dir = acc > 0 ? 1 : -1, now = performance.now(); acc = 0; if (now - last < 90) return; last = now;
+      var full = [], i; for (i = 0; i < 4; i++) if (HB.it[i]) full.push(i); if (!full.length) return;
+      var at = full.indexOf(HB.sel), nx = at < 0 ? full[dir > 0 ? 0 : full.length - 1] : full[(at + dir + full.length) % full.length];
+      if (nx !== HB.sel) hbSelect(nx);
+    }, { passive: true });
+  })();
   async function boot() {
     if (!window.THREE) { setGate("לא הצלחנו לטעון את מנוע התלת-ממד. בדקו את החיבור ורעננו את הדף."); return; }
     try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load("700 40px Fredoka", "אבג ABC 123"), document.fonts.load("600 40px Fredoka", "אבג ABC 123")]), new Promise(function (r) { setTimeout(r, 2500); })]); } catch (e) { /* draw with the fallback font */ }
