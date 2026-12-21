@@ -19855,7 +19855,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   function gr2(v) { return Math.round(v * 100) / 100; }
   function gearFrom(a, b, fn) { var q = (String(a) + "," + String(b)).split(",").map(Number); if (q.length === 6 && q.every(isFinite)) fn(q[0], q[1], q[2], q[3], q[4], q[5]); }   // a friend's throw or rocket
-  els.cv.addEventListener("pointerdown", function (e) { if (GR.k && !casOpen && !hbBusy() && pLocked) { if (e.button === 0) { if (doc && doc.phase === "topic" && world.tvPick && world.tvPick(0, 0) >= 0) return; gearPress(); } else if (e.button === 2) gearRelease(true); } });
+  els.cv.addEventListener("pointerdown", function (e) { if (e.button === 0 && pLocked && hbDrink() && !casOpen && !hbBusy() && !(doc && doc.phase === "topic" && world.tvPick && world.tvPick(0, 0) >= 0)) { hbSip(); return; } if (GR.k && !casOpen && !hbBusy() && pLocked) { if (e.button === 0) { if (doc && doc.phase === "topic" && world.tvPick && world.tvPick(0, 0) >= 0) return; gearPress(); } else if (e.button === 2) gearRelease(true); } });
   window.addEventListener("pointerup", function (e) { if (GR.down && e.button === 0) gearRelease(); }, true);
   window.addEventListener("keyup", function (e) { if (GR.down && /^(Digit[1-4]|Key[XYZ])$/.test(e.code)) gearRelease(); });
   window.addEventListener("blur", function () { gearRelease(true); });
@@ -22758,18 +22758,20 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (!world) return; var o = i >= 0 ? HB.it[i] : null;
     if (HB.sel !== i && GR.k) { var gk0 = GR.k; gearAway(); if (!(SINV[gk0] > 0)) { HB.sel = -1; hbSync(); o = i >= 0 ? HB.it[i] : null; } }   // put away what was in your hand
     if (!o) { HB.sel = -1; world.setHeld(0); hbRender(); return; }
-    if (HB.sel === i) {
-      if (o.k !== "drink") { gearPress(); return; }   // the same key again = use it
-      if (o.sips <= 0) return;
+    if (HB.sel === i) { if (GR.k) gearAway(); HB.sel = -1; world.setHeld(0); hbSync(); hbRender(); return; }   // the same number again puts it away: empty hands (a click uses it)
+    if (hbHands()) { hbToast(L("הידיים תפוסות 🙌", "Your hands are full 🙌")); return; }
+    HB.sel = i; if (o.k === "drink") world.setHeld(2, o.col, o.sips / 3); else gearTake(o.k);
+    if (!quiet) { sfx("chip"); var d = o.k === "drink" ? null : hbDef(o); if (d) hbToast(gearHint(o.k), 3600); else hbToast(o.em + " " + o.name + L(" · קליק = לגימה", " · click for a sip")); }
+    hbRender();
+  }
+  function hbSip() {   // a sip from the drink in your hand (a click)
+    var i = HB.sel, o = i >= 0 ? HB.it[i] : null; if (!o || o.k !== "drink" || o.sips <= 0) return;
+    {
       o.sips--; world.sip(); sfx("tick"); if (me) { me.spT = me.spT2 = performance.now(); if (o.em !== "🥤") me.tipsy = Math.min(1, (me.tipsy || 0) + 0.34); }   // friends see the sip; alcohol makes you tipsy
       hbToast(o.sips > 0 ? L("גלופ! 😋", "Gulp! 😋") : L("הכוס ריקה", "The glass is empty")); world.setHeld(2, o.col, o.sips / 3);
       if (o.sips <= 0) setTimeout(function () { var at = HB.it.indexOf(o); if (at >= 0) hbDrop(at); }, 1100);
-      hbRender(); return;
+      hbRender();
     }
-    if (hbHands()) { hbToast(L("הידיים תפוסות 🙌", "Your hands are full 🙌")); return; }
-    HB.sel = i; if (o.k === "drink") world.setHeld(2, o.col, o.sips / 3); else gearTake(o.k);
-    if (!quiet) { sfx("chip"); var d = o.k === "drink" ? null : hbDef(o); if (d) hbToast(gearHint(o.k), 3600); else hbToast(o.em + " " + o.name + L(" · עוד לחיצה על " + (i + 1) + " = לגימה", " · press " + (i + 1) + " again for a sip")); }
-    hbRender();
   }
   (function () {
     var st = $("stage"); if (!st) return;

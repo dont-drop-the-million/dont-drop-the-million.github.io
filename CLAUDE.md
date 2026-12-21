@@ -369,3 +369,6 @@ The user wanted friends to see what you see: the pack opened, a cigarette taken 
 
 ### 2026-12-21 · The mouse wheel moves through the inventory
 Down = the next thing, up = the one before, wrapping round; empty places are skipped and it never uses what you hold (`hbSelect` on the same place would). Nothing while aiming / holding the trigger (`GR.down`), at a table (`hbBusy`, `casOpen`: a table game uses the wheel for power) or under the loading screen. Small touchpad moves add up to one step (40 px), at most one step per 90 ms.
+
+### 2026-12-21 · The same number again puts it away
+The user: pressing the number of what you hold again should leave the hands empty. `hbSelect` on the selected place now puts it away (any shop thing or a drink); using is only a left click: the shop things through `gearPress`, a drink through `hbSip` (the drink toast says "click for a sip"). Z / X / Y behave the same (they call `hbSelect`). A cigarette being smoked is gone if you put it away.
