@@ -378,3 +378,6 @@ The user asked to remove the Z / X / Y keys for cigarettes, fireworks and smoke.
 
 ### 2026-12-21 · The head looks where the player looks
 Friends (and you in third person) see your head turn with your view: up / down from the mouse (presence `pt`, smoothed in `c.lookP`; your own `me.pitch`), sideways because the body now follows the look with a lag (`ms.by`): walking it turns quickly, standing it follows only past ~20 degrees and slowly, and it is pulled round past ~60. Head `rotation.order` YXZ; + x on the head tilts the face up. No lag for your own body in first person, sitting, dancing, knocked down, falling or during an emote.
+
+### 2026-12-21 · Small round shoulders
+The user: the arms looked a little cut off from the body, mostly from behind in third person while moving; asked for something small and gentle, chose option 1 of 3. `av.caps`: per arm a small ellipsoid (0.088 x 0.072 x 0.09, 0.062 in from the arm pivot, 0.026 up) in the sleeve material (skin with no sleeves), with the usual outline, in a group at the arm pivot that turns 0.45 of the arm's turn (set in its `onBeforeRender`, so every pose code keeps working). Hidden with the arms in first person.

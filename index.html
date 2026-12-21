@@ -11861,6 +11861,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var piv = new T.Group(), ax = av.bwA; piv.position.set(s * (0.333 * W + 0.012 * (ax - 1)), 1.232, 0.002); piv.scale.set(ax, 1, ax); root.add(piv); av.arms.push(piv);
         var elbow = new T.Group(); elbow.position.y = -0.25; var wrist = new T.Group(); wrist.position.y = -0.16; elbow.add(wrist); piv.userData.elbow = elbow; piv.userData.wrist = wrist;
         function am(geo, mat, par, t) { var m = new T.Mesh(geo, mat); if (t) inkN(m, t); par.add(m); return m; }
+        // a small round shoulder where the arm meets the body (the user: the arm looked a little cut off from it). It turns half as far as the arm
+        var cap = new T.Group(); cap.position.copy(piv.position); root.add(cap); cap.userData.arm = piv; (av.caps || (av.caps = [])).push(cap);
+        var cm = am(geoc("shCap" + Q, function () { var g = new T.SphereGeometry(1, q ? 12 : 26, q ? 9 : 18); g.scale(0.088,0.072,0.09); return g; }), slv === "none" ? skin : av.sleeveM, cap, 0.0095); cm.position.set(-s * 0.062, 0.026, 0);
+        cm.onBeforeRender = function () { var a = cap.userData.arm; cap.position.copy(a.position); if (a.parent !== cap.parent) { a.getWorldPosition(cap.position); cap.parent.worldToLocal(cap.position); } cap.rotation.set(a.rotation.x * 0.45, 0, a.rotation.z * 0.45); cap.updateMatrixWorld(true); };
         // (the sleeve comes first: the dealers' table arms are cut from the first mesh of the baked arm)
         if (slv === "long") {
           am(geoc("slU" + s + Q, function () { return sleeveGeo([[-0.315, 0.02, 0.02], [-0.3, 0.062, 0.062], [-0.26, 0.08, 0.081], [-0.2, 0.082, 0.084], [-0.1, 0.081, 0.09], [-0.03, 0.079, 0.094, -s * 0.004], [0.02, 0.068, 0.087, -s * 0.014], [0.052, 0.05, 0.068, -s * 0.028], [0.066, 0.01, 0.01, -s * 0.044]], q, [1, -0.2], s); }), av.sleeveM, piv, 0.0095);
@@ -15173,7 +15177,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           });
         }
         av.root.userData.lobbyArms = lobbyArms;
-        if (fp && !fpDown) { av.arms[0].visible = av.arms[1].visible = false; } else { av.arms[0].visible = av.arms[1].visible = true; if ((fp || lobbyArms) && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x += 0.38; av.arms[1].rotation.x += 0.38; av.arms[0].rotation.z -= 0.16; av.arms[1].rotation.z += 0.16; } }   // the first-person hands hold it; your own arms hang a touch forward and out, so you see them when you look down
+        if (av.caps) av.caps.forEach(function (cp) { cp.visible = cp.userData.arm.visible !== false || !(fp && !fpDown); });
+        if (fp && !fpDown) { av.arms[0].visible = av.arms[1].visible = false; if (av.caps) av.caps.forEach(function (cp) { cp.visible = false; }); } else { av.arms[0].visible = av.arms[1].visible = true; if ((fp || lobbyArms) && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x += 0.38; av.arms[1].rotation.x += 0.38; av.arms[0].rotation.z -= 0.16; av.arms[1].rotation.z += 0.16; } }   // the first-person hands hold it; your own arms hang a touch forward and out, so you see them when you look down
         if (carrying) { var cnt = clamp(Math.ceil(c.carry / UNIT), 1, 6); if (av.bundleCount !== cnt) { av.bundleCount = cnt; avatarSetCount(av, cnt); } }
         av.head.rotation.z = emo === "sad" ? 0.18 : (emo === "cheer" ? Math.sin(t / 120) * 0.08 : 0);
         av.head.rotation.order = "YXZ"; av.head.rotation.y = hdY; av.head.rotation.x = (emo === "sad" ? 0.2 : 0) + ms.lean * 0.75 + CRL * 0.85 + (free ? clamp(lkP, -0.9, 0.9) * 0.6 : 0);   // the head stays level while the body leans into a run, and looks up / down / to the side with the player
