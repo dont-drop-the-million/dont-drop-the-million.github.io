@@ -13409,22 +13409,67 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // v249c: grass: a fine 1024 px lawn (tens of thousands of thin blades, clover, little flowers and dry bits; it tiles every 2 m)
       var grT = cvT(1024, 1024, function (c, w, h) { var q; c.fillStyle = "#33602a"; c.fillRect(0, 0, w, h); for (q = 0; q < 260; q++) { c.fillStyle = ["rgba(100,150,60,.12)", "rgba(20,50,20,.05)", "rgba(150,150,70,.08)"][q % 3]; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 14 + Math.random() * 40, Math.random() * 3, 0, 6.3); c.fill(); } c.lineCap = "round"; for (q = 0; q < 46000; q++) { var x = Math.random() * w, y = Math.random() * h, l = 5 + Math.random() * 12, bx = (Math.random() - 0.5) * 7; c.lineWidth = 0.7 + Math.random() * 1.1; c.strokeStyle = ["#4f8a3a", "#2f5a26", "#6aa048", "#3a6e2c", "#80b05a", "#26481e", "#5e9842", "#9ab860"][q % 8]; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + bx * 0.2, y - l * 0.6, x + bx, y - l); c.stroke(); } for (q = 0; q < 140; q++) { var cx = Math.random() * w, cy = Math.random() * h; c.fillStyle = "#4e9a3c"; for (var lf = 0; lf < 3; lf++) { c.beginPath(); c.arc(cx + Math.cos(lf * 2.1) * 3, cy + Math.sin(lf * 2.1) * 3, 3, 0, 6.3); c.fill(); } } for (q = 0; q < 160; q++) { c.fillStyle = ["#fff6e0", "#ffd84a", "#d8a0ff", "#c8a060"][q % 4]; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 1.3 + Math.random(), 0, 6.3); c.fill(); } });
       grT.wrapS = grT.wrapT = T.RepeatWrapping; grT.repeat.set(125, 240); grT.anisotropy = 8;
-      var grass = mesh(new T.PlaneGeometry(250, 480), lm(0x9aa88e, { map: grT }), LX - 107, -0.04, LZ); grass.rotation.x = -Math.PI / 2;   /* v253: reaches the far hills */
+      // Broad cooler and warmer patches break up the short repeating lawn texture.
+      var lawn=new T.PlaneGeometry(250,480,60,112), lp=lawn.attributes.position, lc=[];
+      for(var li=0;li<lp.count;li++) {
+        var gx=lp.getX(li)-107, gz=-lp.getY(li);
+        var gold=.5+.28*Math.sin(.49*gx+.3*gz)+.22*Math.sin(.84*gz-.19*gx);
+        lc.push(.79+.26*gold,.9+.12*gold,1.02-.23*gold);
+      }
+      lawn.setAttribute("color",new T.Float32BufferAttribute(lc,3));
+      var grass=mesh(lawn,lm(0x9aa88e,{map:grT,vertexColors:true}),LX-107,-.04,LZ); grass.rotation.x=-Math.PI/2; grass.userData.ns=1;
       // v249c: sand you can see the grains of: a 1024 px picture of single grains (light tops, dark undersides, a few dark and white specks),
       // soft wind ripples, darker wet sand near the water, shells and pebbles
       var sdT = cvT(1024, 1024, function (c, w, h) { var q, x, yy; c.fillStyle = "#d9bd8a"; c.fillRect(0, 0, w, h); for (q = 0; q < 200; q++) { c.fillStyle = q % 2 ? "rgba(255,240,205,.08)" : "rgba(160,120,70,.07)"; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 30 + Math.random() * 80, 10 + Math.random() * 20, Math.random() * 0.4, 0, 6.3); c.fill(); } for (q = 0; q < 40; q++) { var y0 = q * 26 + Math.random() * 8; [[0, "rgba(150,110,60,.16)", 3], [-4, "rgba(255,245,220,.18)", 2]].forEach(function (L) { c.strokeStyle = L[1]; c.lineWidth = L[2]; c.beginPath(); for (x = 0; x <= w; x += 8) { yy = y0 + L[0] + Math.sin(x * 0.03 + q) * 5 + Math.sin(x * 0.09 + q * 2) * 2; if (x) c.lineTo(x, yy); else c.moveTo(x, yy); } c.stroke(); }); } var GC = ["#e8d2a2", "#cfae78", "#f2e2bc", "#b8955f", "#e0c48e", "#a8865a", "#fff4dc", "#8a7058"]; for (q = 0; q < 150000; q++) { x = Math.random() * w; yy = Math.random() * h; var sz = 1 + Math.random() * 1.6; c.fillStyle = GC[q % 8]; c.fillRect(x, yy, sz, sz); if (q % 3 === 0) { c.fillStyle = "rgba(255,255,240,.5)"; c.fillRect(x, yy, sz * 0.5, sz * 0.5); } } });
       sdT.wrapS = sdT.wrapT = T.RepeatWrapping; sdT.repeat.set(6, 220); sdT.anisotropy = 8;
-      var sdG = new T.PlaneGeometry(13, 480, 16, 1); sdG.rotateX(-Math.PI / 2); var sdp = sdG.attributes.position, sdc = []; for (var si = 0; si < sdp.count; si++) { var st = (sdp.getX(si) + 6.5) / 13; sdp.setY(si, -0.06 - 1.12 * st * st); var wet = Math.max(0, (st - 0.72) / 0.28), lv = 1 - wet * 0.4; sdc.push(lv, lv * (1 - wet * 0.04), lv * (1 - wet * 0.02)); } sdG.setAttribute("color", new T.Float32BufferAttribute(sdc, 3)); sdG.computeVertexNormals();
-      mesh(sdG, lm(0x968872, { map: sdT, vertexColors: true }), LX + 23.95, 0, LZ);
+      // Keep the sand on the same slope, with an uneven damp edge where the waves reach it.
+      var sdG=new T.PlaneGeometry(13,480,24,112); sdG.rotateX(-Math.PI/2);
+      var sdp=sdG.attributes.position,sdc=[];
+      for(var si=0;si<sdp.count;si++) {
+        var st=(sdp.getX(si)+6.5)/13, along=sdp.getZ(si);
+        sdp.setY(si,-.06-1.12*st*st);
+        var tide=.715+.032*Math.sin(along*.21)+.025*Math.sin(along*.47);
+        var wet=Math.max(0,Math.min(1,(st-tide)/.235)), lv=(1-wet*.38)*(1-.18*Math.exp(-st*16));
+        sdc.push(lv,lv*(1-wet*.035),lv*(1+.09*wet));
+      }
+      sdG.setAttribute("color",new T.Float32BufferAttribute(sdc,3)); sdG.computeVertexNormals();
+      mesh(sdG,lm(0x9a8971,{map:sdT,vertexColors:true}),LX+23.95,0,LZ).userData.ns=1;
       var shM = new T.InstancedMesh(new T.SphereGeometry(0.05, 6, 4), lm(0xffffff), 160), sm4 = new T.Matrix4(), scl = new T.Color(); shM.frustumCulled = false;
       for (si = 0; si < 160; si++) { var sx2 = 18.5 + Math.random() * 11, st2 = (sx2 - 17.45) / 13; sm4.makeScale(1 + Math.random(), 0.45, 0.8 + Math.random() * 0.6); sm4.setPosition(LX + sx2, -0.06 - 1.12 * st2 * st2 + 0.015, LZ + (Math.random() - 0.5) * 90); shM.setMatrixAt(si, sm4); shM.setColorAt(si, scl.setHex([0xf4ece0, 0xd8c8b0, 0x8a7a6a, 0xe8d2c0][si % 4])); }
       g.add(shM);
-      var tileT = cvT(512, 512, function (c, w, h) { c.fillStyle = "#a8977a"; c.fillRect(0, 0, w, h); var PC = ["#dccbab", "#d2bd98", "#e3d4b6", "#cbb591", "#d8c6a2", "#e0cfae"], i, j, q; for (j = 0; j < 8; j++) for (i = -1; i < 4; i++) { var x = i * 128 + (j % 2) * 64, y = j * 64, gr = c.createLinearGradient(x, y, x + 124, y + 60); gr.addColorStop(0, PC[((i + 1) * 3 + j * 7) % 6]); gr.addColorStop(1, PC[((i + 1) * 5 + j * 3 + 2) % 6]); c.fillStyle = gr; c.fillRect(x + 2, y + 2, 124, 60); c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(x + 2, y + 2, 124, 3); c.fillStyle = "rgba(60,40,20,.12)"; c.fillRect(x + 2, y + 59, 124, 3); } for (q = 0; q < 6000; q++) { c.fillStyle = q % 2 ? "rgba(70,50,30,.12)" : "rgba(255,250,235,.14)"; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } });   /* v249: running-bond stone pavers in warm sand colours */
-      tileT.wrapS = tileT.wrapT = T.RepeatWrapping; tileT.repeat.set(8, 8);
-      var ter = mesh(new T.PlaneGeometry(34, 34), new T.MeshPhongMaterial({ color: 0x9a8c74, map: tileT, specular: 0x141210, shininess: 10 }), LX, 0, LZ); ter.rotation.x = -Math.PI / 2;   /* v251: lit per pixel, so the lanterns and the fire make warm pools of light */
-      mesh(new T.BoxGeometry(0.5, 0.9, 34), lm(0xa89878), LX + 17.2, 0.45, LZ); mesh(new T.BoxGeometry(0.6, 0.08, 34.2), lm(0xbfb090), LX + 17.2, 0.94, LZ);
-      for (var bi = 0; bi < 17; bi++) mesh(new T.CylinderGeometry(0.06, 0.07, 0.5, 8), lm(0xe6d6b2), LX + 17.2, 1.2, LZ - 16 + bi * 2);
-      mesh(new T.BoxGeometry(0.4, 0.05, 34), lm(0xe6d6b2), LX + 17.2, 1.47, LZ);
+      // Honed sandstone. Paint both halves of each wraparound stone from the same seed.
+      var tileT = cvT(1024, 1024, function (c, w, h) {
+        c.fillStyle = "#9d896e"; c.fillRect(0, 0, w, h);
+        var tones = ["#dac6a4", "#d0bb98", "#e0cfaf", "#cab390", "#d7c19d", "#e1ceaa"];
+        function outline(d) {
+          var r = 7, a = 256 - d, b = 128 - d;
+          c.beginPath(); c.moveTo(d + r, d); c.arcTo(a, d, a, b, r); c.arcTo(a, b, d, b, r);
+          c.arcTo(d, b, d, d, r); c.arcTo(d, d, a, d, r); c.closePath();
+        }
+        for (var j = 0; j < 8; j++) for (var i = -(j % 2); i < 4; i++) {
+          var seed = 93 + 4 * j + ((i + 4) % 4);
+          var noise = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+          c.save(); c.translate(i * 256 + j % 2 * 128, j * 128);
+          noise(); var gr = c.createLinearGradient(33, 0, 158, 148);
+          gr.addColorStop(0, tones[Math.floor(noise() * 6)]); gr.addColorStop(1, tones[Math.floor(noise() * 6)]);
+          outline(2); c.fillStyle = gr; c.fill(); c.clip();
+          for (var v = 0; v < 19; v++) {
+            var y = noise() * 150;
+            c.strokeStyle = v % 2 ? "rgba(120,76,42,.044)" : "rgba(255,246,208,.10)";
+            c.lineWidth = v < 6 ? 6 + noise() * 24 : 0.65 + noise() * 1.7;
+            c.beginPath(); c.moveTo(-2, y); c.bezierCurveTo(89, y - noise()*30, 139, y + noise()*19, 260, y - noise()*44); c.stroke();
+          }
+          for (var k = 0; k < 285; k++) {
+            c.fillStyle = k % 3 ? "rgba(100,56,28,.105)" : "rgba(255,255,232,.26)";
+            c.beginPath(); c.ellipse(noise()*256, noise()*128, .5 + noise()*1.9, .35 + noise(), -.24, 0, 6.29); c.fill();
+          }
+          c.translate(2, 3); outline(2); c.lineWidth = 5; c.strokeStyle = "rgba(255,247,215,.35)"; c.stroke();
+          c.translate(-4, -6); outline(2); c.strokeStyle = "rgba(98,57,31,.25)"; c.stroke();
+          c.restore();
+        }
+      });
+      tileT.wrapS = tileT.wrapT = T.RepeatWrapping; tileT.repeat.set(8, 8); tileT.anisotropy = 8;
+      var ter = mesh(new T.PlaneGeometry(34, 34), new T.MeshPhongMaterial({ color: 0x9a8c74, map: tileT, bumpMap: tileT, bumpScale: 0.005, specular: 0x12100e, shininess: 12 }), LX, 0, LZ); ter.rotation.x = -Math.PI / 2;
       // the court floor is computed per pixel instead of stretched from a small picture (one picture pixel was 3 cm: from up close the white lines were blurry),
       // so every line is sharp and smooth from any distance. Units: 512 x 440 over 14 x 12 m, x = away from the hoop; lines are 6 wide
       var courtM = new T.MeshPhongMaterial({ color: 0xb0b0b8, specular: 0x141418, shininess: 12 }); courtM.defines = { USE_UV: "" }; courtM.extensions = { derivatives: true };
@@ -13553,7 +13598,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           });
           bend([[0.72,-0.215],[0.722,-0.05],[0.696,0.12],[0.609,0.152],[0.494,0.063]], 0.023);
           frame.add(new T.CylinderGeometry(0.029, 0.038, 0.022, 14), iron, x, 0.496, 0.063);
-          frame.add(parkBox(0.073, 0.048, 0.225, 0.022).rotateX(-0.045), iron, x, 0.723, -0.039);
+          frame.add(parkBox(0.083, 0.047, 0.251, 0.021).rotateX(-0.045), 0x905333, x, 0.723, -0.039);
           frame.add(new T.CylinderGeometry(0.018, 0.018, 0.089, 8).rotateZ(Math.PI / 2), brass, x, 0.401, -0.132);
         });
         function set(geo, map) {
@@ -13661,7 +13706,21 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var ex = LX + 1, ez = LZ + 14.4;
       var bdF = new T.MeshBasicMaterial({ map: boardTex }), bdE = lm(0x5a3a22);   // the picture only on the front and the back: on the four thin edges it smeared into blurry streaks
       mesh(new T.BoxGeometry(2.6, 1.6, 0.08), [bdE, bdE, bdE, bdE, bdF, bdF], ex, 1.7, ez).rotation.y = Math.PI;
-      [-1.1, 1.1].forEach(function (q) { mesh(new T.CylinderGeometry(0.04, 0.05, 2.5, 8), lm(0x5a3a22), ex + q, 1.25, ez + 0.1); });
+      // Frame the changing scoreboard without touching its two display faces.
+      (function () {
+        var frame=parkBatch(), wood=0x76482f, dark=0x452c2a, brass=0xb78546;
+        [-1,1].forEach(function (sd) {
+          var x=sd*1.1;
+          frame.add(parkBox(.134,2.47,.132,.022),wood,x,1.235,.109);
+          frame.add(parkBox(.192,.229,.19,.021),dark,x,.115,.109);
+          frame.add(parkBox(.162,.034,.159,.009),brass,x,.245,.109);
+          frame.add(parkBox(.095,1.70,.155,.019),wood,sd*1.342,1.7,0);
+          frame.add(parkBox(2.785,.10,.169,.02),wood,0,1.7+sd*.844,0);
+          frame.add(parkBox(2.62,.019,.114,.005),brass,0,1.7+sd*.801,0);
+        });
+        frame.add(parkBox(2.88,.052,.245,.021),dark,0,2.612,0);
+        mesh(frame.finish(),new T.MeshLambertMaterial({vertexColors:true}),ex,0,ez);
+      })();
       var padT = cvT(512, 512, function (c, w, h) { var gr = c.createRadialGradient(256, 256, 60, 256, 256, 256); gr.addColorStop(0, "rgba(60,255,150,.25)"); gr.addColorStop(0.8, "rgba(60,255,150,.12)"); gr.addColorStop(0.92, "rgba(120,255,190,.85)"); gr.addColorStop(1, "rgba(60,255,150,0)"); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = "rgba(230,255,240,.9)"; c.font = "700 64px Fredoka, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("READY", 256, 256); });
       var px = LX + 7, pz = LZ + 6, pad = mesh(new T.PlaneGeometry(4.6, 4.6), new T.MeshBasicMaterial({ map: padT, transparent: true, depthWrite: false }), px, 0.02, pz); pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.PI;   /* v249s: READY reads the right way for players walking up to it */
       var hemi = new T.HemisphereLight(0x8070c0, 0x4a3430, 0.17); g.add(hemi); var dl = new T.DirectionalLight(0xffa878, 1.05);   /* v254: sunset: a strong warm sun and a weak cool violet fill, so the shadows are deep and slightly cool */   /* v249c: stronger sun, weaker fill: shadows are clearly darker */
@@ -13702,6 +13761,37 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function inst(geo, mat, n) { var im = new T.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.userData.n = 0; g.add(im); return im; }
       function put(im, x, y, z, sx, sy, sz, c) { var n = im.userData.n; if (n >= im.count) return; m4.makeScale(sx, sy, sz); m4.setPosition(x, y, z); im.setMatrixAt(n, m4); if (c != null) im.setColorAt(n, col3.setHex(c)); im.userData.n = n + 1; }
       function fin(im) { im.count = im.userData.n; }
+      // Static terrace details share indexed geometry and one soft contact texture.
+      var yard = (function () {
+        var batch = parkBatch(), patches = [], up = new T.Vector3(0,1,0);
+        function add(geo, tint, x, y, z) { batch.add(geo,tint,x,y,z); geo.dispose(); }
+        function box(x, y, z, w, h, d, tint) { add(new T.BoxGeometry(w,h,d), tint, x,y,z); }
+        function lathe(x,y,z,profile,tint,n) {
+          add(new T.LatheGeometry(profile.map(function (p) { return new T.Vector2(p[0],p[1]); }), n || 12), tint,x,y,z);
+        }
+        function rod(x,y,z, ex,ey,ez, r,s,tint,n) {
+          var dir = new T.Vector3(ex-x,ey-y,ez-z), len = dir.length();
+          var geo = new T.CylinderGeometry(s,r,len,n || 8);
+          geo.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up,dir.normalize())));
+          add(geo,tint,(x+ex)/2,(y+ey)/2,(z+ez)/2);
+        }
+        function shade(x,z,w,d,y) { patches.push(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(x,y == null ? .008 : y,z)); }
+        function flush() {
+          mesh(batch.finish(),new T.MeshPhongMaterial({vertexColors:true, specular:0x0b0a09, shininess:18}),0,0,0);
+          batch = parkBatch();
+        }
+        function finish() {
+          flush();
+          var occlusion = cvT(128,128,function (c) {
+            var gr = c.createRadialGradient(64,64,0,64,64,64);
+            gr.addColorStop(0,"rgba(52,26,32,.36)"); gr.addColorStop(.48,"rgba(60,26,30,.24)");
+            gr.addColorStop(.8,"rgba(76,41,36,.06)"); gr.addColorStop(1,"rgba(80,40,32,0)");
+            c.fillStyle = gr; c.fillRect(0,0,128,128);
+          });
+          mesh(mergeG(patches), new T.MeshBasicMaterial({map:occlusion, transparent:true, depthWrite:false}),0,0,0);
+        }
+        return {add:add, box:box, lathe:lathe, rod:rod, shade:shade, flush:flush, finish:finish};
+      })();
       // v249b: a small sunset sky cube for shiny paint, glass and chrome to reflect
       function envCube() { function face(kind) { var c = document.createElement("canvas"); c.width = c.height = 64; var g2 = c.getContext("2d"); if (kind === "up") { g2.fillStyle = "#4a4a90"; g2.fillRect(0, 0, 64, 64); } else if (kind === "dn") { g2.fillStyle = "#4a3a30"; g2.fillRect(0, 0, 64, 64); } else { var gr = g2.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "#4a4a90"); gr.addColorStop(0.45, "#d88a98"); gr.addColorStop(0.55, kind === "sun" ? "#ffa868" : "#e8907a"); gr.addColorStop(0.6, "#4a3a30"); gr.addColorStop(1, "#3a2e26"); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); if (kind === "sun") { var sg = g2.createRadialGradient(32, 34, 1, 32, 34, 14); sg.addColorStop(0, "rgba(255,250,230,1)"); sg.addColorStop(1, "rgba(255,200,120,0)"); g2.fillStyle = sg; g2.fillRect(0, 0, 64, 64); } } return c; } var ct = new T.CubeTexture([face("sun"), face("side"), face("up"), face("dn"), face("side"), face("side")]); ct.needsUpdate = true; return ct; }
       var ENVC = envCube();
@@ -13709,21 +13799,40 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // v255: palm bark with leaf scars (staggered half-moons, light and dark grain), fronds with hundreds of tapered leaflets
       var trT = cvT(128, 256, function (c, w, h) { var gr = c.createLinearGradient(0, 0, w, 0), q, x, y; gr.addColorStop(0, "#6e5a46"); gr.addColorStop(0.5, "#8c7660"); gr.addColorStop(1, "#6e5a46"); c.fillStyle = gr; c.fillRect(0, 0, w, h); for (q = 0; q < 220; q++) { c.strokeStyle = q % 3 ? "rgba(60,44,30,.22)" : "rgba(235,220,196,.12)"; c.lineWidth = 0.8 + Math.random(); x = Math.random() * w; y = Math.random() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (Math.random() - 0.5) * 2, y + 6 + Math.random() * 18); c.stroke(); } for (y = 8; y < h; y += 21 + ((y * 7) % 5)) { var ph = Math.random() * 6.28; c.strokeStyle = "rgba(52,38,26,.55)"; c.lineWidth = 2.2; c.beginPath(); for (x = 0; x <= w; x += 4) { var yy = y + Math.sin(x / w * 6.283 * 2 + ph) * 1.6; if (x) c.lineTo(x, yy); else c.moveTo(x, yy); } c.stroke(); c.strokeStyle = "rgba(240,226,204,.18)"; c.lineWidth = 1.4; c.beginPath(); for (x = 0; x <= w; x += 4) { var y2 = y + 2.6 + Math.sin(x / w * 6.283 * 2 + ph) * 1.6; if (x) c.lineTo(x, y2); else c.moveTo(x, y2); } c.stroke(); } for (q = 0; q < 700; q++) { c.fillStyle = q % 2 ? "rgba(40,28,18,.12)" : "rgba(255,240,215,.07)"; c.fillRect(Math.random() * w, Math.random() * h, 1, 1 + Math.random() * 2); } });   /* v256: rings and fibres (the half-moon leaf scars looked like lips) */
       trT.wrapS = trT.wrapT = T.RepeatWrapping; trT.repeat.set(2, 3); trT.anisotropy = 4;
-      function frondTex(cols, rib, dead) { return cvT(512, 128, function (c, w, h) { c.clearRect(0, 0, w, h); var m = h / 2; for (var x = 6; x < w - 10; x += 5) { var f = x / w, len = (m - 4) * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.75) * (0.85 + 0.15 * Math.random()); if (Math.random() < (dead ? 0.14 : 0.04)) continue; [-1, 1].forEach(function (sd) { var tx = x + 10 + len * 0.55, ty = m + sd * len, gr = c.createLinearGradient(x, m, tx, ty); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1 + ((Math.random() * (cols.length - 1)) | 0)]); c.fillStyle = gr; c.beginPath(); c.moveTo(x - 1.5, m); c.quadraticCurveTo(x + 4, m + sd * len * 0.55, tx, ty); c.quadraticCurveTo(x + 7, m + sd * len * 0.45, x + 2.5, m); c.closePath(); c.fill(); }); } var rg = c.createLinearGradient(0, 0, w, 0); rg.addColorStop(0, rib); rg.addColorStop(1, cols[0]); c.strokeStyle = rg; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(0, m); c.lineTo(w - 6, m); c.stroke(); }); }
-      var frT = frondTex(["#2f6a26", "#4f8a34", "#5e963a", "#457e30", "#7a9a3c"], "#a8b060"), frT2 = frondTex(["#7a5a30", "#a07a44", "#8a6a3a", "#b48a50"], "#c0a070", true); frT.anisotropy = frT2.anisotropy = 4;
+      function frondTex(cols, rib, dead) { return cvT(512, 128, function (c, w, h) { c.clearRect(0, 0, w, h); var m = h / 2; for (var x = 6; x < w - 10; x += 6) { var f = x / w, len = (m - 4) * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.75) * (0.85 + 0.15 * Math.random()); if (Math.random() < (dead ? 0.14 : 0.04)) continue; [-1, 1].forEach(function (sd) { var tx = x + 10 + len * 0.55, ty = m + sd * len, gr = c.createLinearGradient(x, m, tx, ty); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1 + ((Math.random() * (cols.length - 1)) | 0)]); c.fillStyle = gr; c.beginPath(); c.moveTo(x - 2.2, m); c.quadraticCurveTo(x + 4, m + sd * len * 0.55, tx, ty); c.quadraticCurveTo(x + 7, m + sd * len * 0.45, x + 3.6, m); c.closePath(); c.fill(); }); } var rg = c.createLinearGradient(0, 0, w, 0); rg.addColorStop(0, rib); rg.addColorStop(1, cols[0]); c.strokeStyle = rg; c.lineWidth = 5; c.lineCap = "round"; c.beginPath(); c.moveTo(0, m); c.lineTo(w - 6, m); c.stroke(); }); }
+      var frT = frondTex(["#30663a", "#57923c", "#6c9d45", "#47843e", "#88a848"], "#a8b060"), frT2 = frondTex(["#7a5a30", "#a07a44", "#8a6a3a", "#b48a50"], "#c0a070", true); frT.anisotropy = frT2.anisotropy = 4;
       var FRD = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frT, alphaTest: 0.35 }), frM = new T.MeshLambertMaterial({ map: frT, alphaTest: 0.35, side: T.DoubleSide }), trM = new T.MeshLambertMaterial({ map: trT, color: 0xb0a49a }), nutM = lm(0x4a3a1e);
       var FRD2 = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frT2, alphaTest: 0.35 }), frM2 = new T.MeshLambertMaterial({ map: frT2, alphaTest: 0.35, side: T.DoubleSide });
-      function frondGeo(L, W, up, droop) { var fg = new T.PlaneGeometry(L, W, 12, 2); fg.rotateX(-Math.PI / 2); var p = fg.attributes.position; for (var v = 0; v < p.count; v++) { var t = p.getX(v) / L + 0.5; p.setY(v, t * up - t * t * droop - Math.abs(p.getZ(v)) * 0.55); } fg.translate(L / 2, 0, 0); fg.computeVertexNormals(); return fg; }
+      // Fronds arch along their spine and fold towards the two edges. Let the tip turn to one side.
+      function frondGeo(L, W, up, droop, curve, close) {
+        var fg=new T.PlaneGeometry(L,W,close ? 12 : 9,2), p=fg.attributes.position;
+        fg.rotateX(-Math.PI/2);
+        for(var v=0;v<p.count;v++) {
+          var t=p.getX(v)/L+.5, side=p.getZ(v), bow=Math.sin(Math.PI*t);
+          var y=t*up-t*t*droop+bow*.087*L;
+          var fold=.29+.22*bow+.13*Math.sin(t*10+curve*7);
+          p.setXYZ(v,L*t,y-Math.abs(side)*fold+side*curve*t,side*(.68+.4*bow)+curve*L*t*t*.29);
+        }
+        fg.computeVertexNormals(); return fg;
+      }
       function palm3(x, z, s, dir, lean) {
-        var H = 6.2 * s, tgeo = new T.CylinderGeometry(0.13 * s, 0.24 * s, H, 12, 14), p = tgeo.attributes.position, cx = Math.cos(dir) * lean, cz = Math.sin(dir) * lean, j;
-        for (j = 0; j < p.count; j++) { var t = p.getY(j) / H + 0.5, b = t * t, bulge = 1 + 0.18 * Math.max(0, 1 - t * 5); p.setX(j, p.getX(j) * bulge + cx * b); p.setZ(j, p.getZ(j) * bulge + cz * b); }
-        tgeo.computeVertexNormals(); mesh(tgeo, trM, x, H / 2, z);
+        var H=6.2*s, near=Math.max(Math.abs(x-LX),Math.abs(z-LZ))<17, foot=near ? 0 : -.065;
+        var tgeo=new T.CylinderGeometry(.13*s,.24*s,H,near ? 16 : 12,near ? 54 : 14);
+        var p=tgeo.attributes.position, cx=Math.cos(dir)*lean, cz=Math.sin(dir)*lean, j;
+        for(j=0;j<p.count;j++) {
+          var t=p.getY(j)/H+.5, b=t*t, twist=.105*Math.sin(Math.PI*t)*Math.sin(dir+z);
+          var root=.32*Math.pow(1-t,16)+.09*Math.pow(t,14);
+          var bulge=1+root+(near ? .022*Math.cos(t*36*Math.PI) : 0)+.023*Math.sin(t*14+s*6);
+          p.setXYZ(j,p.getX(j)*bulge+cx*b-cz*twist,p.getY(j)+foot*(1-t),p.getZ(j)*bulge+cz*b+cx*twist);
+        }
+        tgeo.computeVertexNormals(); mesh(tgeo,trM,x,H/2,z);
+        yard.shade(x,z,1.44*s,1.44*s,near ? .009 : -.032);
         var tx = x + cx, ty = H, tz = z + cz, parts = [], e = new T.Euler(0, 0, 0, "YZX"), mr = new T.Matrix4();
         // three tiers: young fronds standing up, a wide middle ring, older fronds bending low
-        for (j = 0; j < 20; j++) { var tier = j < 5 ? 0 : j < 14 ? 1 : 2, k2 = tier === 0 ? j : tier === 1 ? j - 5 : j - 14, nn = [5, 9, 6][tier], a = (k2 + 0.5 * tier) / nn * Math.PI * 2 + s * 3 + (rnd(j + s * 7) - 0.5) * 0.3, L = [2.2, 3.1, 2.9][tier] * s * (0.9 + rnd(j * 3 + s) * 0.2), fg = frondGeo(L, 1.0 * s, [0.95, 0.75, 0.45][tier] * s, [0.9, 2.2, 3.0][tier] * s); e.set(j % 2 ? 0.2 : -0.2, a, [0.62, 0.16 - (j % 3) * 0.08, -0.2][tier]); fg.applyMatrix4(mr.makeRotationFromEuler(e)); parts.push(fg); }
+        for (j = 0; j < 20; j++) { var tier = j < 5 ? 0 : j < 14 ? 1 : 2, k2 = tier === 0 ? j : tier === 1 ? j - 5 : j - 14, nn = [5, 9, 6][tier], a = (k2 + 0.5 * tier) / nn * Math.PI * 2 + s * 3 + dir*.45 + (rnd(j + s * 7) - 0.5) * 0.3, L = [2.2, 3.1, 2.9][tier] * s * (0.9 + rnd(j * 3 + s) * 0.2), fg = frondGeo(L, (.98 + .18*rnd(j*17+x)) * s, [0.95, 0.75, 0.45][tier] * s, [0.9, 2.2, 3.0][tier] * s * (.91+.18*rnd(z+j*5)), (rnd(j+x*2)-.5)*.69, near); e.set(j % 2 ? 0.2 : -0.2, a, [0.62, 0.16 - (j % 3) * 0.08, -0.2][tier]); fg.applyMatrix4(mr.makeRotationFromEuler(e)); parts.push(fg); }
         mesh(mergeG(parts), frM, tx, ty - 0.05, tz).customDepthMaterial = FRD;   /* the shadow keeps the gaps between the leaflets */
-        var dead = []; for (j = 0; j < 4; j++) { var fd = frondGeo(2.1 * s, 0.8 * s, 0.1 * s, 0.5 * s); e.set(0.3, j * 1.57 + s * 5, -1.15 - rnd(j + s) * 0.25); fd.applyMatrix4(mr.makeRotationFromEuler(e)); dead.push(fd); } mesh(mergeG(dead), frM2, tx, ty - 0.25, tz).customDepthMaterial = FRD2;   /* a few dry fronds hang under the crown */
-        var nuts = []; for (j = 0; j < 4; j++) { var ng = new T.SphereGeometry(0.13 * s, 8, 6); ng.translate(Math.cos(j * 1.6) * 0.2 * s, -0.25 * s, Math.sin(j * 1.6) * 0.2 * s); nuts.push(ng); } mesh(mergeG(nuts), nutM, tx, ty, tz);
+        var dead = []; for (j = 0; j < 4; j++) { var fd = frondGeo(2.1 * s, 0.8 * s, 0.1 * s, 0.5 * s, .19*Math.cos(j+x), near); e.set(0.3, j * 1.57 + s * 5, -1.15 - rnd(j + s) * 0.25); fd.applyMatrix4(mr.makeRotationFromEuler(e)); dead.push(fd); } mesh(mergeG(dead), frM2, tx, ty - 0.25, tz).customDepthMaterial = FRD2;   /* a few dry fronds hang under the crown */
+        var nuts = []; for (j = 0; j < 4; j++) { var ng = new T.SphereGeometry(0.13 * s, 8, 6); ng.scale(.97,1.22,.97); ng.rotateZ(Math.sin(j)*.46); ng.translate(Math.cos(j * 1.6) * 0.2 * s, -0.25 * s, Math.sin(j * 1.6) * 0.2 * s); nuts.push(ng); } mesh(mergeG(nuts), nutM, tx, ty, tz);
       }
       [[-15.9, 2, 1.15], [-15.9, 15.2, 1.05], [-16, -15.6, 1.2], [15.2, -15.4, 1.1], [15.2, 15.4, 1.0], [-7.5, -15.6, 0.95], [4.4, -15.8, 1.1], [5.5, 15.8, 1.0], [-9.5, 15.8, 1.2]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], Math.atan2(-q[1], -q[0]) + (rnd(n) - 0.5) * 0.8, 0.5 + rnd(n + 9) * 0.9); cols.push({ x: LX + q[0], z: LZ + q[1], r: 0.4, h: 9 }); });
       [[-20, 6, 1.3], [-22, -4, 1.15], [-20, -14, 1.4], [-24, 14, 1.2], [-26, -10, 1.05], [-25, 3, 1.35], [-21, 20, 1.25], [-12, 21, 1.1], [-2, 22.5, 1.4], [8, 21, 1.2], [15, 22, 1.05], [-14, -21, 1.3], [-4, -22.5, 1.15], [6, -21, 1.35], [15, -22, 1.1], [-31, 0, 1.5], [-29, 18, 1.3], [-30, -18, 1.45]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], rnd(n + 30) * 6.28, 0.4 + rnd(n + 60) * 1.4); });
@@ -13732,17 +13841,66 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // v251: the flat palm silhouettes far away looked like strange shadows: real 3D palms stand all round the lawn instead
       [[-34, 8, 1.35], [-36, -6, 1.2], [-33, -20, 1.45], [-38, 22, 1.25], [-27, 28, 1.4], [-16, 30, 1.15], [-4, 32, 1.3], [8, 30, 1.4], [13, 31, 1.2], [-20, -29, 1.35], [-8, -32, 1.25], [4, -30, 1.4], [12, -31, 1.15], [-42, -12, 1.5], [-44, 12, 1.4], [-30, -28, 1.3], [-48, 0, 1.55], [-46, -24, 1.45], [-47, 26, 1.5], [-24, 40, 1.4], [0, 42, 1.5], [-26, -40, 1.45], [2, -42, 1.5]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], rnd(n + 130) * 6.28, 0.4 + rnd(n + 160) * 1.3); });
       // an iron fence with gold caps on three sides (the sea side keeps its stone balustrade), a thick hedge behind it
-      var ironM = lm(0x26262e), pkIM = inst(new T.BoxGeometry(0.045, 1.2, 0.045), ironM, 560), tipIM = inst(new T.ConeGeometry(0.035, 0.11, 4), ironM, 560), poIM = inst(new T.BoxGeometry(0.13, 1.5, 0.13), ironM, 60), capIM = inst(new T.SphereGeometry(0.085, 10, 8), lm(0xd4b06a, { emissive: 0x2a1e08 }), 60);
-      function fenceLine(x0, z0, x1, z1) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 0.2), q; for (q = 0; q <= n; q++) { var f = q / n, fx = x0 + (x1 - x0) * f, fz = z0 + (z1 - z0) * f; put(pkIM, fx, 0.62, fz, 1, 1, 1); put(tipIM, fx, 1.27, fz, 1, 1, 1); } [0.16, 1.12].forEach(function (y) { mesh(new T.BoxGeometry(Math.abs(x1 - x0) + 0.07, 0.05, Math.abs(z1 - z0) + 0.07), ironM, (x0 + x1) / 2, y, (z0 + z1) / 2); }); var np = Math.round(L / 2.4); for (q = 0; q <= np; q++) { var f2 = q / np, px = x0 + (x1 - x0) * f2, pz = z0 + (z1 - z0) * f2; put(poIM, px, 0.75, pz, 1, 1, 1); put(capIM, px, 1.56, pz, 1, 1, 1); } }
-      fenceLine(LX - 17, LZ - 17, LX - 17, LZ + 17); fenceLine(LX - 17, LZ - 17, LX + 16.9, LZ - 17); fenceLine(LX - 17, LZ + 17, LX + 16.9, LZ + 17);
-      fin(pkIM); fin(tipIM); fin(poIM); fin(capIM);
+      (function () {
+        // Limestone parapet with a rolled handrail. Keep the sea visible between the spindles.
+        var x = LX + 17.2, i, z, cream = 0xc4ad89;
+        yard.box(x,.45,LZ,.5,.9,34,0x9b886c);
+        yard.box(x,.083,LZ,.58,.166,34.1,0xad9877);
+        yard.box(x,.84,LZ,.555,.078,34.1,0x927857);
+        yard.box(x,.902,LZ,.606,.06,34.12,0xbba17a);
+        for (i = 0; i < 17; i++) {
+          z = LZ + i * 2 - 16;
+          yard.box(x,.498,z,.512,.65,1.985,i%3 === 0 ? 0xae9876 : 0xb59f7f);
+          yard.box(x,.962,z,.64,.075,1.992,cream);
+          for (var j = -1; j <= 1; j++) {
+            var zz = z + j * .64;
+            yard.lathe(x,.998,zz,[[.104,0],[.104,.045],[.084,.063],[.077,.09],[.096,.139],[.093,.183],[.057,.286],[.055,.34],[.08,.365],[.081,.412]],0xcbb590,10);
+          }
+        }
+        yard.box(x,1.413,LZ,.28,.057,34.1,0xae9675);
+        yard.box(x,1.459,LZ,.334,.061,34.14,cream);
+        [-1,1].forEach(function (sd) {
+          yard.rod(x+sd*.158,1.461,LZ-17.07,x+sd*.158,1.461,LZ+17.07,.033,.033,cream);
+          yard.box(x,1.212,LZ+sd*16.92,.316,.43,.23,0xbca27d);
+        });
+        yard.flush();
+        // Dark painted iron, shallow waves in the pickets and turned brass finials.
+        var iron = new T.MeshPhongMaterial({color:0x292835,specular:0x26212a,shininess:28});
+        var stake = new T.BoxGeometry(.041,1,.041).rotateY(.7854).translate(0,.5,0);
+        var tip = new T.LatheGeometry([[.032,0],[.032,.03],[.019,.04],[.044,.082],[.002,.167]].map(function (v) {return new T.Vector2(v[0],v[1]);}), 5);
+        var pickets = inst(stake,iron,540), tips = inst(tip,iron,540);
+        function line(x0,z0,x1,z1,skipEnds) {
+          var n = 14, dx = (x1-x0)/n, dz = (z1-z0)/n;
+          [.18,1.065].forEach(function (y) { yard.box((x0+x1)/2,y,(z0+z1)/2,Math.abs(x1-x0)+.066,.056,Math.abs(z1-z0)+.066,0x2d2b3b); });
+          for (var a=0; a<=n; a++) {
+            var px=x0+a*dx, pz=z0+a*dz;
+            if (!skipEnds || a>0) {
+              yard.box(px,.723,pz,.124,1.446,.124,0x282634);
+              yard.box(px,.103,pz,.198,.206,.198,0x333142);
+              yard.box(px,.223,pz,.166,.046,.166,0x474051);
+              yard.box(px,1.36,pz,.139,.032,.139,0xaa753b);
+              yard.box(px,1.445,pz,.182,.062,.182,0x35303c);
+              yard.lathe(px,1.469,pz,[[.068,0],[.068,.018],[.044,.037],[.076,.069],[.081,.105],[.068,.14],[.034,.164],[0,.175]],0xd9a456,10);
+              yard.shade(px,pz,.48,.48);
+            }
+            if (a === n) break;
+            for (var j=1; j<12; j++) {
+              var f=j/12, tall=1.123+.13*Math.sin(Math.PI*f), bx=px+dx*f, bz=pz+dz*f;
+              put(pickets,bx,.047,bz,1,tall-.047,1); put(tips,bx,tall-.004,bz,1,1,1);
+            }
+          }
+        }
+        line(LX-17,LZ-17,LX-17,LZ+17,false);
+        line(LX-17,LZ-17,LX+16.9,LZ-17,true); line(LX-17,LZ+17,LX+16.9,LZ+17,true);
+        fin(pickets); fin(tips); yard.flush();
+      })();
       // Collect placements here and instance them with the existing tree builders below.
       var shrubs = [];
       function hedge(x0, z0, x1, z1, ox, oz, step, rmin, rmax, seed) {
         var n = Math.round(Math.hypot(x1 - x0, z1 - z0) / step);
         for (var q = 0; q <= n; q++) {
           var f = q / n, r = rmin + (rmax - rmin) * rnd(seed + q);
-          shrubs.push([x0 + (x1 - x0) * f + ox, r * 0.62, z0 + (z1 - z0) * f + oz, r, r * 0.8]);
+          shrubs.push([x0 + (x1 - x0) * f + ox, r * (0.57+.11*rnd(seed+q*11)), z0 + (z1 - z0) * f + oz, r*(.98+.09*rnd(seed+q+5)), r*(.74+.12*rnd(seed+q+3))]);
         }
       }
       hedge(LX - 17, LZ - 17.6, LX - 17, LZ + 17.6, -0.9, 0, 1.0, 0.55, 0.85, 1); hedge(LX - 17.6, LZ - 17, LX + 16.6, LZ - 17, 0, -0.9, 1.0, 0.55, 0.85, 50); hedge(LX - 17.6, LZ + 17, LX + 16.6, LZ + 17, 0, 0.9, 1.0, 0.55, 0.85, 99);
@@ -13811,12 +13969,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         beds.forEach(function (p, n) {
           var x = LX + p[0], z = LZ + p[1], ry = n < 2 ? Math.PI / 2 : p[1] > 0 ? Math.PI : 0;
           var cs = Math.cos(ry), sn = Math.sin(ry);
+          yard.shade(x,z,n<2?1.45:4.95,n<2?4.95:1.45);
           place(surround, x, 0, z, ry, 0, 0, 1, 1); place(soil, x, 0.272, z, ry, 0, 0, 1, 1);
           for (var i = -1; i <= 1; i++) shrubs.push([x + cs * i * 0.91, 0.366, z - sn * i * 0.91, 0.264, 0.167]);
           for (var q = 0; q < 24; q++) {
-            var seed = 215 * n + q, front = q % 2, u = (q - 11.5) * 0.117 + 0.053 * (rnd(seed) - 0.5);
+            var seed = 215 * n + q, front = q % 2, u = (q - 11.5) * 0.117 + 0.083 * (rnd(seed) - 0.5);
             var v = (front ? 1 : -1) * (0.14 + 0.063 * rnd(seed + 40)), fx = x + cs * u + sn * v, fz = z - sn * u + cs * v;
-            var h = (front ? 0.214 : 0.33) + rnd(seed + 68) * 0.119, s = 0.81 + 0.36 * rnd(seed + 101);
+            var h = (front ? 0.203 : 0.326) + rnd(seed + 68) * 0.15, s = 0.94 + 0.48 * rnd(seed + 101);
             place(stems, fx, 0.291, fz, seed * 2.4, 0, 0, s, h / 0.32);
             var kind = (Math.floor(q / 4) + n + (q % 4 === 1 ? 1 : 0)) % 3;
             place(heads[kind], fx, 0.291 + h, fz, ry + (rnd(seed + 142) - 0.5) * 1.9, 0.35 + 0.73 * rnd(seed + 81), (rnd(seed + 180) - 0.5) * 0.65, s, s);
@@ -14103,10 +14262,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         function rib(a) { var ff = (a / PI2 * N) % 1; return Math.sin(Math.PI * ff); }   // 0 on a rib, 1 in the middle of a panel
         function cloth(nu, nv, fn, v0, v1) { var g0 = GG(nu, nv, fn), U = g0.attributes.uv, n; for (n = 0; n < U.count; n++) U.setY(n, 1 - (v0 + (v1 - v0) * U.getY(n))); return g0; }   // pictures run from the top down
         function roof(R1, y1, drop, hang, sag, out) {
-          function rim(a, t) { var m = rib(a), r = (0.02 + (R1 - 0.02) * t) * (1 - 0.06 * m * t); return [Math.cos(a) * r, y1 - drop * Math.pow(t, 1.22) - sag * m * Math.sin(t * Math.PI * 0.62), Math.sin(a) * r]; }
-          out.push(cloth(96, 16, function (u, v) { return rim(u * PI2, v); }, 0, 0.8), cloth(128, 5, function (u, v) { var a = u * PI2, m = rib(a), p = rim(a, 1), k = 1 + 0.018 * Math.sin(v * Math.PI * 0.8) + 0.006; return [p[0] * k, p[1] + 0.004 - hang * (0.55 + 0.45 * Math.pow(m, 0.55)) * v, p[2] * k]; }, 0.8, 1));
+          function rim(a, t) { var m = rib(a), r = (0.02 + (R1 - 0.02) * t) * (1 - 0.067 * m * t); return [Math.cos(a) * r, y1 - drop * Math.pow(t, 1.22) - sag * m * Math.sin(t * Math.PI * 0.62) + .006 * Math.sin(m*8) * t*t, Math.sin(a) * r]; }
+          out.push(cloth(96, 16, function (u, v) { return rim(u * PI2, v); }, 0, 0.8), cloth(96, 6, function (u, v) { var a = u * PI2, m = rib(a), p = rim(a, 1), k = 1 + 0.012 * Math.sin(v * Math.PI * 0.8) + .008*v*Math.cos(3*a*N); return [p[0] * k, p[1] - hang * (0.42 + 0.58 * Math.pow(m, 0.55)) * v, p[2] * k]; }, 0.8, 1));
         }
-        var RF = []; roof(R, YT, DR, 0.2, 0.05, RF); roof(0.42, YT + 0.08, 0.14, 0.06, 0.012, RF);
+        var RF = []; roof(R, YT, DR, 0.228, 0.069, RF); roof(0.42, YT + 0.08, 0.14, 0.06, 0.012, RF);
         function pole(r0, r1, ya, yb) { var c = new T.CylinderGeometry(r1, r0, yb - ya, 14, 1); c.translate(0, (ya + yb) / 2, 0); var U = c.attributes.uv, P = c.attributes.position, n; for (n = 0; n < U.count; n++) U.setXY(n, P.getY(n) / 0.8, U.getX(n) * 0.6); return c; }
         PW.push(pole(0.034, 0.03, 0.05, YT + 0.06), pole(0.048, 0.048, 1.84, 1.95), pole(0.052, 0.04, YT - 0.14, YT - 0.05)); var fin = new T.SphereGeometry(0.05, 18, 12); fin.scale(1, 1.15, 1); fin.translate(0, YT + 0.13, 0); PW.push(fin);
         for (q = 0; q < N; q++) { var an = q / N * PI2, cx = Math.cos(an), cz = Math.sin(an), yy = function (t) { return YT - DR * Math.pow(t, 1.22) - 0.022; };
@@ -14115,29 +14274,201 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         STN.push(new T.LatheGeometry([[0, 0], [0.29, 0], [0.3, 0.012], [0.3, 0.062], [0.285, 0.078], [0.1, 0.092], [0.075, 0.11], [0.066, 0.28], [0.058, 0.29], [0.03, 0.292]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 36));
         // ---- pictures: teak grain, the striped cloth with its trim
         var wdT = cvT(512, 128, function (c, w, h) { c.fillStyle = "#b27a48"; c.fillRect(0, 0, w, h); for (var n = 0; n < 70; n++) { var y = Math.random() * h, a = 1 + Math.random() * 3; c.strokeStyle = n % 3 ? "rgba(110,64,30," + (0.1 + Math.random() * 0.16) + ")" : "rgba(226,170,112,.16)"; c.lineWidth = 0.7 + Math.random() * 1.8; c.beginPath(); for (var x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x / w * PI2 + n) * a); c.stroke(); } }); wdT.wrapS = wdT.wrapT = T.RepeatWrapping; WOOD.map = wdT;
-        var clT = cvT(1024, 256, function (c, w, h) { for (var n = 0; n < N; n++) { var x = n * w / N, red = n % 2; c.fillStyle = red ? "#cf4436" : "#efe4cf"; c.fillRect(x, 0, w / N + 1, h); var gr = c.createLinearGradient(x, 0, x + w / N, 0); gr.addColorStop(0, "rgba(60,20,20,.2)"); gr.addColorStop(0.07, "rgba(60,20,20,0)"); gr.addColorStop(0.93, "rgba(60,20,20,0)"); gr.addColorStop(1, "rgba(60,20,20,.2)"); c.fillStyle = gr; c.fillRect(x, 0, w / N, h); }
-          c.fillStyle = "rgba(70,24,20,.28)"; c.fillRect(0, h * 0.79, w, 4); for (n = 0; n < N; n++) { c.fillStyle = n % 2 ? "#f1e5cc" : "#c23c30"; c.fillRect(n * w / N, h * 0.955, w / N + 1, h * 0.05); } });   // the rim seam and an edge in the other colour
-        var clM = new T.MeshLambertMaterial({ map: clT, side: T.DoubleSide, color: 0xc4b9b2, emissive: 0x1c1210 }), cuM = new T.MeshLambertMaterial({ map: cvT(256, 256, function (c, w, h) { c.fillStyle = "#34819c"; c.fillRect(0, 0, w, h); for (var n = 0; n < 5200; n++) { c.fillStyle = n % 2 ? "rgba(255,255,255,.05)" : "rgba(0,30,50,.06)"; c.fillRect(Math.random() * w, Math.random() * h, 2, 1); } }) });
+        // Coral sailcloth with a sun-faded crown and a narrow double woven border.
+        function weave(c,w,h) {
+          for(var j=0;j<h;j+=3) { c.fillStyle="rgba(43,26,22,.045)"; c.fillRect(0,j,w,1); }
+          for(var i=0;i<w;i+=4) { c.fillStyle="rgba(255,239,208,.075)"; c.fillRect(i,0,1,h); }
+        }
+        var clT=cvT(1024,512,function (c,w,h) {
+          var size=w/N;
+          for(var n=0;n<N;n++) {
+            var x=n*size, red=n%2;
+            c.fillStyle=red ? "#d44738" : "#eddcbf"; c.fillRect(x,0,size,h);
+            c.fillStyle=red ? "#f1ddba" : "#c94131";
+            c.fillRect(x,365,size,4); c.fillRect(x,378,size,15);
+            c.fillRect(x,489,size,4); c.fillRect(x,500,size,12);
+            var gr=c.createLinearGradient(x,0,x+size,0);
+            gr.addColorStop(0,"rgba(79,23,26,.28)"); gr.addColorStop(.04,"rgba(244,183,134,.16)");
+            gr.addColorStop(.18,"rgba(97,35,29,.08)"); gr.addColorStop(.58,"rgba(255,255,217,.07)");
+            gr.addColorStop(.94,"rgba(65,17,22,.05)"); gr.addColorStop(1,"rgba(68,15,16,.22)");
+            c.fillStyle=gr; c.fillRect(x,0,size,h);
+          }
+          gr=c.createLinearGradient(0,0,0,h);
+          gr.addColorStop(0,"rgba(97,31,16,.3)"); gr.addColorStop(.24,"rgba(255,215,165,.13)");
+          gr.addColorStop(.79,"rgba(95,21,22,.015)"); gr.addColorStop(.805,"rgba(69,15,17,.24)");
+          gr.addColorStop(.91,"rgba(75,16,17,.05)"); c.fillStyle=gr; c.fillRect(0,0,w,h);
+          weave(c,w,h);
+        });
+        var clM = new T.MeshLambertMaterial({map:clT,side:T.DoubleSide,color:0xbfb6ae,emissive:0x1c1210});
+        // Wrap the piping around the cushion cross section and follow every quilted seam.
+        var cuM=lm(0xffffff,{map:cvT(512,1024,function (c,w,h) {
+          var gr=c.createLinearGradient(0,0,w,0);
+          gr.addColorStop(0,"#236a7d"); gr.addColorStop(.11,"#368da1"); gr.addColorStop(.32,"#3f93a8");
+          gr.addColorStop(.5,"#24687c"); gr.addColorStop(.74,"#164959"); gr.addColorStop(1,"#236a7d");
+          c.fillStyle=gr; c.fillRect(0,0,w,h);
+          [16,240].forEach(function (x) {
+            c.fillStyle="#1d5164"; c.fillRect(x-5,0,10,h); c.fillStyle="#b4d8c3"; c.fillRect(x-3,0,6,h);
+          });
+          SEAM.forEach(function (d) {
+            var y=h*(.93-.86*(d-.05)/(LEN-.1)), sh=c.createLinearGradient(0,y-21,0,y+21);
+            sh.addColorStop(0,"rgba(6,44,61,0)"); sh.addColorStop(.49,"rgba(8,39,58,.29)"); sh.addColorStop(1,"rgba(6,44,61,0)");
+            c.fillStyle=sh; c.fillRect(0,y-21,256,42);
+            c.fillStyle="rgba(176,222,216,.56)";
+            for(var x=21;x<236;x+=7) c.fillRect(x,y+4,4,1.6);
+          });
+          weave(c,w,h);
+        })});
+        var pillowM=lm(0xcbbca5,{map:cvT(256,256,function (c,w,h) {
+          c.fillStyle="#fff5df"; c.fillRect(0,0,w,h);
+          [54,202].forEach(function (y) {
+            c.fillStyle="#388798"; c.fillRect(0,y-6,w,12); c.fillRect(0,y-13,w,3); c.fillRect(0,y+10,w,3);
+          }); weave(c,w,h);
+        })});
         // ---- put two beds and a parasol at each place
         var PL = []; function at(list, out, x, z) { list.forEach(function (gm) { var c = gm.clone(); c.translate(x, 0, z); out.push(c); }); }
         SETS.forEach(function (p) { var ux = LX + p[0], uz = LZ + p[1];
+          yard.shade(ux,uz,1.12,1.12);
+          yard.rod(ux,.24,uz,ux,.265,uz,.076,.076,0xb5884b,20);
+          yard.rod(ux,1.886,uz,ux,1.912,uz,.052,.052,0xd09c51,18);
+          yard.rod(ux,2.79,uz,ux,2.817,uz,.065,.062,0xd09c51,18);
+          [-SP,SP].forEach(function (o) {
+            var x=ux-.15, z=uz+o;
+            yard.shade(x,z,2.97,1.19);
+            [-1,1].forEach(function (sd) {
+              yard.rod(x+HX,.332,z+sd*.303,x+HX,.332,z+sd*.337,.036,.036,0x593829,12);
+              yard.rod(x+HX,.332,z+sd*.337,x+HX,.332,z+sd*.345,.022,.02,0xc99957,12);
+              [-.86,.9].forEach(function (p) {
+                yard.shade(x+p,z+sd*.3,.245,.23);
+                yard.add(parkBox(.068,.051,.068,.006),0x553328,x+p,.026,z+sd*.3);
+              });
+            });
+          });
           [-SP, SP].forEach(function (o) { at(B, WD, ux - 0.15, uz + o); at([mat], CU, ux - 0.15, uz + o); at([pil], PL, ux - 0.15, uz + o); cols.push({ x: ux - 0.75, z: uz + o, r: 0.4, h: 0.62, stepMat: "carpet" }, { x: ux + 0.1, z: uz + o, r: 0.38, h: 0.45, stepMat: "carpet" }, { x: ux + 0.6, z: uz + o, r: 0.36, h: 0.45, stepMat: "carpet" }); });
           at(PW, WD, ux, uz); at(RF, CAN, ux, uz); at(STN, PL.st || (PL.st = []), ux, uz); cols.push({ x: ux, z: uz, r: 0.32, h: 2.6 }); });   /* v249: you can't walk through the sunbeds */
-        mesh(mergeG(WD), WOOD, 0, 0, 0); mesh(mergeG(CU), cuM, 0, 0, 0); mesh(mergeG(PL), lm(0xc9bba4), 0, 0, 0); mesh(mergeG(CAN), clM, 0, 0, 0); mesh(mergeG(PL.st), lm(0x8d8478), 0, 0, 0);
+        mesh(mergeG(WD), WOOD, 0, 0, 0); mesh(mergeG(CU), cuM, 0, 0, 0); mesh(mergeG(PL), pillowM, 0, 0, 0); mesh(mergeG(CAN), clM, 0, 0, 0); mesh(mergeG(PL.st), lm(0x8d8478), 0, 0, 0); yard.flush();
       })();
       // a fire pit: stone ring, a log teepee, moving flames and a warm glow, three log benches
       var fpx = LX + 9, fpz = LZ - 8;
-      mesh(new T.CylinderGeometry(0.95, 1.05, 0.38, 20), lm(0x8a8078), fpx, 0.19, fpz); mesh(new T.CylinderGeometry(0.8, 0.8, 0.04, 20), lm(0x1a1210), fpx, 0.39, fpz);
-      for (k = 0; k < 5; k++) { var la = k / 5 * Math.PI * 2, lg = mesh(new T.CylinderGeometry(0.06, 0.075, 0.95, 8), lm(0x5a3a22), fpx + Math.cos(la) * 0.24, 0.8, fpz + Math.sin(la) * 0.24); lg.rotation.order = "YXZ"; lg.rotation.set(0.55, Math.atan2(-Math.cos(la), -Math.sin(la)), 0); }
-      var fgA = new T.ConeGeometry(0.34, 1.0, 12, 1, true), fgB = new T.ConeGeometry(0.2, 0.75, 10, 1, true); fgA.translate(0, 0.5, 0); fgB.translate(0, 0.375, 0);
-      var flA = mesh(fgA, new T.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), fpx, 0.42, fpz);
-      var flB = mesh(fgB, new T.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), fpx, 0.42, fpz);
+      var fireMotion = (function () {
+        var PI2 = 2*Math.PI, i, j;
+        function signed(x,e) { return (x < 0 ? -1 : 1) * Math.pow(Math.abs(x),e); }
+        yard.shade(fpx,fpz,2.95,2.95);
+        yard.lathe(fpx,0,fpz,[[.98,0],[.972,.33],[.74,.367],[0,.367]],0x392927,36);
+        // Two staggered courses of individual river stones with a flattened lip.
+        for (j=0; j<2; j++) for (i=0; i<14; i++) {
+          var a=(i+j*.5)*PI2/14, seed=i+51*j, rise=.101+.014*rnd(seed+7);
+          var stone = CHAR.gridGeo(16,8,function (u,v) {
+            var angle = u*PI2, h = (v-.5)*Math.PI, width = signed(Math.cos(h),.42);
+            var r = (j ? .864 : .899) + width*(.146+.022*rnd(seed+84))*signed(Math.sin(angle),.43);
+            var b = a + .222*width*signed(Math.cos(angle),.39);
+            return [r*Math.cos(b),rise*signed(Math.sin(h),.51)+.011*Math.sin(3*angle+seed)*width,r*Math.sin(b)];
+          });
+          yard.add(stone,[0x958275,0x746767,0x89746a,0xae9583,0x7c7070,0x907e78][Math.floor(rnd(seed+45)*6)],fpx,.101+j*.192,fpz);
+        }
+        // Glowing coals show through the spaces between the split logs.
+        var coals=[];
+        for(i=0;i<52;i++) {
+          var az=i*2.4, rr=.68*Math.sqrt((i+.5)/52), xx=Math.cos(az)*rr, zz=Math.sin(az)*rr;
+          var nugget=new T.SphereGeometry(.061+rnd(i)*.053,7,4).scale(1.08,i%4 === 0 ? .3 : .59,.8).rotateY(az);
+          if (i%4===0) coals.push(nugget.translate(xx,.388,zz));
+          else yard.add(nugget,i%2 ? 0x3e2420 : 0x281d23,fpx+xx,.376,fpz+zz);
+        }
+        mesh(mergeG(coals),new T.MeshBasicMaterial({color:0xd95222}),fpx,0,fpz);
+        for(i=0;i<7;i++) {
+          var ang=i*PI2/7, dx=Math.cos(ang), dz=Math.sin(ang), top=.77+.19*rnd(i+141);
+          var x0=fpx+dx*.572, z0=fpz+dz*.572, x1=fpx+dx*.092-dz*.14, z1=fpz+dz*.092+dx*.14;
+          yard.rod(x0,.46,z0,x1,top,z1,.091,.065,i%2 ? 0x603423 : 0x4a2921,10);
+          yard.rod(x0,.46,z0,x0+dx*.009,.452,z0+dz*.009,.073,.07,0xb47447,10);
+          yard.rod(x1,top,z1,x1-dx*.016,top+.012,z1-dz*.016,.064,.055,0x2e1b1c);
+        }
+        // Smooth tapered flames. Each tip leans and curls independently in a single animated buffer.
+        var tongues=[], motion=[], colors=[], sparks=[], index=0;
+        for (i=0;i<10;i++) {
+          var core=i===0, angle=i*2.4, radius=core ? 0 : .25+.116*rnd(i+91);
+          var tall=core ? 1.08 : .4+.47*rnd(i+21), wide=core ? .267 : .119+.066*rnd(i+66);
+          var flame=CHAR.gridGeo(9,10,function (u,v) {
+            var r=wide*Math.pow(1-v,.73)*(.66+.67*Math.sin(3.95*v));
+            return [radius*Math.cos(angle)+r*Math.cos(u*PI2),tall*v,radius*Math.sin(angle)+r*Math.sin(u*PI2)];
+          });
+          var pos=flame.attributes.position, hot=new T.Color(0xffef90), warm=new T.Color(0xff9c27), tip=new T.Color(0xfa4a1d);
+          for(j=0;j<pos.count;j++) {
+            var t=flame.attributes.uv.getY(j), c=t<.42 ? hot.clone().lerp(warm,t/.42) : warm.clone().lerp(tip,(t-.42)/.58);
+            colors.push(c.r,c.g,c.b);
+          }
+          motion.push({start:index,end:index+pos.count,a:angle}); index+=pos.count; tongues.push(flame);
+        }
+        var fg=mergeG(tongues), p=fg.attributes.position, base=p.array.slice(), uv=fg.attributes.uv;
+        fg.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+        var flameM=mesh(fg,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.9,depthWrite:false}),fpx,.412,fpz);
+        flameM.frustumCulled=false;
+        for(i=0;i<9;i++) sparks.push(new T.SphereGeometry(.012,5,4));
+        var sparkG=mergeG(sparks), sp=sparkG.attributes.position, sparkBase=sp.array.slice(), stride=sp.count/9;
+        mesh(sparkG,new T.MeshBasicMaterial({color:0xffbe54}),fpx,.41,fpz).frustumCulled=false;
+        return function (t) {
+          for(var i=0;i<motion.length;i++) {
+            var m=motion[i], a=m.a, wave=t*(4.7+i*.23)+a, curl=.125*Math.sin(wave)+.048*Math.cos(2.21*wave);
+            var lift=1+.119*Math.sin(wave*1.47)+.043*Math.sin(17*t+a), bend=.095*Math.cos(wave*.74);
+            for(var j=m.start;j<m.end;j++) {
+              var v=uv.getY(j), f=v*v, arc=.116*Math.sin(5.3*v)*v, off=j*3;
+              p.setXYZ(j,base[off]+f*(curl+.055)+arc*Math.cos(a),base[off+1]*lift,base[off+2]+f*bend+arc*Math.sin(a));
+            }
+          }
+          p.needsUpdate=true;
+          for(i=0;i<9;i++) {
+            var u=(i*.618+t*(.54+.22*rnd(i+8)))%1, x=.32*Math.cos(i*5)+u*(.16+.08*Math.sin(t*3+i)), z=.32*Math.sin(i*5)+.1*Math.sin(i+u*5);
+            var sz=Math.sin(u*Math.PI);
+            for(j=i*stride;j<(i+1)*stride;j++) sp.setXYZ(j,x+sparkBase[j*3]*sz,.34+u*1.19+sparkBase[j*3+1]*sz*1.48,z+sparkBase[j*3+2]*sz);
+          }
+          sp.needsUpdate=true;
+        };
+      })();
       var glT = cvT(128, 128, function (c, w, h) { var gr = c.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,170,80,.9)"); gr.addColorStop(0.4, "rgba(255,120,40,.35)"); gr.addColorStop(1, "rgba(255,90,30,0)"); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
       var glS = new T.Sprite(new T.SpriteMaterial({ map: glT, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.5 })); glS.position.set(fpx, 0.9, fpz); glS.scale.set(3.2, 3.2, 1); g.add(glS);
       mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({ map: glT, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.3 }), fpx, 0.015, fpz).rotation.x = -Math.PI / 2;
       var fireL = new T.PointLight(0xff8a3a, 2.4, 13, 2); fireL.position.set(fpx, 1.0, fpz); g.add(fireL);   // v251: the fire really lights its corner
-      LB_FIRE = { a: flA, b: flB, g: glS, l: fireL };
-      [[0, 2.1, 0], [2.1, 0, Math.PI / 2], [0, -2.1, 0]].forEach(function (b) { var bn = new T.Group(); bn.position.set(fpx + b[0], 0, fpz + b[1]); bn.rotation.y = b[2]; g.add(bn); var s = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 2.0, 10), lm(0x7a5434)); s.rotation.z = Math.PI / 2; s.position.y = 0.42; bn.add(s); [-0.7, 0.7].forEach(function (q) { var l = new T.Mesh(new T.BoxGeometry(0.16, 0.26, 0.36), lm(0x5a3a22)); l.position.set(q, 0.13, 0); bn.add(l); }); });
+      LB_FIRE = { update: fireMotion, g: glS, l: fireL }; fireMotion(0);
+      // Hewn log seats: bark follows the curve, the sawn faces carry concentric grain.
+      (function () {
+        var bark = cvT(512,256,function (c,w,h) {
+          c.fillStyle="#775037"; c.fillRect(0,0,w,h);
+          for(var i=0;i<210;i++) {
+            var x=rnd(i+17)*w-105, y=rnd(i*7)*h;
+            c.lineWidth=i%4 ? 1.3 : 4; c.strokeStyle=i%2 ? "rgba(64,28,19,.32)" : "rgba(246,179,96,.24)";
+            c.beginPath(); c.moveTo(x,y); c.bezierCurveTo(x+34,y-8,x+83,y+8,x+148,y); c.stroke();
+          }
+        });
+        var cut = cvT(128,128,function (c) {
+          c.fillStyle="#cb9160"; c.fillRect(0,0,128,128);
+          for(var j=0;j<8;j++) {
+            c.strokeStyle=j===7 ? "#74412d" : "rgba(125,65,31,.54)"; c.lineWidth=j===7 ? 12 : 1.7;
+            c.beginPath(); c.ellipse(62+j*.3,65,6+j*8,5+j*8,j*.33,0,6.29); c.stroke();
+          }
+        });
+        var shells=[], discs=[];
+        [[0,2.1,0],[2.1,0,Math.PI/2],[0,-2.1,0]].forEach(function (b) {
+          var x=fpx+b[0], z=fpz+b[1], cs=Math.cos(b[2]), sn=Math.sin(b[2]);
+          function shape(geo) {
+            var p=geo.attributes.position;
+            for(var i=0;i<p.count;i++) p.setY(i,Math.min(.148,p.getY(i)));
+            geo.computeVertexNormals(); return geo.rotateY(b[2]).translate(x,.439,z);
+          }
+          var log=new T.CylinderGeometry(.217,.217,2,24,1,true).rotateZ(Math.PI/2), uv=log.attributes.uv;
+          for(var i=0;i<uv.count;i++) uv.setXY(i,uv.getY(i),uv.getX(i));
+          shells.push(shape(log));
+          yard.shade(x,z,b[2] ? 1 : 2.87,b[2] ? 2.87 : 1);
+          [-1,1].forEach(function (sd) {
+            discs.push(shape(new T.CircleGeometry(.217,24).rotateY(sd*Math.PI/2).translate(sd,0,0)));
+            var px=x+.694*sd*cs, pz=z-.694*sd*sn;
+            yard.rod(px,.01,pz,px,.35,pz,.165,.139,0x583526,12);
+            yard.rod(px,.039,pz,px,.102,pz,.168,.165,0x392b30,12);
+            yard.shade(px,pz,.68,.68);
+          });
+          yard.add(parkBox(1.995,.034,.31,.012).rotateY(b[2]),0xa26942,x,.6,z);
+        });
+        mesh(mergeG(shells),lm(0xffffff,{map:bark}),0,0,0);
+        mesh(mergeG(discs),lm(0xffffff,{map:cut}),0,0,0);
+        yard.flush();
+      })();
       cols.push({ x: fpx, z: fpz, r: 1.15, h: 0.5, fire: 1 });
       // v249: nothing to walk through: the log benches, the flower beds, the terrace benches and the lamp posts block you too
       [[0, 2.1, 1], [2.1, 0, 0], [0, -2.1, 1]].forEach(function (b) { [-0.6, 0, 0.6].forEach(function (o) { cols.push({ x: fpx + b[0] + (b[2] ? o : 0), z: fpz + b[1] + (b[2] ? 0 : o), r: 0.28, h: 0.62, stepMat: "wood" }); }); });
@@ -14145,29 +14476,111 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       [[2, -15.5], [6.5, -15.5], [-3, 15.5], [12, 15.5]].forEach(function (p) { [-0.55, 0.55].forEach(function (o) { cols.push({ x: LX + p[0] + o, z: LZ + p[1], r: 0.42, h: 0.9, stepMat: "wood" }); }); });
       [[-16.5, -16.5], [16.5, -16.5], [-16.5, 16.5], [16.5, 16.5], [0, -16.5], [0, 16.5]].forEach(function (p) { cols.push({ x: LX + p[0], z: LZ + p[1], r: 0.12, h: 3.3 }); });
       // warm string lights between the lamp posts
-      var bulbIM = inst(new T.SphereGeometry(0.075, 8, 6), new T.MeshBasicMaterial({ color: 0xffe2a8 }), 90), wireM = new T.LineBasicMaterial({ color: 0x1a1414 });
-      var bulbP = [];
-      [[16.4, -16.4, 0, -16.4, 0.55], [16.4, 16.4, 0, 16.4, 0.55], [16.4, -16.4, 16.4, 16.4, 1.1]].forEach(function (s) { var pts = [], n = 28; for (var q = 0; q <= n; q++) { var f = q / n, x = LX + s[0] + (s[2] - s[0]) * f, z = LZ + s[1] + (s[3] - s[1]) * f, y = 3.15 - Math.sin(f * Math.PI) * s[4]; pts.push(new T.Vector3(x, y, z)); if (q > 0 && q < n) { put(bulbIM, x, y - 0.08, z, 1, 1, 1); bulbP.push(x, y - 0.08, z); } } g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), wireM)); });
+      var bulbIM = inst(new T.SphereGeometry(.065,10,8),new T.MeshBasicMaterial({color:0xffe1ae}),90), bulbP=[];
+      [[16.4,-16.4,0,-16.4,.55],[16.4,16.4,0,16.4,.55],[16.4,-16.4,16.4,16.4,1.1]].forEach(function (s) {
+        var pts=[], n=28;
+        for(var q=0;q<=n;q++) {
+          var f=q/n, x=LX+s[0]+(s[2]-s[0])*f, z=LZ+s[1]+(s[3]-s[1])*f, y=3.15-Math.sin(f*Math.PI)*s[4];
+          pts.push(new T.Vector3(x,y,z));
+          if(q>0 && q<n) {
+            yard.rod(x,y+.009,z,x,y-.057,z,.019,.036,0x302938);
+            put(bulbIM,x,y-.114,z,1,1.15,1); bulbP.push(x,y-.114,z);
+          }
+        }
+        yard.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),56,.009,5,false),0x251b20,0,0,0);
+      });
       fin(bulbIM);
+      [[-16.5,-16.5],[16.5,-16.5],[-16.5,16.5],[16.5,16.5],[0,-16.5],[0,16.5]].forEach(function (p) {
+        var x=LX+p[0],z=LZ+p[1];
+        yard.shade(x,z,.87,.87);
+        yard.lathe(x,.2,z,[[.17,0],[.17,.034],[.131,.062],[.099,.11],[.066,.34],[.06,.39]],0x282532,16);
+        yard.rod(x,.56,z,x,.596,z,.074,.074,0xb7884a,16);
+        yard.box(x,2.794,z,.327,.042,.327,0x272433);
+        yard.box(x,3.166,z,.344,.032,.344,0x302d38);
+        yard.box(x,2.827,z,.28,.013,.28,0xb7884a);
+      });
+      [[2,-15.5],[6.5,-15.5],[-3,15.5],[12,15.5]].forEach(function (b) {
+        yard.shade(LX+b[0],LZ+b[1],2.96,1.12);
+        [-.744,.744].forEach(function (dx) { yard.shade(LX+b[0]+dx,LZ+b[1],.48,.84); });
+      });
+      yard.shade(LX+1,LZ+14.5,4.1,.68);
+      yard.flush();
       if (LB_HALO) { var bpg = new T.BufferGeometry(); bpg.setAttribute("position", new T.Float32BufferAttribute(bulbP, 3)); var bpts = new T.Points(bpg, new T.PointsMaterial({ map: LB_HALO, size: 0.32, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.4, fog: false })); bpts.userData.ns = 1; g.add(bpts); }   /* v252: each bulb glows softly */
       // v249b: a trampoline: a blue padded frame on six legs, a black mat with a yellow target and springs all round. Walk onto it and it
       // bounces you, higher on every landing (crouch to stop)
       var tpx = LX + 1.5, tpz = LZ - 8.5, TRR = 1.85, TRY = 0.7;
-      var padM = new T.MeshPhongMaterial({ color: 0x2f7fd0, shininess: 40 }), legM2 = new T.MeshPhongMaterial({ color: 0xaab0ba, shininess: 80 }), matM = lm(0x1a1c22);
-      var tring = mesh(new T.TorusGeometry(TRR + 0.12, 0.13, 10, 48), padM, tpx, TRY, tpz); tring.rotation.x = Math.PI / 2; tring.scale.z = 0.7;
-      var tmat = mesh(new T.CircleGeometry(TRR - 0.08, 40), matM, tpx, TRY - 0.02, tpz); tmat.rotation.x = -Math.PI / 2;
-      var ttgt = mesh(new T.RingGeometry(0.42, 0.5, 32), lm(0xffd23f), tpx, TRY - 0.01, tpz); ttgt.rotation.x = -Math.PI / 2;
-      for (k = 0; k < 28; k++) { var sa2 = k / 28 * Math.PI * 2, spg = mesh(new T.CylinderGeometry(0.012, 0.012, 0.2, 5), legM2, tpx + Math.cos(sa2) * TRR, TRY - 0.02, tpz + Math.sin(sa2) * TRR); spg.rotation.order = "YXZ"; spg.rotation.set(Math.PI / 2, Math.atan2(Math.cos(sa2), Math.sin(sa2)), 0); }
-      for (k = 0; k < 6; k++) { var la3 = k / 6 * Math.PI * 2 + 0.3; mesh(new T.CylinderGeometry(0.04, 0.05, TRY, 8), legM2, tpx + Math.cos(la3) * (TRR + 0.05), TRY / 2, tpz + Math.sin(la3) * (TRR + 0.05)); }
+      var cover=cvT(1024,128,function (c,w,h) {
+        for(var i=0;i<16;i++) {
+          var x=i*64, gr=c.createLinearGradient(x,0,x+64,0);
+          gr.addColorStop(0,"#173d74"); gr.addColorStop(.045,"#3476b7");
+          gr.addColorStop(.13,"#4087ca"); gr.addColorStop(.84,"#377cc4"); gr.addColorStop(1,"#245290");
+          c.fillStyle=gr; c.fillRect(x,0,64,h);
+        }
+        c.fillStyle="#7ac5dc"; c.fillRect(0,76,w,3); c.fillRect(0,115,w,2);
+      });
+      var tring=mesh(new T.TorusGeometry(TRR+.12,.13,16,112),new T.MeshPhongMaterial({map:cover,shininess:24,specular:0x242935}),tpx,TRY,tpz);
+      tring.rotation.x=-Math.PI/2; tring.scale.z=.7;
+      var webbing=cvT(512,512,function (c,w,h) {
+        c.fillStyle="#1a1c26"; c.fillRect(0,0,w,h); c.fillStyle="#20232d";
+        for(var i=0;i<w;i+=4) { c.fillRect(i,0,1,h); c.fillRect(0,i,w,1); }
+        [241,247].forEach(function (r) { c.beginPath(); c.arc(256,256,r,0,Math.PI*2); c.lineWidth=2; c.strokeStyle="#3c4151"; c.stroke(); });
+      });
+      var tmat=mesh(new T.CircleGeometry(TRR-.08,84),lm(0xffffff,{map:webbing,side:T.DoubleSide}),tpx,TRY-.02,tpz); tmat.rotation.x=-Math.PI/2;
+      var ttgt=mesh(new T.RingGeometry(.42,.5,64),lm(0xffcf49),tpx,TRY-.01,tpz); ttgt.rotation.x=-Math.PI/2;
+      yard.shade(tpx,tpz,5.12,5.12);
+      for(k=0;k<28;k++) {
+        var sa2=k/28*Math.PI*2, rx=Math.cos(sa2), rz=Math.sin(sa2);
+        yard.rod(tpx+rx*1.752,TRY-.023,tpz+rz*1.752,tpx+rx*1.9,TRY-.023,tpz+rz*1.9,.011,.011,0x979da8,6);
+      }
+      for(k=0;k<6;k++) {
+        var la3=k/6*Math.PI*2+.3, lx=tpx+Math.cos(la3)*(TRR+.1), lz=tpz+Math.sin(la3)*(TRR+.1);
+        yard.rod(lx,.028,lz,lx,TRY,lz,.05,.047,0x9195a3,12);
+        yard.lathe(lx,0,lz,[[.086,0],[.086,.05],[.075,.067],[.059,.071],[.056,.1],[.046,.104]],0x282836);
+        yard.rod(lx,TRY-.172,lz,lx,TRY-.058,lz,.058,.084,0x244c80,12);
+        yard.shade(lx,lz,.41,.41);
+      }
       LB_TRAMP = { x: tpx, z: tpz, r: TRR, y: TRY, ro: TRR + 0.25, top: TRY + 0.09, stepMat: "court", /* ro = outer edge of the ring, top = its top */ mat: tmat, tgt: ttgt, dip: 0, hit: function (n) { this.dip = Math.min(1, 0.5 + n * 0.1); } };
       // v249c: 3D grass tufts all over the lawn outside the fence: each tuft is three crossed cards of thin blades (dark at the root, light at
       // the tips), turned and sized at random; their normals point up, so they light like the lawn and take the trees' shadows
-      var tuftT = cvT(128, 128, function (c, w, h) { c.clearRect(0, 0, w, h); c.lineCap = "round"; for (var q = 0; q < 70; q++) { var x = 6 + Math.random() * 116, bend = (Math.random() - 0.5) * 30, hh = 50 + Math.random() * 74, gr = c.createLinearGradient(0, h, 0, h - hh); gr.addColorStop(0, "#4d8038"); gr.addColorStop(0.5, ["#5a9442", "#62994a", "#6aa04e"][q % 3]); gr.addColorStop(1, ["#9ac060", "#7ab050", "#b0c870"][q % 3]); c.strokeStyle = gr; c.lineWidth = 1.4 + Math.random() * 1.6; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + bend * 0.25, h - hh * 0.55, x + bend, h - hh); c.stroke(); } });
+      var tuftT=cvT(256,256,function (c,w,h) {
+        // Each fan grows from a shaded root, narrowing to fine curved tips.
+        for(var i=0;i<6;i++) {
+          var root=22+41*i, lean=rnd(i+802)*32-8;
+          for(var j=0;j<12;j++) {
+            var n=i*12+j, fan=(rnd(n+84)-.5)*2, x=root+fan*16;
+            var ht=(105+116*rnd(n*7+84))*(1-.25*Math.abs(fan)), tx=x+fan*26+lean, ty=h-ht;
+            var gr=c.createLinearGradient(0,h,0,ty);
+            gr.addColorStop(0,"#284b30"); gr.addColorStop(.46,["#50883d","#5a9348","#64974c"][n%3]);
+            gr.addColorStop(1,["#a6c669","#8cb95b","#bdd279","#8fbe70"][n%4]);
+            c.fillStyle=gr; c.beginPath(); c.moveTo(x-4,h);
+            c.quadraticCurveTo(x-4+fan*4,h-.68*ht,tx,ty);
+            c.quadraticCurveTo(x+4+fan*4,h-.68*ht,x+4,h); c.fill();
+          }
+        }
+      });
       var tA = new T.PlaneGeometry(0.6, 0.42), tB = new T.PlaneGeometry(0.6, 0.42), tC = new T.PlaneGeometry(0.6, 0.42); [tA, tB, tC].forEach(function (pg, n) { pg.translate(0, 0.2, 0); pg.rotateY(n * Math.PI / 3); });
-      var tBk = [tA, tB, tC].map(function (pg) { var bk = pg.clone(); bk.rotateY(Math.PI); return bk; }), tGeo = mergeG([tA, tB, tC].concat(tBk))   /* v249g: every card twice, back to back, all lit from above (seen from behind they were lit upside down and looked black) */, tn = tGeo.attributes.normal; for (var ti = 0; ti < tn.count; ti++) tn.setXYZ(ti, 0, 1, 0);
-      var tuftIM = new T.InstancedMesh(tGeo, new T.MeshLambertMaterial({ map: tuftT, alphaTest: 0.45, side: T.FrontSide, color: 0xa8b498 }), 34000); tuftIM.frustumCulled = false; tuftIM.userData.ns = 1; g.add(tuftIM);
+      // One double-sided card per direction. Both faces use the upward lighting of the lawn.
+      var tGeo=mergeG([tA,tB,tC]),tn=tGeo.attributes.normal;
+      for(var ti=0;ti<tn.count;ti++) tn.setXYZ(ti,0,1,0);
+      var bladeM=new T.MeshLambertMaterial({map:tuftT,alphaTest:.45,side:T.DoubleSide,color:0xa8b498});
+      bladeM.onBeforeCompile=function (shader) {
+        shader.vertexShader=shader.vertexShader.replace("#include <lights_lambert_vertex>",
+          "#include <lights_lambert_vertex>\n#ifdef DOUBLE_SIDED\n vLightBack = vLightFront; vIndirectBack = vIndirectFront;\n#endif");
+      };
+      var tuftIM=new T.InstancedMesh(tGeo,bladeM,34000); tuftIM.frustumCulled=false; tuftIM.userData.ns=1; g.add(tuftIM);
       var tq = new T.Quaternion(), tsv = new T.Vector3(), tpv = new T.Vector3(), tyA = new T.Vector3(0, 1, 0), tcl = new T.Color(), tcnt = 0;
-      for (k = 0; k < 70000 && tcnt < 34000; k++) { var tr0 = 19 + Math.pow(rnd(k * 2 + 7), 0.85) * 78, ta0 = rnd(k * 2 + 8) * 6.2832, gx = LX + Math.cos(ta0) * tr0, gz = LZ + Math.sin(ta0) * tr0; if (gx > LX + 17.3 || (Math.abs(gx - LX) < 19.9 && Math.abs(gz - LZ) < 19.9)) continue; var gsc = (0.45 + rnd(k + 999) * 0.5) * (1 + Math.max(0, tr0 - 25) / 28);   /* v249e: the lawn has tufts all the way out to the far palms (they get bigger far away, so it never turns into a flat green floor) */ tq.setFromAxisAngle(tyA, rnd(k + 555) * 6.28); tsv.set(gsc, gsc * (0.7 + rnd(k + 77) * 0.6), gsc); tpv.set(gx, -0.04, gz); m4.compose(tpv, tq, tsv); tuftIM.setMatrixAt(tcnt, m4); tuftIM.setColorAt(tcnt, tcl.setHex([0xffffff, 0xe0f0c8, 0xf0f0d0, 0xc8e0b0, 0xd8e8b8][k % 5])); tcnt++; }
+      for (k = 0; k < 70000 && tcnt < 34000; k++) {
+        var tr0=19+Math.pow(rnd(k*2+7),.85)*78, ta0=rnd(k*2+8)*6.2832;
+        var gx=LX+Math.cos(ta0)*tr0, gz=LZ+Math.sin(ta0)*tr0;
+        if (gx>LX+17.3 || (Math.abs(gx-LX)<19.3 && Math.abs(gz-LZ)<19.3)) continue;
+        var patch=.5+.28*Math.sin(.49*(gx-LX)+.3*(gz-LZ))+.22*Math.sin(.84*(gz-LZ)-.19*(gx-LX));
+        var gsc=(.45+rnd(k+999)*.5)*(1+Math.max(0,tr0-25)/28);
+        tq.setFromAxisAngle(tyA,rnd(k+555)*6.28);
+        tsv.set(gsc,gsc*(.54+rnd(k+77)*.4+.51*patch),gsc); tpv.set(gx,-.04,gz);
+        m4.compose(tpv,tq,tsv); tuftIM.setMatrixAt(tcnt,m4);
+        tcl.setRGB(.74+.22*patch,.88+.09*patch,.83-.17*patch).multiplyScalar(.93+.12*rnd(k+415));
+        tuftIM.setColorAt(tcnt++,tcl);
+      }
       tuftIM.count = tcnt;
       // v250: the LUCKY TRUCK: the Lucky Shop lives in the lobby now. A big, rounded sunset food truck (glossy turquoise, cream roof, a coral
       // stripe), its side hatch propped open as a striped awning over a warm little shop window and a cream counter where the goods float; a
@@ -14608,7 +15021,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         plT.wrapS = plT.wrapT = T.RepeatWrapping;
         var rfT = cvT(128, 128, function (c, w, h) { c.fillStyle = "#a84a2a"; c.fillRect(0, 0, w, h); for (var row = 0; row < 4; row++) { var y0 = row * 32, off = (row % 2) * 8; for (var col = -1; col < 9; col++) { var x0 = col * 16 + off, gr = c.createLinearGradient(x0, 0, x0 + 16, 0); gr.addColorStop(0, "#8a3a20"); gr.addColorStop(0.45, "#d0703e"); gr.addColorStop(0.7, "#c05e34"); gr.addColorStop(1, "#7a321c"); c.fillStyle = gr; c.fillRect(x0 + 1, y0, 14, 30); } c.fillStyle = "rgba(40,15,5,.45)"; c.fillRect(0, y0 + 28, w, 4); } for (var q = 0; q < 300; q++) { c.fillStyle = q % 2 ? "rgba(60,40,20,.12)" : "rgba(255,210,160,.08)"; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
         rfT.wrapS = rfT.wrapT = T.RepeatWrapping;
-        var VL = { wallA: [], wallB: [], roof: [], trim: [], glass: [], lit: [], shutG: [], shutB: [], door: [], stone: [], pool: [], base: [] };
+        var VL = { wallA: [], wallB: [], roof: [], ridge: [], trim: [], glass: [], lit: [], shutG: [], shutB: [], door: [], stone: [], pool: [], base: [] };
         function wuv(geo) { var p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (var q = 0; q < p.count; q++) { var nx = n.getX(q), nz = n.getZ(q), up = Math.abs(n.getY(q)) > 0.5; u.setXY(q, (up ? p.getX(q) : p.getX(q) * -nz + p.getZ(q) * nx) * 0.5, (up ? p.getZ(q) : p.getY(q)) * 0.5); } return geo; }
         function B(list, w, h, d, lx, ly, lz, V) { var bg = new T.BoxGeometry(w, h, d); bg.translate(lx, ly + h / 2, lz); bg.rotateY(V.ry); bg.translate(V.x, V.y, V.z); if (list === VL.wallA || list === VL.wallB || list === VL.stone || list === VL.base) wuv(bg); list.push(bg); }
         function hipRoof(V, cx, cz, W, D, y0, rh, o) {
@@ -14616,10 +15029,30 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (hw >= hd) { R1 = [-(hw - hd), 0]; R2 = [hw - hd, 0]; tri = [[0, 1, "b"], [0, "b", "a"], [2, 3, "a"], [2, "a", "b"], [1, 2, "b"], [3, 0, "a"]]; }
           else { R1 = [0, -(hd - hw)]; R2 = [0, hd - hw]; tri = [[3, 0, "a"], [3, "a", "b"], [1, 2, "b"], [1, "b", "a"], [0, 1, "a"], [2, 3, "b"]]; }
           tri.forEach(function (t) { t.forEach(function (v) { var pt = v === "a" ? R1 : v === "b" ? R2 : e[v], yy = (v === "a" || v === "b") ? y0 + rh : y0; P.push(pt[0] + cx, yy, pt[1] + cz); }); });
-          var rg = new T.BufferGeometry(); rg.setAttribute("position", new T.Float32BufferAttribute(P, 3)); rg.rotateY(V.ry); rg.translate(V.x, V.y, V.z); rg.computeVertexNormals();
-          var rp = rg.attributes.position, uv = []; for (var q = 0; q < rp.count; q++) uv.push((rp.getX(q) + rp.getZ(q)) * 0.9, rp.getY(q) * 2.2); rg.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); VL.roof.push(idx(rg));
-          // a slim fascia board under the eaves
-          B(VL.trim, W + 2 * o, 0.16, D + 2 * o, cx, y0 - 0.16, cz, V);
+          // Orient each tile row along its eave, even on houses turned away from the shore.
+          var uv=[];
+          for(var q=0;q<P.length;q+=9) {
+            var alongX=Math.abs(P[q+3]-P[q])>Math.abs(P[q+5]-P[q+2]);
+            // Two adjacent triangles of a long roof plane need the same projection.
+            if (q===9 || q===27) alongX=hw>=hd;
+            for(var k=q;k<q+9;k+=3) uv.push((alongX?P[k]:P[k+2])*.57,P[k+1]*1.13);
+          }
+          var rg=new T.BufferGeometry(); rg.setAttribute("position",new T.Float32BufferAttribute(P,3));
+          rg.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+          rg.rotateY(V.ry); rg.translate(V.x,V.y,V.z); rg.computeVertexNormals(); VL.roof.push(idx(rg));
+          function roll(a,ha,b,hb) {
+            var dir=new T.Vector3(b[0]-a[0],hb-ha,b[1]-a[1]), length=dir.length();
+            if (length<.01) return;
+            var cap=new T.CylinderGeometry(.118,.118,length+.075,8);
+            cap.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())));
+            cap.translate(cx+(a[0]+b[0])/2,(ha+hb)/2,cz+(a[1]+b[1])/2);
+            cap.rotateY(V.ry); cap.translate(V.x,V.y,V.z); VL.ridge.push(cap);
+          }
+          roll(R1,y0+rh,R2,y0+rh);
+          e.forEach(function (pt) { roll(pt,y0,pt[hw>=hd?0:1]<0 ? R1 : R2,y0+rh); });
+          B(VL.ridge,W+2*o,.098,D+2*o,cx,y0-.098,cz,V);
+          B(VL.trim,W+2*o-.16,.115,D+2*o-.16,cx,y0-.211,cz,V);
+          B(VL.base,W+.06,.155,D+.06,cx,y0-.366,cz,V);
         }
         function windows(V, cx, cz, W, D, nf, FH, y0, sh, door, seed, skip) {
           [[0, -1, W], [1, 0, D], [0, 1, W], [-1, 0, D]].forEach(function (F, fi) {
@@ -14627,9 +15060,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             for (var f = 0; f < nf; f++) for (var kk = 0; kk < n; kk++) {
               var a = -L / 2 + (kk + 0.5) * L / n, yb = y0 + f * FH + 0.95;
               var P = function (list, w, h, d, out, yy, along) { var px = cx + nx * (half + out) + tx * (a + along), pz = cz + nz * (half + out) + tz * (a + along); B(list, nx ? d : w, h, nx ? w : d, px, yy, pz, V); };
-              if (door && fi === 0 && f === 0 && kk === Math.floor(n / 2)) { P(VL.trim, 1.5, 2.55, 0.08, 0.02, y0, 0); P(VL.door, 1.2, 2.3, 0.04, 0.07, y0, 0); P(VL.trim, 1.9, 0.12, 0.8, 0.38, y0 + 2.75, 0); continue; }
+              if (door && fi===0 && f===0 && kk===Math.floor(n/2)) {
+                P(VL.trim,1.54,2.62,.13,.046,y0,0); P(VL.door,1.2,2.39,.045,.122,y0,0);
+                P(VL.glass,.88,.51,.04,.153,y0+1.55,0); P(VL.trim,1.9,.12,.8,.38,y0+2.69,0);
+                P(VL.ridge,2.02,.115,.9,.4,y0+2.81,0);
+                P(VL.stone,1.7,.16,.69,.33,y0-.05,0); P(VL.stone,2,.16,.92,.41,y0-.21,0);
+                continue;
+              }
               var lit = rnd(seed * 13 + fi * 7 + f * 3 + kk) > 0.82;
-              P(VL.trim, 1.2, 1.6, 0.08, 0.02, yb - 0.12, 0); P(lit ? VL.lit : VL.glass, 1.0, 1.36, 0.02, 0.07, yb, 0); P(VL.trim, 1.4, 0.08, 0.22, 0.09, yb - 0.21, 0);
+              P(VL.trim,1.22,1.58,.12,.02,yb-.11,0); P(lit?VL.lit:VL.glass,1,1.36,.03,.088,yb,0);
+              P(VL.trim,.066,1.38,.042,.117,yb,0); P(VL.trim,1,.067,.042,.117,yb+.91,0);
+              P(VL.trim,1.44,.115,.296,.134,yb-.21,0); P(VL.stone,1.24,.08,.18,.08,yb-.29,0);
               P(sh, 0.5, 1.42, 0.05, 0.06, yb - 0.03, -0.86); P(sh, 0.5, 1.42, 0.05, 0.06, yb - 0.03, 0.86);
             }
           });
@@ -14654,10 +15095,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           VILLAS.push({ x: V.x, z: V.z, r: Math.max(W, D) * 0.75 + (pool ? 4 : 2), V: V, W: W, D: D });
         }
         [[-60, -18, 1], [-62, 18, 0], [-58, 50, 1], [-58, -54, 0], [-90, 0, 0], [-96, -40, 0], [-98, 40, 1], [-128, -12, 0], [-132, 30, 0], [-122, -72, 0], [-22, 70, 1], [-26, -74, 0]].forEach(function (p, n) { villa(p[0], p[1], 40 + n * 11, p[2]); });
-        var vm = {
-          wallA: lm(0xfbf3e8, { map: plT }), wallB: lm(0xf2d6b2, { map: plT }), roof: lm(0xffffff, { map: rfT, side: T.DoubleSide }), trim: lm(0xfffaf2), stone: lm(0xc9b79c, { map: plT }), base: lm(0x6b5f50, { map: plT }),
-          glass: new T.MeshPhongMaterial({ color: 0x1a2230, specular: 0xffffff, shininess: 90, envMap: ENVC, reflectivity: 0.55, combine: T.MixOperation }), lit: new T.MeshBasicMaterial({ color: 0xffc27a }),
-          shutG: lm(0x5f7d5a), shutB: lm(0x4f7096), door: lm(0x6a4028), pool: new T.MeshPhongMaterial({ color: 0x3ab4c8, specular: 0xffffff, shininess: 100, envMap: ENVC, reflectivity: 0.35, combine: T.MixOperation })
+        var slats=cvT(64,128,function (c,w,h) {
+          c.fillStyle="#f1ece2"; c.fillRect(0,0,w,h);
+          for(var j=8;j<119;j+=8) {
+            var gr=c.createLinearGradient(0,j,0,j+8);
+            gr.addColorStop(0,"#746d71"); gr.addColorStop(.32,"#b4b6b0"); gr.addColorStop(1,"#e7e3da");
+            c.fillStyle=gr; c.fillRect(6,j,w-12,8);
+          }
+        });
+        var vm = { ridge:lm(0xa0442b),
+          wallA: lm(0xe7d5c2, { map: plT }), wallB: lm(0xdcbf9e, { map: plT }), roof: lm(0xffffff, { map: rfT, side: T.DoubleSide }), trim: lm(0xf6e8cc), stone: lm(0xc9b79c, { map: plT }), base: lm(0x6b5f50, { map: plT }),
+          glass: new T.MeshPhongMaterial({ color: 0x1a2230, specular: 0xffffff, shininess: 90, envMap: ENVC, reflectivity: 0.36, combine: T.MixOperation }), lit: new T.MeshBasicMaterial({ color: 0xffce8d }),
+          shutG: lm(0x4e7965,{map:slats}), shutB: lm(0x526f8e,{map:slats}), door: lm(0x6a4028), pool: new T.MeshPhongMaterial({ color: 0x3ab4c8, specular: 0xffffff, shininess: 100, envMap: ENVC, reflectivity: 0.35, combine: T.MixOperation })
         };
         Object.keys(VL).forEach(function (key) { if (VL[key].length) far(mergeG(VL[key]), vm[key]); });
 
@@ -14665,7 +15114,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // lit as one soft volume (each card's normal points out of its clump), darker inside and underneath; real trunks with branches.
         // Three kinds: two leafy shapes, a flame-shaped cypress, an umbrella pine with a flat crown on a leaning trunk ----
         function leafTex(cols, kind) { return cvT(256, 256, function (c, w, h) { c.clearRect(0, 0, w, h); var n = kind === 2 ? 110 : 520, q, k2; for (q = 0; q < n; q++) { var a = Math.random() * 6.283, r = Math.pow(Math.random(), 0.6) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r; if (kind === 2) { c.strokeStyle = cols[q % cols.length]; c.lineWidth = 1.7; c.lineCap = "round"; for (k2 = 0; k2 < 13; k2++) { var bb = k2 / 13 * 6.283 + Math.random() * 0.3, l = 10 + Math.random() * 13; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(bb) * l, y + Math.sin(bb) * l); c.stroke(); } } else { var rx = kind === 1 ? 4 + Math.random() * 3 : 6 + Math.random() * 5, ry = rx * (kind === 1 ? 0.7 : 0.45); c.save(); c.translate(x, y); c.rotate(Math.random() * 6.283); c.fillStyle = cols[q % cols.length]; c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.283); c.fill(); c.fillStyle = "rgba(255,255,220,.18)"; c.beginPath(); c.ellipse(-rx * 0.2, -ry * 0.3, rx * 0.5, ry * 0.35, 0, 0, 6.283); c.fill(); c.restore(); } } }); }
-        var LEAF_T = leafTex(["#3e6e2c", "#4f8034", "#5e8e3c", "#36612a", "#6a9844"], 0), CY_T = leafTex(["#24401f", "#2e4f26", "#38592c", "#1f3a1b"], 1), PN_T = leafTex(["#3a6430", "#4a7438", "#2f5628", "#5a8040"], 2);
+        var LEAF_T = leafTex(["#407338", "#54843b", "#6d9b46", "#356346", "#80a34b"], 0), CY_T = leafTex(["#24401f", "#2e4f26", "#38592c", "#1f3a1b"], 1), PN_T = leafTex(["#3a6430", "#4a7438", "#2f5628", "#5a8040"], 2);
         var rsd = 1; function R() { rsd = (rsd * 16807) % 2147483647; return (rsd - 1) / 2147483646; }
         function cardCloud(clumps, nPer, size, upB) {
           var P = [], N = [], U = [], C = [], I = [], v = 0, t1 = new T.Vector3(), t2 = new T.Vector3(), cn = new T.Vector3(), ref = new T.Vector3();
@@ -14676,7 +15125,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cn.set(nx + (R() - 0.5) * 1.2, ny + (R() - 0.5) * 1.2, nz + (R() - 0.5) * 1.2).normalize(); if (cn.x * nx + cn.y * ny + cn.z * nz < 0.1) cn.set(nx, ny, nz);
             ref.set(0, 1, 0); if (Math.abs(cn.y) > 0.9) ref.set(1, 0, 0); t1.crossVectors(cn, ref).normalize(); t2.crossVectors(cn, t1);
             var rot = R() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot), hs = size * (0.75 + 0.5 * R()) / 2, ax = (t1.x * cr + t2.x * sr) * hs, ay = (t1.y * cr + t2.y * sr) * hs, az = (t1.z * cr + t2.z * sr) * hs, bx = (t2.x * cr - t1.x * sr) * hs, by = (t2.y * cr - t1.y * sr) * hs, bz = (t2.z * cr - t1.z * sr) * hs;
-            var sh = Math.max(0.35, Math.min(1.05, 0.5 + 0.32 * rr + 0.22 * dy)), tr = sh * (0.9 + 0.2 * R()), tg = sh * (0.94 + 0.12 * R()), tb = sh * (0.82 + 0.2 * R());   /* each leaf cluster a slightly different shade */
+            var sh = Math.max(0.42, Math.min(1.10, 0.52 + 0.31 * rr + 0.27 * dy)), tr = sh * (0.9 + 0.2 * R()), tg = sh * (0.94 + 0.12 * R()), tb = sh * (0.97 - 0.14*dy + 0.13 * R());   /* each leaf cluster a slightly different shade */
             [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(function (k) { P.push(px + ax * k[0] + bx * k[1], py + ay * k[0] + by * k[1], pz + az * k[0] + bz * k[1]); N.push(nx, ny, nz); U.push(k[2], k[3]); C.push(tr, tg, tb); });
             I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4;
           } });
@@ -14687,12 +15136,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         function V3(x, y, z) { return new T.Vector3(x, y, z); }
         function limb(list, a, b, r0, r1) { var dv = new T.Vector3().subVectors(b, a), L = dv.length(), cg = new T.CylinderGeometry(r1, r0, L, 7); cg.translate(0, L / 2, 0); cg.applyMatrix4(QM.makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UPV, dv.normalize()))); cg.translate(a.x, a.y, a.z); list.push(cg); }
         // leafy A: a broad round crown; leafy B: a taller oval crown
-        rsd = 7; var LA_CL = [[0, 5.0, 0, 2.4, 1.9, 2.4], [1.5, 4.4, 0.6, 1.5, 1.3, 1.5], [-1.3, 4.6, -0.9, 1.5, 1.3, 1.4], [0.2, 4.2, -1.6, 1.3, 1.1, 1.3], [-0.4, 6.0, 0.5, 1.5, 1.1, 1.5]];
+        rsd = 7; var LA_CL = [[0, 5.0, 0, 2.1, 1.88, 2.15], [1.5, 4.4, 0.6, 1.5, 1.3, 1.5], [-1.3, 4.6, -0.9, 1.5, 1.3, 1.4], [0.2, 4.2, -1.6, 1.3, 1.1, 1.3], [-0.64, 6.2, 0.58, 1.56, 1.18, 1.38], [1.13, 5.67, -1.18, 1.34, 1.16, 1.3]];
         var lb = []; limb(lb, V3(0, 0, 0), V3(0.1, 3.3, 0), 0.26, 0.16); limb(lb, V3(0.1, 2.6, 0), V3(1.4, 4.2, 0.6), 0.12, 0.05); limb(lb, V3(0.05, 2.9, 0), V3(-1.2, 4.4, -0.8), 0.11, 0.05); limb(lb, V3(0.1, 3.1, 0), V3(0.2, 4.4, -1.4), 0.1, 0.04);
-        var LA = { g: cardCloud(LA_CL, 44, 1.1, 0.25), c: coreG(LA_CL, 0.72), t: mergeG(lb) };
-        rsd = 31; var LB_CL = [[0, 5.6, 0, 2.0, 2.4, 2.0], [1.1, 4.8, -0.7, 1.4, 1.5, 1.4], [-1.0, 5.0, 0.8, 1.4, 1.6, 1.4], [0, 7.2, 0, 1.3, 1.2, 1.3]];
+        var LA = { g: cardCloud(LA_CL, 37, 1.1, 0.25), c: coreG(LA_CL, 0.72), t: mergeG(lb) };
+        rsd = 31; var LB_CL = [[0, 5.6, 0, 2.0, 2.4, 2.0], [1.1, 4.8, -0.7, 1.4, 1.5, 1.4], [-1.0, 5.0, 0.8, 1.4, 1.6, 1.4], [-.35, 7.26, .3, 1.29, 1.3, 1.28],[.93,6.06,.96,1.13,1.24,1.21]];
         lb = []; limb(lb, V3(0, 0, 0), V3(-0.1, 3.8, 0.1), 0.24, 0.15); limb(lb, V3(-0.1, 3.2, 0.1), V3(1.0, 4.7, -0.6), 0.1, 0.04); limb(lb, V3(-0.1, 3.5, 0.1), V3(-0.9, 5.0, 0.7), 0.1, 0.04);
-        var LBT = { g: cardCloud(LB_CL, 46, 1.1, 0.25), c: coreG(LB_CL, 0.72), t: mergeG(lb) };
+        var LBT = { g: cardCloud(LB_CL, 37, 1.1, 0.25), c: coreG(LB_CL, 0.72), t: mergeG(lb) };
         // cypress: stacked clumps along a spindle, widest a third of the way up, a thin tip
         rsd = 55; var CY_CL = []; for (k = 0; k < 7; k++) { var yy = 0.9 + k * 1.05, rr2 = 0.75 * Math.pow(Math.sin(Math.PI * Math.min(0.98, (yy + 0.4) / 8.6)), 0.8) + 0.08; CY_CL.push([0, yy, 0, rr2, 0.75, rr2]); } CY_CL.push([0, 8.0, 0, 0.2, 0.5, 0.2]);
         lb = []; limb(lb, V3(0, 0, 0), V3(0, 1.4, 0), 0.13, 0.1);
@@ -14720,7 +15169,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         })();
         var TINT = [0xffffff, 0xeef4dc, 0xf6ffe6, 0xe0eacc], CORE = [0x4a6e34, 0x3e6230];
         var TREEPOS = [];   // v276: where every far tree stands (for the shade patch on the ground below)
-        function tree3(K, x, z, s, n, tint, ctint) { if (K.g.userData.n >= K.g.count) return; var y = gy(x, z) - 0.05, ry = hsh(n, 5) * 6.28; putR(K.g, x, y, z, ry, s, s, s, tint); putR(K.c, x, y, z, ry, s, s, s, ctint); putR(K.t, x, y, z, ry, s, s, s); TREEPOS.push(x, z, s); }
+        function tree3(K,x,z,s,n,tint,ctint) {
+          if (K.g.userData.n>=K.g.count) return;
+          var y=gy(x,z)-.05, ry=hsh(n,5)*6.28;
+          var sx=s*(.86+.3*hsh(n,85)), sy=s*(.92+.17*hsh(n,63)), sz=s*(.86+.29*hsh(n,74));
+          putR(K.g,x,y,z,ry,sx,sy,sz,tint); putR(K.c,x,y,z,ry,sx,sy,sz,ctint);
+          putR(K.t,x,y,z,ry,sx,sy,sz); TREEPOS.push(x,z,s);
+        }
         function leafy(x, z, s, n) { tree3(hsh(n, 21) > 0.5 ? KA : KB, x, z, s, n, TINT[n % 4], CORE[n % 2]); }
         function cypress(x, z, s, n) { tree3(KC, x, z, s * (0.9 + hsh(n, 11) * 0.3), n, TINT[n % 4], 0x2a4422); }
         function pine(x, z, s, n) { tree3(KP, x, z, s, n, TINT[n % 4], 0x3e5e2e); }
@@ -14814,6 +15269,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         for (i = 0; i < 12; i++) { var pm = far(new T.CylinderGeometry(0.03, 0.03, 0.6, 4), lhD); var pa = i / 12 * 6.283; pm.position.set(ilx + Math.cos(pa) * 1.25, 11.5, ilz + Math.sin(pa) * 1.25); }
         lh(new T.CylinderGeometry(0.62, 0.62, 1.3, 16), new T.MeshBasicMaterial({ color: 0xffe2a0 }), 11.85); lh(new T.ConeGeometry(0.9, 1.1, 16), lhR, 13.05); lh(new T.SphereGeometry(0.12, 8, 6), lhD, 13.65);
       })();
+      yard.finish();
       return cols;
     }
     var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), SHONLY_SK = SHONLY_M.clone(); SHONLY_SK.skinning = true;   /* drawn invisible, still casts its shadow */
@@ -14896,7 +15352,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (LB_TRUCK) { var tkt = performance.now() / 1000; LB_TRUCK.tick.rotation.y = tkt * 0.9; LB_TRUCK.tick.position.y = LB_TRUCK.y0 + Math.sin(tkt * 1.6) * 0.07; }   // v250: the golden ticket on the truck turns and floats
       if (LB_TRAMP) { LB_TRAMP.dip *= Math.exp(-dt * 7); LB_TRAMP.mat.position.y = LB_TRAMP.y - 0.02 - LB_TRAMP.dip * 0.28; LB_TRAMP.tgt.position.y = LB_TRAMP.mat.position.y + 0.01; }
       if (!LOB3.shT || performance.now() - LOB3.shT > 500) { LOB3.shT = performance.now(); Object.keys(avatars).forEach(function (k) { var av = avatars[k]; if (av && av.root) av.root.traverse(function (o) { if (o.isMesh && !o.userData.shSet) { o.userData.shSet = 1; o.castShadow = true; } }); }); }   /* v249b: people cast shadows in the lobby */
-      if (LB_FIRE) { var ft = performance.now(); LB_FIRE.a.scale.set(1 + Math.sin(ft / 90) * 0.08, 1 + Math.sin(ft / 70) * 0.18, 1 + Math.cos(ft / 110) * 0.08); LB_FIRE.a.rotation.y = ft / 400; LB_FIRE.b.scale.set(1 + Math.cos(ft / 80) * 0.1, 1 + Math.sin(ft / 55 + 1) * 0.22, 1 + Math.sin(ft / 95) * 0.1); LB_FIRE.g.material.opacity = 0.45 + Math.sin(ft / 60) * 0.08 + Math.sin(ft / 23) * 0.04; if (LB_FIRE.l) LB_FIRE.l.intensity = 2.3 + Math.sin(ft / 70) * 0.18 + Math.sin(ft / 31) * 0.1 + Math.sin(ft / 13) * 0.05; }
+      if (LB_FIRE) { var ft = performance.now(); LB_FIRE.update(ft*.001); LB_FIRE.g.material.opacity = .32 + Math.sin(ft / 102) * .045 + Math.sin(ft / 46) * .025; if (LB_FIRE.l) LB_FIRE.l.intensity = 2.3 + Math.sin(ft / 103) * .16 + Math.sin(ft / 48) * .08; }
       // v251: holding and shooting like a real shot: in first person the ball sits in both hands (drawn with the hands, vmBall); a shot first
       // lifts it up over the head (~0.2 s), then it leaves the hands with backspin while the hands follow through
       var BR = 0.15, RIM = 0.25, nowB = performance.now(), thirdV = settings.view === "third";
