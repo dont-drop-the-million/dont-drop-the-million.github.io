@@ -13314,16 +13314,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
        fingers follow the ball's surface), sp = finger spread, th / ta = thumb round the ball / away from the fingers, gap = palm off the ball.
        Written for the right hand; L.. poses are the left hand's own. H hold, D dribble, S set point (hand behind and under the ball), R release (wrist snaps
        over), F follow-through (relative to RB). All in camera space (x right, y up, -z forward). SB / RB = the ball at the set point / release */
-    var LB_HANDKF = { SET: 270, PUSH: 130, FOL: 760, BB: [0.03, -0.29, -0.95], SB: [0.07, 0.03, -0.82], RB: [0.06, 0.19, -0.98], DRO: [0.22, -0.02, 0.0],
+    var LB_HANDKF = { SET: 270, PUSH: 130, FOL: 760, BB: [0.03, -0.29, -0.95], SB: [0.07, 0.03, -0.82], RB: [0.06, 0.19, -0.98], DRO: [0.22, -0.02, 0.0], FX: [-0.015, 0.115],
       RH: { n: [0.97, -0.04, 0.22], f: [-0.12, 0.72, -0.68], e: [0.52, -0.85, -0.3], c: 1, sp: 1, th: 0.45, ta: 0.05, tj: 0, gap: 0 },
       LH: { n: [-0.97, -0.04, 0.22], f: [0.12, 0.72, -0.68], e: [-0.52, -0.85, -0.3], c: 1, sp: 1, th: 0.45, ta: 0.05, tj: 0, gap: 0 },
-      RD: { n: [0.3, 0.72, 0.62], f: [-0.7, 0.45, -0.55], e: [0.62, -0.7, -0.2], c: 0.8, sp: 1.3, th: 0.15, ta: 0, tj: 0.7, gap: 0 },
+      RD: { n: [0.18, 0.81, 0.56], f: [-0.1, 0.55, -0.83], e: [0.56, -0.76, -0.15], c: 0.75, sp: 1.1, th: 0.15, ta: 0, tj: 0.25, gap: 0 },
       RS: { n: [0.24, -0.7, 0.67], f: [-0.1, 0.68, 0.7], e: [0.34, -0.8, -0.42], c: 0.95, sp: 1, th: 0.4, ta: 0.2, tj: 0, gap: 0 },
       LS: { n: [-0.98, 0.1, -0.05], f: [0.1, 0.9, -0.3], e: [-0.45, -0.8, -0.35], c: 0.9, sp: 0.8, th: 0.1, ta: -0.15, tj: 0, gap: 0 },
       RR: { n: [0.12, -0.72, 0.69], f: [-0.05, 0.69, 0.7], e: [0.3, -0.75, -0.5], c: 0.8, sp: 1, th: 0.35, ta: 0.15, tj: 0, gap: 0 },
-      LR: { n: [-0.98, 0, -0.05], f: [0.05, 0.95, -0.3], e: [-0.45, -0.8, -0.4], c: 0.7, sp: 0.8, th: 0.1, ta: -0.15, tj: 0, gap: 0.04 },
-      RF: { n: [0.12, 0.32, 0.94], f: [-0.1, 0.93, -0.32], e: [0.32, -0.75, -0.5], c: 0.32, sp: 0.8, th: 0.15, ta: -0.15, tj: 0, gap: -0.05 },
-      LF: { n: [-1, -0.45, 0.05], f: [0.12, 0.95, -0.3], e: [-0.5, -0.9, -0.4], c: 0.4, sp: 0.7, th: 0.1, ta: -0.15, tj: 0, gap: 0.12 } };
+      LR: { n: [-0.98, 0, -0.05], f: [0.05, 0.95, -0.3], e: [-0.45, -0.8, -0.4], c: 0.75, sp: 0.35, th: 0.1, ta: -0.3, tj: 0, gap: 0.012 },
+      RF: { n: [0.1, 0.43, 0.89], f: [-0.08, 0.89, -0.45], e: [0.32, -0.75, -0.5], c: 0.55, sp: 0.28, th: 0.28, ta: -0.38, tj: 0, gap: -0.05 },
+      LF: { n: [-0.96, -0.1, 0.24], f: [0.15, 0.91, -0.38], e: [-0.45, -0.85, -0.4], c: 0.85, sp: 0.2, th: 0.28, ta: -0.42, tj: 0, gap: 0.015 } };
     var BH = null;
     function mixB(a, b, k) {   // between two ball poses
       var o = { n: [], f: [], e: [] }; ["n", "f", "e"].forEach(function (q) { for (var i = 0; i < 3; i++) o[q][i] = a[q][i] + (b[q][i] - a[q][i]) * k; });
@@ -16037,7 +16037,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           [0, 1].forEach(function (i) {
             var a = av.arms[i], el = i ? el1 : el0, wr = i ? wr1 : wr0; if (!a.userData.wrist) return;
             var A = avIK(av, i, [i ? 0.185 : -0.185, bst ? bcy : 1.6, bst ? bcz : -0.43], false), cu = bcu; A[3] = 0.25 - 0.45 * ba1;
-            if (!bst) { var fl = sst3(Math.min(1, folA * 4)), dn = sst3(Math.max(0, (folA - 0.55) / 0.45)); A[3] = -0.2 + (i ? 1.0 : 0.3) * fl; if (!i) A = avMix(A, [A[0] - 0.5, A[1], A[2] + 0.3, 0.1], fl); cu = 0.3; A = avMix(A, [0.15, i ? 0.06 : -0.06, 0.3, 0], dn); }   /* the wrist of the shooting hand snaps over, the other hand lets go first */
+            if (!bst) { var fl = sst3(Math.min(1, folA * 4)), dn = sst3(Math.max(0, (folA - 0.55) / 0.45)); A[3] = -0.2 + (i ? 1.0 : 0.3) * fl; if (!i) A = avMix(A, [A[0] - 0.5, A[1], A[2] + 0.3, 0.1], fl); cu = 0.5; A = avMix(A, [0.15, i ? 0.06 : -0.06, 0.3, 0], dn); }   /* the wrist of the shooting hand snaps over, the other hand lets go first */
             else if (av.bdk > 0) { A = i ? avMix(A, [0.85 - 0.3 * hnA, -0.1, 0.65 - 0.35 * hnA, 0.6 + 0.6 * DPa.w], av.bdk) : avMix(A, [a.rotation.x, a.rotation.z, el ? el.rotation.x : 0, wr ? wr.rotation.x : 0], av.bdk); cu += (0.15 - cu) * av.bdk; }
             a.rotation.set(A[0], 0, A[1]); if (el) el.rotation.x = A[2]; if (wr) wr.rotation.set(A[3], 0, 0); if (i || av.bdk < 0.5) handCurl(a, cu);
           });
@@ -16223,7 +16223,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var opn = BALL.pickT ? 1 - clamp((t - BALL.pickT - 120) / 220, 0, 1) : 0; pose.c *= 1 - 0.6 * opn; pose.gap += 0.05 * opn;   /* the hands wait open and close round the ball as it arrives */
             } else {
               var ft = t - BALL.relT, b1 = sst3(Math.min(1, ft / 190)), dk = sst3(clamp((ft - 420) / (KF.FOL - 420), 0, 1));   /* the wrist snaps over, the arm stays up a moment, then both hands sink away */
-              pose = mixB(KF[side + "R"], KF[side + "F"], b1); BC3.set(KF.RB[0] + (h.s > 0 ? 0.15 : -0.07) * b1, KF.RB[1] - 0.05 * b1 - dk * 1.25, KF.RB[2] + dk * 0.12);   /* a little to the side, so the ball's flight and the hoop stay in view */ pose.e[1] -= dk * 1.1; pose.c += 0.2 * dk;
+              pose = mixB(KF[side + "R"], KF[side + "F"], b1); BC3.set(KF.RB[0] + KF.FX[h.s > 0 ? 1 : 0] * b1, KF.RB[1] - 0.05 * b1 - dk * 1.25, KF.RB[2] + dk * 0.12);   /* FX: a little to the side, so the ball stays in view between the hands; no more than that, the user does not want the hands to open after a throw */ pose.e[1] -= dk * 1.1; pose.c += 0.2 * dk;
             }
             ballHand(h, BC3, 0.15, pose); vmLength(h, 1.25);
             return;
