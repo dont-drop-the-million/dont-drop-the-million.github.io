@@ -15122,7 +15122,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         ms.lean += ((fwd * (0.02 + 0.12 * rn) * wa) - ms.lean) * kk * 0.6; ms.side += ((-sid * 0.02 * wa) - ms.side) * kk * 0.5;
         // v: the head looks where the player looks. Standing, the head turns first and the body follows slowly (only once you look more than ~20 degrees away);
         // walking it follows quickly; past ~60 degrees the body is pulled round. Your own body in first person, sitting, dancing or falling: no lag
-        var lkP = c === me ? (me.pitch || 0) : (c.lookP || 0), free = !(c === me && fp0) && !c.sit && !c.dn && !((c.kd || 0) > 0.02) && fall < 0.02 && !c.emo;
+        var lkP = c === me ? (me.pitch || 0) : (c.lookP || 0), free = !(c === me && fp0) && !c.sit && !c.dn && !((c.kd || 0) > 0.02) && fall < 0.02 && c.emo !== "cheer" && c.emo !== "shock";
         if (ms.by == null || !free) ms.by = c.yaw; else { var dB = Math.atan2(Math.sin(c.yaw - ms.by), Math.cos(c.yaw - ms.by)), kB = wa > 0.15 ? 10 : Math.abs(dB) > 0.35 ? 1.6 : 0; ms.by += dB * (1 - Math.exp(-dtm * kB)); dB = Math.atan2(Math.sin(c.yaw - ms.by), Math.cos(c.yaw - ms.by)); if (Math.abs(dB) > 1.05) ms.by = c.yaw - Math.sign(dB) * 1.05; }
         var hdY = free ? Math.atan2(Math.sin(c.yaw - ms.by), Math.cos(c.yaw - ms.by)) : 0;
         root.rotation.y = ms.by + Math.sin(ph) * 0.045 * rn * wa * fwd; root.rotation.x = fall * 0.8 - ms.lean - CRL; root.rotation.z = ms.side + Math.sin(ph) * (0.012 * Math.abs(sid) + 0.025 * rn * Math.abs(fwd)) * wa;
@@ -16234,7 +16234,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       c.tkd = Number(peer.kd) || 0; c.dn = Number(peer.dn) || 0; c.pe = peer.pe ? 1 : 0;   // v247: dancing / at a urinal
       c.bh = Number(peer.bh) || 0; c.bl = peer.bl && typeof peer.bl === "object" ? peer.bl : null;   // v265: the lobby ball in a friend's hands / their throw
       c.gk = GEAR_ST[peer.gk] ? peer.gk : ""; c.gs = Number(peer.gs) || 0;
-      var gq0 = /^[a-z]{1,8}$/.test(peer.gq) ? peer.gq : "", gnow = performance.now(), gT = gnow - (Number(peer.gt) || 0), gP = gnow - (Number(peer.gp) || 0); if (gq0 !== c.gq || Math.abs(gT - (c.gT0 || 0)) > 300) c.gT0 = gT; if (peer.gp && (!c.gP0 || Math.abs(gP - c.gP0) > 300)) c.gP0 = gP; c.gq = gq0; c.gn = Number(peer.gn) || 0;   // which step, and when it began on their screen   // a thing from the secret shop in a friend's hand
+      var gq0 = /^[a-z]{1,8}$/.test(peer.gq) ? peer.gq : "", gnow = performance.now(), gT = gnow - (Number(peer.gt) || 0), gP = gnow - (Number(peer.gp) || 0); if (peer.ts !== c.gPk) { c.gPk = peer.ts; if (gq0 !== c.gq || Math.abs(gT - (c.gT0 || 0)) > 300) c.gT0 = gT; if (peer.gp && (!c.gP0 || Math.abs(gP - c.gP0) > 300)) c.gP0 = gP; } c.gq = gq0; c.gn = Number(peer.gn) || 0;   // which step, and when it began on their screen   // a thing from the secret shop in a friend's hand
       c.hd = Number(peer.hd) || 0; if (peer.sp && !c.spOn) c.spT = performance.now(); c.spOn = !!peer.sp;   // v247: holding a drink / taking a sip   // v197: knocked down by a prank (0 = standing, 1 = flat on the back)
       var ox2 = c.x, oz2 = c.z, rt = t - 150, segV = 0;
       while (B.length > 2 && B[1].t <= rt) B.shift();

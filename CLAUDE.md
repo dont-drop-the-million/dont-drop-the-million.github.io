@@ -381,3 +381,7 @@ Friends (and you in third person) see your head turn with your view: up / down f
 
 ### 2026-12-21 · Small round shoulders
 The user: the arms looked a little cut off from the body, mostly from behind in third person while moving; asked for something small and gentle, chose option 1 of 3. `av.caps`: per arm a small ellipsoid (0.088 x 0.072 x 0.09, 0.062 in from the arm pivot, 0.026 up) in the sleeve material (skin with no sleeves), with the usual outline, in a group at the arm pivot that turns 0.45 of the arm's turn (set in its `onBeforeRender`, so every pose code keeps working). Hidden with the arms in first person.
+
+### 2026-12-22 · Two things friends did not really see
+The user asked "are you sure?": no. (1) The head never moved in a real game: every player always has `c.emo` ("smile"), and the head was held still for any expression. Now only "cheer" and "shock" hold it. (2) Friends' steps (cigarette, lighter, throws) began again every 0.3 s: `syncPeer` reads the same packet every frame, so "now - gt" crept forward. `c.gT0` / `c.gP0` are now worked out once per packet (`peer.ts` against `c.gPk`).
+**How to test anything friends see:** never set the friend's fields by hand (that hid both bugs). In a solo game set `doc.solo = false`, `doc.guestId`, and a `roomNs` whose `presence(o)` stores JSON and whose `peers()` gives it back 60 ms later with another `cl` / `role` and place: the real sender and the real receiver run.
