@@ -408,3 +408,6 @@ The user: he looks a bit odd (bald egg head, ruffled beard, belly, hands high on
 
 ### 2026-12-22 · The guard, third pass: menacing
 The user asked for scarier. Two faces only for him at the end of `FACES` (14 "guard", 15 "guard2" with a scar; not in the character screen): narrow lidded eyes, heavy brows to the middle, `mouth: "stern"`, `furrow`. Bigger and broader, a small head low on a thick neck, fists. Offered: 1 clean-shaven, fists; 2 beard, scar, fists; 3 beard, black shirt and tie (`black: 1`, tie 0x0c0c10), arms crossed (`pose: "cross"`).
+
+### 2026-12-22 · Sunset lobby scenery
+Refined the existing terrace, railings, furniture, parasols, lamps, trampoline, planting, villas and shore in `lobbyBuild` and `lobbyExtras`. The campfire uses a shared animated flame buffer and `LB_FIRE.update`. Grass cards use the same upward lighting on both sides. The layout, spawn and all 81 collision entries are unchanged.
