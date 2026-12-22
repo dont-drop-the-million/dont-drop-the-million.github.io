@@ -392,3 +392,6 @@ Friends held the cigarettes up beside the head. A designed character (`look.g` 1
 
 ### 2026-12-22 · Every game starts in the studio
 The user: do not start in the lobby; the lobby is only for passing stages in the casino. The start-in-the-lobby line (`enterLobby("start")`, flag `dd-lob-<code>`) is gone. The lobby is entered only through a story pop-up with `lobby` (a stage or level passed, and still after a death). In tests use `enterLobby("back")`.
+
+### 2026-12-22 · The mouse goes back into the game after the door code
+Opening the keypad frees the mouse; the last digit's keyup came while the keypad was still open (it closes 450 ms later), so nothing took the mouse back until a click. `closeKeypad` now calls `relockSoon()`, and pressing (not only releasing) a game key does too. Esc in the keypad no longer opens the menu as well. **Testing the mouse lock:** headless Chrome has none (WrongDocumentError); stub `requestPointerLock` / `exitPointerLock` / `pointerLockElement` with the gesture rule, turn on `Emulation.setFocusEmulationEnabled`, and send real key events through CDP `Input`.
