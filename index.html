@@ -18636,7 +18636,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       else if (!els.game.hidden && STORY.tk2 && !storyPopOn && (!ld || ld.hidden)) { delete STORY.tk2; storyPop({ icon: "🎟️", title: "חדש: כרטיסי מזל!", text: "עכשיו כל שלב ודרגה שעוברים נותנים כרטיסי מזל, ואת החפצים קונים בכרטיסים. יש גם הרבה חפצים חדשים, כל אחד למשחק אחר בקזינו.", reward: "על השלבים שכבר עברתם קיבלתם " + tkText(STORY.tk || 0) + ".", shop: true }); }
       if (TEAM) teamTick();
       try { debtTick(); } catch (e) { }   // v247: Tony's clock
-      try { if (code && code !== "solo" && doc && doc.status === "play" && doc.q === 0 && !doc.fromSolo && me && !me.inLobby && !els.game.hidden && store("session", "dd-lob-" + code) !== "1") { store("session", "dd-lob-" + code, "1"); enterLobby("start"); } } catch (e) { }   // v247: a game with friends starts in the lobby
       if (STORY.st < 2 || els.game.hidden || !els.game.classList.contains("offstage") || storyPopOn || (TEAM && !TEAM.got)) { storyDeadN = 0; return; }
       if (localTotal() >= STORY_MIN || myBusy() || teamBusy()) { storyDeadN = 0; return; }
       if (++storyDeadN >= 3) { storyDeadN = 0; storyDie("m"); }
@@ -19538,8 +19537,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   setTimeout(function () { try { vcUi(); if (settings.outDev && audioCtx && audioCtx.setSinkId) audioCtx.setSinkId(settings.outDev).catch(function () { }); } catch (e) { } }, 1500);
   document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest('[data-tab="snd"]')) setTimeout(function () { vcUi(); vcDevices(); }, 50); }, true);
   // ===================== v247: THE LOBBY (the world builds it, see lobbyBuild) =====================
-  // You come here: at the start of a game with friends (invite more from the board), and in stage 3 after every level you pass or every death.
-  // Everyone in the room stands on the green READY circle for 3 seconds -> back to the game (the studio at the start, the casino entrance in stage 3).
+  // You come here only from the story: after every stage or level you pass, and after a death. Every game starts in the studio.
+  // Everyone in the room stands on the green READY circle for 3 seconds -> back to the game (where you were, or the casino entrance in stage 3).
   // Tony's clock waits while you are here.
   var LOBBY = { on: false, mode: "", readyT: 0, raf: 0, last: 0 };
   function enterLobby(mode) {
@@ -19554,7 +19553,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   function leaveLobby() {
     if (!LOBBY.on || !me) return; LOBBY.on = false; me.inLobby = false; $("game").classList.remove("inlobby"); cancelAnimationFrame(LOBBY.raf); try { world.lobby(false); } catch (e) { }
-    if ((LOBBY.mode === "start" || LOBBY.mode === "back") && me.preLobby) { me.x = me.preLobby.x; me.z = me.preLobby.z; me.yaw = me.preLobby.yaw; }
+    if (LOBBY.mode === "back" && me.preLobby) { me.x = me.preLobby.x; me.z = me.preLobby.z; me.yaw = me.preLobby.yaw; }
     else { exitOpen[-1] = true; try { world.exitDoor(-1, true); } catch (e) { } me.x = -(XEND + 3); me.z = EXIT_Z + (Math.random() - 0.5) * 2; me.yaw = Math.PI / 2; }
     me.vx = 0; me.vz = 0; me.lx = me.x; me.lz = me.z; me.pitch = 0;
     if (window.LOADSCR) try { LOADSCR.start("game"); } catch (e) { }
