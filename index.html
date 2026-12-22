@@ -15373,7 +15373,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), SHONLY_SK = SHONLY_M.clone(); SHONLY_SK.skinning = true;   /* drawn invisible, still casts its shadow */
     function lobbySet(on) {
-      if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null; lobbyOn = !!on; LOB3.g.visible = lobbyOn;
+      if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null;
+      if (on && !lobbyOn && BALL) { Object.assign(BALL, { x: LOB3.LX - 9, y: 0.15, z: LOB3.LZ - 4, vx: 0, vy: 0, vz: 0, held: false, shootT: 0, chT: 0, pickT: 0, relT: 0, spin: 0, pow: null, star: null, inNet: false }); BALL.m.position.set(BALL.x, BALL.y, BALL.z); }   // every visit starts with the ball lying on the court (it used to go on from where it was when you left: in the air or in your hands)
+      lobbyOn = !!on; LOB3.g.visible = lobbyOn;
       if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix();   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
         /* v270: build the lobby-lit shaders now, under the loading screen, with the first-person hands shown for that moment: they hang out of
            view, so they were first drawn (and their shader built) when you picked up the ball or started walking, a short freeze */
@@ -20223,7 +20225,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     try { world.lobbyBoard(code && code !== "solo" ? code : ""); } catch (e) { }
     if (window.LOADSCR) try { LOADSCR.start("game"); } catch (e) { }
     if (window.CHAT) CHAT.say(L2("🌅 ברוכים הבאים ללובי! 🚚 במשאית המזל יש סחורה חדשה בכל שלב – קונים בכרטיסי מזל חפצים שעוזרים בקזינו. אפשר גם לשחק כדורסל, להחליף בגדים ולהזמין חברים. כשכולם עומדים על העיגול הירוק – ממשיכים.", "🌅 Welcome to the lobby! 🚚 The Lucky Truck has new goods every stage – spend lucky tickets on items that help in the casino. Shoot some hoops, change clothes, invite friends. When everyone stands on the green circle you continue."), "ok");
-    LOBBY.last = performance.now(); (function lt(now) { if (!LOBBY.on) return; var dt = Math.min(0.05, (now - LOBBY.last) / 1000); LOBBY.last = now; try { world.lobbyTick(dt); } catch (e) { } LOBBY.raf = requestAnimationFrame(lt); })(performance.now());
+    LOBBY.last = performance.now(); (function lt(now) { if (!LOBBY.on) return; var dt = Math.max(0, Math.min(0.05, (now - LOBBY.last) / 1000)); LOBBY.last = now;   /* never below 0: after the loading freeze the first frame carries an older time stamp, and seconds of negative time shot the basketball hundreds of metres up */
+      try { world.lobbyTick(dt); } catch (e) { } LOBBY.raf = requestAnimationFrame(lt); })(performance.now());
   }
   function leaveLobby() {
     if (!LOBBY.on || !me) return; LOBBY.on = false; me.inLobby = false; $("game").classList.remove("inlobby"); cancelAnimationFrame(LOBBY.raf); try { world.lobby(false); } catch (e) { }

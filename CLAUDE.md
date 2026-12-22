@@ -429,3 +429,6 @@ The user: "not too crazy, not things that do nothing, just good, fun things; may
 - Balance: one good is worth roughly +5 to +25 points on the chance to pass a level (52% with nothing in a simple simulation).
 - `storyFix` v 3 gives back the tickets of goods that are gone (`ITEM_OLD`, `itemsBack`).
 - Slots: "bonus over" is shown only after a real bonus round (it used to replace the message of every win).
+
+## Lobby basketball falling from the sky (2026-12-22)
+The first `requestAnimationFrame` stamp after the loading freeze can be seconds older than `LOBBY.last`, so `dt` was negative and gravity shot the ball up (73-99 m/s measured). The loop now clamps dt to 0..0.05; clamp both ends in any new loop. `lobbySet(true)` also puts the ball back at rest on the court on every visit.
