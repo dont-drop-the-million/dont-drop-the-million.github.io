@@ -447,3 +447,11 @@ The user: "a bit more realistic, a little pee, a bit of toilet paper on the floo
 
 ## Sleeves while holding the ball (2026-12-22)
 The user: with a long shirt the hand went into the cloth while holding the lobby ball. The ball poses lay the thumb back along the wrist, so its soft base (0.12 to the thumb side, down to z 0.08) came through the cuff. The cuff and the long sleeve now have a second cut (`ballCuts`, `h.ballCut(on)`), used only while holding, dribbling, shooting and following through: opening 4 cm further back, fuller toward the thumb. If a new pose turns the thumb back like this (`tg.rotation.y` near 0), switch the cut on for it too. Glass, money and shop items keep the ordinary cut (checked, clean).
+
+## FPS drops to 80-100 on a very strong PC (2026-12-22)
+The user (RTX 5080, 9800X3D, 480 Hz) sometimes saw 80-100 FPS. Found by measuring at 2560x1440:
+- Test copies running on the same PC: three at once took the lobby from 240 to 85-120. Test copies must be limited (`settings.cap = 60`); run speed tests one at a time.
+- In the lobby the studio floor's reflection (`REFL`) and the studio lamp's shadow map were still drawn every picture, 300 m away. Now `REFL.render(camera, hallFlag || lobbyOn)` and `keyL.shadow.autoUpdate = !lobbyOn` (autoUpdate, not castShadow: no shader rebuild).
+- The lobby's own shadow map (about 480 draws) is refreshed at most every 7.5 ms.
+- The automatic extra sharpness (`POST` SS) allowed 12 ms a picture (83 FPS). On fast screens the limit is 7 ms (steps up below 4.5); after a step down it tries again after a minute, three times at most.
+Lobby in three directions: 165 / 187 / 235 before, 226 / 368 / 275 after, with the user's own Chrome busy. Casino about 470, studio about 350: unchanged.
