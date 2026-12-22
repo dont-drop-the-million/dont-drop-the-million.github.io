@@ -13795,137 +13795,44 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // v249b: a small sunset sky cube for shiny paint, glass and chrome to reflect
       function envCube() { function face(kind) { var c = document.createElement("canvas"); c.width = c.height = 64; var g2 = c.getContext("2d"); if (kind === "up") { g2.fillStyle = "#4a4a90"; g2.fillRect(0, 0, 64, 64); } else if (kind === "dn") { g2.fillStyle = "#4a3a30"; g2.fillRect(0, 0, 64, 64); } else { var gr = g2.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "#4a4a90"); gr.addColorStop(0.45, "#d88a98"); gr.addColorStop(0.55, kind === "sun" ? "#ffa868" : "#e8907a"); gr.addColorStop(0.6, "#4a3a30"); gr.addColorStop(1, "#3a2e26"); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); if (kind === "sun") { var sg = g2.createRadialGradient(32, 34, 1, 32, 34, 14); sg.addColorStop(0, "rgba(255,250,230,1)"); sg.addColorStop(1, "rgba(255,200,120,0)"); g2.fillStyle = sg; g2.fillRect(0, 0, 64, 64); } } return c; } var ct = new T.CubeTexture([face("sun"), face("side"), face("up"), face("dn"), face("side"), face("side")]); ct.needsUpdate = true; return ct; }
       var ENVC = envCube();
-      // A curved, split blade for the palm crowns and the lower planting. The gaps in
-      // the outline are in the mesh, so they remain legible across the court and in shadow.
-      function frondTex() {
-        return cvT(256,512,function(c,w,h) {
-          var gr=c.createLinearGradient(0,0,0,h);
-          gr.addColorStop(0,"#788480"); gr.addColorStop(.26,"#c4d8d5");
-          gr.addColorStop(.73,"#f4f4df"); gr.addColorStop(1,"#fff6c4");
-          c.fillStyle=gr; c.fillRect(0,0,w,h);
-          c.fillStyle="rgba(24,63,64,.13)"; c.fillRect(0,0,128,h);
-          for (var i=0;i<17;i++) {
-            var y=i*31+13;
-            [-1,1].forEach(function(side) {
-              c.beginPath(); c.moveTo(128,y);
-              c.quadraticCurveTo(128+side*66,y+9,128+side*134,y+47);
-              c.quadraticCurveTo(128+side*64,y+20,128,y+6);
-              c.fillStyle=i%2 ? "rgba(255,248,177,.17)" : "rgba(27,66,61,.12)"; c.fill();
-            });
-          }
-          c.beginPath(); c.moveTo(118,0); c.lineTo(138,0); c.lineTo(128,h); c.closePath();
-          c.fillStyle="rgba(255,241,152,.58)"; c.fill();
-        });
-      }
-      var frT=frondTex(), frM=lm(0xffffff,{map:frT,vertexColors:true,side:T.DoubleSide,emissive:0x05170e});
-      var FRD=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
-      // Let the tips follow the sky clock. The stems stay planted. The shadow follows the same bend.
-      function leafWind(shader) {
-        shader.uniforms.lbWindTime=LB_SKY.uniforms.t;
-        shader.vertexShader="uniform float lbWindTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",
-          "#include <begin_vertex>\n"+
-          "float tip = (1.0-uv.y)*(1.0-uv.y);\n"+
-          "vec3 place = (modelMatrix * vec4(position,1.0)).xyz;\n"+
-          "float wave = sin(1.47*lbWindTime + dot(place.xz, vec2(0.71,0.43))) + 0.31*sin(2.85*lbWindTime + place.z);\n"+
-          "transformed += vec3(0.073,0.064,0.034)*wave*tip;");
-      }
-      frM.onBeforeCompile=FRD.onBeforeCompile=leafWind;
-      var understoryM=lm(0xffffff,{map:frT,vertexColors:true,side:T.DoubleSide,emissive:0x05110b});
-      function frondGeo(reach, endY, bow, width, sweep, seed, cuts) {
-        var steps=cuts ? 3*cuts+5 : 7;
-        var geo=new T.PlaneGeometry(1,1,2,steps), p=geo.attributes.position, uv=geo.attributes.uv;
-        for (var j=0;j<=steps;j++) {
-          var t=j/steps, split=cuts && j>=4 && j<steps-2 && j%3===1;
-          for (var side=-1;side<=1;side++) {
-            var u=t, taper=1;
-            if (split && side && rnd(seed+29*j+side)>.16) {
-              // Offset the cuts on opposite sides, keeping the centre rib continuous.
-              u+=(side*.39+.14*(rnd(seed+j)-.5))/steps;
-              taper=.23+.37*rnd(seed+13*j+side);
-            }
-            var wave=Math.sin(Math.PI*u), w=width*(.038*(1-u)+Math.pow(wave,.79)*(.98+.07*u));
-            var offset=side*w*taper;
-            var along=u+(cuts ? .068 : .044)*Math.abs(side)*wave*taper;
-            var z=reach*along*(1.33-.33*along);
-            var y=endY*along+bow*4*along*(1-along);
-            var x=sweep*along*along+offset;
-            var fold=Math.abs(offset)*(.34+.13*Math.sin(8*u+seed))-offset*.24*Math.sin(4*u+seed);
-            var k=j*3+side+1;
-            p.setXYZ(k,x,y-fold,z); uv.setXY(k,.5+side*.5*taper,1-u);
-          }
+      // palms: one bent trunk (ringed bark), one merged crown of drooping fronds, a few coconuts
+      // v255: palm bark with leaf scars (staggered half-moons, light and dark grain), fronds with hundreds of tapered leaflets
+      var trT = cvT(128, 256, function (c, w, h) { var gr = c.createLinearGradient(0, 0, w, 0), q, x, y; gr.addColorStop(0, "#6e5a46"); gr.addColorStop(0.5, "#8c7660"); gr.addColorStop(1, "#6e5a46"); c.fillStyle = gr; c.fillRect(0, 0, w, h); for (q = 0; q < 220; q++) { c.strokeStyle = q % 3 ? "rgba(60,44,30,.22)" : "rgba(235,220,196,.12)"; c.lineWidth = 0.8 + Math.random(); x = Math.random() * w; y = Math.random() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (Math.random() - 0.5) * 2, y + 6 + Math.random() * 18); c.stroke(); } for (y = 8; y < h; y += 21 + ((y * 7) % 5)) { var ph = Math.random() * 6.28; c.strokeStyle = "rgba(52,38,26,.55)"; c.lineWidth = 2.2; c.beginPath(); for (x = 0; x <= w; x += 4) { var yy = y + Math.sin(x / w * 6.283 * 2 + ph) * 1.6; if (x) c.lineTo(x, yy); else c.moveTo(x, yy); } c.stroke(); c.strokeStyle = "rgba(240,226,204,.18)"; c.lineWidth = 1.4; c.beginPath(); for (x = 0; x <= w; x += 4) { var y2 = y + 2.6 + Math.sin(x / w * 6.283 * 2 + ph) * 1.6; if (x) c.lineTo(x, y2); else c.moveTo(x, y2); } c.stroke(); } for (q = 0; q < 700; q++) { c.fillStyle = q % 2 ? "rgba(40,28,18,.12)" : "rgba(255,240,215,.07)"; c.fillRect(Math.random() * w, Math.random() * h, 1, 1 + Math.random() * 2); } });   /* v256: rings and fibres (the half-moon leaf scars looked like lips) */
+      trT.wrapS = trT.wrapT = T.RepeatWrapping; trT.repeat.set(2, 3); trT.anisotropy = 4;
+      function frondTex(cols, rib, dead) { return cvT(512, 128, function (c, w, h) { c.clearRect(0, 0, w, h); var m = h / 2; for (var x = 6; x < w - 10; x += 6) { var f = x / w, len = (m - 4) * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.75) * (0.85 + 0.15 * Math.random()); if (Math.random() < (dead ? 0.14 : 0.04)) continue; [-1, 1].forEach(function (sd) { var tx = x + 10 + len * 0.55, ty = m + sd * len, gr = c.createLinearGradient(x, m, tx, ty); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1 + ((Math.random() * (cols.length - 1)) | 0)]); c.fillStyle = gr; c.beginPath(); c.moveTo(x - 2.2, m); c.quadraticCurveTo(x + 4, m + sd * len * 0.55, tx, ty); c.quadraticCurveTo(x + 7, m + sd * len * 0.45, x + 3.6, m); c.closePath(); c.fill(); }); } var rg = c.createLinearGradient(0, 0, w, 0); rg.addColorStop(0, rib); rg.addColorStop(1, cols[0]); c.strokeStyle = rg; c.lineWidth = 5; c.lineCap = "round"; c.beginPath(); c.moveTo(0, m); c.lineTo(w - 6, m); c.stroke(); }); }
+      var frT = frondTex(["#30663a", "#57923c", "#6c9d45", "#47843e", "#88a848"], "#a8b060"), frT2 = frondTex(["#7a5a30", "#a07a44", "#8a6a3a", "#b48a50"], "#c0a070", true); frT.anisotropy = frT2.anisotropy = 4;
+      var FRD = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frT, alphaTest: 0.35 }), frM = new T.MeshLambertMaterial({ map: frT, alphaTest: 0.35, side: T.DoubleSide }), trM = new T.MeshLambertMaterial({ map: trT, color: 0xb0a49a }), nutM = lm(0x4a3a1e);
+      var FRD2 = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frT2, alphaTest: 0.35 }), frM2 = new T.MeshLambertMaterial({ map: frT2, alphaTest: 0.35, side: T.DoubleSide });
+      // Fronds arch along their spine and fold towards the two edges. Let the tip turn to one side.
+      function frondGeo(L, W, up, droop, curve, close) {
+        var fg=new T.PlaneGeometry(L,W,close ? 12 : 9,2), p=fg.attributes.position;
+        fg.rotateX(-Math.PI/2);
+        for(var v=0;v<p.count;v++) {
+          var t=p.getX(v)/L+.5, side=p.getZ(v), bow=Math.sin(Math.PI*t);
+          var y=t*up-t*t*droop+bow*.087*L;
+          var fold=.29+.22*bow+.13*Math.sin(t*10+curve*7);
+          p.setXYZ(v,L*t,y-Math.abs(side)*fold+side*curve*t,side*(.68+.4*bow)+curve*L*t*t*.29);
         }
-        geo.computeVertexNormals(); return geo;
+        fg.computeVertexNormals(); return fg;
       }
-      // Warm raised bark plates with soft seams that follow the actual taper of the trunk.
-      var trT=cvT(256,512,function(c,w,h) {
-        for(var row=0;row<8;row++) {
-          var y=row*64, g0=c.createLinearGradient(0,y,0,y+64);
-          g0.addColorStop(0,"#59372c"); g0.addColorStop(.085,"#855136");
-          g0.addColorStop(.33,"#b77b52"); g0.addColorStop(.8,"#c58b61");
-          g0.addColorStop(.95,"#d89e6d"); g0.addColorStop(1,"#895737");
-          c.fillStyle=g0; c.fillRect(0,y,w,64);
-          for(var i=0;i<38;i++) {
-            var x=rnd(i+71*row)*256, length=9+32*rnd(i+103*row);
-            c.fillStyle=i%2 ? "rgba(93,41,23,.14)" : "rgba(255,222,153,.15)";
-            c.beginPath(); c.moveTo(x,y+5); c.lineTo(x+2.4,y+7); c.lineTo(x+4,y+length); c.fill();
-          }
-        }
-      });
-      trT.wrapS=trT.wrapT=T.RepeatWrapping; trT.repeat.set(2,3); trT.anisotropy=4;
-      var trM=lm(0xbab1a5,{map:trT});
-      var palmSkirts=parkBatch(), lowLeaves=parkBatch(), nuts=parkBatch();
-      function palm3(x,z,s,dir,lean) {
-        var near=Math.max(Math.abs(x-LX),Math.abs(z-LZ))<17, seed=x*3.37+z*14.15;
-        var H=(near ? 5.88 : 6.15)*s, cx=Math.cos(dir)*lean, cz=Math.sin(dir)*lean;
-        var trunk=new T.CylinderGeometry(.125*s,.236*s,H,near ? 16 : 10,near ? 72 : 16);
-        var p=trunk.attributes.position, uv=trunk.attributes.uv, j;
+      function palm3(x, z, s, dir, lean) {
+        var H=6.2*s, near=Math.max(Math.abs(x-LX),Math.abs(z-LZ))<17, foot=near ? 0 : -.065;
+        var tgeo=new T.CylinderGeometry(.13*s,.24*s,H,near ? 16 : 12,near ? 54 : 14);
+        var p=tgeo.attributes.position, cx=Math.cos(dir)*lean, cz=Math.sin(dir)*lean, j;
         for(j=0;j<p.count;j++) {
-          var t=Math.max(0,Math.min(1,p.getY(j)/H+.5)), b=t*t*(1.46-.46*t);
-          var a=Math.atan2(p.getX(j),p.getZ(j)), arc=Math.sin(t*Math.PI);
-          var twist=arc*(.35*Math.sin(seed)+.085*Math.sin(5*t+seed));
-          var lift=arc*(.033*Math.sin(a*2+t*16+seed)+.018*Math.cos(a*3+t*9));
-          var lip=near ? [1.079,.977,1.029][Math.round(t*72)%3] : 1;
-          var r=lip*(1+.16*Math.pow(1-t,10)+.32*Math.pow(t,15)+.035*Math.sin(14*t+seed));
-          p.setXYZ(j,p.getX(j)*r+cx*b-cz*twist,p.getY(j)+lift-(near?0:.07)*(1-t),p.getZ(j)*r+cz*b+cx*twist);
-          if(near) uv.setY(j,t);
+          var t=p.getY(j)/H+.5, b=t*t, twist=.105*Math.sin(Math.PI*t)*Math.sin(dir+z);
+          var root=.32*Math.pow(1-t,16)+.09*Math.pow(t,14);
+          var bulge=1+root+(near ? .022*Math.cos(t*36*Math.PI) : 0)+.023*Math.sin(t*14+s*6);
+          p.setXYZ(j,p.getX(j)*bulge+cx*b-cz*twist,p.getY(j)+foot*(1-t),p.getZ(j)*bulge+cz*b+cx*twist);
         }
-        trunk.computeVertexNormals(); mesh(trunk,trM,x,H/2,z);
-        yard.shade(x,z,near?1.88:1.55*s,near?1.88:1.55*s,near ? .009 : -.032);
-        var tx=x+cx, tz=z+cz, crown=parkBatch();
-        var greens=[[0xb2cf54,0x96c84e,0x87bb42],[0x69b442,0x53a64c,0x74b73f],[0x26784a,0x338e47,0x449548]];
-        for(var tier=0;tier<3;tier++) {
-          var count=(near ? [5,9,6] : [4,8,5])[tier];
-          for(j=0;j<count;j++) {
-            var key=seed+tier*110+j*7, ang=6.283185*j/count+dir+tier*2.4+seed+.28*rnd(key);
-            var reach=[1.91,3.14,2.19][tier]*s*(.85+.28*rnd(key+1));
-            var end=([1.19,-.9,-2.02][tier]+.77*(rnd(key+2)-.5))*s;
-            var bow=[.82,1.17,.89][tier]*s*(.88+.24*rnd(key+3));
-            var width=[.398,.541,.444][tier]*s*(.92+.24*rnd(key+4));
-            var leaf=frondGeo(reach,end,bow,width,(rnd(key+5)-.5)*1.21*s,key,near ? 7 : (Math.hypot(x-LX,z-LZ)<32 ? 3 : 2));
-            leaf.rotateZ((rnd(key+6)-.5)*.48); leaf.rotateY(ang);
-            crown.add(leaf,greens[tier][Math.floor(3*rnd(key+9))],0,.035-.085*tier,0);
-          }
-        }
-        var crownMesh=mesh(crown.finish(),frM,tx,H,tz);
-        crownMesh.customDepthMaterial=FRD;
-        for(j=0;j<5;j++) {
-          var angle=seed+j*2.4;
-          var nut=new T.SphereGeometry(.156*s,9,6).scale(.96,1.26,.96).rotateZ(.45*Math.cos(angle));
-          nuts.add(nut,j%2 ? 0x986136 : 0x79512d,tx+.215*s*Math.cos(angle),H-(.25+.17*rnd(seed+j))*s,tz+.215*s*Math.sin(angle));
-        }
-        if(!near) return;
-        // The inset around the roots stays within the palm's original 40 cm radius.
-        yard.lathe(x,.001,z,[[.388,0],[.397,.017],[.389,.038],[.36,.048],[.339,.036],[.337,.015]],0x957358,32);
-        yard.lathe(x,.002,z,[[.348,0],[.348,.027],[0,.027]],0x483226,24);
-        for(j=0;j<18;j++) {
-          var high=j<7, az=seed+(high?j*6.283/7:j*6.283/11)+.16*rnd(seed+18*j);
-          var spread=(high ? .32 : .414)*(.76+.31*rnd(seed+2*j));
-          var height=high ? .39+.34*rnd(seed+j+18) : .065+.15*rnd(seed+j+37);
-          var blade=frondGeo(spread,height,high ? .145 : .18,high ? .127 : .099,(rnd(seed+j+77)-.5)*.19,seed+j,0);
-          blade.rotateZ((rnd(j*7+seed)-.5)*.34); blade.rotateY(az);
-          palmSkirts.add(blade,(high?[0x2a8663,0x3e9c61]:[0x67ab42,0x87bc43,0x379449])[Math.floor(rnd(j+seed+254)*(high?2:3))],
-            x+.333*Math.sin(az),.025,z+.333*Math.cos(az));
-        }
+        tgeo.computeVertexNormals(); mesh(tgeo,trM,x,H/2,z);
+        yard.shade(x,z,1.44*s,1.44*s,near ? .009 : -.032);
+        var tx = x + cx, ty = H, tz = z + cz, parts = [], e = new T.Euler(0, 0, 0, "YZX"), mr = new T.Matrix4();
+        // three tiers: young fronds standing up, a wide middle ring, older fronds bending low
+        for (j = 0; j < 20; j++) { var tier = j < 5 ? 0 : j < 14 ? 1 : 2, k2 = tier === 0 ? j : tier === 1 ? j - 5 : j - 14, nn = [5, 9, 6][tier], a = (k2 + 0.5 * tier) / nn * Math.PI * 2 + s * 3 + dir*.45 + (rnd(j + s * 7) - 0.5) * 0.3, L = [2.2, 3.1, 2.9][tier] * s * (0.9 + rnd(j * 3 + s) * 0.2), fg = frondGeo(L, (.98 + .18*rnd(j*17+x)) * s, [0.95, 0.75, 0.45][tier] * s, [0.9, 2.2, 3.0][tier] * s * (.91+.18*rnd(z+j*5)), (rnd(j+x*2)-.5)*.69, near); e.set(j % 2 ? 0.2 : -0.2, a, [0.62, 0.16 - (j % 3) * 0.08, -0.2][tier]); fg.applyMatrix4(mr.makeRotationFromEuler(e)); parts.push(fg); }
+        mesh(mergeG(parts), frM, tx, ty - 0.05, tz).customDepthMaterial = FRD;   /* the shadow keeps the gaps between the leaflets */
+        var dead = []; for (j = 0; j < 4; j++) { var fd = frondGeo(2.1 * s, 0.8 * s, 0.1 * s, 0.5 * s, .19*Math.cos(j+x), near); e.set(0.3, j * 1.57 + s * 5, -1.15 - rnd(j + s) * 0.25); fd.applyMatrix4(mr.makeRotationFromEuler(e)); dead.push(fd); } mesh(mergeG(dead), frM2, tx, ty - 0.25, tz).customDepthMaterial = FRD2;   /* a few dry fronds hang under the crown */
+        var nuts = []; for (j = 0; j < 4; j++) { var ng = new T.SphereGeometry(0.13 * s, 8, 6); ng.scale(.97,1.22,.97); ng.rotateZ(Math.sin(j)*.46); ng.translate(Math.cos(j * 1.6) * 0.2 * s, -0.25 * s, Math.sin(j * 1.6) * 0.2 * s); nuts.push(ng); } mesh(mergeG(nuts), nutM, tx, ty, tz);
       }
       [[-15.9, 2, 1.15], [-15.9, 15.2, 1.05], [-16, -15.6, 1.2], [15.2, -15.4, 1.1], [15.2, 15.4, 1.0], [-7.5, -15.6, 0.95], [4.4, -15.8, 1.1], [5.5, 15.8, 1.0], [-9.5, 15.8, 1.2]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], Math.atan2(-q[1], -q[0]) + (rnd(n) - 0.5) * 0.8, 0.5 + rnd(n + 9) * 0.9); cols.push({ x: LX + q[0], z: LZ + q[1], r: 0.4, h: 9 }); });
       [[-20, 6, 1.3], [-22, -4, 1.15], [-20, -14, 1.4], [-24, 14, 1.2], [-26, -10, 1.05], [-25, 3, 1.35], [-21, 20, 1.25], [-12, 21, 1.1], [-2, 22.5, 1.4], [8, 21, 1.2], [15, 22, 1.05], [-14, -21, 1.3], [-4, -22.5, 1.15], [6, -21, 1.35], [15, -22, 1.1], [-31, 0, 1.5], [-29, 18, 1.3], [-30, -18, 1.45]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], rnd(n + 30) * 6.28, 0.4 + rnd(n + 60) * 1.4); });
@@ -13933,9 +13840,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var silT = cvT(512, 256, function (c, w, h) { c.clearRect(0, 0, w, h); var col = "rgba(48,26,46,.96)"; c.strokeStyle = col; c.fillStyle = col; c.lineCap = "round"; for (var q = 0; q < 9; q++) { var x0 = 24 + q * 56 + (q % 3) * 8, top = 26 + ((q * 7) % 4) * 20, bend = (q % 2 ? 1 : -1) * (8 + (q % 3) * 7), tx = x0 + bend; c.lineWidth = 5; c.beginPath(); c.moveTo(x0, h); c.quadraticCurveTo(x0, (h + top) / 2, tx, top); c.stroke(); c.lineWidth = 4; for (var f = 0; f < 11; f++) { var a = -Math.PI + f / 10 * Math.PI; c.beginPath(); c.moveTo(tx, top); c.quadraticCurveTo(tx + Math.cos(a) * 24, top + Math.sin(a) * 22 - 4, tx + Math.cos(a) * 42, top + Math.sin(a) * 16 + 20 * Math.abs(Math.cos(a))); c.stroke(); } } for (var x = 0; x < w; x += 16) { c.beginPath(); c.arc(x, h - 22, 14 + ((x * 13) % 9), 0, Math.PI * 2); c.fill(); } c.fillRect(0, h - 22, w, 22); });
       // v251: the flat palm silhouettes far away looked like strange shadows: real 3D palms stand all round the lawn instead
       [[-34, 8, 1.35], [-36, -6, 1.2], [-33, -20, 1.45], [-38, 22, 1.25], [-27, 28, 1.4], [-16, 30, 1.15], [-4, 32, 1.3], [8, 30, 1.4], [13, 31, 1.2], [-20, -29, 1.35], [-8, -32, 1.25], [4, -30, 1.4], [12, -31, 1.15], [-42, -12, 1.5], [-44, 12, 1.4], [-30, -28, 1.3], [-48, 0, 1.55], [-46, -24, 1.45], [-47, 26, 1.5], [-24, 40, 1.4], [0, 42, 1.5], [-26, -40, 1.45], [2, -42, 1.5]].forEach(function (q, n) { palm3(LX + q[0], LZ + q[1], q[2], rnd(n + 130) * 6.28, 0.4 + rnd(n + 160) * 1.3); });
-      mesh(nuts.finish(),lm(0xffffff,{vertexColors:true}),0,0,0);
-      mesh(palmSkirts.finish(),understoryM,0,0,0);
-      yard.flush();
       // an iron fence with gold caps on three sides (the sea side keeps its stone balustrade), a thick hedge behind it
       (function () {
         // Limestone parapet with a rolled handrail. Keep the sea visible between the spindles.
@@ -13995,23 +13899,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       function hedge(x0, z0, x1, z1, ox, oz, step, rmin, rmax, seed) {
         var n = Math.round(Math.hypot(x1 - x0, z1 - z0) / step);
         for (var q = 0; q <= n; q++) {
-          var f=q/n, r=rmin+(rmax-rmin)*rnd(seed+q);
-          var x=x0+(x1-x0)*f+ox, z=z0+(z1-z0)*f+oz, rear=step>1;
-          var bank=.52+.28*Math.cos(.61*q+seed)+.20*Math.sin(1.22*q+seed);
-          var tall=r*(rear ? .52+.40*bank : .50+.22*bank);
-          shrubs.push([x,tall*.69,z,r*(rear?1.15:1.016),tall]);
-          // Raised pockets at intervals leave open dips through which the villas are visible.
-          if (rear || q%3===1) continue;
-          var key=seed*85+q, face=Math.atan2(-ox,-oz);
-          var size=.74+.3*rnd(key)+.42*bank, baseY=.36*r;
-          for(var j=0;j<11;j++) {
-            var a=face+(j-5)*.39+(rnd(key+j)*.24-.12);
-            var top=j%3===0, len=top ? 1.03+.16*rnd(key+74+j) : .4+.34*rnd(key+37+j);
-            var spread=(top ? .28:.52)*(.84+.32*rnd(key+82+j));
-            var leaf=frondGeo(spread,len*size,top ? .146:.252,(top ? .168:.119)*size,(rnd(key+j*5)-.5)*.44,j+key,top?2:0);
-            var palette=top ? [0x277f59,0x349567,0x479747] : [0x529e38,0x83bc41,0x439e4b,0xa0c94f];
-            lowLeaves.add(leaf.rotateY(a),palette[Math.floor(rnd(key+j+423)*palette.length)],x,baseY,z);
-          }
+          var f = q / n, r = rmin + (rmax - rmin) * rnd(seed + q);
+          shrubs.push([x0 + (x1 - x0) * f + ox, r * (0.57+.11*rnd(seed+q*11)), z0 + (z1 - z0) * f + oz, r*(.98+.09*rnd(seed+q+5)), r*(.74+.12*rnd(seed+q+3))]);
         }
       }
       hedge(LX - 17, LZ - 17.6, LX - 17, LZ + 17.6, -0.9, 0, 1.0, 0.55, 0.85, 1); hedge(LX - 17.6, LZ - 17, LX + 16.6, LZ - 17, 0, -0.9, 1.0, 0.55, 0.85, 50); hedge(LX - 17.6, LZ + 17, LX + 16.6, LZ + 17, 0, 0.9, 1.0, 0.55, 0.85, 99);
@@ -14105,15 +13994,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var cs = Math.cos(ry), sn = Math.sin(ry);
           yard.shade(x,z,n<2?1.45:4.95,n<2?4.95:1.45);
           place(surround, x, 0, z, ry, 0, 0, 1, 1); place(soil, x, 0.272, z, ry, 0, 0, 1, 1);
-          // Layers of broad foliage replace the round filler shrubs between the flowers.
-          for(var i=0;i<11;i++) {
-            var center=(i-5)*.268;
-            for(var j=0;j<7;j++) {
-              var key=1000*n+11*i+j, a=j*2.4+.54*i, back=Math.cos(a)<0;
-              var leaf=frondGeo(.185+.119*rnd(key+21),back ? .195:.045,.109+.059*rnd(key+19),.062+.035*rnd(key+29),.05*Math.sin(key),key,0);
-              lowLeaves.add(leaf.rotateY(a+ry),[0x227959,0x4b9b44,0x307e3c,0x82ba3c][(i+j+n)%4],x+cs*center,.295,z-sn*center);
-            }
-          }
+          for (var i = -1; i <= 1; i++) shrubs.push([x + cs * i * 0.91, 0.366, z - sn * i * 0.91, 0.264, 0.167]);
           for (var q = 0; q < 24; q++) {
             var seed = 215 * n + q, front = q % 2, u = (q - 11.5) * 0.117 + 0.047 * (rnd(seed) - 0.5);
             var v = (front ? 1 : -1) * (0.14 + 0.063 * rnd(seed + 40)), fx = x + cs * u + sn * v, fz = z - sn * u + cs * v;
@@ -14124,7 +14005,6 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           }
         });
         [surround, soil, stems].concat(heads).forEach(fin);
-        mesh(lowLeaves.finish(),understoryM,0,0,0).userData.ns=1;
       })();
       function smoothGeo(src) { var p = src.attributes.position, map = {}, P = [], I = [], q; for (q = 0; q < p.count; q++) { var x = p.getX(q), y = p.getY(q), z = p.getZ(q), key = Math.round(x * 1000) + "_" + Math.round(y * 1000) + "_" + Math.round(z * 1000), id = map[key]; if (id === undefined) { id = P.length / 3; map[key] = id; P.push(x, y, z); } I.push(id); } var r = new T.BufferGeometry(); r.setAttribute("position", new T.Float32BufferAttribute(P, 3)); r.setIndex(I); r.computeVertexNormals(); src.dispose(); return r; }
       // Static coachwork. One draw per finish, even for the wheel hardware and shelf stock.
@@ -15256,8 +15136,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         // ---- v255 trees: crowns built from many leaf-cluster cards (painted leaves / needles with see-through gaps) around a dark inner core,
         // lit as one soft volume (each card's normal points out of its clump), darker inside and underneath; real trunks with branches.
         // Three kinds: two leafy shapes, a flame-shaped cypress, an umbrella pine with a flat crown on a leaning trunk ----
-        function leafTex(cols, kind) { return cvT(256, 256, function (c, w, h) { c.clearRect(0, 0, w, h); var n = kind === 2 ? 96 : 216, q, k2; for (q = 0; q < n; q++) { var a = Math.random() * 6.283, r = Math.pow(Math.random(), 0.6) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r; if (kind === 2) { c.strokeStyle = cols[q % cols.length]; c.lineWidth = 2.7; c.lineCap = "round"; for (k2 = 0; k2 < 13; k2++) { var bb = k2 / 13 * 6.283 + Math.random() * 0.3, l = 14 + Math.random() * 14; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(bb) * l, y + Math.sin(bb) * l); c.stroke(); } } else { var rx = kind === 1 ? 7 + Math.random() * 5 : 10 + Math.random() * 8, ry = rx * (kind === 1 ? 0.7 : 0.45); c.save(); c.translate(x, y); c.rotate(Math.random() * 6.283); c.fillStyle = cols[q % cols.length]; c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.283); c.fill(); c.fillStyle = "rgba(255,255,220,.18)"; c.beginPath(); c.ellipse(-rx * 0.2, -ry * 0.3, rx * 0.5, ry * 0.35, 0, 0, 6.283); c.fill(); c.restore(); } } }); }
-        var LEAF_T = leafTex(["#287451", "#499347", "#80b336", "#2c715b", "#a2bf4b"], 0), CY_T = leafTex(["#225239", "#346b43", "#478441", "#275744"], 1), PN_T = leafTex(["#30754f", "#529248", "#306254", "#6a9e4e"], 2);
+        function leafTex(cols, kind) { return cvT(256, 256, function (c, w, h) { c.clearRect(0, 0, w, h); var n = kind === 2 ? 110 : 520, q, k2; for (q = 0; q < n; q++) { var a = Math.random() * 6.283, r = Math.pow(Math.random(), 0.6) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r; if (kind === 2) { c.strokeStyle = cols[q % cols.length]; c.lineWidth = 1.7; c.lineCap = "round"; for (k2 = 0; k2 < 13; k2++) { var bb = k2 / 13 * 6.283 + Math.random() * 0.3, l = 10 + Math.random() * 13; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(bb) * l, y + Math.sin(bb) * l); c.stroke(); } } else { var rx = kind === 1 ? 4 + Math.random() * 3 : 6 + Math.random() * 5, ry = rx * (kind === 1 ? 0.7 : 0.45); c.save(); c.translate(x, y); c.rotate(Math.random() * 6.283); c.fillStyle = cols[q % cols.length]; c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.283); c.fill(); c.fillStyle = "rgba(255,255,220,.18)"; c.beginPath(); c.ellipse(-rx * 0.2, -ry * 0.3, rx * 0.5, ry * 0.35, 0, 0, 6.283); c.fill(); c.restore(); } } }); }
+        var LEAF_T = leafTex(["#407338", "#54843b", "#6d9b46", "#356346", "#80a34b"], 0), CY_T = leafTex(["#24401f", "#2e4f26", "#38592c", "#1f3a1b"], 1), PN_T = leafTex(["#3a6430", "#4a7438", "#2f5628", "#5a8040"], 2);
         var rsd = 1; function R() { rsd = (rsd * 16807) % 2147483647; return (rsd - 1) / 2147483646; }
         function cardCloud(clumps, nPer, size, upB) {
           var P = [], N = [], U = [], C = [], I = [], v = 0, t1 = new T.Vector3(), t2 = new T.Vector3(), cn = new T.Vector3(), ref = new T.Vector3();
@@ -15268,7 +15148,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cn.set(nx + (R() - 0.5) * 1.2, ny + (R() - 0.5) * 1.2, nz + (R() - 0.5) * 1.2).normalize(); if (cn.x * nx + cn.y * ny + cn.z * nz < 0.1) cn.set(nx, ny, nz);
             ref.set(0, 1, 0); if (Math.abs(cn.y) > 0.9) ref.set(1, 0, 0); t1.crossVectors(cn, ref).normalize(); t2.crossVectors(cn, t1);
             var rot = R() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot), hs = size * (0.75 + 0.5 * R()) / 2, ax = (t1.x * cr + t2.x * sr) * hs, ay = (t1.y * cr + t2.y * sr) * hs, az = (t1.z * cr + t2.z * sr) * hs, bx = (t2.x * cr - t1.x * sr) * hs, by = (t2.y * cr - t1.y * sr) * hs, bz = (t2.z * cr - t1.z * sr) * hs;
-            var sh = Math.max(0.44, Math.min(1.19, 0.43 + 0.37 * rr + 0.36 * dy)), tr = sh * (0.92 + 0.16*dy + 0.16 * R()), tg = sh * (0.94 + 0.12 * R()), tb = sh * (0.97 - 0.14*dy + 0.13 * R());   /* each leaf cluster a slightly different shade */
+            var sh = Math.max(0.42, Math.min(1.10, 0.52 + 0.31 * rr + 0.27 * dy)), tr = sh * (0.9 + 0.2 * R()), tg = sh * (0.94 + 0.12 * R()), tb = sh * (0.97 - 0.14*dy + 0.13 * R());   /* each leaf cluster a slightly different shade */
             [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(function (k) { P.push(px + ax * k[0] + bx * k[1], py + ay * k[0] + by * k[1], pz + az * k[0] + bz * k[1]); N.push(nx, ny, nz); U.push(k[2], k[3]); C.push(tr, tg, tb); });
             I.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4;
           } });
@@ -15278,44 +15158,19 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var UPV = new T.Vector3(0, 1, 0), QM = new T.Matrix4();
         function V3(x, y, z) { return new T.Vector3(x, y, z); }
         function limb(list, a, b, r0, r1) { var dv = new T.Vector3().subVectors(b, a), L = dv.length(), cg = new T.CylinderGeometry(r1, r0, L, 7); cg.translate(0, L / 2, 0); cg.applyMatrix4(QM.makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UPV, dv.normalize()))); cg.translate(a.x, a.y, a.z); list.push(cg); }
-        // Two distant silhouettes: a wide, branching shade tree and a taller leaning crown.
-        // Keep each fork inside the clump it supports.
-        rsd=7;
-        var LA_CL=[[.24,5.84,.02,2.41,1.26,2.1],[2.03,4.88,.62,1.7,1.08,1.65],
-          [-1.72,4.67,-.94,1.73,1.2,1.6],[.48,4.48,-1.84,1.63,.99,1.39],
-          [-1.31,5.31,1.5,1.62,1.08,1.56],[1.15,5.94,-1.27,1.74,1.13,1.46]];
-        var lb=[];
-        function fork(list,a,b,c,w) {
-          limb(list,V3.apply(null,a),V3.apply(null,b),w,w*.72);
-          limb(list,V3.apply(null,b),V3.apply(null,c),w*.74,w*.31);
-        }
-        fork(lb,[0,0,0],[.29,2.3,.04],[.16,5.66,0],.32);
-        fork(lb,[.23,2.28,0],[1.33,3.52,.3],[2.14,4.84,.71],.16);
-        fork(lb,[.26,2.55,0],[-1.11,3.36,-.63],[-1.79,4.65,-.89],.15);
-        fork(lb,[.24,2.86,0],[.12,3.36,-.92],[.68,4.62,-1.85],.13);
-        fork(lb,[.16,3.04,0],[-.88,4.06,.86],[-1.51,5.16,1.46],.11);
-        var LA={g:cardCloud(LA_CL,36,1.19,.3),c:coreG(LA_CL,.76),t:mergeG(lb)};
-        rsd=31;
-        var LB_CL=[[-.16,5.72,.1,1.89,2.12,1.83],[1.44,4.69,-.78,1.32,1.38,1.34],
-          [-1.18,5.17,.78,1.39,1.36,1.51],[-.84,7.48,.32,1.46,1.47,1.38],
-          [1.03,6.37,.9,1.22,1.35,1.23]];
-        lb=[];
-        fork(lb,[0,0,0],[-.27,3.23,.03],[-.69,6.92,.3],.26);
-        fork(lb,[-.24,2.62,0],[.94,3.61,-.36],[1.5,4.66,-.7],.13);
-        fork(lb,[-.26,3.21,.03],[-.86,4.22,.53],[-1.26,5.28,.72],.14);
-        fork(lb,[-.33,3.95,.09],[.73,5.05,.68],[1.02,6.17,.91],.114);
-        var LBT={g:cardCloud(LB_CL,36,1.14,.27),c:coreG(LB_CL,.76),t:mergeG(lb)};
+        // leafy A: a broad round crown; leafy B: a taller oval crown
+        rsd = 7; var LA_CL = [[0, 5.0, 0, 2.1, 1.88, 2.15], [1.5, 4.4, 0.6, 1.5, 1.3, 1.5], [-1.3, 4.6, -0.9, 1.5, 1.3, 1.4], [0.2, 4.2, -1.6, 1.3, 1.1, 1.3], [-0.64, 6.2, 0.58, 1.56, 1.18, 1.38], [1.13, 5.67, -1.18, 1.34, 1.16, 1.3]];
+        var lb = []; limb(lb, V3(0, 0, 0), V3(0.1, 3.3, 0), 0.26, 0.16); limb(lb, V3(0.1, 2.6, 0), V3(1.4, 4.2, 0.6), 0.12, 0.05); limb(lb, V3(0.05, 2.9, 0), V3(-1.2, 4.4, -0.8), 0.11, 0.05); limb(lb, V3(0.1, 3.1, 0), V3(0.2, 4.4, -1.4), 0.1, 0.04);
+        var LA = { g: cardCloud(LA_CL, 37, 1.1, 0.25), c: coreG(LA_CL, 0.72), t: mergeG(lb) };
+        rsd = 31; var LB_CL = [[0, 5.6, 0, 2.0, 2.4, 2.0], [1.1, 4.8, -0.7, 1.4, 1.5, 1.4], [-1.0, 5.0, 0.8, 1.4, 1.6, 1.4], [-.35, 7.26, .3, 1.29, 1.3, 1.28],[.93,6.06,.96,1.13,1.24,1.21]];
+        lb = []; limb(lb, V3(0, 0, 0), V3(-0.1, 3.8, 0.1), 0.24, 0.15); limb(lb, V3(-0.1, 3.2, 0.1), V3(1.0, 4.7, -0.6), 0.1, 0.04); limb(lb, V3(-0.1, 3.5, 0.1), V3(-0.9, 5.0, 0.7), 0.1, 0.04);
+        var LBT = { g: cardCloud(LB_CL, 37, 1.1, 0.25), c: coreG(LB_CL, 0.72), t: mergeG(lb) };
         // cypress: stacked clumps along a spindle, widest a third of the way up, a thin tip
-        rsd=55; var CY_CL=[];
-        for(k=0;k<7;k++) {
-          var yy=.86+k*1.03, rr2=[.71,.93,1.04,.96,.78,.56,.37][k];
-          CY_CL.push([-.022*k+.085*Math.sin(k),yy,.052*Math.cos(k),rr2,.98,rr2*.95]);
-        }
-        CY_CL.push([-.24,7.77,.02,.172,.62,.172]);
+        rsd = 55; var CY_CL = []; for (k = 0; k < 7; k++) { var yy = 0.9 + k * 1.05, rr2 = 0.75 * Math.pow(Math.sin(Math.PI * Math.min(0.98, (yy + 0.4) / 8.6)), 0.8) + 0.08; CY_CL.push([0, yy, 0, rr2, 0.75, rr2]); } CY_CL.push([0, 8.0, 0, 0.2, 0.5, 0.2]);
         lb = []; limb(lb, V3(0, 0, 0), V3(0, 1.4, 0), 0.13, 0.1);
         var CYT = { g: cardCloud(CY_CL, 26, 0.65, 0.05), c: coreG(CY_CL, 0.8), t: mergeG(lb) };
         // umbrella pine: a leaning trunk that forks into branches holding a wide flat crown
-        rsd = 77; var PN_CL = [[0.87, 8.15, 0, 2.26, 1.02, 2.13]]; for (k = 0; k < 5; k++) { var pa = k / 5 * 6.283; PN_CL.push([0.9 + Math.cos(pa) * 2.1, 7.31 + 0.48 * Math.sin(k*2.45), Math.sin(pa) * 2.1, 1.8, 0.83, 1.72]); }
+        rsd = 77; var PN_CL = [[0.9, 7.9, 0, 2.0, 0.55, 2.0]]; for (k = 0; k < 5; k++) { var pa = k / 5 * 6.283; PN_CL.push([0.9 + Math.cos(pa) * 2.1, 7.4 + 0.3 * (k % 2), Math.sin(pa) * 2.1, 1.6, 0.5, 1.6]); }
         lb = []; limb(lb, V3(0, 0, 0), V3(0.5, 3.6, 0), 0.3, 0.23); limb(lb, V3(0.5, 3.5, 0), V3(0.9, 6.5, 0), 0.23, 0.17); for (k = 0; k < 5; k++) { var pb = k / 5 * 6.283; limb(lb, V3(0.9, 6.2, 0), V3(0.9 + Math.cos(pb) * 1.7, 7.2, Math.sin(pb) * 1.7), 0.11, 0.05); }
         var PNT = { g: cardCloud(PN_CL, 36, 1.0, 1.1), c: coreG(PN_CL, 0.7), t: mergeG(lb) };
         function cardM(map) { return new T.MeshLambertMaterial({ map: map, alphaTest: 0.5, side: T.DoubleSide, vertexColors: true }); }
@@ -15335,7 +15190,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           });
           var sm = far(mergeG(L), new T.MeshBasicMaterial({ map: shT, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); sm.renderOrder = 1;
         })();
-        var TINT = [0xffffff, 0xc2ebe4, 0xffecbe, 0xc9efad], CORE = [0x306b46, 0x46803e];
+        var TINT = [0xffffff, 0xeef4dc, 0xf6ffe6, 0xe0eacc], CORE = [0x4a6e34, 0x3e6230];
         var TREEPOS = [];   // v276: where every far tree stands (for the shade patch on the ground below)
         function tree3(K,x,z,s,n,tint,ctint) {
           if (K.g.userData.n>=K.g.count) return;
@@ -15360,25 +15215,23 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         [KA, KB, KC, KP].forEach(function (K) { fin(K.g); fin(K.c); fin(K.t); });
         // Same volume normals and dark core as the groves. Larger, folded leaves for eye-level views.
         (function parkShrubs() {
-          // Larger painted leaf pairs read as individual sprays instead of fine noise.
-          var leaf=cvT(256,256,function(c) {
-            var colors=["#286d49","#4d974b","#39865c","#78af47","#589f3f"];
-            for(var i=0;i<44;i++) {
-              var a=i*2.4, r=92*Math.sqrt(rnd(i+811)), l=19+16*rnd(i+410);
-              c.save(); c.translate(128+r*Math.cos(a),128+r*Math.sin(a));
-              c.rotate(a+(rnd(i+736)-.5)*1.42); c.scale(l,l*(.42+.21*rnd(i)));
-              c.beginPath(); c.moveTo(-1,0); c.bezierCurveTo(-.64,-1.14,.34,-1.4,1,-.33);
-              c.bezierCurveTo(.57,1.13,-.37,1.25,-1,0); c.fillStyle=colors[i%5]; c.fill();
-              c.beginPath(); c.moveTo(-1,0); c.bezierCurveTo(-.64,-1.14,.34,-1.4,1,-.33);
-              c.quadraticCurveTo(.29,-.22,-1,0); c.fillStyle="rgba(224,246,128,.24)"; c.fill(); c.restore();
+          var leaf = cvT(256, 256, function (c) {
+            var colors = ["#447638", "#598641", "#3e703a", "#709644", "#47844a"];
+            for (var i = 0; i < 118; i++) {
+              var a = rnd(i + 560) * 6.283, r = 103 * Math.sqrt(rnd(i + 811)), l = 12 + rnd(i + 410) * 12;
+              c.save(); c.translate(128 + r * Math.cos(a), 128 + r * Math.sin(a)); c.rotate(a + rnd(i + 736) * 1.8 - 0.9);
+              c.scale(l, l * (0.43 + 0.17 * rnd(i)));
+              c.fillStyle = colors[i % colors.length]; c.beginPath(); c.moveTo(-1, 0);
+              c.bezierCurveTo(-0.45, -1.36, 0.65, -1.02, 1, -0.18); c.bezierCurveTo(0.44, 1.26, -0.68, 0.95, -1, 0); c.fill();
+              c.fillStyle = "rgba(255,247,157,.19)"; c.beginPath(); c.moveTo(-1, 0);
+              c.bezierCurveTo(-0.45, -1.36, 0.65, -1.02, 1, -0.18); c.quadraticCurveTo(0.14, -0.31, -1, 0); c.fill(); c.restore();
             }
           });
-          var clump=[[0,0,0,1,1,1]], cloud=cardCloud(clump,97,.81,.46), p=cloud.attributes.position;
-          for(var j=0;j<p.count;j++) {
-            var x=p.getX(j),y=p.getY(j),z=p.getZ(j);
-            var lobe=.98+.071*Math.sin(x*4+y*1.6)+.072*Math.sin(z*5-y*2.5);
-            var scale=lobe/Math.max(1,Math.hypot(x,y,z));
-            p.setXYZ(j,x*scale,y*scale,z*scale);
+          var clump = [[0, 0, 0, 1, 1, 1]], cloud = cardCloud(clump, 150, 0.73, 0.32), p = cloud.attributes.position;
+          // Keep even the outer card corners inside the old ellipsoid.
+          for (var j = 0; j < p.count; j++) {
+            var x = p.getX(j), y = p.getY(j), z = p.getZ(j), s = 1 / Math.max(1, Math.hypot(x, y, z));
+            p.setXYZ(j, x * s, y * s, z * s);
           }
           // A continuous underlayer in the gaps between leaf sprays.
           var lining = cvT(256, 256, function (c) {
@@ -15387,11 +15240,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           });
           lining.wrapS = lining.wrapT = T.RepeatWrapping; lining.repeat.set(4, 2);
           var bushIM = im2(cloud, cardM(leaf), shrubs.length);
-          var cores = im2(coreG(clump, 0.77), lm(0xffffff, { vertexColors: true, map: lining }), shrubs.length);
+          var cores = im2(coreG(clump, 0.68), lm(0xffffff, { vertexColors: true, map: lining }), shrubs.length);
           shrubs.forEach(function (b, i) {
             var ry = rnd(i + 923) * 6.283;
             putR(cores, b[0], b[1], b[2], ry, b[3], b[4], b[3]);
-            putR(bushIM, b[0], b[1], b[2], ry, b[3], b[4], b[3], [0xe1ffec, 0xbfe7e0, 0xffefbd, 0xbadae2][Math.floor(4*rnd(571+i))]);
+            putR(bushIM, b[0], b[1], b[2], ry, b[3], b[4], b[3], [0xf2ffec, 0xd1eddd, 0xffefbf, 0xc2ddce][i % 4]);
           });
           fin(bushIM); fin(cores);
         })();
