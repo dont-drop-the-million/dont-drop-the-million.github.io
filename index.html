@@ -5640,6 +5640,53 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   //  VIDEO POKER: one shared layout + screen painter, used by the idle screens in the hall and by the live machine you play
   // =====================================================================
   var VPAY = [["ROYAL FLUSH", 800], ["STRAIGHT FLUSH", 50], ["4 OF A KIND", 25], ["FULL HOUSE", 9], ["FLUSH", 6], ["STRAIGHT", 4], ["3 OF A KIND", 3], ["TWO PAIR", 2], ["JACKS OR BETTER", 1]];
+  // Indexed, bevelled profiles. +Z is the glass side. A band leaves the centre open.
+  function cabinetGeo(T,w,h,d,r,arch,band) {
+    var pos=[],norm=[],ids=[],steps=r>.045?3:2,bevel=Math.min(d*.32,r*.45,.033);
+    function point(x,y,z,nx,ny,nz){pos.push(x,y,z);norm.push(nx,ny,nz);}
+    function loop(inset,z,side,nz){
+      var W=w/2-inset,H=h/2-inset,R=r-inset;
+      function corner(x,y,q){
+        for(var j=0;j<=steps;j++){
+          var a=(q+j/steps)*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+          point(x+c*R,y+s*R,z,side*c,side*s,nz);
+        }
+      }
+      corner(W-R,-H+R,-1);
+      if(arch){
+        for(var i=0;i<=16;i++){
+          var t=Math.PI*i/16,x=Math.cos(t),y=Math.sin(t),rise=arch-inset,len=Math.hypot(x*rise,y*W);
+          point(W*x,h/2-arch+rise*y,z,side*x*rise/len,side*y*W/len,nz);
+        }
+      } else {corner(W-R,H-R,0);corner(-W+R,H-R,1);}
+      corner(-W+R,-H+R,2);
+    }
+    loop(0,-d/2,1,0);
+    var n=pos.length/3;
+    function link(a,b){
+      for(var j=0;j<n;j++){var k=(j+1)%n;ids.push(a+j,a+k,b+j,b+j,a+k,b+k);}
+    }
+    if(band){
+      loop(band*.42,d/2,.22,1);loop(band,-d/2,-1,.35);
+    }else{
+      loop(0,d/2-bevel,1,.18);loop(bevel,d/2,0,1);
+      for(var j=1;j<n-1;j++)ids.push(0,j+1,j,2*n,2*n+j,2*n+j+1);
+    }
+    link(0,n);link(n,2*n);
+    var geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute("normal",new T.Float32BufferAttribute(norm,3));
+    geo.setIndex(ids);return geo;
+  }
+  function cabinetKey(T,w,d,h){
+    var geo=cabinetGeo(T,w,d,h,Math.min(w,d)*.145,0,0),colors=[],ns=geo.attributes.normal;
+    for(var i=0;i<ns.count;i++){
+      var light=ns.getZ(i)>.8?1:.69+.12*ns.getY(i)+.04*ns.getX(i);
+      colors.push(light,light,light);
+    }
+    geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+    return geo.rotateX(-Math.PI/2);
+  }
   // machine-local metres (origin on the screen plane at floor level, +z toward the player): screen, slanted button deck, card slots on the 512x384 screen canvas
   var VPL = { sw: 0.92, sh: 0.69, sy: 1.72, srx: -0.1, th: 0.3, dy: 1.2136, dz: 0.306, cx: 18, cw: 88, cg: 9, cy: 140, ch: 120, btn: [] };
   [-0.349, -0.174, 0, 0.174, 0.349].forEach(function (x, i) { VPL.btn.push({ act: "h" + i, px: x, pz: -0.12, w: 0.15, d: 0.12, c: 0xffc83a, t: "HOLD" }); });
@@ -5664,7 +5711,12 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function vpPaint(g, x0, y0, W, H, st) {
     var i, x, y, hit, cols, c, dn, gr;
     g.save(); g.translate(x0, y0); g.scale(W / 512, H / 384); g.beginPath(); g.rect(0, 0, 512, 384); g.clip();
-    gr = g.createLinearGradient(0, 0, 0, 384); gr.addColorStop(0, "#1a2fb0"); gr.addColorStop(0.55, "#0b1670"); gr.addColorStop(1, "#050a3a"); g.fillStyle = gr; g.fillRect(0, 0, 512, 384);
+    gr=g.createLinearGradient(0,0,0,384);gr.addColorStop(0,"#171334");gr.addColorStop(.45,"#303876");gr.addColorStop(1,"#100f2d");
+    g.fillStyle=gr;g.fillRect(0,0,512,384);
+    [8,260].forEach(function(x){
+      g.fillStyle="rgba(8,6,31,.57)";vpRR(g,x,7,244,124,8);g.fill();
+      g.fillStyle="rgba(162,190,255,.08)";[33,83].forEach(function(y){g.fillRect(x+3,y,238,24);});
+    });
     g.textBaseline = "middle"; g.font = "800 17px Fredoka, Arial, sans-serif";
     for (i = 0; i < 9; i++) {
       x = 16 + (i < 5 ? 0 : 252); y = 20 + (i < 5 ? i : i - 5) * 25; hit = st.hit === i;
@@ -5675,13 +5727,15 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     g.fillStyle = "#7f9be0"; g.font = "700 13px Fredoka, Arial, sans-serif"; g.textAlign = "right"; g.fillText("PAYS x YOUR BET", 498, 120);
     for (i = 0; i < 5; i++) {
       x = VPL.cx + i * (VPL.cw + VPL.cg); c = st.cards ? st.cards[i] : null; dn = !c || (st.down && st.down[i]);
+      g.fillStyle="rgba(8,3,22,.52)";vpRR(g,x,VPL.cy+5,VPL.cw,VPL.ch,10);g.fill();
       vpCard(g, x, VPL.cy, VPL.cw, VPL.ch, c, dn, !dn && st.held && st.held[i]);
       if (!dn && st.held && st.held[i]) { g.fillStyle = "#ffe14a"; g.font = "900 17px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.fillText("HELD", x + VPL.cw / 2, VPL.cy + VPL.ch + 15); }
     }
-    g.textAlign = "center"; g.font = "900 22px Fredoka, Arial, sans-serif"; g.fillStyle = st.win > 0 ? "#7dff9a" : "#ffe14a"; g.fillText(st.msg || "", 256, 301);
-    g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(10, 318, 492, 56);
+    g.textAlign = "center"; g.font = "900 22px Fredoka, Arial, sans-serif"; g.fillStyle = st.win > 0 ? "#7dff9a" : "#ffe14a"; g.fillText(st.msg || "", 256, 301, 483);
+    g.fillStyle="#0c0c20";vpRR(g,10,318,492,56,10);g.fill();
+    g.fillStyle="#4e476e";g.fillRect(171,327,2,38);g.fillRect(339,327,2,38);
     cols = [["BET", st.bet, 90, "#ffffff"], ["WIN", st.win, 256, st.win > 0 ? "#7dff9a" : "#ffffff"], ["CREDIT", st.bal, 422, "#ffe14a"]];
-    cols.forEach(function (cc) { g.fillStyle = "#9fc4ff"; g.font = "700 13px Fredoka, Arial, sans-serif"; g.fillText(cc[0], cc[2], 329); g.fillStyle = cc[3]; g.font = "900 26px Fredoka, Arial, sans-serif"; g.fillText(Math.round(cc[1] || 0).toLocaleString("en-US"), cc[2], 353); });
+    cols.forEach(function (cc) { g.fillStyle = "#9fc4ff"; g.font = "700 13px Fredoka, Arial, sans-serif"; g.fillText(cc[0], cc[2], 329); g.fillStyle = cc[3]; g.font = "900 26px Fredoka, Arial, sans-serif"; g.fillText(Math.round(cc[1] || 0).toLocaleString("en-US"), cc[2], 353, 149); });
     g.strokeStyle = "#ffd23f"; g.lineWidth = 5; g.strokeRect(2.5, 2.5, 507, 379); g.restore();
   }
   // winning hands for the idle screens (index = VP_PAY index)
@@ -7949,31 +8003,53 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           TEX.scr3 = ctex(cv(640, 450, function (g, w, h) { slotStatic(g, w, h, 5, 51, 3); }));
           // slot marquees: four lit light-box signs and the idle BET screen share one atlas (pixel cells x, y, w, h); the neon accents are tinted per machine through the vertex colour
           var SLQC = [[0, 0, 512, 208], [512, 0, 512, 208], [0, 208, 512, 208], [512, 208, 512, 208], [0, 416, 512, 174]];
-          function slIcon(g, k, cx, cy, r) {
-            g.save(); g.translate(cx, cy); g.lineJoin = "round"; g.textAlign = "center"; g.textBaseline = "middle";
-            if (k === 0) { g.font = "italic 900 " + Math.round(r * 2.1) + "px Fredoka, Arial, sans-serif"; g.lineWidth = r * 0.2; g.strokeStyle = "#ffd23f"; g.fillStyle = "#e0102a"; g.shadowColor = "#ff3a1a"; g.shadowBlur = 12; g.strokeText("7", 0, 3); g.fillText("7", 0, 3); }
-            else if (k === 1) { g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.8, -r * 0.15); g.lineTo(0, r); g.lineTo(-r * 0.8, -r * 0.15); g.closePath(); g.fillStyle = "#5cf0ff"; g.shadowColor = "#3df2ff"; g.shadowBlur = 14; g.fill(); g.shadowBlur = 0; g.strokeStyle = "#fff"; g.lineWidth = r * 0.09; g.stroke(); g.beginPath(); g.moveTo(-r * 0.8, -r * 0.15); g.lineTo(r * 0.8, -r * 0.15); g.moveTo(-r * 0.3, -r * 0.15); g.lineTo(0, -r); g.lineTo(r * 0.3, -r * 0.15); g.stroke(); }
-            else if (k === 2) { g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fillStyle = "#ffc21a"; g.shadowColor = "#ffe27a"; g.shadowBlur = 12; g.fill(); g.shadowBlur = 0; g.lineWidth = r * 0.13; g.strokeStyle = "#a86a00"; g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.7, 0, 6.3); g.stroke(); g.fillStyle = "#a86a00"; g.font = "900 " + Math.round(r * 1.1) + "px Fredoka, Arial, sans-serif"; g.fillText("$", 0, 2); }
-            else { g.beginPath(); g.moveTo(-r, r * 0.6); g.lineTo(-r, -r * 0.5); g.lineTo(-r * 0.5, 0); g.lineTo(0, -r * 0.8); g.lineTo(r * 0.5, 0); g.lineTo(r, -r * 0.5); g.lineTo(r, r * 0.6); g.closePath(); g.fillStyle = "#ffd23f"; g.shadowColor = "#ff9a00"; g.shadowBlur = 12; g.fill(); g.shadowBlur = 0; g.lineWidth = r * 0.1; g.strokeStyle = "#8a5a00"; g.stroke(); [[-1, -0.5], [0, -0.8], [1, -0.5]].forEach(function (q) { g.beginPath(); g.arc(q[0] * r, q[1] * r, r * 0.14, 0, 6.3); g.fillStyle = "#ff3fb4"; g.fill(); }); }
-            g.restore();
-          }
+          function slIcon(g,k,cx,cy,r){reelArt(g,k,[5,4,0,4][k],cx,cy,r*2);}
+          // Side inserts occupy unused pixels in the marquee atlas.
+          for(var si=0;si<4;si++) SLQC.push([si*256+3,600,250,420]);
           TEX.slotTop = ctex(cv(1024, 1024, function (g) {
             var SG = [{ t: "LUCKY 7", s: "MEGA  PAYS", a: "#2c040e", b: "#9a1630", f1: "#fff6c2", f2: "#ffb01a", gl: "#ff5a1a" }, { t: "DIAMOND", s: "RUSH  ·  5 REELS", a: "#04103a", b: "#1058b8", f1: "#ffffff", f2: "#5cf0ff", gl: "#3df2ff" }, { t: "JACKPOT", s: "MEGA  TOWER", a: "#031a0b", b: "#0e7436", f1: "#fff6c2", f2: "#ffc21a", gl: "#7dffb0" }, { t: "ROYAL", s: "DELUXE  FORTUNE", a: "#1a0636", b: "#7a24b8", f1: "#fff0ff", f2: "#ff7be0", gl: "#ff3fb4" }], c, x, y, w, h;
             SG.forEach(function (p, i) {
-              var bg, rg, k, fs, tg, ty0;
-              c = SLQC[i]; x = c[0]; y = c[1]; w = c[2]; h = c[3]; ty0 = y + h * 0.43;
-              g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-              g.fillStyle = "#08060e"; g.fillRect(x, y, w, h);
-              bg = g.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, p.b); bg.addColorStop(1, p.a); g.fillStyle = bg; g.fillRect(x + 10, y + 10, w - 20, h - 20);
-              rg = g.createRadialGradient(x + w / 2, y + h * 0.5, 8, x + w / 2, y + h * 0.5, w * 0.46); rg.addColorStop(0, "rgba(255,255,255,0.2)"); rg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = rg; g.fillRect(x + 10, y + 10, w - 20, h - 20);
-              for (k = 0; k < 22; k++) { g.fillStyle = k % 2 ? "#fff3b0" : "#ff9a3a"; g.shadowColor = g.fillStyle; g.shadowBlur = 8; g.beginPath(); g.arc(x + 24 + k * (w - 48) / 21, y + 20, 5.5, 0, 6.3); g.fill(); g.beginPath(); g.arc(x + 24 + k * (w - 48) / 21, y + h - 20, 5.5, 0, 6.3); g.fill(); }
-              for (k = 1; k < 7; k++) { g.fillStyle = k % 2 ? "#fff3b0" : "#ff9a3a"; g.shadowColor = g.fillStyle; g.beginPath(); g.arc(x + 20, y + 20 + k * (h - 40) / 7, 5.5, 0, 6.3); g.fill(); g.beginPath(); g.arc(x + w - 20, y + 20 + k * (h - 40) / 7, 5.5, 0, 6.3); g.fill(); }
-              g.shadowBlur = 0; slIcon(g, i, x + 62, y + h * 0.5, 32); slIcon(g, i, x + w - 62, y + h * 0.5, 32);
-              g.textAlign = "center"; g.textBaseline = "middle"; fs = 100; while (fs > 30) { g.font = "italic 900 " + fs + "px Fredoka, Arial, sans-serif"; if (g.measureText(p.t).width <= w - 190) break; fs -= 3; }
-              tg = g.createLinearGradient(0, ty0 - fs * 0.5, 0, ty0 + fs * 0.5); tg.addColorStop(0, p.f1); tg.addColorStop(1, p.f2);
-              g.lineJoin = "round"; g.lineWidth = 12; g.strokeStyle = "rgba(0,0,0,0.75)"; g.strokeText(p.t, x + w / 2, ty0);
-              g.shadowColor = p.gl; g.shadowBlur = 22; g.fillStyle = tg; g.fillText(p.t, x + w / 2, ty0); g.shadowBlur = 0;
-              g.font = "800 26px Fredoka, Arial, sans-serif"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.7)"; g.strokeText(p.s, x + w / 2, y + h * 0.78); g.fillStyle = p.f2; g.fillText(p.s, x + w / 2, y + h * 0.78);
+              var cell=SLQC[i],fs=90,cx=256,baseline=91;
+              g.save();g.translate(cell[0],cell[1]);g.beginPath();g.rect(0,0,512,208);g.clip();
+              g.fillStyle="#13101e";g.fillRect(0,0,512,208);
+              var bg=g.createRadialGradient(cx,82,8,cx,94,259);
+              bg.addColorStop(0,p.b);bg.addColorStop(1,p.a);g.fillStyle=bg;
+              vpRR(g,5,5,502,198,17);g.fill();g.save();g.clip();
+              g.fillStyle="rgba(255,230,174,.082)";
+              for(var ray=0;ray<32;ray++){
+                g.save();g.translate(cx,105);g.rotate(ray*Math.PI/16);g.beginPath();g.moveTo(0,0);g.lineTo(299,-13);g.lineTo(299,13);g.fill();g.restore();
+              }
+              g.fillStyle="rgba(255,255,255,.085)";g.beginPath();g.moveTo(0,0);g.lineTo(512,0);g.lineTo(512,51);g.quadraticCurveTo(232,125,0,81);g.fill();g.restore();
+              g.lineWidth=3;g.strokeStyle=p.f2;vpRR(g,11,11,490,186,17);g.stroke();
+              [62,450].forEach(function(x){
+                g.save();g.translate(x,93);g.rotate(Math.PI/4);g.fillStyle=p.a;g.strokeStyle=p.f2;vpRR(g,-31,-31,62,62,15);g.fill();g.stroke();g.restore();
+                slIcon(g,i,x,93,30);
+              });
+              g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
+              do{g.font="italic 900 "+fs+"px Fredoka,Arial,sans-serif";if(g.measureText(p.t).width<=282)break;fs-=2;}while(fs>32);
+              var tg=g.createLinearGradient(0,baseline-fs*.43,0,baseline+fs*.4);
+              tg.addColorStop(0,"#fffef6");tg.addColorStop(.48,p.f1);tg.addColorStop(.52,p.f2);tg.addColorStop(1,p.f1);
+              g.lineWidth=13;g.strokeStyle="#160c22";g.strokeText(p.t,cx,baseline+5);
+              g.lineWidth=6;g.strokeStyle=p.b;g.strokeText(p.t,cx,baseline);g.fillStyle=tg;g.fillText(p.t,cx,baseline);
+              g.fillStyle=p.f2;g.font="800 24px Fredoka,Arial,sans-serif";g.fillText(p.s,cx,158,276);
+              g.fillRect(60,156,49,3);g.fillRect(403,156,49,3);
+              g.restore();
+              var side=SLQC[i+5];
+              g.save();g.translate(side[0],side[1]);g.fillStyle=p.a;g.fillRect(0,0,250,420);
+              var enamel=g.createLinearGradient(0,0,200,390);enamel.addColorStop(0,p.a);enamel.addColorStop(.47,p.b);enamel.addColorStop(1,p.a);
+              g.fillStyle=enamel;vpRR(g,6,6,238,408,31);g.fill();g.lineWidth=3;g.strokeStyle=p.f2;g.stroke();
+              g.save();g.translate(125,172);
+              for(var v=0;v<3;v++){
+                g.strokeStyle=v===1?p.f1:p.f2;g.lineWidth=v===1?4:2;g.beginPath();
+                g.moveTo(-86+v*13,-137);g.bezierCurveTo(-86+v*13,48,86-v*13,-48,86-v*13,137);
+                g.moveTo(86-v*13,-137);g.bezierCurveTo(86-v*13,48,-86+v*13,-48,-86+v*13,137);g.stroke();
+              }
+              g.fillStyle=p.a;g.beginPath();g.arc(0,0,77,0,Math.PI*2);g.fill();g.stroke();
+              slIcon(g,i,0,0,61);g.restore();
+              for(var row=0;row<4;row++){
+                g.fillStyle="rgba(255,255,255,.25)";vpRR(g,41,335+14*row,168,8,4);g.fill();
+                g.fillStyle="#100d1c";vpRR(g,41,333+14*row,168,8,4);g.fill();
+              }
               g.restore();
             });
             c = SLQC[4]; x = c[0]; y = c[1]; w = c[2]; h = c[3];
@@ -7981,6 +8057,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             g.fillStyle = "#6bd89a"; g.font = "700 " + Math.round(h * 0.14) + "px Fredoka, Arial, sans-serif"; g.fillText("NEXT SPIN", x + w / 2, y + h * 0.12); g.font = "700 " + Math.round(h * 0.13) + "px Fredoka, Arial, sans-serif"; g.fillText("BET", x + w * 0.27, y + h * 0.34); g.fillText("LAST WIN", x + w * 0.74, y + h * 0.34);
             g.fillStyle = "#fff"; g.font = "900 " + Math.round(h * 0.34) + "px Fredoka, Arial, sans-serif"; g.fillText("100", x + w * 0.27, y + h * 0.62); g.fillText("0", x + w * 0.74, y + h * 0.62);
             g.fillStyle = "#ffd23f"; g.font = "800 " + Math.round(h * 0.13) + "px Fredoka, Arial, sans-serif"; g.fillText("BONUS 2,100", x + w / 2, y + h * 0.9);
+            var keyX=518;
+            [VPL.btn[0],VPL.btn[5],VPL.btn[6],VPL.btn[7]].forEach(function(b,i){
+              var kw=i===3?154:110;
+              SLQC.push([keyX,450,kw,70]);g.save();g.translate(keyX,450);
+              g.fillStyle="#"+b.c.toString(16).padStart(6,"0");g.fillRect(0,0,kw,70);
+              g.font="900 34px Fredoka,Arial,sans-serif";g.lineWidth=5;g.strokeStyle="#211728";g.fillStyle="#fff";
+              g.strokeText(b.t,kw/2,36,kw-9);g.fillText(b.t,kw/2,36,kw-9);g.restore();keyX+=kw+5;
+            });
           }));
           G.slotQ = SLQC.map(function (c) { var pg = new T.PlaneGeometry(1, 1), uv = pg.attributes.uv, j; for (j = 0; j < uv.count; j++) uv.setXY(j, (c[0] + uv.getX(j) * c[2]) / 1024, 1 - (c[1] + (1 - uv.getY(j)) * c[3]) / 1024); return pg; });
           // slot buttons: every real button on the cabinet is labelled (BONUS / SPIN / BET - / BET +) on its top AND on its front edge, painted in one atlas
@@ -7990,8 +8074,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             SBTN.forEach(function (b, i) {
               var x = (i % 2) * 256, y = Math.floor(i / 2) * 190, gr = g.createLinearGradient(0, y, 0, y + 190), gl;
               gr.addColorStop(0, b[1]); gr.addColorStop(1, b[2]); g.fillStyle = gr; g.fillRect(x, y, 256, 190);
-              g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 7; g.strokeRect(x + 6, y + 6, 244, 178);
-              gl = g.createLinearGradient(0, y, 0, y + 96); gl.addColorStop(0, "rgba(255,255,255,.4)"); gl.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gl; g.fillRect(x + 10, y + 10, 236, 86);
+              g.strokeStyle="rgba(255,255,255,.64)";g.lineWidth=6;vpRR(g,x+7,y+7,242,176,23);g.stroke();
+              gl=g.createLinearGradient(0,y,0,y+114);gl.addColorStop(0,"rgba(255,255,255,.48)");gl.addColorStop(1,"rgba(255,255,255,0)");
+              g.fillStyle=gl;vpRR(g,x+11,y+12,234,82,18);g.fill();
               g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.6)";
               if (i < 2) { g.font = "italic 900 " + (i === 0 ? 62 : 84) + "px Fredoka, Arial, sans-serif"; g.lineWidth = 10; g.strokeText(b[0], x + 128, y + 98); g.fillText(b[0], x + 128, y + 98); }
               else { g.font = "italic 900 50px Fredoka, Arial, sans-serif"; g.lineWidth = 9; g.strokeText("BET", x + 128, y + 56); g.fillText("BET", x + 128, y + 56); sbSym(g, x + 128, y + 138, i, 40); }
@@ -8152,15 +8237,30 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             arcText("TEXAS HOLD'EM", W / 2, H * 0.06, H * 0.56, "900 30px Fredoka, Arial, sans-serif", "#f6d34a", 3, false);
             g.fillStyle = "rgba(243,224,138,.85)"; g.font = "800 17px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.fillText("NO LIMIT  ·  ALL-IN PAYS THE SIDE POT", X(0), Y(0.52));
           }));
-          TEX.wheelBig = ctex(cv(512, 512, function (g) {
-            // sector i is centred i steps clockwise from the top (so rotating the disc by i steps counter-clockwise puts sector i under the pointer); same order and colours as the game's BW_SEC / BW_COL
-            for (var i = 0; i < 24; i++) {
-              var a0 = i / 24 * Math.PI * 2 - Math.PI / 2 - Math.PI / 24, a1 = a0 + Math.PI / 12, k = BW_SEC[i];
-              g.fillStyle = BW_COL[k]; g.beginPath(); g.moveTo(256, 256); g.arc(256, 256, 248, a0, a1); g.closePath(); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke();
-              g.save(); g.translate(256, 256); g.rotate((a0 + a1) / 2); g.fillStyle = k === "5" ? "#2a1c00" : "#fff"; g.font = "900 " + (k === "R" ? 24 : 28) + "px Fredoka, Arial, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(k === "R" ? "↻" : "x" + k, 228, 0); g.restore();
-              g.fillStyle = "#fff"; g.beginPath(); g.arc(256 + 241 * Math.cos(a0), 256 + 241 * Math.sin(a0), 5, 0, 6.3); g.fill();
-            }
-            g.fillStyle = "#222"; g.beginPath(); g.arc(256, 256, 36, 0, 6.3); g.fill(); g.strokeStyle = "#ffd23f"; g.lineWidth = 6; g.stroke(); g.strokeStyle = "#ffd23f"; g.lineWidth = 10; g.beginPath(); g.arc(256, 256, 250, 0, 6.3); g.stroke();
+          TEX.wheelBig=ctex(cv(1024,1024,function(g){
+            // Wedge i meets the pointer after i counter-clockwise steps.
+            g.translate(512,512);g.scale(2,2);g.fillStyle="#321525";g.fillRect(-256,-256,512,512);
+            BW_SEC.forEach(function(k,i){
+              var a=i*Math.PI/12-Math.PI/2,half=Math.PI/24;
+              g.save();g.rotate(a);
+              var enamel=g.createLinearGradient(55,0,248,0);
+              enamel.addColorStop(0,"#22162a");enamel.addColorStop(.68,BW_COL[k]);enamel.addColorStop(1,BW_COL[k]);
+              g.beginPath();g.moveTo(0,0);g.arc(0,0,248,-half,half);g.closePath();g.fillStyle=enamel;g.fill();
+              g.lineWidth=1.3;g.strokeStyle="#ffdb99";g.stroke();
+              g.beginPath();g.moveTo(36,0);g.arc(0,0,246,-half+.012,0);g.fillStyle="rgba(255,245,195,.12)";g.fill();
+              if(k==="R"){
+                g.strokeStyle=g.fillStyle="#fff9e4";g.lineWidth=4.5;
+                g.beginPath();g.arc(201,0,13,.35,5.92);g.stroke();
+                g.beginPath();g.moveTo(206,-5);g.lineTo(217,0);g.lineTo(219,-12);g.closePath();g.fill();
+              }else{
+                g.fillStyle=k==="5"?"#341700":"#fffcf0";g.font="900 27px Fredoka,Arial,sans-serif";
+                g.textAlign="right";g.textBaseline="middle";g.fillText("x"+k,226,0,85);
+              }
+              g.rotate(-half);g.fillStyle="#ffe4a4";g.beginPath();g.arc(240,0,4.3,0,6.3);g.fill();
+              g.restore();
+            });
+            g.strokeStyle="#ffda8c";g.lineWidth=5;g.beginPath();g.arc(0,0,250,0,6.3);g.stroke();
+            g.lineWidth=1.5;g.beginPath();g.arc(0,0,232,0,6.3);g.stroke();
           }));
           TEX.rwheel = ctex(cv(256, 256, function (g) {
             var REDSL = [32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
@@ -8639,57 +8739,101 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function cardsAt(lx, lz, n, ang) { for (var i = 0; i < n; i++) box(0xf4f0e6, lx + i * 0.085, 0.965, lz, 0.075, 0.004, 0.11, (ang || 0) + (i - n / 2) * 0.05); }
           // ---------- placement of the games (big layout) ----------
           // slot machines (four cabinet families, all oversized)
-          var SLOTV = [{ w: 0.62, h: 0.4, y: 1.62, z: 0.335, reels: 3 }, { w: 0.9, h: 0.72, y: 1.72, z: 0.345, reels: 5 }, { w: 0.62, h: 0.62, y: 1.64, z: 0.345, reels: 3 }, { w: 0.74, h: 0.52, y: 1.64, z: 0.355, reels: 5 }];
-          // slot cabinets: dark bodies, thin neon edge strips (tinted per machine), a painted light-box sign on top, a lit BET screen on a dark wedge and buttons that sit exactly where the live ones appear when you walk up
-          // v237: clean, simple cabinets. One calm body colour per family, one thin champagne trim (no glow) round the screen and the sign,
-          // and one shape idea per family: a low rounded top (LUCKY 7), a wide flat screen (DIAMOND), a tall topper (JACKPOT), an arch (ROYAL).
-          // The screen, the button deck, the coin tray and the lever stay exactly where the live machine puts its screen and buttons.
-          var TRIM = 0xc9a96a;
-          // v238: the thin frames round the screen and the sign glow softly in the family colour (FG), so the machines are lit but stay clean
-          var FG = TRIM;
-          // v243: a frame hugs the picture it surrounds (w x h) and sits 1-3 cm in front of the face behind it (zFace), so it never sticks out past an edge or cuts into another part (that flickered)
-          function slFrame(cx, cy, w, h, zFace) { var z = zFace + 0.012, bx = w / 2 + 0.005, by = h / 2 + 0.005; box(FG, cx, cy + by, z, w + 0.03, 0.02, 0.02, 0, true); box(FG, cx, cy - by, z, w + 0.03, 0.02, 0.02, 0, true); box(FG, cx - bx, cy, z, 0.02, h, 0.02, 0, true); box(FG, cx + bx, cy, z, 0.02, h, 0.02, 0, true); }
-          function slDeck() {
-            box(0x0b0b12, 0, 1.13, 0.2, 0.5, 0.07, 0.1); box(0x0b0b12, 0, 1.2581, 0.1752, 0.56, 0.2, 0.03, 0, false, -0.6); prim(G.slotQ[4], "slotTop", 0xffffff, 0, 1.2716, 0.195, 0, 0.5, 0.17, 1, true, -0.6);
-            [[-0.3, 0.17, 0x1f8a2a, 0x3df27a], [-0.08, 0.2, 0xc4501a, 0xffb020], [0.16, 0.17, 0xb01020, 0xff4a4a], [0.37, 0.17, 0x1f5fb0, 0x3dd0ff]].forEach(function (b, bi) { box(b[2], b[0], 1.155, 0.34, b[1] * 0.92, 0.05, 0.12, 0, true); box(b[3], b[0], 1.135, 0.34, b[1] + 0.025, 0.02, 0.155, 0, true); prim(G.btnQ[bi], "slotBtn", 0xffffff, b[0], 1.1808, 0.34, 0, b[1] * 0.92 - 0.014, 0.106, 1, true, -Math.PI / 2); prim(G.btnF[bi], "slotBtn", 0xffffff, b[0], 1.155, 0.4025, 0, b[1] * 0.92 - 0.014, 0.038, 1, true); });
-            // payout tray under the coin slot: the coins of a win drop out of the slot into it
-            box(0x1c1c24, 0, 0.35, 0.5, 0.6, 0.03, 0.3); box(TRIM, 0, 0.395, 0.655, 0.62, 0.07, 0.025); box(TRIM, -0.3, 0.395, 0.5, 0.025, 0.07, 0.3); box(TRIM, 0.3, 0.395, 0.5, 0.025, 0.07, 0.3);
+          // Shared profiles flow into the hall's existing vertex-colour chunks.
+          var cabForms={},cabLamp=new T.CircleGeometry(1,10);
+          function cabPanel(c,x,y,z,w,h,d,r,ry,rx,arch,lit,band) {
+            var id=[w,h,d,r,arch||0,band||0].join("|");
+            var geo=cabForms[id] || (cabForms[id]=cabinetGeo(T,w,h,d,r,arch,band));
+            prim(geo,"v",c,x,y,z,ry||0,1,1,1,!!lit,rx||0);
           }
-          var HALOC = [0x5a3e1a, 0x163a6e, 0x154f30, 0x452276];
-          var slotM = vivid(function (x, z, a, v, ty) {
-            setBase(x, z, a, SLS); ty = ty || 0;
-            var C = [[0x5c0f1c, 0x2a0a12], [0x152a5c, 0x0b1430], [0x10432a, 0x081c12], [0x341552, 0x170a26]][ty], hi = C[0], lo = C[1]; FG = [0xffcf7a, 0x86dcff, 0x86ffc8, 0xe6a8ff][ty];
-            // the same honest body for every family: a lower cabinet, a deck shelf with a trim edge, an upper housing and a dark recess for the screen
-            box(lo, 0, 0.5, -0.05, ty === 1 ? 1.0 : 0.94, 1.0, 0.84); box(hi, 0, 1.55, -0.2, ty === 1 ? 0.97 : 0.9, ty === 1 ? 1.4 : 1.2, 0.56);   /* v239: the upper housing is a little narrower and shallower than the base, so no two faces sit in the same plane (they flickered) */
-            box(0x1e1e26, 0, 1.08, 0.2, ty === 1 ? 1.02 : 0.96, 0.1, 0.52); box(TRIM, 0, 1.0, 0.46, ty === 1 ? 1.02 : 0.96, 0.025, 0.025);
-            box(0x16161d, 0, 0.56, 0.4, 0.5, 0.26, 0.04); box(TRIM, 0, 0.56, 0.425, 0.46, 0.02, 0.01);   // coin slot plate
-            box(lo, 0, 0.04, -0.05, ty === 1 ? 1.02 : 0.96, 0.08, 0.86); box(FG, 0, 0.05, 0.392, ty === 1 ? 0.94 : 0.88, 0.012, 0.012, 0, true);   // plinth with one thin light line (inside the edges, in front of the face)
-            if (ty === 0) {   // LUCKY 7: a low rounded top over the sign, a lever on the side
-              box(0x050508, 0, 1.62, 0.12, 0.76, 0.54, 0.06); quad("scr0", 0, 1.62, 0.16, 0.62, 0.4, 0); slFrame(0, 1.62, 0.62, 0.4, 0.15);
-              box(lo, 0, 2.35, -0.165, 0.94, 0.5, 0.61);   /* v241: the sign block now sinks into the housing (no gap) and its back lines up with the housing back */ prim(G.slotQ[0], "slotTop", 0xffffff, 0, 2.38, 0.148, 0, 0.88, 0.38, 1, true); slFrame(0, 2.38, 0.88, 0.38, 0.14);
-              prim(G.half, "v", hi, 0, 2.6, -0.165, 0, 0.47, 0.61, 0.16, false, -Math.PI / 2, 0);
-              cyl(TRIM, 0.58, 1.55, 0.0, 0.03, 0.6, false, 8); ball(0xb01020, 0.58, 1.9, 0.0, 0.09, 1);
-              box(0x1c1c24, 0.468, 1.25, 0.0, 0.05, 0.22, 0.2); box(TRIM, 0.536, 1.25, 0.0, 0.1, 0.05, 0.05); ball(TRIM, 0.58, 1.25, 0.0, 0.04, 1);   // v247: the lever is fixed to the cabinet: a mounting plate on the side and an arm out to the rod (it used to float in the air)
-            } else if (ty === 1) {   // DIAMOND: the widest, tallest screen and a slim sign on a flat top
-              box(0x03050a, 0, 1.72, 0.1, 0.96, 0.8, 0.07); quad("scr1", 0, 1.72, 0.145, 0.9, 0.72, 0); slFrame(0, 1.72, 0.9, 0.72, 0.135);
-              box(lo, 0, 2.44, -0.165, 1.0, 0.5, 0.61); prim(G.slotQ[1], "slotTop", 0xffffff, 0, 2.44, 0.148, 0, 0.92, 0.42, 1, true); slFrame(0, 2.44, 0.92, 0.42, 0.14);
-            } else if (ty === 2) {   // JACKPOT: a tall, narrow topper above the sign with a small gold dome
-              box(0x050508, 0, 1.64, 0.12, 0.7, 0.68, 0.06); quad("scr2", 0, 1.64, 0.155, 0.62, 0.62, 0); slFrame(0, 1.64, 0.62, 0.62, 0.15);
-              box(lo, 0, 2.44, -0.167, 0.8, 0.68, 0.595); prim(G.slotQ[2], "slotTop", 0xffffff, 0, 2.5, 0.138, 0, 0.74, 0.3, 1, true); slFrame(0, 2.5, 0.74, 0.3, 0.1305);
-              box(hi, 0, 3.0, -0.167, 0.5, 0.48, 0.4); box(TRIM, 0, 3.25, -0.167, 0.54, 0.025, 0.44); ball(TRIM, 0, 3.27, -0.167, 0.12, 0.7);
-            } else {   // ROYAL: an arched crown with a thin trim along the arch
-              box(0x050508, 0, 1.64, 0.12, 0.8, 0.58, 0.06); quad("scr3", 0, 1.64, 0.16, 0.74, 0.52, 0); slFrame(0, 1.64, 0.74, 0.52, 0.15);
-              prim(G.half, "v", hi, 0, 2.12, -0.2, 0, 0.47, 0.6, 0.3, false, -Math.PI / 2, 0); prim(G.torH, "v", FG, 0, 2.12, 0.105, 0, 0.47, 0.3, 2, true); prim(G.slotQ[3], "slotTop", 0xffffff, 0, 2.24, 0.108, 0, 0.5, 0.2, 1, true);
+          function cabRim(c,x,y,z,w,h,r,b,ry,rx,arch,lit) {
+            cabPanel(c,x,y,z,w,h,b*.84,r,ry,rx,arch,lit,b);
+          }
+          var TRIM=0xe8bb77, INK=0x14101f, CAB_GOLD=0xffdb92;
+          var HALOC=[0x5a3e1a,0x163a6e,0x154f30,0x452276];
+          function slFrame(cx,cy,w,h,zFace,tint) {
+            cabRim(CAB_GOLD,cx,cy,zFace-.005,w+.07,h+.07,.052,.022);
+            cabRim(tint,cx,cy,zFace+.005,w+.026,h+.026,.031,.011,0,0,0,true);
+          }
+          function slDeck(w,lo) {
+            // Continuous shelf. Keep the label planes and press points fixed.
+            cabPanel(lo,0,1.002,-.008,w-.026,.123,.902,.046);
+            cabPanel(INK,0,1.079,.061,w,.102,.812,.044);
+            cabPanel(TRIM,0,1.039,.465,w-.058,.021,.025,.009);
+            cabPanel(INK,0,1.157,.168,.549,.083,.189,.027);
+            cabPanel(0x373040,0,1.254,SLIA.z-.0293,.562,.202,.045,.029,0,-.6);
+            prim(G.slotQ[4],"slotTop",0xffffff,0,SLIA.y-.0023,SLIA.z-.0033,0,SLIA.w,SLIA.h,1,true,-.6);
+            [[-.3,.17,0x279254],[-.08,.2,0xeb8326],[.16,.17,0xcf2946],[.37,.17,0x266aca]].forEach(function(b,i){
+              var x=b[0], bw=b[1]*.92;
+              cabPanel(i===1?CAB_GOLD:0x8b89a3,x,1.134,.34,bw+.031,.151,.019,.032,0,-Math.PI/2);
+              cabPanel(b[2],x,1.157,.34,bw,.12,.046,.019,0,-Math.PI/2,0,true);
+              prim(G.btnQ[i],"slotBtn",0xffffff,x,1.1808,.34,0,bw-.014,.106,1,true,-Math.PI/2);
+              prim(G.btnF[i],"slotBtn",0xffffff,x,1.155,.4025,0,bw-.022,.035,1,true);
+            });
+            // Recessed payout throat and open tray. Coins settle at y=.372.
+            cabPanel(INK,0,.576,.378,.56,.24,.066,.056);
+            cabRim(TRIM,0,.576,.415,.53,.198,.046,.019);
+            cabPanel(0x05050b,0,.558,.42,.455,.063,.019,.028);
+            cabPanel(CAB_GOLD,0,.603,.434,.438,.017,.027,.008);
+            cabPanel(0x383547,0,.337,.5,.65,.338,.055,.048,0,-Math.PI/2);
+            cabPanel(TRIM,0,.387,.652,.65,.077,.039,.024);
+            [-1,1].forEach(function(q){cabPanel(TRIM,.308*q,.384,.506,.307,.076,.034,.023,q*Math.PI/2);});
+          }
+          var slotM=vivid(function(x,z,a,v,ty) {
+            setBase(x,z,a,SLS); ty=ty||0;
+            var C=[[0xc7324b,0x612136,0xffcf7a],[0x395fb8,0x202e63,0x86dcff],
+                   [0x148660,0x154838,0x86ffc8],[0x8445ad,0x482461,0xe6a8ff]][ty];
+            var hi=C[0],lo=C[1],FG=C[2],w=ty===1 ? 1.046 : .974,body=w-.033;
+            var sv=SLOTV_P[ty],glass=sv.z-.004;
+            cabPanel(INK,0,.064,-.05,w,.128,.878,.042);
+            cabPanel(FG,0,.069,.394,w-.119,.012,.015,.005,0,0,0,true);
+            cabPanel(lo,0,.548,-.06,body,.916,.848,.081);
+            cabRim(hi,0,.553,.366,body-.093,.793,.093,.029);
+            cabPanel(hi,0,.812,.363,body-.196,.13,.024,.046);
+            for(var i=0;i<3;i++) box(INK,0,.784+i*.029,.38,.41-.04*Math.abs(i-1),.012,.01);
+            var top=ty===1?2.253:2.16,hw=w-.053;
+            cabPanel(hi,0,(.99+top)/2,-.198,hw,top-.99,.562,.073);
+            [-1,1].forEach(function(q){
+              prim(G.slotQ[5+ty],"slotTop",0xf0e1d6,q*(hw/2+.004),1.624,-.206,q*Math.PI/2,.465,.843,1,true);
+              if(ty!==1)cabPanel(FG,q*(hw/2-.037),1.63,.09,.011,.795,.016,.005,0,0,0,true);
+            });
+            var bw=sv.w+(ty===1 ? .081 : .123);
+            cabPanel(INK,0,sv.y,glass-.056,bw,sv.h+.122,.098,.06);
+            quad("scr"+ty,0,sv.y,glass,sv.w,sv.h,0);
+            slFrame(0,sv.y,sv.w,sv.h,glass,FG);
+            // Width, bottom, top, arch rise, picture centre and size.
+            var cap=[[.992,2.085,2.796,.205,2.379,.849,.352],
+                     [1.062,2.183,2.757,0,2.477,.906,.365],
+                     [.873,2.096,2.748,0,2.452,.747,.312],
+                     [1.004,2.039,2.786,.393,2.365,.812,.332]][ty];
+            var h=cap[2]-cap[1],cy=cap[1]+h*.5,arch=cap[3];
+            cabPanel(lo,0,cy,-.161,cap[0],h,.607,.067,0,0,arch);
+            cabRim(CAB_GOLD,0,cy,.144,cap[0]-.022,h-.022,.063,.023,0,0,arch?arch-.011:0);
+            prim(G.slotQ[ty],"slotTop",0xffffff,0,cap[4],.152,0,cap[5],cap[6],1,true);
+            cabRim(FG,0,cap[4],.156,cap[5]+.021,cap[6]+.021,.029,.01,0,0,0,true);
+            if(ty===2){
+              cabPanel(hi,0,2.91,-.17,.576,.417,.461,.098,0,0,.156);
+              cabPanel(TRIM,0,2.757,-.17,.674,.068,.496,.03);
+              prim(G.cyl16,"v",CAB_GOLD,0,2.948,.064,0,.133,.032,.133,false,Math.PI/2);
+              prim(G.cyl16,"v",lo,0,2.948,.082,0,.091,.016,.091,false,Math.PI/2);
+              box(CAB_GOLD,0,2.948,.098,.092,.092,.019,0,false,0,Math.PI/4);
             }
-            // v240: two tidy light elements in the family colour: a thin lit line up each side of the upper housing, and one evenly spaced row of small lights under the sign (along the arch on ROYAL)
-            var hw = (ty === 1 ? 0.97 : 0.9) / 2, hy0 = ty === 1 ? 1.34 : 1.15, hy1 = ty === 1 ? 2.1 : 2.12, lx = ty === 1 ? 0.4725 : hw - 0.03, lz = ty === 1 ? 0.147 : 0.09;
-            [-1, 1].forEach(function (sd) { box(FG, sd * lx, (hy0 + hy1) / 2, lz, 0.01, hy1 - hy0, 0.012, 0, true); });
-            var DOT = [[2.15, 0.16, 0.8, 9], [2.17, 0.098, 0.86, 11], [2.31, 0.15, 0.62, 7]][ty];
-            if (DOT) { for (var di = 0; di < DOT[3]; di++) prim(G.sph6, "v", FG, -DOT[2] / 2 + DOT[2] * di / (DOT[3] - 1), DOT[0], DOT[1], 0, 0.016, 0.016, 0.016, true); }
-            else { for (var ai = 1; ai < 12; ai++) { var aa = Math.PI * ai / 12; prim(G.sph6, "v", FG, Math.cos(aa) * 0.41, 2.12 + Math.sin(aa) * 0.24, 0.12, 0, 0.016, 0.016, 0.016, true); } }
-            slDeck();
-            // a soft ring of coloured light around the screen (the screen is the light source of a dark casino)
-            quad("halo", 0, ty === 1 ? 1.72 : 1.64, 0.3, ty === 1 ? 2.5 : 2.2, ty === 1 ? 2.2 : 1.9, 0, 0, HALOC[ty] || HALOC[0]);
+            if(sv.lev){
+              cabPanel(INK,.461,1.278,.012,.193,.243,.087,.05,Math.PI/2);
+              prim(G.cyl16,"v",TRIM,.539,1.278,0,0,.061,.132,.061,false,0,Math.PI/2);
+              cyl(CAB_GOLD,.58,1.56,0,.026,.574,false,8);
+              cyl(INK,.58,1.814,0,.043,.061,false,8);
+              ball(ty===2?0xffbb37:0xf12a48,.58,1.9,0,.091,1);
+              prim(G.sph6,"v",0xffe6ba,.558,1.95,.065,0,.018,.012,.015,true);
+            }
+            var lamps=ty===1?11:9;
+            for(i=0;i<lamps;i++){
+              var u=i/(lamps-1)-.5;
+              var ly=arch?cap[2]-.064-arch*(1-Math.sqrt(1-2.31*u*u)):(ty===1?2.245:2.21);
+              prim(cabLamp,"v",FG,u*(arch ? .668 : cap[0]-.242),ly,.149,0,.012,.012,1,true);
+            }
+            slDeck(w,lo);
+            quad("halo",0,sv.y,.3,ty===1?2.5:2.2,ty===1?2.2:1.9,0,0,HALOC[ty]);
             clearBase();
           });
           function slotRow(x, a, segs, v0, ty) {
@@ -8710,11 +8854,21 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           G.tor2 = new T.TorusGeometry(1, 0.026, 5, 36);
           var LDA = {}, LDK = new Acc("v"), LDC = [], LDB = [], LDM = [], LDCONE = null, lastBoard = 0;
           var RED37 = { 1: 1, 3: 1, 5: 1, 7: 1, 9: 1, 12: 1, 14: 1, 16: 1, 18: 1, 19: 1, 21: 1, 23: 1, 25: 1, 27: 1, 30: 1, 32: 1, 34: 1, 36: 1 };
-          var PLQ = [["BLACKJACK", "MIN 100  ·  MAX BY STAGE", "#3dff9a"], ["HIGHER OR LOWER", "MIN 100  ·  MAX BY STAGE", "#58b8ff"], ["BACCARAT", "MIN 100  ·  MAX BY STAGE", "#b98aff"], ["CRAPS", "MIN 100  ·  MAX BY STAGE", "#ffa63a"], ["TEXAS HOLD'EM", "BLINDS 50/100  -  1K/2K", "#ffe9a0"], ["VIDEO POKER", "JACKS OR BETTER  ·  UP TO x500", "#a98aff"], ["LUCKY WHEEL", "PAYS UP TO x20  ·  JOKER x22", "#ffe27a"], ["CASHIER", "CASH OUT  ·  SMALL LOANS", "#7dffb0"]];
+          var PLQ = [["BLACKJACK", "MIN 100  ·  MAX BY STAGE", "#3dff9a"], ["HIGHER OR LOWER", "MIN 100  ·  MAX BY STAGE", "#58b8ff"], ["BACCARAT", "MIN 100  ·  MAX BY STAGE", "#b98aff"], ["CRAPS", "MIN 100  ·  MAX BY STAGE", "#ffa63a"], ["TEXAS HOLD'EM", "BLINDS 50/100  -  1K/2K", "#ffe9a0"], ["VIDEO POKER", "JACKS OR BETTER", "#a98aff"], ["LUCKY WHEEL", "", "#ffe27a"], ["CASHIER", "CASH OUT  ·  SMALL LOANS", "#7dffb0"]];
           function fitFont(g, txt, maxW, px) { var f = px; do { g.font = "900 " + f + "px Fredoka, Arial, sans-serif"; if (g.measureText(txt).width <= maxW) break; f -= 2; } while (f > 14); }
           TEX.plq = ctex(cv(1024, 512, function (g) {
             PLQ.forEach(function (p, i) {
               var cx = (i % 2) * 512, cy = Math.floor(i / 2) * 128, y;
+              if(i===5 || i===6){
+                var sign=g.createLinearGradient(0,cy,0,cy+128);
+                sign.addColorStop(0,i===5?"#382763":"#663313");sign.addColorStop(1,"#130c21");
+                g.fillStyle=sign;g.fillRect(cx,cy,512,128);g.strokeStyle=p[2];g.lineWidth=3;
+                vpRR(g,cx+5,cy+5,502,118,13);g.stroke();g.textAlign="center";g.textBaseline="middle";
+                g.font="900 49px Fredoka,Arial,sans-serif";g.fillStyle="#fff3c7";g.fillText(p[0],cx+256,cy+(i===5?49:64),380);
+                g.font="800 26px Fredoka,Arial,sans-serif";g.fillStyle=p[2];g.fillText(p[1],cx+256,cy+94,410);
+                if(i===5){reelArt(g,3,3,cx+49,cy+51,45);reelArt(g,3,2,cx+463,cy+51,45);}
+                return;
+              }
               g.fillStyle = "#08070d"; g.fillRect(cx, cy, 512, 128);
               g.strokeStyle = p[2]; g.lineWidth = 5; g.shadowColor = p[2]; g.shadowBlur = 10; g.strokeRect(cx + 5, cy + 5, 502, 118); g.shadowBlur = 0;
               g.fillStyle = "rgba(255,255,255,0.045)"; for (y = 12; y < 118; y += 4) g.fillRect(cx + 12, cy + y, 488, 1);
@@ -8872,28 +9026,71 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // ---------- PLINKO machines + MINES tables (the open floor between the blackjack pits and the baccarat salon) ----------
           var plinkoM = vivid(function (x, u, a) {   // a giant plinko wall: a 4.6 m board in a deep neon cabinet
             tableId++; setBase(x, Zu(u), a, 1); regT("plinko");
-            var W = PLKB.W, Hb = PLKB.H, YC = PLKB.YC, yT = YC + Hb / 2, yB = YC - Hb / 2, L = plkLayout(12);
+            var W = PLKB.W, Hb = PLKB.H, YC = PLKB.YC, yT = YC + Hb / 2, yB = YC - Hb / 2;
             if (!TEX.plinko) TEX.plinko = ctex(cv(1050, 1150, function (g, w, h) { plkPaint(g, w, h, 1, 12, true); }));
-            if (!TEX.plinkoSign) TEX.plinkoSign = ctex(cv(1024, 240, function (g, w, h) { neonSign(g, w, h, "PLINKO", "#ff3fb4", "#ffe0f4"); }));
-            box(0x0d0718, 0, (yT + 0.9) / 2, -0.34, W + 0.6, yT + 0.9, 0.5);                          // cabinet back
-            box(0x1a0d2e, 0, yB / 2, 0.16, W + 0.6, yB, 1.0); box(0x2a1648, 0, yB + 0.025, 0.16, W + 0.66, 0.05, 1.06);   // base + ledge
-            quad("plinko", 0, YC, -0.07, W, Hb, 0);
-            L.pegs.forEach(function (p) { prim(G.cyl8, "v", 0xb8bccc, p.x, p.y, -0.02, 0, L.rp * 0.6, 0.1, L.rp * 0.6, false, Math.PI / 2); ball(0xf4f2ff, p.x, p.y, 0.032, L.rp, 1, true); });
-            [-1, 1].forEach(function (q) {
-              box(0x241238, q * (W / 2 + 0.03), YC, 0.01, 0.06, Hb + 0.12, 0.17); box(0xff3fb4, q * (W / 2 + 0.03), YC, -0.06, 0.04, Hb + 0.08, 0.04, 0, true);
-              box(0x160a28, q * (W / 2 + 0.2), YC, -0.1, 0.3, Hb + 0.3, 0.42); box(0x3df2ff, q * (W / 2 + 0.34), YC, -0.06, 0.04, Hb + 0.2, 0.04, 0, true);
-              for (var k = 0; k < 16; k++) ball(k % 2 ? 0xffd23f : 0xfff3c0, q * (W / 2 + 0.2), yB + 0.15 + k * (Hb - 0.3) / 15, 0.12, 0.04, 1, true);   // chaser bulbs
+            if(!TEX.plinkoSign)TEX.plinkoSign=ctex(cv(1024,240,function(g,w,h){
+              var bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#130e2d");bg.addColorStop(.5,"#62215e");bg.addColorStop(1,"#130e2d");
+              g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle="#ffaacf";g.lineWidth=4;vpRR(g,9,9,w-18,h-18,27);g.stroke();
+              [-1,1].forEach(function(q){
+                for(var j=0;j<4;j++)for(var k=0;k<=j;k++){
+                  var x=w/2+q*365+(k-j*.5)*39,y=56+j*41;
+                  g.fillStyle=j===0?"#ffd56e":j%2?"#ff6bbd":"#88eefa";g.beginPath();g.arc(x,y,j===0?17:10,0,6.29);g.fill();
+                  g.fillStyle="#fff3d7";g.beginPath();g.arc(x-3,y-4,3,0,6.29);g.fill();
+                }
+              });
+              g.font="900 132px Fredoka,Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";
+              g.lineWidth=15;g.strokeStyle="#220e31";g.strokeText("PLINKO",512,132,490);g.strokeStyle="#f44796";g.lineWidth=9;g.strokeText("PLINKO",512,124,490);
+              g.fillStyle="#fff4df";g.fillText("PLINKO",512,120,490);
+            }));
+            cabPanel(0x2e1a49,0,(yT+.81)/2,-.345,W+.6,yT+.81,.5,.185);
+            cabPanel(0x382653,0,yB/2,.088,W+.614,yB,1.12,.12);
+            cabPanel(0x141229,0,yB-.044,.157,W+.706,.121,1.051,.052);
+            cabPanel(0x64dbec,0,yB-.042,.687,W+.48,.022,.016,.009,0,0,0,true);
+            cabRim(0xa9649e,0,yB*.43,.655,W+.251,.382,.086,.038);
+            quad("plinko",0,YC,-.07,W,Hb,0);
+            if(!G.plkPin){
+              var profile=[[.71,-.074],[.71,.017],[1,.022],[1,.034],[.78,.045],[.36,.051],[0,.052]];
+              G.plkPin=new T.LatheGeometry(profile.map(function(p){return new T.Vector2(p[0],p[1]);}),12);
+              G.plkPin.rotateX(Math.PI/2);
+              var pc=[],pv=G.plkPin.attributes.position,pc0=new T.Color();
+              for(var pi=0;pi<pv.count;pi++){
+                pc0.setHex([0x58306e,0x897aae,0x6f64ab,0x9992db,0xcecbff,0xfffefa,0xffffff][pi%profile.length]);
+                pc0.multiplyScalar(.93+.14*pv.getY(pi)-.08*pv.getX(pi));pc.push(pc0.r,pc0.g,pc0.b);
+              }
+              G.plkPin.setAttribute("color",new T.Float32BufferAttribute(pc,3));
+              MATS.plkPin=new T.MeshBasicMaterial({vertexColors:true});
+              hall.userData.plinkoPins=[];
+            }
+            var pins=new T.InstancedMesh(G.plkPin,MATS.plkPin,plkLayout(16).pegs.length);
+            pins.position.set(x,0,Zu(u));pins.rotation.y=a||0;plkSetPins(pins,12);hall.add(pins);
+            hall.userData.plinkoPins.push(pins);
+            cabRim(0xff7eb7,0,YC,-.048,W+.068,Hb+.068,.061,.032,0,0,0,true);
+            [-1,1].forEach(function(q){
+              var px=q*(W/2+.202);
+              cabPanel(0x633963,px,YC,-.102,.315,Hb+.294,.464,.127);
+              cabPanel(0x171329,px,YC,.126,.161,Hb+.046,.061,.076);
+              cabRim(TRIM,px,YC,.154,.177,Hb+.062,.083,.016);
+              for(var j=0;j<16;j++){
+                var py=yB+.15+j*(Hb-.3)/15;
+                prim(G.disc,"v",j%2?0xffda74:0xffe3ec,px,py,.168,0,.04,.04,1,true);
+              }
             });
-            box(0x241238, 0, yT + 0.03, 0.01, W + 0.12, 0.06, 0.17); box(0xff3fb4, 0, yT + 0.02, -0.06, W + 0.1, 0.04, 0.04, 0, true); box(0xff3fb4, 0, yB - 0.02, -0.06, W + 0.1, 0.04, 0.04, 0, true);
-            box(0x12061f, 0, yT + 0.55, -0.22, W + 0.4, 1.0, 0.36); quad("plinkoSign", 0, yT + 0.55, -0.035, W + 0.1, 0.92, 0);
-            box(0xffd23f, 0, yT + 1.07, -0.06, W + 0.44, 0.04, 0.05, 0, true); box(0xffd23f, 0, yT + 0.03, 0.08, W + 0.44, 0.04, 0.05, 0, true);
-            box(0x3df2ff, 0, yB - 0.01, 0.69, W + 0.66, 0.025, 0.02, 0, true); box(0xff3fb4, 0, yB * 0.55, 0.665, W + 0.2, 0.02, 0.01, 0, true);
+            cabPanel(0x4d244d,0,yT+.537,-.2,W+.504,1.143,.424,.151);
+            cabRim(CAB_GOLD,0,yT+.537,.014,W+.38,1.055,.123,.047);
+            quad("plinkoSign",0,yT+.537,.027,W+.194,.959,0);
             solidLocal(-(W / 2 + 0.4), W / 2 + 0.4, -0.62, 0.7);
             // v136: the betting stand in front of the machine (the live buttons and screen are added by KIOS.plinko when you walk up)
-            box(0x1a0d2e, 0, (PLC.dy - 0.08) / 2, PLC.Z + 0.03, 1.6, PLC.dy - 0.08, 0.44); box(0xff3fb4, 0, 0.03, PLC.Z + 0.26, 1.62, 0.03, 0.02, 0, true);
-            var q0 = plcDeck(0, 0, 0); box(0x1b1b2c, q0[0], q0[1], q0[2], 1.95, 0.12, 0.66, 0, false, PLC.th);
-            var q1 = plcDeck(0, 0.062, 0.33); box(0xffd23f, q1[0], q1[1], q1[2], 1.97, 0.02, 0.02, 0, true, PLC.th);
-            PLC.btns.forEach(function (b) { var q = plcDeck(b.px, 0.08, b.pz); box(b.c, q[0], q[1], q[2], b.w - 0.016, 0.034, b.d - 0.016, 0, false, PLC.th); }); // a hair smaller and lower than the live button, so the two never fight (flicker)
+            cabPanel(0x332143,0,.474,PLC.Z,1.536,.94,.447,.083);
+            cabPanel(0x161020,0,.083,PLC.Z,1.7,.166,.582,.061);
+            cabRim(0xb9568e,0,.501,PLC.Z+.235,1.376,.58,.093,.03);
+            cabPanel(0xff7fa9,0,.114,PLC.Z+.294,1.465,.017,.012,.007,0,0,0,true);
+            cabPanel(0x332945,0,PLC.dy,PLC.Z,1.95,.666,.12,.067,0,PLC.th-Math.PI/2);
+            var q1=plcDeck(0,0,.334);
+            cabPanel(CAB_GOLD,0,q1[1],q1[2],1.823,.029,.02,.013,0,PLC.th);
+            PLC.btns.forEach(function(b){
+              var q=plcDeck(b.px,.078,b.pz);
+              cabPanel(b.c,q[0],q[1],q[2],b.w-.016,b.d-.016,.034,.013,0,PLC.th-Math.PI/2);
+            });
             solidLocal(-0.98, 0.98, PLC.Z - 0.34, PLC.Z + 0.34);
             var c = BW(0, 3.2), cm = BW(0, PLC.Z); pool(c[0], z0 - c[1], 4.6, 0x5a1a4a);
             STS.push({ g: "plinko", tbl: tableId, label: "🔺 פלינקו", x: c[0], u: z0 - c[1], r: 3.2, m: { x: cm[0], z: cm[1], a: a || 0, s: 1, tbl: tableId } }); clearBase();
@@ -8948,18 +9145,43 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var WHEELS = [];
           function bigWheel(wx, wu) {
             var zc = Zu(wu); tableId++;
-            box(0x2a160c, wx - 2.5, 1.7, zc - 0.1, 0.3, 3.4, 0.5); box(0x2a160c, wx + 2.5, 1.7, zc - 0.1, 0.3, 3.4, 0.5); box(0xd8b25a, wx, 5.6, zc - 0.1, 5.6, 0.3, 0.5);
-            prim(G.tor, "v", 0xd8b25a, wx, 3.2, zc + 0.05, 0, 2.38, 2.38, 2.2); for (var b = 0; b < 28; b++) { var an = b / 28 * Math.PI * 2; ball(b % 2 ? 0xffe27a : 0xff6b3a, wx + Math.cos(an) * 2.36, 3.2 + Math.sin(an) * 2.36, zc + 0.14, 0.06, 1, true); }
-            var wm = new T.Mesh(new T.CircleGeometry(2.2, 48), new T.MeshBasicMaterial({ map: TEX.wheelBig })); wm.position.set(wx, 3.2, zc + 0.1); hall.add(wm); var wsp = { m: wm, s: 0.35, ax: "zz" }; spinners.push(wsp);
+            // A drum behind the spinning face, a machined outer rim and a fixed hub.
+            [-1,1].forEach(function(q){
+              var px=wx+q*2.405;
+              cabPanel(0x5f2631,px,1.757,zc-.115,.373,3.513,.474,.16);
+              cabPanel(TRIM,px,.202,zc-.096,.543,.404,.659,.074);
+              cabRim(CAB_GOLD,px,1.522,zc+.133,.254,2.364,.097,.031);
+            });
+            var drum=new T.CylinderGeometry(1,1,1,80);
+            prim(drum,"v",0x482439,wx,3.2,zc-.14,0,2.473,.43,2.473,false,Math.PI/2);
+            var rim=new T.TorusGeometry(1,.034,9,88);
+            prim(rim,"v",0xd89647,wx,3.2,zc+.062,0,2.405,2.405,2.2);
+            prim(rim,"v",CAB_GOLD,wx,3.2,zc+.075,0,2.248,2.248,2.52);
+            for(var b=0;b<28;b++){
+              var an=b/28*Math.PI*2;
+              prim(G.sph6,"v",b%2?0xffdf94:0xff9c60,wx+Math.cos(an)*2.335,3.2+Math.sin(an)*2.335,zc+.135,0,.043,.043,.028,true);
+            }
+            prim(G.cyl28,"v",CAB_GOLD,wx,3.2,zc+.137,0,.373,.12,.373,false,Math.PI/2);
+            prim(G.cyl28,"v",0x641f35,wx,3.2,zc+.204,0,.302,.05,.302,false,Math.PI/2);
+            ball(CAB_GOLD,wx,3.2,zc+.222,.163,1);
+            var wm = new T.Mesh(new T.CircleGeometry(2.2, 96), new T.MeshBasicMaterial({ map: TEX.wheelBig })); wm.position.set(wx, 3.2, zc + 0.1); hall.add(wm); var wsp = { m: wm, s: 0.35, ax: "zz" }; spinners.push(wsp);
             var wpv = new T.Group(); wpv.position.set(wx, 5.18, zc + 0.24); hall.add(wpv); var wpc = new T.Mesh(new T.ConeGeometry(0.17, 0.62, 3), new T.MeshBasicMaterial({ color: 0xe0102a })); wpc.rotation.z = Math.PI; wpc.position.y = 0.31; wpv.add(wpc);
             WHEELS.push({ m: wm, sp: wsp, ptr: wpv, x: wx, u: wu, tbl: tableId });
-            box(0x2a160c, wx, 0.55, zc + 2.0, 5.2, 1.1, 0.9); box(0xd8b25a, wx, 1.13, zc + 2.0, 5.3, 0.06, 1.0); box(0x14683a, wx, 1.17, zc + 2.0, 4.6, 0.02, 0.7);
+            cabPanel(0x512436,wx,.543,zc+2,5.2,1.086,.9,.14);
+            cabPanel(0x1a1423,wx,.107,zc+2,5.26,.214,.954,.078);
+            cabPanel(TRIM,wx,1.079,zc+2,5.323,.126,1,.058);
+            cabPanel(0x17383b,wx,1.136,zc+2,5.19,.07,.975,.031);
+            cabRim(CAB_GOLD,wx,.58,zc+2.46,2.55,.747,.081,.037);
+            [-1,1].forEach(function(q){cabRim(TRIM,wx+q*1.946,.608,zc+2.456,1.016,.632,.092,.024);});
             solidR(wx - 2.7, wx + 2.7, wu - 0.6, wu + 0.6); solidR(wx - 2.7, wx + 2.7, wu - 2.6, wu - 1.4); DEALERS.push({ x: wx, z: zc + 1.1, ry: 0, tbl: tableId }); pool(wx, wu - 2.5, 5, 0x5a3a18);
             // the betting console (counter-local frame): slab, six lit sector pads, the control buttons and the lit sign on the counter front
             setBase(wx, zc + 2.0, 0, 1);
-            box(0x1b1b2c, 0, WHL.dy, WHL.dz, 3.8, 0.16, 0.9, 0, false, WHL.th);
+            cabPanel(0x383144,0,WHL.dy,WHL.dz,3.8,.9,.16,.088,0,WHL.th-Math.PI/2);
             WHL.pads.forEach(function (p) { var q = whDeck(p.px, 0.1, p.pz); box(p.col, q[0], q[1], q[2], p.w - 0.016, 0.04, p.d - 0.016, 0, true, WHL.th); });
-            WHL.ctl.forEach(function (c) { var q = whDeck(c.px, 0.1, c.pz); box(c.c, q[0], q[1], q[2], c.w - 0.016, 0.04, c.d - 0.016, 0, false, WHL.th); }); // smaller and lower than the live buttons: no flicker
+            WHL.ctl.forEach(function(c){
+              var q=whDeck(c.px,.093,c.pz);
+              cabPanel(c.c,q[0],q[1],q[2],c.w-.016,c.d-.016,.039,.019,0,WHL.th-Math.PI/2);
+            });
             prim(PLG[6], "plq", 0xffffff, 0, 0.58, 0.462, 0, 2.4, 0.6, 1, true, 0);
             clearBase();
             STS.push({ g: "wheel", label: "🎡 SPIN", x: wx, u: wu - 3.4, r: 2.7, m: { x: wx, z: zc + 2.0, a: 0, s: 1, tbl: tableId } });
@@ -8968,17 +9190,37 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // video poker islands: eight machines back to back on a lit counter. Each has a screen (four shared idle screens that keep changing), a lit title plaque, a slanted button deck and a stool; one station per machine (walk up and the screen goes live)
           var vpIsland = vivid(function (ix, iu) {
             tableId++; setBase(ix, Zu(iu), 0, 1.15);
-            box(0x2a160c, 0, 0.55, 0, 5.4, 1.1, 2.2); box(0xd8b25a, 0, 1.13, 0, 5.5, 0.06, 2.3); box(0x1a1a2a, 0, 1.18, 0, 5.0, 0.04, 1.8); box(0xff3fb4, 0, 0.9, 1.11, 5.4, 0.05, 0.03, 0, true); box(0x3df2ff, 0, 0.9, -1.11, 5.4, 0.05, 0.03, 0, true);
+            cabPanel(0x382133,0,.55,0,5.4,1.1,2.19,.12);
+            cabPanel(0x171525,0,.12,0,5.45,.24,2.23,.08);
+            cabPanel(TRIM,0,1.095,0,5.46,.102,2.25,.045);
+            cabPanel(0x252039,0,1.162,0,5.51,.097,2.3,.044);
+            [-1,1].forEach(function(s){
+              cabPanel(s>0?0xff81bd:0x64dded,0,.95,1.101*s,5.16,.022,.017,.01,s>0?0:Math.PI,0,0,true);
+            });
             [1, -1].forEach(function (s) {
               for (var i = 0; i < 4; i++) {
                 var sx = -1.8 + i * 1.2, q = (i + (s > 0 ? 0 : 2)) % 4, ac = [0xff3fb4, 0x3df2ff, 0xffd23f, 0x7dffb0][q], ry = s > 0 ? 0 : Math.PI;
-                var bx = function (c, lx, ly, lz, w, h, d, glow, rx) { box(c, sx + s * lx, ly, s * (0.42 + lz), w, h, d, ry, glow, rx || 0); };
-                bx(0x15152c, 0, 1.64, -0.3, 1.06, 0.98, 0.4); bx(0x15152c, 0, 1.275, 0.04, 1.06, 0.17, 0.14); bx(0x05050c, 0, VPL.sy, -0.065, 1.0, 0.8, 0.05, false, VPL.srx);
-                prim(G.vpQ[q], "vp", 0xffffff, sx, VPL.sy, s * 0.42, ry, VPL.sw, VPL.sh, 1, true, VPL.srx);
-                bx(ac, -0.52, VPL.sy, 0, 0.03, 0.82, 0.03, true, VPL.srx); bx(ac, 0.52, VPL.sy, 0, 0.03, 0.82, 0.03, true, VPL.srx);
-                bx(0x0b0b1e, 0, 2.33, -0.14, 1.06, 0.4, 0.36); bx(ac, 0, 2.55, -0.14, 1.0, 0.04, 0.3, true); prim(PLG[5], "plq", 0xffffff, sx, 2.33, s * (0.42 + 0.05), ry, 0.96, 0.24, 1, true, 0);
-                bx(0x23232f, 0, VPL.dy, VPL.dz, 1.06, 0.16, 0.48, false, VPL.th);
-                VPL.btn.forEach(function (b) { var bp = vpDeck(b.px, 0.1, b.pz); bx(b.c, bp[0], bp[1], bp[2], b.w, 0.04, b.d, false, VPL.th); });
+                var part=function(c,y,z,w,h,d,r,rx,lit){
+                  cabPanel(c,sx,y,s*(.42+z),w,h,d,r,ry,rx,0,lit);
+                };
+                // Independent backs at the centre of the island. All glass reveals
+                // follow the live screen tilt, with room for the chase lights.
+                part(0x303152,1.676,-.252,1.083,1.007,.306,.091);
+                part(0x111123,VPL.sy,-.069,1.057,.832,.124,.068,VPL.srx);
+                part(0x1d1b33,1.275,.068,1.039,.191,.253,.056);
+                prim(G.vpQ[q],"vp",0xffffff,sx,VPL.sy,s*.42,ry,VPL.sw,VPL.sh,1,true,VPL.srx);
+                cabRim(ac,sx,VPL.sy,s*.421,1.027,.798,.047,.017,ry,VPL.srx,0,true);
+                part(0x221932,2.341,-.166,1.105,.443,.414,.063);
+                part(0x49385b,2.55,-.161,1.051,.086,.363,.042);
+                cabRim(CAB_GOLD,sx,2.336,s*.47,1.026,.309,.051,.021,ry);
+                prim(PLG[5],"plq",0xffffff,sx,2.336,s*.477,ry,.96,.24,1,true);
+                part(ac,2.516,.042,.809,.013,.012,.006,0,true);
+                part(0x38334b,VPL.dy,VPL.dz,1.087,.169,.497,.049,VPL.th);
+                VPL.btn.forEach(function(b,j){
+                  var bp=vpDeck(b.px,.094,b.pz), label=vpDeck(b.px,.114,b.pz);
+                  cabPanel(b.c,sx+s*bp[0],bp[1],s*(.42+bp[2]),b.w-.008,b.d-.008,.036,.014,ry,VPL.th-Math.PI/2,0,true);
+                  prim(G.slotQ[j<5?9:j+5],"slotTop",0xffffff,sx+s*label[0],label[1],s*(.42+label[2]),ry,b.w-.021,b.d-.02,1,true,VPL.th-Math.PI/2);
+                });
                 stool(sx, s * 1.65, 0x2a2a6a); if (R() < 0.6) seatAt(sx, s * 1.65, sx, 0);
                 var sp = BW(sx, s * 1.6), mp = BW(sx, s * 0.42); STS.push({ g: "vpoker", label: "🂡 DEAL / DRAW", x: sp[0], u: z0 - sp[1], r: 0.85, m: { x: mp[0], z: mp[1], a: ry, s: 1.15 } });
               }
@@ -10454,24 +10696,27 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             [-1, 1].forEach(function (sx) {
               var ju = 11.5, jx = sx * 11.6, ang = -sx * Math.PI / 2, i, th, bx, JS = 1.22;
               setBase(jx, Zu(ju), ang, JS);
-              box(0x120a06, 0, 0.07, 0, 1.62, 0.14, 0.92); box(0xd8b25a, 0, 0.16, 0, 1.66, 0.04, 0.96);
-              box(0x5a2a16, 0, 0.6, 0, 1.46, 0.9, 0.8);                                   // lower cabinet
-              box(0x0c0705, 0, 0.6, 0.402, 1.22, 0.66, 0.01);                              // speaker recess
-              for (i = 0; i < 9; i++) box(0xd8b25a, -0.5 + i * 0.125, 0.6, 0.414, 0.03, 0.62, 0.02);
-              box(0x1a0d06, 0, 1.08, 0.4, 1.34, 0.1, 0.14); box(0xd8b25a, 0, 1.135, 0.47, 1.34, 0.02, 0.02);   // ledge
-              for (i = 0; i < 6; i++) box(i === 5 ? 0xe8505f : 0xffd27a, -0.5 + i * 0.2, 1.132, 0.43, 0.1, 0.02, 0.06, 0, true);
-              box(0x5a2a16, 0, 1.42, 0, 1.46, 0.62, 0.8);                                 // window block
-              box(0xffa033, 0, 1.42, 0.405, 1.26, 0.52, 0.01, 0, true);                    // amber backlight
-              for (i = 0; i < 6; i++) { bx = -0.52 + i * 0.208; prim(G.cyl16, "v", 0x0a0806, bx, 1.4, 0.412, 0, 0.088, 0.012, 0.088, false, Math.PI / 2, 0); prim(G.cyl16, "v", 0xe6c26a, bx, 1.4, 0.42, 0, 0.034, 0.012, 0.034, true, Math.PI / 2, 0); }
-              box(0xd8b25a, 0, 1.745, 0.4, 1.46, 0.05, 0.04);
-              prim(G.cyl16, "v", 0x5a2a16, 0, 1.72, 0, 0, 0.73, 0.8, 0.73, false, Math.PI / 2, 0);   // the arch
-              prim(G.halfDisc, "v", 0xffb347, 0, 1.72, 0.405, 0, 0.64, 0.64, 1, true, 0, Math.PI);   // amber ring
-              prim(G.halfDisc, "v", 0x1a0d06, 0, 1.72, 0.41, 0, 0.56, 0.56, 1, false, 0, Math.PI);
-              for (i = 0; i < 11; i++) { th = i / 10 * Math.PI; ball(0xffe2a0, Math.cos(th) * 0.69, 1.72 + Math.sin(th) * 0.69, 0.43, 0.034, 1, true); }
-              box(0xd8b25a, 0, 1.9, 0.42, 1.0, 0.36, 0.02);
-              box(0xe6c26a, -0.745, 0.95, 0.0, 0.05, 1.62, 0.84); box(0xe6c26a, 0.745, 0.95, 0.0, 0.05, 1.62, 0.84);
-              box(0xffd28a, -0.705, 0.95, 0.42, 0.02, 1.5, 0.01, 0, true); box(0xffd28a, 0.705, 0.95, 0.42, 0.02, 1.5, 0.01, 0, true);
-              ball(0xffd27a, 0, 2.47, 0, 0.07, 1, true);
+              cabPanel(0x211323,0,.089,0,1.609,.178,.931,.068);
+              cabPanel(TRIM,0,.176,0,1.56,.067,.875,.03);
+              cabPanel(0x994431,0,1.273,0,1.494,2.386,.795,.093,0,0,.747);
+              cabRim(CAB_GOLD,0,1.293,.4,1.432,2.267,.076,.043,0,0,.716);
+              cabRim(0xffbc72,0,1.301,.406,1.312,2.132,.071,.025,0,0,.656,true);
+              cabPanel(0x261326,0,.63,.404,1.135,.738,.037,.112);
+              cabRim(TRIM,0,.63,.425,1.114,.721,.091,.028);
+              for(i=-5;i<=5;i++)cabPanel(TRIM,i*.091,.62,.441,.022,.586-.008*i*i,.023,.01);
+              cabPanel(0x361317,0,1.083,.398,1.291,.114,.174,.05);
+              cabPanel(0xc56535,0,1.419,.406,1.144,.467,.03,.087);
+              for(i=0;i<5;i++){
+                bx=(i-2)*.216;
+                cabPanel(i===2?0xd64351:0xffdf94,bx,1.147,.438,.147,.081,.045,.021,0,-Math.PI/2,0,true);
+                prim(G.cyl16,"v",0x211522,bx,1.42,.435,0,.097,.02,.097,false,Math.PI/2);
+                prim(G.disc,"v",0xffce80,bx,1.42,.449,0,.037,.037,1,true);
+              }
+              cabRim(CAB_GOLD,0,1.901,.414,1.026,.392,.059,.035);
+              for(i=1;i<12;i++){
+                th=i*Math.PI/12;
+                prim(G.sph6,"v",0xffde95,Math.cos(th)*.575,1.72+Math.sin(th)*.575,.412,0,.025,.025,.019,true);
+              }
               clearBase();
               var jc = makeCanvas(512, 160), jt = new T.CanvasTexture(jc), jm = new T.Mesh(new T.PlaneGeometry(0.92 * JS, 0.288 * JS), new T.MeshBasicMaterial({ map: jt, fog: false }));
               jm.position.set(jx + Math.sin(ang) * 0.435 * JS, 1.9 * JS, Zu(ju) + Math.cos(ang) * 0.435 * JS); jm.rotation.y = ang; hall.add(jm);
@@ -17699,6 +17944,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     for (r = 0; r < R; r++) for (i = 0; i < r + 3; i++) pegs.push({ x: (i - (r + 2) / 2) * SX, y: YT - r * SY, r: r, i: i });
     return { R: R, SX: SX, SY: SY, YT: YT, BY: YT - (R - 1) * SY - SY * 0.95, rp: SX * 0.105, rb: SX * 0.27, pegs: pegs };
   }
+  // Use the same layout as the ball simulation, including after a row switch.
+  function plkSetPins(mesh,R) {
+    if(mesh.userData.rows===R)return;
+    var L=plkLayout(R),m=new T.Matrix4();
+    mesh.count=L.pegs.length;
+    L.pegs.forEach(function(p,i){
+      m.makeScale(L.rp,L.rp,1);m.setPosition(p.x,p.y,0);mesh.setMatrixAt(i,m);
+    });
+    mesh.instanceMatrix.needsUpdate=true;mesh.userData.rows=R;
+  }
   function plkRng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function plkBall(L, seed) { var rn = plkRng(seed); return { x: (rn() - 0.5) * L.SX * 0.5, y: L.YT + L.SY * 1.1, vx: (rn() - 0.5) * 0.15, vy: -0.4, rn: rn, done: false, k: -1, t: 0, still: 0 }; }
   var PLK_G = 7, PLK_E = 0.4, PLK_DT = 1 / 240;
@@ -17730,7 +17985,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var L = plkLayout(R), S = W / PLKB.W; function X(x) { return (x + PLKB.W / 2) * S; } function Y(y) { return (PLKB.YC + PLKB.H / 2 - y) * S; }
     var gr = g.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, "#22104a"); gr.addColorStop(0.55, "#12082e"); gr.addColorStop(1, "#08041a"); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
     var rg = g.createRadialGradient(W / 2, Hh * 0.42, 10, W / 2, Hh * 0.42, W * 0.62); rg.addColorStop(0, "rgba(255,63,180,.22)"); rg.addColorStop(0.6, "rgba(120,60,255,.08)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, Hh);
-    g.strokeStyle = "rgba(255,255,255,.035)"; g.lineWidth = 1; for (var gx = 0; gx < W; gx += 26) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, Hh); g.stroke(); }
+    g.save();g.lineWidth=1.7;g.strokeStyle="rgba(176,161,255,.087)";
+    for(var gx=-Hh;gx<W+Hh;gx+=W/12){
+      g.beginPath();g.moveTo(gx,0);g.lineTo(gx+Hh*.6,Hh);g.moveTo(gx,0);g.lineTo(gx-Hh*.6,Hh);g.stroke();
+    }
+    g.restore();
     var top = L.YT + L.SY * 0.6, bot = L.YT - (R - 1) * L.SY - L.SY * 0.4, hw0 = L.SX * 1.5, hw1 = (R + 2) / 2 * L.SX + L.SX * 0.3;
     g.save(); g.shadowColor = "#3df2ff"; g.shadowBlur = 18; g.strokeStyle = "rgba(61,242,255,.55)"; g.lineWidth = 5; g.beginPath(); g.moveTo(X(-hw0), Y(top)); g.lineTo(X(hw0), Y(top)); g.lineTo(X(hw1), Y(bot)); g.lineTo(X(-hw1), Y(bot)); g.closePath(); g.stroke(); g.restore();
     g.fillStyle = "rgba(61,242,255,.05)"; g.beginPath(); g.moveTo(X(-hw0), Y(top)); g.lineTo(X(hw0), Y(top)); g.lineTo(X(hw1), Y(bot)); g.lineTo(X(-hw1), Y(bot)); g.closePath(); g.fill();
@@ -17743,7 +18002,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var M = plkMult(R, risk);
       for (var j = 0; j <= R; j++) {
         var bx = X((j - R / 2) * L.SX - L.SX * 0.45), bw = L.SX * 0.9 * S, bh = L.SX * 0.55 * S, by = Y(L.BY + L.SX * 0.1);
-        g.fillStyle = plkCol(j, R); rrect(g, bx, by, bw, bh, 8); g.fill(); g.fillStyle = "rgba(255,255,255,.25)"; rrect(g, bx + 3, by + 3, bw - 6, bh * 0.35, 6); g.fill();
+        g.fillStyle="#140e29";rrect(g,bx-1,by+3,bw+2,bh+2,9);g.fill();
+        g.fillStyle=plkCol(j,R);rrect(g,bx,by,bw,bh,8);g.fill();
+        g.fillStyle="rgba(255,255,255,.31)";rrect(g,bx+3,by+2,bw-6,bh*.34,5);g.fill();
         g.fillStyle = "#2a0a12"; g.font = "800 " + Math.round(bw * (M[j] >= 10 ? 0.3 : 0.34)) + "px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(plkFmt(M[j]), bx + bw / 2, by + bh / 2 + 2);
       }
     }
@@ -17778,6 +18039,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var H = world.casApi(); if (!H || !H.hall) return;
       if (!PLKH.texs) { PLKH.texs = []; H.hall.traverse(function (o) { var mp = o.material && o.material.map, im = mp && mp.image; if (im && im.width === 1050 && im.height === 1150 && PLKH.texs.indexOf(mp) < 0) PLKH.texs.push(mp); }); }
       PLKH.texs.forEach(function (tx) { var c = tx.image, g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); plkPaint(g, c.width, c.height, PLKH.risk, PLKH.R, true); tx.needsUpdate = true; });
+      (H.hall.userData.plinkoPins||[]).forEach(function(pins){plkSetPins(pins,PLKH.R);});
     } catch (e) { /* the machine keeps its old paint */ }
   }
   function plkHallSync() { if (KIO && KIO.g === "plinko" && KIOS.plinko.refresh) KIOS.plinko.refresh(KIO); }
@@ -21073,7 +21335,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   // =====================================================================
   var SLS_P = 1.15, SLOT_BETS = [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000];
   // live screen = the cabinet's own screen: same size/position as the painted one, 4 mm in front of it (z values = static quad z + 0.004)
-  var SLIA = { y: 1.2739, z: 0.1983, w: 0.5, h: 0.17 };
+  var SLIA = { y: 1.2739, z: 0.2463, w: 0.5, h: 0.17 };
   var SLOTV_P = [{ w: 0.62, h: 0.4, y: 1.62, z: 0.164, reels: 3, lev: true, ia: SLIA }, { w: 0.9, h: 0.72, y: 1.72, z: 0.149, reels: 5, ia: SLIA }, { w: 0.62, h: 0.62, y: 1.64, z: 0.159, reels: 3, lev: true, ia: SLIA }, { w: 0.74, h: 0.52, y: 1.64, z: 0.164, reels: 5, ia: SLIA }];
   var COIN_GEO = null, COIN_MAT = null;
   var TB_OUT = [], TB_SEEN = {}, tbSeq = 0;
@@ -21137,7 +21399,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       [["BET", S.bet.toLocaleString(), w * 0.27, "#ffffff"], [S.free > 0 ? "LEFT" : "LAST WIN", S.free > 0 ? String(S.free) : Math.round(S.win).toLocaleString(), w * 0.74, S.win > 0 ? "#ffe27a" : "#ffffff"]].forEach(function (c) {
         g.fillStyle = "rgba(61,242,255,.08)"; rrect(g, c[2] - w * 0.2, h * 0.27, w * 0.4, h * 0.52, 10); g.fill();
         g.fillStyle = "#7fd8ff"; g.font = "700 " + Math.round(h * 0.11) + "px Fredoka, Arial, sans-serif"; g.fillText(c[0], c[2], h * 0.36);
-        g.save(); g.shadowColor = c[3]; g.shadowBlur = 12; g.fillStyle = c[3]; g.font = "700 " + Math.round(h * 0.3) + "px Fredoka, Arial, sans-serif"; g.fillText(c[1], c[2], h * 0.61); g.restore();
+        g.save(); g.shadowColor = c[3]; g.shadowBlur = 12; g.fillStyle = c[3]; g.font = "700 " + Math.round(h * 0.3) + "px Fredoka, Arial, sans-serif"; g.fillText(c[1], c[2], h * 0.61, w*.386); g.restore();
       });
       g.save(); g.shadowColor = "#ffd23f"; g.shadowBlur = 10; g.fillStyle = "#ffd23f"; g.font = "700 " + Math.round(h * 0.12) + "px Fredoka, Arial, sans-serif"; g.fillText("BONUS " + (S.bet * 21).toLocaleString(), w / 2, h * 0.9); g.restore();
       S.itex.needsUpdate = true;
@@ -21145,26 +21407,22 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     S.drawInfo = drawInfo;
     function drawScreen() {   // glossy video-slot screen: rounded reel windows on a deep background, gold reel dividers, a glowing payline, win boxes and a WIN banner
       var g = S.g, W2 = S.cv.width, H2 = S.cv.height, pad = Math.round(W2 * 0.025), top = Math.round(H2 * 0.04), cw = (W2 - pad * 2) / n, ch = (H2 - top * 2) / 3, now = performance.now();
-      var bg = g.createRadialGradient(W2 / 2, H2 / 2, 10, W2 / 2, H2 / 2, W2 * 0.75); bg.addColorStop(0, "#2a1458"); bg.addColorStop(1, "#07031a"); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+      var sheet=reelWindow(S.ty,cw,H2-2*top),icon=Math.min(ch,cw)*.755;
+      g.fillStyle=["#451126","#0a2144","#082c29","#28103d"][S.ty];g.fillRect(0,0,W2,H2);
       for (var i = 0; i < n; i++) {
         var r = S.reels[i], x = pad + i * cw;
-        g.save(); rrect(g, x + 3, top, cw - 6, H2 - top * 2, 12); g.clip();
-        var gr = g.createLinearGradient(0, top, 0, H2 - top); gr.addColorStop(0, "#b9b0d6"); gr.addColorStop(0.18, "#f4f0ff"); gr.addColorStop(0.5, "#ffffff"); gr.addColorStop(0.82, "#f4f0ff"); gr.addColorStop(1, "#b9b0d6"); g.fillStyle = gr; g.fillRect(x, 0, cw, H2);
-        var mid = g.createLinearGradient(0, top + ch, 0, top + ch * 2); mid.addColorStop(0, "rgba(255,226,140,0)"); mid.addColorStop(0.5, "rgba(255,226,140,.22)"); mid.addColorStop(1, "rgba(255,226,140,0)"); g.fillStyle = mid; g.fillRect(x, top + ch, cw, ch);   // the middle row is gently lit
+        reelStart(g,x,top,cw,H2-2*top,sheet);
         var fl = Math.floor(r.p), fr2 = r.p - fl; g.textAlign = "center"; g.textBaseline = "middle";
         for (var k = -1; k <= 3; k++) {
           var sym = r.strip[(((fl + k) % S.L) + S.L) % S.L], y = top + (k - fr2 + 0.5) * ch, hi = S.winLine && !r.spin && k === 1;
-          if (r.spin && (r.vv || 0) > 3) { var bl = Math.min(1, (r.vv - 3) / 20); for (var q = -2; q <= 2; q++) { g.globalAlpha = q === 0 ? 1 - 0.72 * bl : 0.28 * bl - Math.abs(q) * 0.07 * bl; drawSym(g, sym, x + cw / 2, y + q * ch * 0.11 * bl, ch * 0.6, S.ty); } g.globalAlpha = 1; }   // v215: the blur grows with the reel's speed
+          if (r.spin && (r.vv || 0) > 3) { var bl = Math.min(1, (r.vv - 3) / 20); for (var q = -2; q <= 2; q++) { g.globalAlpha = q === 0 ? 1 - 0.72 * bl : 0.28 * bl - Math.abs(q) * 0.07 * bl; drawSym(g, sym, x + cw / 2, y + q * ch * 0.11 * bl, icon, S.ty); } g.globalAlpha = 1; }   // v215: the blur grows with the reel's speed
           else if (hi) {
             var pulse = 0.5 + 0.5 * Math.sin(now / 110);
             g.save(); g.shadowColor = "#ffd23f"; g.shadowBlur = 18 + pulse * 14; g.fillStyle = "rgba(255,210,63," + (0.25 + pulse * 0.25) + ")"; rrect(g, x + 8, y - ch * 0.46, cw - 16, ch * 0.92, 12); g.fill(); g.restore();
-            g.save(); g.translate(x + cw / 2, y); var sc = 1 + 0.1 * Math.sin(now / 90); g.scale(sc, sc); drawSym(g, sym, 0, 0, ch * 0.64, S.ty); g.restore();
-          } else drawSym(g, sym, x + cw / 2, y, ch * 0.6, S.ty);
+            g.save(); g.translate(x + cw / 2, y); var sc = 1 + 0.1 * Math.sin(now / 90); g.scale(sc, sc); drawSym(g, sym, 0, 0, icon * 1.045, S.ty); g.restore();
+          } else drawSym(g, sym, x + cw / 2, y, icon, S.ty);
         }
-        var sh = g.createLinearGradient(0, top, 0, H2 - top); sh.addColorStop(0, "rgba(20,8,50,.6)"); sh.addColorStop(0.24, "rgba(0,0,0,0)"); sh.addColorStop(0.76, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(20,8,50,.6)"); g.fillStyle = sh; g.fillRect(x, 0, cw, H2);
-        var gl = g.createLinearGradient(x, 0, x + cw, 0); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.15, "rgba(255,255,255,.35)"); gl.addColorStop(0.3, "rgba(255,255,255,0)"); g.fillStyle = gl; g.fillRect(x, top, cw, (H2 - top * 2) * 0.45);   // glass sheen
-        g.restore();
-        g.save(); g.strokeStyle = "rgba(255,210,63,.9)"; g.lineWidth = 3; rrect(g, x + 3, top, cw - 6, H2 - top * 2, 12); g.stroke(); g.restore();
+        reelEnd(g,x,top,cw,H2-2*top,sheet);
       }
       // no drawn payline: the middle row is marked by small gold jewels on both sides; they light up on a win
       var py = H2 / 2, on = S.winLine && Math.floor(now / 140) % 2;
@@ -21174,7 +21432,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         var bw = W2 * 0.56, bh = H2 * 0.2, bx = (W2 - bw) / 2, by = H2 - top - bh - 6, pl = 0.5 + 0.5 * Math.sin(now / 140);
         g.save(); g.shadowColor = "#ff3fb4"; g.shadowBlur = 20 + pl * 10; var bgr = g.createLinearGradient(0, by, 0, by + bh); bgr.addColorStop(0, "#ff5fc4"); bgr.addColorStop(1, "#9a1a7a"); g.fillStyle = bgr; rrect(g, bx, by, bw, bh, bh / 2); g.fill(); g.restore();
         g.strokeStyle = "#ffe27a"; g.lineWidth = 3; rrect(g, bx, by, bw, bh, bh / 2); g.stroke();
-        g.save(); g.fillStyle = "#fffbe6"; g.shadowColor = "#ffd23f"; g.shadowBlur = 12; g.font = "700 " + Math.round(bh * 0.62) + "px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("WIN " + Math.round(S.win).toLocaleString(), W2 / 2, by + bh / 2 + 2); g.restore();
+        g.save(); g.fillStyle = "#fffbe6"; g.shadowColor = "#ffd23f"; g.shadowBlur = 12; g.font = "700 " + Math.round(bh * 0.62) + "px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("WIN " + Math.round(S.win).toLocaleString(), W2 / 2, by + bh / 2 + 2, bw*.92); g.restore();
       }
       if (!S.busy && !S.winLine) {   // idle: a light sweep runs across the glass now and then
         var sw = ((now / 2600) % 1) * (W2 + 300) - 150; var sg = g.createLinearGradient(sw - 60, 0, sw + 60, 0); sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, "rgba(255,255,255,.18)"); sg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = sg; g.fillRect(0, 0, W2, H2);
@@ -21300,7 +21558,9 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     K.canvas = function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; var tx = new T.CanvasTexture(c); tx.anisotropy = 4; K.disp.push(tx); return { cv: c, g: c.getContext("2d"), tex: tx }; };
     K.screen = function (cw, ch, pw, ph, parent) { var C = K.canvas(cw, ch), geo = new T.PlaneGeometry(pw, ph), mat = new T.MeshBasicMaterial({ map: C.tex }); K.disp.push(geo, mat); C.mesh = new T.Mesh(geo, mat); (parent || lg).add(C.mesh); return C; };
     K.button = function (o) {
-      var hh = o.h || 0.04, geo = new T.BoxGeometry(o.w, hh, o.d), mat = new T.MeshBasicMaterial({ color: o.c }); K.disp.push(geo, mat);
+      var hh=o.h||.04, shaped=K.g==="plinko"||K.g==="wheel"||K.g==="vpoker";
+      var geo=shaped?cabinetKey(T,o.w,o.d,hh):new T.BoxGeometry(o.w,hh,o.d);
+      var mat=new T.MeshBasicMaterial({color:o.c,vertexColors:shaped}); K.disp.push(geo,mat);
       var bm = new T.Mesh(geo, mat); bm.position.set(o.px, o.py != null ? o.py : 0.1, o.pz); bm.userData.act = o.act; bm.userData.y0 = bm.position.y; (o.parent || lg).add(bm);
       var cw = o.cw || 192, L = K.canvas(cw, Math.max(48, Math.round(cw * o.d / o.w))), lm = new T.Mesh(new T.PlaneGeometry(o.w * 0.94, o.d * 0.94), new T.MeshBasicMaterial({ map: L.tex, transparent: true })); K.disp.push(lm.geometry, lm.material);
       lm.rotation.x = -Math.PI / 2; lm.position.y = hh / 2 + 0.002; bm.add(lm); bm.userData.setText = function (t, x) { var sig = t + "|" + x; if (L.t === sig) return; L.t = sig; (o.draw || kioLabel)(L, t, x); }; bm.userData.setText(o.t, o.x);
@@ -21362,7 +21622,10 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   }
   function whInfo(K) {
     var g = K.P.g, last = K.last, tot = whTotal(K);
-    g.fillStyle = "#08070d"; g.fillRect(0, 0, 1024, 256); g.strokeStyle = "#ffe27a"; g.lineWidth = 8; g.shadowColor = "#ffa000"; g.shadowBlur = 14; g.strokeRect(8, 8, 1008, 240); g.shadowBlur = 0; g.textAlign = "center"; g.textBaseline = "middle";
+    var bg=g.createLinearGradient(0,0,0,256);bg.addColorStop(0,"#302036");bg.addColorStop(1,"#0d1023");
+    g.fillStyle=bg;g.fillRect(0,0,1024,256);g.strokeStyle="#efc787";g.lineWidth=5;
+    vpRR(g,8,8,1008,240,21);g.stroke();g.fillStyle="#76536a";g.fillRect(349,44,3,167);g.fillRect(678,44,3,167);
+    g.textAlign="center";g.textBaseline="middle";
     [["BET", "₪" + K.chip.toLocaleString("en-US"), 190, "#ffffff"], ["LAST WIN", "₪" + Math.round(K.lastWin || 0).toLocaleString("en-US"), 512, K.lastWin > K.chip ? "#3dff9a" : "#ffffff"]].forEach(function (c) { g.fillStyle = "#9fc4ff"; g.font = "700 34px Fredoka, Arial, sans-serif"; g.fillText(c[0], c[2], 70); g.fillStyle = c[3]; kioFit(g, c[1], 300, 84, "900 "); g.fillText(c[1], c[2], 160); });
     g.fillStyle = "#9fc4ff"; g.font = "700 34px Fredoka, Arial, sans-serif"; g.fillText("LAST", 850, 70);
     if (last) { g.fillStyle = BW_COL[last]; g.beginPath(); g.arc(850, 158, 58, 0, 6.3); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 5; g.stroke(); g.fillStyle = last === "5" ? "#2a1c00" : "#fff"; g.font = "900 " + (last.length > 2 ? 40 : 52) + "px Fredoka, Arial, sans-serif"; g.fillText(last === "R" ? "↻" : "x" + last, 850, 162); }
@@ -21543,11 +21806,16 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var wheel = g === "wheel", list = wheel ? WHL.ctl : PLC.btns, root = new T.Group(), dk = new T.Group(), W = 1024, x = 0, y = 0, rowH = 0, cells = [];
     list.forEach(function (b) { var cw = b.act === "drop" ? 160 : 192, ch = Math.max(48, Math.round(cw * b.d / b.w)); if (x + cw > W) { x = 0; y += rowH + 4; rowH = 0; } cells.push([x, y, cw, ch]); x += cw + 4; rowH = Math.max(rowH, ch); });
     var H = y + rowH, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d"), tex = new T.CanvasTexture(cv); tex.anisotropy = 4;
-    var bp = [], bi = [], bc = [], lp = [], lu = [], li = [];
+    var bp=[],bi=[],bc=[],lp=[],lu=[],li=[],first=[],shade=[];
     list.forEach(function (b, i) {
       var q = cells[i], h = b.act === "spin" ? 0.07 : b.act === "drop" ? 0.06 : wheel ? 0.06 : 0.05, py = wheel ? 0.112 : 0.09, n, o;
       c.save(); c.translate(q[0], q[1]); c.beginPath(); c.rect(0, 0, q[2], q[3]); c.clip(); kioLabel({ g: c, cv: { width: q[2], height: q[3] }, tex: {} }, b.t, b.ink); c.restore();
-      var box = new T.BoxGeometry(b.w, h, b.d); box.translate(b.px, py, b.pz); o = bp.length / 3; for (n = 0; n < box.attributes.position.array.length; n++) bp.push(box.attributes.position.array[n]); for (n = 0; n < box.index.array.length; n++) bi.push(box.index.array[n] + o); for (n = 0; n < 24; n++) bc.push(1, 1, 1); box.dispose();
+      var box=cabinetKey(T,b.w,b.d,h);box.translate(b.px,py,b.pz);
+      o=bp.length/3;first.push(o);
+      for(n=0;n<box.attributes.position.array.length;n++)bp.push(box.attributes.position.array[n]);
+      for(n=0;n<box.index.count;n++)bi.push(box.index.getX(n)+o);
+      for(n=0;n<box.attributes.color.count;n++){shade.push(box.attributes.color.getX(n));bc.push(1,1,1);}
+      box.dispose();
       var hw = b.w * 0.47, hd = b.d * 0.47, ly = py + h / 2 + 0.002; o = lp.length / 3;
       lp.push(b.px - hw, ly, b.pz - hd, b.px + hw, ly, b.pz - hd, b.px - hw, ly, b.pz + hd, b.px + hw, ly, b.pz + hd);
       lu.push(q[0] / W, 1 - q[1] / H, (q[0] + q[2]) / W, 1 - q[1] / H, q[0] / W, 1 - (q[1] + q[3]) / H, (q[0] + q[2]) / W, 1 - (q[1] + q[3]) / H); li.push(o, o + 2, o + 1, o + 2, o + 3, o + 1);
@@ -21559,14 +21827,20 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var S = { disp: [], entry: null, bets: {}, screen: function (w, h, pw, ph, parent) { var cv2 = document.createElement("canvas"); cv2.width = w; cv2.height = h; var tx = new T.CanvasTexture(cv2); tx.anisotropy = 4; var C = { cv: cv2, g: cv2.getContext("2d"), tex: tx }; C.mesh = new T.Mesh(new T.PlaneGeometry(pw, ph), new T.MeshBasicMaterial({ map: tx })); (parent || root).add(C.mesh); return C; } };
     if (wheel) { S.P = S.screen(1024, 256, 2.4, 0.6, root); S.P.mesh.position.set(0, 0.58, 0.474); S.M = padScreen(S, dk, 0.82, 0.235, 1.6, 0.337, 0.08); }
     else S.M = padScreen(S, dk, 0.405, 0.212, 0.86, 0.181, 0.06);
-    return { root: root, S: S, list: list, col: bg.attributes.color, sig: "" };
+    return { root: root, S: S, list: list, first: first.concat([shade.length]), shade: shade, col: bg.attributes.color, sig: "" };
   }
   function stillPaint(g) {   // only when something on the board changed
     var k = STILL.kits[g], sig, busy; if (!k) return;
     if (g === "wheel") { sig = [whChip(), WHS.win, WHS.last, bpMax()].join(); if (sig === k.sig) return; }
     else { busy = plkHallMine() > 0; sig = [PLKH.risk, PLKH.R, PLKH.n, plkHallBet, busy, PLKH.hist.slice(0, 5), bpMax()].join(); if (sig === k.sig) return; }
     k.sig = sig; var q = new T.Color();
-    k.list.forEach(function (b, i) { if (g === "wheel") q.setHex(b.c); else plcColor(q, b, busy); for (var n = 0; n < 24; n++) k.col.setXYZ(i * 24 + n, q.r, q.g, q.b); }); k.col.needsUpdate = true;
+    k.list.forEach(function(b,i){
+      if(g==="wheel")q.setHex(b.c);else plcColor(q,b,busy);
+      for(var n=k.first[i];n<k.first[i+1];n++){
+        var light=k.shade[n];k.col.setXYZ(n,q.r*light,q.g*light,q.b*light);
+      }
+    });
+    k.col.needsUpdate=true;
     if (g === "wheel") { k.S.chip = whChip(); k.S.lastWin = WHS.win; k.S.last = WHS.last; whInfo(k.S); }
     else padPaint(k.S.M, plkHallBet, false, plcLines(busy));
   }
@@ -22625,47 +22899,143 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       while (S.alive) { await sleep(400); chk(); }
     });
   };
+  // Bake the cylindrical shading once per size, including the half-resolution reels.
+  var reelWindows={};
+  function reelWindow(ty,w,h){
+    var id=ty+"|"+w+"|"+h,sheet=reelWindows[id];if(sheet)return sheet;
+    var canvas=document.createElement("canvas");canvas.width=Math.ceil(w);canvas.height=h;
+    var g=canvas.getContext("2d"),tint=["#fff2d2","#dbf3ff","#dcf9ea","#f6e6ff"][ty];
+    var paper=g.createLinearGradient(0,0,0,h);
+    paper.addColorStop(0,"#645976");paper.addColorStop(.1,tint);paper.addColorStop(.33,"#fffdf6");
+    paper.addColorStop(.5,"#fff0be");paper.addColorStop(.67,"#fffdf6");paper.addColorStop(.9,tint);paper.addColorStop(1,"#594c6d");
+    g.fillStyle=paper;g.fillRect(0,0,w,h);
+    var edge=g.createLinearGradient(0,0,w,0);
+    edge.addColorStop(0,"rgba(27,13,52,.34)");edge.addColorStop(.12,"rgba(87,55,92,0)");
+    edge.addColorStop(.87,"rgba(87,55,92,0)");edge.addColorStop(1,"rgba(27,13,52,.34)");
+    g.fillStyle=edge;g.fillRect(0,0,w,h);
+    for(var j=1;j<=2;j++){g.fillStyle="rgba(123,67,21,.24)";g.fillRect(6,h*j/3,w-12,1.5);}
+    var film=document.createElement("canvas");film.width=canvas.width;film.height=h;g=film.getContext("2d");
+    var sh=g.createLinearGradient(0,0,0,h);sh.addColorStop(0,"rgba(19,7,32,.55)");sh.addColorStop(.2,"rgba(19,7,32,0)");
+    sh.addColorStop(.8,"rgba(19,7,32,0)");sh.addColorStop(1,"rgba(19,7,32,.6)");g.fillStyle=sh;g.fillRect(0,0,w,h);
+    g.fillStyle="rgba(255,255,255,.22)";g.beginPath();g.moveTo(0,h*.11);g.lineTo(w,h*.055);g.lineTo(w,h*.145);g.lineTo(0,h*.2);g.fill();
+    return (reelWindows[id]={paper:canvas,film:film,trim:["#ffcb75","#83d7ff","#72f4be","#e4acff"][ty]});
+  }
+  function reelStart(g,x,top,cw,h,sheet){
+    g.save();rrect(g,x+3,top,cw-6,h,Math.min(12,cw*.09));g.clip();g.drawImage(sheet.paper,x,top);
+  }
+  function reelEnd(g,x,top,cw,h,sheet){
+    g.drawImage(sheet.film,x,top);g.restore();
+    g.strokeStyle=sheet.trim;g.lineWidth=Math.max(1.5,cw*.018);rrect(g,x+3,top,cw-6,h,Math.min(12,cw*.09));g.stroke();
+  }
   function slotStatic(g, W2, H2, n, seed, ty) {   // a still frame of the live slot screen (same layout, symbols picked from a fixed seed)
     var SY = ["\uD83C\uDF52", "\uD83C\uDF4B", "\uD83D\uDD14", "\u2B50", "\uD83D\uDC8E", "7"], r = seed;
     function rn() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
     var pad = Math.round(W2 * 0.025), top = Math.round(H2 * 0.04), cw = (W2 - pad * 2) / n, ch = (H2 - top * 2) / 3;
-    var bg = g.createRadialGradient(W2 / 2, H2 / 2, 10, W2 / 2, H2 / 2, W2 * 0.75); bg.addColorStop(0, "#2a1458"); bg.addColorStop(1, "#07031a"); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+    var sheet=reelWindow(ty,cw,H2-2*top),icon=Math.min(ch,cw)*.755;
+    g.fillStyle=["#451126","#0a2144","#082c29","#28103d"][ty];g.fillRect(0,0,W2,H2);
     for (var i = 0; i < n; i++) {
-      var x = pad + i * cw; g.save(); rrect(g, x + 3, top, cw - 6, H2 - top * 2, 12); g.clip();
-      var gr = g.createLinearGradient(0, top, 0, H2 - top); gr.addColorStop(0, "#b9b0d6"); gr.addColorStop(0.18, "#f4f0ff"); gr.addColorStop(0.5, "#ffffff"); gr.addColorStop(0.82, "#f4f0ff"); gr.addColorStop(1, "#b9b0d6"); g.fillStyle = gr; g.fillRect(x, 0, cw, H2);
-      var mid = g.createLinearGradient(0, top + ch, 0, top + ch * 2); mid.addColorStop(0, "rgba(255,226,140,0)"); mid.addColorStop(0.5, "rgba(255,226,140,.22)"); mid.addColorStop(1, "rgba(255,226,140,0)"); g.fillStyle = mid; g.fillRect(x, top + ch, cw, ch);
-      for (var k = 0; k < 3; k++) drawSym(g, SY[Math.floor(rn() * SY.length)], x + cw / 2, top + (k + 0.5) * ch, ch * 0.6, ty);
-      var sh = g.createLinearGradient(0, top, 0, H2 - top); sh.addColorStop(0, "rgba(20,8,50,.6)"); sh.addColorStop(0.24, "rgba(0,0,0,0)"); sh.addColorStop(0.76, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(20,8,50,.6)"); g.fillStyle = sh; g.fillRect(x, 0, cw, H2);
-      var gl = g.createLinearGradient(x, 0, x + cw, 0); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.15, "rgba(255,255,255,.35)"); gl.addColorStop(0.3, "rgba(255,255,255,0)"); g.fillStyle = gl; g.fillRect(x, top, cw, (H2 - top * 2) * 0.45);
-      g.restore(); g.strokeStyle = "rgba(255,210,63,.9)"; g.lineWidth = 3; rrect(g, x + 3, top, cw - 6, H2 - top * 2, 12); g.stroke();
+      var x=pad+i*cw;reelStart(g,x,top,cw,H2-2*top,sheet);
+      for (var k = 0; k < 3; k++) drawSym(g, SY[Math.floor(rn() * SY.length)], x + cw / 2, top + (k + 0.5) * ch, icon, ty);
+      reelEnd(g,x,top,cw,H2-2*top,sheet);
     }
     [pad * 0.5, W2 - pad * 0.5].forEach(function (x) { var py = H2 / 2; g.fillStyle = "#ffcf3f"; g.beginPath(); g.moveTo(x, py - 9); g.lineTo(x + 6, py); g.lineTo(x, py + 9); g.lineTo(x - 6, py); g.closePath(); g.fill(); });
   }
-  // v234: every machine family shows its own pictures on the reels (same six symbols underneath, same odds and pays):
-  // 0 LUCKY 7 = the drawn fruits, 1 DIAMOND = jewels, 2 JACKPOT = money, 3 ROYAL = cards
-  var SLOT_THEME = [null, ["🔷", "🔶", "💍", "👑", "💎", "🏆"], ["🪙", "💵", "💸", "💰", "🏆", "🤑"], ["♣️", "♦️", "♥️", "♠️", "👑", "🃏"]], SLOT_KEYS = ["🍒", "🍋", "🔔", "⭐", "💎"];
-  // v236: each picture is drawn once per size into a small canvas and then only copied (drawing emoji text with a shadow every frame
-  // on twenty spinning machines dropped the game to ~10 fps with 0.6 s freezes)
-  var SYM_SPR = {};
-  function symSprite(ty, ix, z) {
-    var zr = Math.max(8, Math.round(z)), k = ty + "|" + ix + "|" + zr, c = SYM_SPR[k]; if (c) return c;
-    c = document.createElement("canvas"); c.width = c.height = Math.ceil(zr * 1.3); var g = c.getContext("2d");
-    g.textAlign = "center"; g.textBaseline = "middle"; g.font = Math.round(zr * (ix === 5 ? 0.98 : 0.86)) + "px \"Segoe UI Emoji\", \"Apple Color Emoji\", \"Noto Color Emoji\", sans-serif";
-    g.shadowColor = "rgba(40,20,80,.35)"; g.shadowBlur = zr * 0.08; g.shadowOffsetY = zr * 0.04; g.fillText(SLOT_THEME[ty][ix], c.width / 2, c.height / 2 + zr * 0.04);
-    return (SYM_SPR[k] = c);
-  }
-  function symIx(sym) { var i = SLOT_KEYS.indexOf(sym); return i >= 0 ? i : 5; }
-  function drawSym(g, sym, cx, cy, z, ty) {
-    var th = SLOT_THEME[ty || 0]; if (th) { var spr = symSprite(ty, symIx(sym), z); g.drawImage(spr, cx - spr.width / 2, cy - spr.height / 2); return; }
-    var r = z * 0.5; g.save(); g.translate(cx, cy); g.lineJoin = "round"; g.lineCap = "round";
-    function circ(x, y, rr, f, st) { g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.fillStyle = f; g.fill(); if (st) { g.lineWidth = r * 0.07; g.strokeStyle = st; g.stroke(); } }
-    if (sym === "\uD83C\uDF52") { g.strokeStyle = "#2f8f3a"; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(-r * 0.45, r * 0.3); g.quadraticCurveTo(-r * 0.2, -r * 0.7, r * 0.2, -r * 0.95); g.moveTo(r * 0.5, r * 0.4); g.quadraticCurveTo(r * 0.45, -r * 0.5, r * 0.2, -r * 0.95); g.stroke(); g.fillStyle = "#3fae4a"; g.beginPath(); g.ellipse(r * 0.38, -r * 0.88, r * 0.3, r * 0.14, -0.3, 0, 6.3); g.fill(); circ(-r * 0.48, r * 0.38, r * 0.4, "#d9142c", "#7a0a18"); circ(r * 0.5, r * 0.5, r * 0.4, "#e8283e", "#7a0a18"); circ(-r * 0.6, r * 0.25, r * 0.1, "rgba(255,255,255,.7)"); circ(r * 0.38, r * 0.38, r * 0.1, "rgba(255,255,255,.7)"); }
-    else if (sym === "\uD83C\uDF4B") { g.beginPath(); g.moveTo(-r * 0.95, r * 0.05); g.quadraticCurveTo(-r * 0.6, -r * 0.7, 0, -r * 0.72); g.quadraticCurveTo(r * 0.6, -r * 0.7, r * 0.95, -r * 0.05); g.quadraticCurveTo(r * 0.6, r * 0.7, 0, r * 0.72); g.quadraticCurveTo(-r * 0.6, r * 0.7, -r * 0.95, r * 0.05); g.fillStyle = "#ffe03a"; g.fill(); g.lineWidth = r * 0.08; g.strokeStyle = "#b8921a"; g.stroke(); circ(-r * 0.3, -r * 0.25, r * 0.16, "rgba(255,255,255,.55)"); }
-    else if (sym === "\uD83D\uDD14") { g.beginPath(); g.moveTo(-r * 0.8, r * 0.55); g.quadraticCurveTo(-r * 0.7, r * 0.1, -r * 0.6, -r * 0.25); g.quadraticCurveTo(-r * 0.5, -r * 0.85, 0, -r * 0.85); g.quadraticCurveTo(r * 0.5, -r * 0.85, r * 0.6, -r * 0.25); g.quadraticCurveTo(r * 0.7, r * 0.1, r * 0.8, r * 0.55); g.closePath(); g.fillStyle = "#ffc933"; g.fill(); g.lineWidth = r * 0.08; g.strokeStyle = "#a66a00"; g.stroke(); circ(0, r * 0.72, r * 0.18, "#ff9a1f", "#a66a00"); circ(0, -r * 0.92, r * 0.1, "#ffc933", "#a66a00"); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(-r * 0.25, -r * 0.2, r * 0.1, r * 0.35, 0.2, 0, 6.3); g.fill(); }
-    else if (sym === "\u2B50") { g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r * 0.98; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr + r * 0.05); } g.closePath(); g.fillStyle = "#ffd21a"; g.fill(); g.lineWidth = r * 0.09; g.strokeStyle = "#d77a00"; g.stroke(); }
-    else if (sym === "\uD83D\uDC8E") { g.beginPath(); g.moveTo(-r * 0.55, -r * 0.6); g.lineTo(r * 0.55, -r * 0.6); g.lineTo(r * 0.95, -r * 0.1); g.lineTo(0, r * 0.95); g.lineTo(-r * 0.95, -r * 0.1); g.closePath(); g.fillStyle = "#31d6ff"; g.fill(); g.lineWidth = r * 0.07; g.strokeStyle = "#0a6fa8"; g.stroke(); g.beginPath(); g.moveTo(-r * 0.95, -r * 0.1); g.lineTo(r * 0.95, -r * 0.1); g.moveTo(-r * 0.3, -r * 0.1); g.lineTo(0, r * 0.95); g.moveTo(r * 0.3, -r * 0.1); g.lineTo(0, r * 0.95); g.moveTo(-r * 0.3, -r * 0.1); g.lineTo(-r * 0.55, -r * 0.6); g.moveTo(r * 0.3, -r * 0.1); g.lineTo(r * 0.55, -r * 0.6); g.stroke(); g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.moveTo(-r * 0.5, -r * 0.55); g.lineTo(-r * 0.15, -r * 0.55); g.lineTo(-r * 0.45, -r * 0.15); g.closePath(); g.fill(); }
-    else { g.font = "900 " + Math.round(z * 1.1) + "px Fredoka, Arial, sans-serif, Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = z * 0.1; g.strokeStyle = "#fff"; g.strokeText("7", 0, z * 0.04); g.fillStyle = "#e0102a"; g.fillText("7", 0, z * 0.04); g.lineWidth = z * 0.03; g.strokeStyle = "#7a0010"; g.strokeText("7", 0, z * 0.04); }
+  // The six indices stay in pay-table order. The hall, live glass and enamel panels
+  // all use this same artwork, independent of the device's emoji font.
+  var SLOT_KEYS=["🍒","🍋","🔔","⭐","💎"],SYM_SPR={};
+  function symIx(sym){var i=SLOT_KEYS.indexOf(sym);return i>=0?i:5;}
+  function reelArt(g,ty,i,x,y,size){
+    g.save();g.translate(x,y);g.scale(size/100,size/100);g.lineJoin="round";g.lineCap="round";
+    var ink="#301535",honey="#894019",milk="#fff8ce";
+    function paint(f,s,l){if(f){g.fillStyle=f;g.fill();}if(s){g.strokeStyle=s;g.lineWidth=l||4;g.stroke();}}
+    function oval(x,y,w,h,f,s,l){g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);paint(f,s,l);}
+    function path(p,f,s,l){g.beginPath();g.moveTo(p[0],p[1]);for(var j=2;j<p.length;j+=2)g.lineTo(p[j],p[j+1]);if(f)g.closePath();paint(f,s,l);}
+    function gloss(a,b,d){var c=g.createLinearGradient(-12,-40,7,44);c.addColorStop(0,a);c.addColorStop(.49,b);c.addColorStop(1,d);return c;}
+    var gold=gloss("#fffdbc","#ffcb32","#e76413"),ruby=gloss("#ff9b90","#fc2946","#ae0643");
+    var jade=gloss("#baffe6","#43d58b","#058563"),blue=gloss("#9cfbff","#26b6fa","#3646d2");
+    function star(x,y,r){path([x,y-r,x+r*.23,y-r*.22,x+r*.85,y,x+r*.23,y+r*.2,x,y+r,x-r*.23,y+r*.2,x-r*.85,y,x-r*.23,y-r*.22],"#fffef2");}
+    function dollar(x,y,s){g.textAlign="center";g.textBaseline="middle";g.font="900 "+s+"px Arial,sans-serif";g.fillStyle=honey;g.fillText("$",x,y+2);}
+    function gem(){
+      path([-48,-10,-28,-35,28,-35,48,-10,0,44],blue,"#133c8b");
+      path([-45,-10,-19,-10,0,40],"#219ae5");path([18,-10,45,-10,0,40],"#3250c8");
+      path([-19,-10,0,-34,18,-10],"#eaffff");path([-19,-10,18,-10,0,38],"#64edff");
+      path([-45,-10,45,-10],null,"#efffff",3);path([-28,-32,-19,-10,0,40,18,-10,27,-32],null,"#e0faff",2.5);star(-22,-21,13);
+    }
+    function crown(){
+      path([-44,-24,-23,-4,0,-37,23,-4,44,-24,34,30,-34,30],gold,honey);
+      path([-36,16,36,16,34,31,-34,31],gold,honey,3);
+      [-43,0,43].forEach(function(x){oval(x,x?-26:-39,6,6,gold,honey,3);});
+      path([0,-18,10,-4,0,10,-10,-4],ruby,honey,2.6);
+      [-25,25].forEach(function(x){oval(x,3,4,5,blue);});path([-28,21,12,21],null,milk,3);star(-32,-8,8);
+    }
+    function trophy(){
+      [-1,1].forEach(function(q){oval(28*q,-15,14,16,null,honey,10);oval(28*q,-15,14,16,null,"#ffcb45",5);});
+      path([-8,8,8,8,7,27,24,34,24,41,-24,41,-24,34,-7,27],gold,honey);
+      g.beginPath();g.moveTo(-29,-37);g.bezierCurveTo(-29,34,29,34,29,-37);g.closePath();paint(gold,honey);
+      path([-31,-42,31,-42,31,-33,-31,-33],gold,honey,3);star(-11,-18,11);
+    }
+    if(ty===0){
+      if(i===0){
+        g.beginPath();g.moveTo(-22,14);g.quadraticCurveTo(-10,-21,13,-41);g.quadraticCurveTo(30,-5,21,20);paint(null,"#236344",6);
+        g.beginPath();g.moveTo(10,-36);g.quadraticCurveTo(-14,-55,-35,-24);g.quadraticCurveTo(-9,-17,10,-36);paint(jade,"#226340",3);
+        [-1,1].forEach(function(q){var h=19+q*4;oval(q*21,h,22,22,ruby,"#7f0a30");oval(q*21-7,h-8,6.5,4.5,"#fff3e5");});
+      }else if(i===1){
+        g.rotate(-.39);path([15,-24,15,-45,35,-44,38,-35,25,-23],jade,"#166440");
+        g.beginPath();g.moveTo(-47,0);g.bezierCurveTo(-34,-39,22,-40,46,-2);g.bezierCurveTo(30,39,-25,41,-47,0);paint(gloss("#fffbd0","#ffed42","#ff9919"),"#a65415");
+        oval(-10,-15,13,4,milk);oval(19,11,3,3,"#ffb214");oval(28,4,2,2,"#ffb214");
+      }else if(i===2){
+        g.rotate(.17);oval(0,31,10,11,gold,honey);oval(0,-37,8,9,gold,honey);
+        g.beginPath();g.moveTo(-40,23);g.bezierCurveTo(-20,9,-37,-34,0,-34);g.bezierCurveTo(37,-34,20,9,40,23);g.closePath();paint(gold,honey);
+        oval(0,24,41,7,gold,honey,3);oval(-13,-9,5,14,milk);
+      }else if(i===3){
+        var pts=[];for(var a=0;a<10;a++){var rad=a%2?23:48;pts.push(Math.sin(a*Math.PI/5)*rad,2-Math.cos(a*Math.PI/5)*rad);}
+        path(pts,gold,honey);star(-13,-6,11);
+      }else if(i===4)gem();
+      else{
+        path([-37,-42,41,-42,38,-22,20,1,8,24,4,44,-26,44,-18,19,-5,-2,13,-19,-39,-19],ruby,"#711031",6);
+        path([-31,-34,29,-34,12,-11],null,milk,4);
+      }
+    }else if(ty===1){
+      if(i<2){path([0,-46,40,0,0,46,-40,0],i?gold:blue,i?honey:"#14439a");path([0,-43,0,0,-37,0],"#fff");path([0,0,37,0,0,43],"rgba(38,6,90,.23)");star(7,-9,11);}
+      else if(i===2){oval(0,13,27,29,null,honey,16);oval(0,13,27,29,null,"#ffcb39",10);g.translate(0,-29);g.scale(.54,.54);gem();}
+      else if(i===3)crown();else if(i===4)gem();else trophy();
+    }else if(ty===2){
+      if(i===0){oval(0,2,42,43,gold,honey);oval(0,-1,34,34,null,"#fff5a6",4);dollar(0,0,58);star(-25,-24,10);}
+      else if(i===1||i===2){
+        g.rotate(-.21);
+        if(i===2){[-1,1].forEach(function(q){path([q*17,1,q*24,-28,q*51,-43,q*47,-24,q*32,-10,q*44,-15,q*37,1],milk,"#59628d",3);});g.translate(0,11);g.scale(.86,.86);}
+        path([-43,-21,43,-21,43,29,-43,29],jade,"#17573d");path([-43,-29,43,-29,43,19,-43,19],"#a8ffab","#17573d");
+        path([-37,-21,37,-21,37,11,-37,11],jade,"#17573d",2);oval(0,-5,15,16,gold,honey,2);dollar(0,-5,24);
+      }else if(i===3){
+        path([-11,-22,-22,-41,0,-36,21,-43,12,-22],gold,honey);
+        g.beginPath();g.moveTo(0,-26);g.bezierCurveTo(36,-26,65,46,0,42);g.bezierCurveTo(-65,46,-36,-26,0,-26);paint(gold,honey);path([-15,-22,15,-22],null,"#ab1d36",7);dollar(0,10,42);
+      }else if(i===4)trophy();
+      else{oval(0,0,43,43,gold,honey);dollar(-16,-12,29);dollar(16,-12,29);g.beginPath();g.arc(0,5,24,0,Math.PI);paint(ink);path([-10,14,11,14,10,39,-10,39],jade,"#105331",3);}
+    }else{
+      var suit=i===1||i===2?ruby:gloss("#6685bf","#273566","#100e25");
+      if(i===0||i===3)path([-6,5,6,5,8,27,19,40,-19,40,-8,27],suit,ink,3);
+      if(i===0){oval(0,-22,21,21,suit,ink,3);oval(-22,9,21,21,suit,ink,3);oval(22,9,21,21,suit,ink,3);oval(0,5,16,17,suit);star(-10,-26,10);}
+      else if(i===1){path([0,-46,35,0,0,46,-35,0],suit,"#8a1334");path([-26,0,0,-34,0,-8],milk);}
+      else if(i===2||i===3){
+        if(i===3){g.translate(0,-9);g.scale(.96,-.86);}
+        g.beginPath();g.moveTo(0,42);g.bezierCurveTo(-82,-13,-28,-60,0,-21);g.bezierCurveTo(28,-60,82,-13,0,42);paint(suit,i===2?"#861038":ink);oval(-22,-19,8,5,"#ffecec");
+      }else if(i===4)crown();
+      else{
+        [-1,1].forEach(function(q){path([0,27,q*35,17,q*41,-15,q*21,-8,0,-40],q===1?ruby:blue,ink);oval(q*41,-18,6,6,gold,honey,2);});
+        oval(0,-41,6,6,gold,honey,2);path([-33,16,33,16,29,33,-29,33],gold,honey,3);star(0,0,10);
+      }
+    }
     g.restore();
+  }
+  function symSprite(ty,ix,z){
+    var zr=Math.max(8,Math.round(z)),k=ty+"|"+ix+"|"+zr,c=SYM_SPR[k];if(c)return c;
+    c=document.createElement("canvas");c.width=c.height=Math.ceil(zr*1.27);
+    reelArt(c.getContext("2d"),ty,ix,c.width/2,c.height/2,zr);
+    return (SYM_SPR[k]=c);
+  }
+  function drawSym(g,sym,cx,cy,z,ty){
+    var spr=symSprite(ty||0,symIx(sym),z);
+    g.drawImage(spr,cx-spr.width/2,cy-spr.height/2);
   }
   var SLOT_SYM = [["🍒", 30], ["🍋", 25], ["🔔", 18], ["⭐", 12], ["💎", 8], ["7️⃣", 5]], SLOT_PAY = { "🍒": 7, "🍋": 10, "🔔": 18, "⭐": 35, "💎": 100, "7️⃣": 400 };   // v247: about 99% back (was 96.6%), with bigger jackpots
   function slotPick() { var r = Math.random() * 100, a = 0; for (var i = 0; i < SLOT_SYM.length; i++) { a += SLOT_SYM[i][1]; if (r < a) return SLOT_SYM[i][0]; } return "🍒"; }
