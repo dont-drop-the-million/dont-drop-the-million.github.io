@@ -1,6 +1,6 @@
 # Rules for Codex (and any other agent)
 
-Read this first. `CLAUDE.md` holds the full notes: it is long, so search it for the feature you are working on instead of reading all of it.
+Read this first, then `CLAUDE.md` (short: rules and map). The details of every feature are in `docs/notes-history.md`: it is long, so search it for the feature you are working on instead of reading all of it.
 
 ## The user
 - Writes Hebrew and is not technical. Answer in short, simple Hebrew. Do the technical work yourself and never ask them to run commands.
@@ -31,4 +31,4 @@ Read this first. `CLAUDE.md` holds the full notes: it is long, so search it for 
 - Check that every inline script still parses, open the game, and look at screenshots from several sides and up close.
 - Test copies must be completely silent (see "silent" in `CLAUDE.md`). Test code never goes into `index.html`.
 - Say honestly what you did not check.
-- After an approved change, add a short note about it to `CLAUDE.md`.
+- After an approved change, add a short dated note to the end of `docs/notes-history.md`. Change `CLAUDE.md` only when a rule changes.
