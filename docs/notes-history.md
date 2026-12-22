@@ -485,3 +485,6 @@ Measured at 720 px, hand width / forearm width: before 101-166 / 55-93 bare, now
 ## Straight, smooth wrists on the ball (2026-12-22)
 The user: the hold still looked a bit crooked, it should feel smooth. The forearm left the hand at 40 degrees, all within 6 cm of the wrist, like a knee. `RH` / `LH` now turn the hands in line with the arms (23 degrees left), with the thumbs still lying on the ball; the elbows of the left hand in the dribble and of both hands in the shot were lined up too (left 22 to 15, follow-through 31 to 24). `softWrist()` spreads what is left over 23 cm of the bare arm, on the "ball" forearm only.
 No skin inside the ball, no jumps in the motion, first-person shots as before (9 of 16).
+
+## Casino machine visuals (2026-12-22)
+Four slot cabinet profiles now use illustrated symbols on the idle and live reels. Video poker, Lucky Wheel, Plinko and both jukeboxes have new housings and trim. Plinko pins follow the 8/12/16-row setting. Station positions, interaction bounds and payouts are unchanged.
