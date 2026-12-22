@@ -13176,6 +13176,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var cuff = part(g, shape("cuff", [[-0.041, 0.067, 0.054], [-0.066, 0.082, 0.073], [-0.064, 0.096, 0.09],
         [-0.052, 0.1, 0.097], [0.02, 0.11, 0.106], [0.035, 0.106, 0.102], [0.038, 0.088, 0.088]]), 0.005);
       cuff.rotation.x = Math.PI / 2;
+      // Round a ball the thumb lies back along the wrist, and its soft base (0.12 out, down to z 0.08) came through the cloth. The same sleeve
+      // in a second cut for that: the opening sits 4 cm further back and everything is a little fuller toward the thumb.
+      function cutOf(m, geo, width) {
+        var o = CHAR.inkN(new T.Mesh(geo, vmSkin), width).children[0].geometry, g0 = m.geometry, o0 = m.children[0].geometry;
+        return function (on) { m.geometry = on ? geo : g0; m.children[0].geometry = on ? o : o0; };
+      }
+      var ballCuts = [
+        cutOf(cuff, shape("cuffB" + s, [[0.006, 0.086, 0.062, -s * 0.018], [-0.022, 0.102, 0.08, -s * 0.018], [-0.02, 0.114, 0.095, -s * 0.018],
+          [-0.008, 0.119, 0.101, -s * 0.018], [0.044, 0.123, 0.112, -s * 0.018], [0.056, 0.12, 0.111, -s * 0.018], [0.061, 0.095, 0.09, -s * 0.016]]), 0.005),
+        cutOf(fabric, shape("longB" + s, [[0, 0.095, 0.088, -s * 0.018], [0.036, 0.11, 0.102, -s * 0.018], [0.085, 0.112, 0.105, -s * 0.018], [0.17, 0.117, 0.113, -s * 0.008],
+          [0.45, 0.113, 0.112], [0.82, 0.12, 0.12], [1, 0.1, 0.1], [1.06, 0.01, 0.01]]), 0.007)];
       // One continuous seated sleeve. The front lip reaches over the back of
       // the wrist, with room for the thumb. Both fabrics share the seam ring.
       var tableSleeve = part(g, CHAR.geoc("vm-table-sleeve" + s, function () {
@@ -13258,7 +13269,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       palm.onBeforeRender = function () { vmSplit(fgs, tg); };
       g.scale.setScalar(0.82); g.position.set(s * 0.55, -0.62, -0.8); vm.add(g);
       var hand = { g: g, sleeve: sleeve, s: s, f: fgs, tg: tg, tr: tg.rotation.clone(), up: up, upper: upper,
-        arm: arm, fabric: fabric, cap: cap, cuff: cuff, tableSleeve: tableSleeve };
+        arm: arm, fabric: fabric, cap: cap, cuff: cuff, tableSleeve: tableSleeve,
+        ballCut: function (on) { if (on === hand.ballOn) return; hand.ballOn = on; ballCuts.forEach(function (c) { c(on); }); } };
       hand.hp = hp; hand.palm = palm;
       [g].concat(fgs, tg).forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; });
       fgs.forEach(function (f) { f.userData.rest[2] = f.scale.clone(); f.userData.j.forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; }); }); [tw, tj].forEach(function (o) { o.userData.rest = [o.position.clone(), o.quaternion.clone()]; });
@@ -16130,6 +16142,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var idle = Math.sin(t / 1100 + h.s) * 0.008 * (1 - wa);
           // v251: the lobby basketball: both hands on its sides; a shot lifts it over the head; after the release the hands follow through
           var bHold = lobbyOn && BALL && BALL.held && settings.view !== "third", bFol = lobbyOn && BALL && !BALL.held && BALL.relT && t - BALL.relT < LB_HANDKF.FOL;
+          h.ballCut(!!(bHold || bFol));
           if (bHold || bFol) {
             h.g.visible = true; var bp = vmBall ? vmBall.position : null, sk2 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0;
             /* v264: the hold and the shot as key poses per hand (x, y, z, rx, ry, rz, finger curl); H = hold (hands on the ball's sides,
