@@ -12805,7 +12805,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (!q) bodyShape(av, st.g | 0, BWI); if (!q) slacks(st, av, P); if (FORMS[st.g] && !q) tallBuild(av, FORMS[st.g]); av.g = st.g | 0; av.bwI = BWI;
       return av;
     }
-    return { make: makeAvatar, shirts: SHIRT_DEFS, torsoAt: torsoAt, frontZ: frontZ, faceZ: faceZ, shirtGeo: shirtGeo, tube: tube, gridGeo: gridGeo, geoc: geoc, inkN: inkN };
+    return { make: makeAvatar, hDir: hDir, headR: headR, shirts: SHIRT_DEFS, torsoAt: torsoAt, frontZ: frontZ, faceZ: faceZ, shirtGeo: shirtGeo, tube: tube, gridGeo: gridGeo, geoc: geoc, inkN: inkN };
     })();
     var makeAvatar = CHAR.make, SHIRT_DEFS = CHAR.shirts;
     var avatars = {}; ROLES.forEach(function (r) { avatars[r] = makeAvatar(lookStyle(r, DEFAULT_LOOK[r])); });
@@ -12817,25 +12817,47 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function shadowFlags() { var on = keyL.castShadow; ROLES.map(function (r) { return avatars[r] && avatars[r].root; }).concat([desk, ped]).concat(pads.map(function (p) { return p.g; })).forEach(function (o) { if (o) o.traverse(function (m) { if (m.isMesh) m.castShadow = on && m.material !== inkMat && !(m.isSkinnedMesh && m.parent.isSkinnedMesh); }); }); }
     ROLES.forEach(function (r) { avatars[r].root.visible = false; scene.add(avatars[r].root); });
 
-    // the guard at the casino door: one of the game's own characters, a head taller than you, in a black suit with an earpiece, hands folded in front. He looks at whoever comes,
+    // the guard at the casino door: one of the game's own characters, a head taller than you, in a black suit with an earpiece. He looks at whoever comes,
     // and steps aside to let you in. (No sunglasses: the user asked for that once)
     var gdT = 0;
-    if (gd) (function () {
-      var av = gd.av = makeAvatar({ skin: LOOK_OPTS.sk[2], hair: 0x17100c, jacket: 0x0f1015, pants: 0x0f1015, tie: 0x3c0b14, hs: "bald", gl: "none", sh: 7, pn: 0, sz: 5, bw: 1.2, g: 1, fc: 0, bd: 3, mu: 0, x: 0, band: 0 }), G = av.root;
-      G.remove(av.nameS.sp); G.remove(av.carryS.sp); av.bundle.visible = av.xeyes.visible = av.oh.visible = av.frown.visible = false; av.smile.visible = true; av.smile.scale.y = 0.3; av.smile.position.y = -0.082;   // a straight, calm mouth
-      G.rotation.y = Math.PI; G.scale.set(1.3, 1.25, 1.27); gd.bo.add(G); av.head.scale.multiplyScalar(0.86); av.head.rotation.order = "YXZ";
-      av.blushM.visible = false;   // no rosy cheeks
-      // low, level brows instead of the friendly ones
-      av.head.traverse(function (o) { if (o.userData.brow) o.visible = false; }); [-1, 1].forEach(function (s) { var pts = [0, 1, 2, 3, 4].map(function (i) { var x = s * (0.046 + i * 0.027), y = 0.082 + 0.013 * Math.sin(i / 4 * Math.PI * 0.75); return new T.Vector3(x, y, CHAR.faceZ(x, y) - 0.002); }); var br = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.0095, 8, false), av.browM); av.head.add(br); [0, 4].forEach(function (i) { var e = new T.Mesh(new T.SphereGeometry(0.0095, 10, 8), av.browM); e.position.copy(pts[i]); br.add(e); }); });
+    function crewCut(col) {   // hair cropped close to the head: a clean hairline, square at the temples, shorter toward the neck
+      var W = 72, R = 18, g = CHAR.gridGeo(W, R, function (u, v) {
+        var a = (u * 2 - 1) * Math.PI, b = Math.abs(a), e = function (p, q) { var x = clamp((b - p) / (q - p), 0, 1); return x * x * (3 - 2 * x); };
+        var y0 = 0.6 + 0.03 * e(0, 0.5) - 0.5 * e(0.78, 1.05) - 0.12 * e(1.25, 1.5) + 0.02 * e(1.5, 1.7) - 0.42 * e(1.75, 2.3), la0 = Math.asin(y0), la = la0 + (Math.PI / 2 - la0) * Math.max(0, (v * R - 1) / (R - 1)), n = CHAR.hDir(a, Math.sin(la));
+        var t = clamp((la - la0) / 0.16, 0, 1), top = clamp((n.y - 0.1) / 0.6, 0, 1), k = CHAR.headR(n.x, n.y, n.z) + (v === 0 ? -0.012 : 0.007 + 0.006 * t + 0.026 * t * top); return [n.x * k, n.y * k, n.z * k];
+      });
+      return ink(new T.Mesh(g, lam(col, { side: T.DoubleSide })), 0.007);
+    }
+    function shortBeard(col) {   // a trimmed beard that lies on the jaw: from the sideburns down, under the mouth, one smooth shape
+      var W = 72, R = 12, S = 1.42, g = CHAR.gridGeo(W, R, function (u, v) {
+        var a = (u * 2 - 1) * S, b = Math.abs(a), e = function (p, q) { var x = clamp((b - p) / (q - p), 0, 1); return x * x * (3 - 2 * x); };
+        var y0 = -0.62 + 0.03 * Math.cos(Math.min(b, 0.35) / 0.35 * Math.PI) + 0.2 * e(0.3, 0.75) + 0.42 * e(0.8, 1.3), t = clamp((v * R - 1) / (R - 1), 0, 1), lo = -0.93 + 0.5 * e(0.75, 1.42), la = Math.asin(y0) + (Math.asin(lo) - Math.asin(y0)) * t, n = CHAR.hDir(a, Math.sin(la));
+        var k = CHAR.headR(n.x, n.y, n.z) + (v === 0 || v === 1 ? -0.012 : 0.006 + 0.016 * Math.sin(Math.PI * Math.min(1, t * 1.3 + 0.1) * 0.8) * (1 - 0.5 * e(0.7, 1.3))); return [n.x * k, n.y * k, n.z * k];
+      });
+      return ink(new T.Mesh(g, lam(col, { side: T.DoubleSide })), 0.006);
+    }
+    function gdBuild(V) {
+      if (gd.av) gd.bo.remove(gd.av.root); gd.pose = 0; gd.V = V;
+      var av = gd.av = makeAvatar({ skin: LOOK_OPTS.sk[V.sk], hair: V.hair, jacket: 0x0f1015, pants: 0x0f1015, tie: V.tie, hs: V.hs, gl: "none", sh: 7, pn: 0, sz: 5, bw: V.bw, g: 1, fc: V.fc, bd: V.bd, mu: V.mu, x: 0, band: 0 }), G = av.root;
+      G.remove(av.nameS.sp); G.remove(av.carryS.sp); av.bundle.visible = av.xeyes.visible = av.oh.visible = av.frown.visible = false; if (!V.fc) { av.smile.visible = true; av.smile.scale.y = 0.3; av.smile.position.y = -0.082; }
+      G.rotation.y = Math.PI; G.scale.set(1.28, 1.25, 1.25); gd.bo.add(G); av.head.scale.multiply(new T.Vector3(0.8, 0.88, 0.84)); av.head.rotation.order = "YXZ"; if (av.blushM) av.blushM.visible = false;
+      if (V.crew) av.head.add(crewCut(V.hair)); if (V.beard) av.head.add(shortBeard(V.hair));
+      // a neck that is narrower than the head, a little darker under the chin
+      av.collar.children.forEach(function (m) { if (!m.isMesh || !m.material.color || m.material.color.getHex() !== LOOK_OPTS.sk[V.sk]) return; m.material = m.material.clone(); m.material.color.multiply(new T.Color(0.6, 0.5, 0.46)); m.scale.x *= 0.84; m.scale.z *= 0.86; gd.neck = 1; });
+      if (!V.fc) { av.head.traverse(function (o) { if (o.userData.brow) o.visible = false; }); [-1, 1].forEach(function (s) { var pts = [0, 1, 2, 3, 4].map(function (i) { var x = s * (0.042 + i * 0.027), y = 0.074 + i * 0.006 - (i === 4 ? 0.006 : 0); return new T.Vector3(x, y, CHAR.faceZ(x, y) - 0.002); }); var br = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.0115, 8, false), av.browM); av.head.add(br); [0, 4].forEach(function (i) { var e = new T.Mesh(new T.SphereGeometry(0.0115, 10, 8), av.browM); e.position.copy(pts[i]); br.add(e); }); }); }
       var ear = new T.MeshBasicMaterial({ color: 0x15151a }), bud = new T.Mesh(new T.SphereGeometry(0.017, 14, 10), ear), hx = 0.245; bud.position.set(hx, -0.03, -0.012); av.head.add(bud);
       av.head.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[hx, -0.03, 0], [hx + 0.004, -0.02, 0.035], [hx - 0.02, -0.09, 0.05], [hx - 0.06, -0.15, 0.055], [hx - 0.11, -0.21, 0.05]].map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), 30, 0.0055, 8, false), ear));
-      var b = new T.Mesh(new T.PlaneGeometry(1.7, 1.5), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.8, depthWrite: false, fog: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.052; b.renderOrder = 3; gd.bo.add(b); gd.ph = 0; gd.ly = 0; gd.lx = 0;
-    })();
+    }
+    if (gd) {
+      gdBuild({ sk: 2, hair: 0x2a1a12, tie: 0x3c0b14, hs: "bald", crew: 1, beard: 1, bw: 0.8, fc: 0, bd: 0, mu: 0, pose: "side" }); gd.ph = gd.ly = gd.lx = 0;
+      (function () { var b = new T.Mesh(new T.PlaneGeometry(1.7, 1.5), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.8, depthWrite: false, fog: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.052; b.renderOrder = 3; gd.bo.add(b); })();
+    }
+    var GDP = { front: [[0.07, 0.76, -0.4], [-0.01, 0.79, -0.47]], back: [[-0.05, 0.86, 0.32], [0.05, 0.9, 0.36]] };
     function gdStep() {
       var now = performance.now(), dt = Math.min(0.05, (now - gdT) / 1000), av = gd.av, x0 = gd.bo.position.x, e, p; gdT = now; if (!av) return;
-      if (!gd.pose) {   // hands folded in front of the belt
+      if (!gd.pose) {
         gd.pose = 1; av.root.updateMatrixWorld(true); avHold(av, 0); avHold(av, 1);
-        [[0, [0.05, 0.86, -0.33]], [1, [0.02, 0.9, -0.41]]].forEach(function (q) { var R = avIK(av, q[0], q[1], true), a = av.arms[q[0]]; a.rotation.set(R[0], 0, R[1]); a.userData.elbow.rotation.x = R[2]; handCurl(a, 0.55); });
+        (GDP[gd.V.pose] || []).map(function (P, i) { return [i, P]; }).forEach(function (q) { var R = avIK(av, q[0], q[1], true), a = av.arms[q[0]]; a.rotation.set(R[0], 0, R[1]); a.userData.elbow.rotation.x = R[2]; handCurl(a, 0.55); });
       }
       gd.o += clamp(gd.tgt - gd.o, -dt * 1.7, dt * 1.7); e = gd.o * gd.o * (3 - 2 * gd.o);
       gd.bo.position.x = 1.4 * e; gd.bo.rotation.y = -Math.PI / 2 * e; var sp = dt > 0 ? Math.min(1, Math.abs(gd.bo.position.x - x0) / dt / 1.6) : 0; gd.ph += dt * 11; gd.w = (gd.w || 0) + (sp - (gd.w || 0)) * Math.min(1, dt * 14);
