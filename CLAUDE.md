@@ -432,3 +432,6 @@ The user: "not too crazy, not things that do nothing, just good, fun things; may
 
 ## Lobby basketball falling from the sky (2026-12-22)
 The first `requestAnimationFrame` stamp after the loading freeze can be seconds older than `LOBBY.last`, so `dt` was negative and gravity shot the ball up (73-99 m/s measured). The loop now clamps dt to 0..0.05; clamp both ends in any new loop. `lobbySet(true)` also puts the ball back at rest on the court on every visit.
+
+## Restrooms behind the wall (2026-12-22)
+The user did not want to see the room as a box in the hall. The whole restroom moved behind the east wall (hall frame x 56.17..63.98, u 8.07..22.73) and the hall only shows a framed doorway in the wall (u 11..13, between two pillars). `WCR` (next to `CAS_W`) holds the room and doorway; the wall plane and its low strips (`lowStrip`) leave the opening. This is the only place where you go past `CAS_W / 2`: `limitMove`, `casinoAction`, `stepSurface`, the third-person camera and the throwing `wall()` all know `WCR`. Older notes with x 47..55.95 are history.

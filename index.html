@@ -4412,7 +4412,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   // ---------- world geometry (units are roughly meters) ----------
   var PADZ = -9, PADW = 5.4, PADD = 5.8, PADGAP = 1.2, POD = 0.5, EYE = 1.65;
   var BANKX = 0, BANKZ = 3;
-  var EXIT_Z = -2, XEND = 49, CAS_D = 136, CAS_W = 112, guardPassed = false, guardMode = "post", XROOM = 42, EXIT_CODE = "4827", exitOpen = { "-1": false, "1": false };
+  var EXIT_Z = -2, XEND = 49, CAS_D = 136, CAS_W = 112, WCR = { x0: 56.17, x1: 63.98, u0: 8.07, u1: 22.73, d0: 11, d1: 13, h: 2.5 } /* the restroom behind the east wall (hall frame) and its doorway */, guardPassed = false, guardMode = "post", XROOM = 42, EXIT_CODE = "4827", exitOpen = { "-1": false, "1": false };
   var XMIN = -18.4, XMAX = 18.4, ZMIN = -12.3, ZMAX = 11.5;
   function padCx(i) { return (1.5 - i) * (PADW + PADGAP); }
   function padIndexAt(x, z) {
@@ -4927,7 +4927,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     var u = -p.x - XEND, side = EXIT_Z - p.z;
     if (u >= 0) {
       // Eight metres on either side of the centreline, plus the tiled restroom.
-      if (Math.abs(side) <= 8 || (side >= 47 && side <= 54.95 && u >= 1.6 && u <= 16.4)) return "marble";
+      if (Math.abs(side) <= 8 || (side >= 56 && side <= WCR.x1 && u >= WCR.u0 && u <= WCR.u1)) return "marble";
       return "carpet";
     }
     if (u >= -30 && Math.abs(side) <= .85) return "carpet";
@@ -5625,11 +5625,12 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (me && me.inLobby && world && world.lobbyInfo) { var LB = world.lobbyInfo(); if (LB) { var cx = clamp(nx, LB.x0, LB.x1), cz = clamp(nz, LB.z0, LB.z1); var lift = (me.y || 0) + (me.jy || 0); LB.cols.forEach(function (c) { if (lift > (c.h || 1.2) - 0.05 || (lobbyStandable(c) && (c.h || 1.2) <= lift + 0.45)) return; var dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz); if (d < c.r + 0.3 && d > 1e-4) { cx = c.x + dx / d * (c.r + 0.3); cz = c.z + dz / d * (c.r + 0.3); } });
       var tw = trampWall(cx, cz, lift); if (tw) { cx = tw[0]; cz = tw[1]; }   /* v249d: you get onto the trampoline only by jumping (its padded frame blocks walking in) */
       return [cx, cz]; } }   // v247: the lobby terrace
-    var dz = pz - EXIT_Z, inside = exitOpen[-1] && px < -(XMAX - 0.35) && Math.abs(dz) < (px < -(XEND - 0.2) ? CAS_W / 2 : 1.3);
+    var dz = pz - EXIT_Z, inside = exitOpen[-1] && px < -(XMAX - 0.35) && (px < -(XEND - 0.2) ? dz < CAS_W / 2 && dz > -WCR.x1 : Math.abs(dz) < 1.3);
     if (!inside) return [clamp(nx, XMIN, XMAX), clamp(nz, ZMIN, ZMAX)];
     var xmax = guardPassed ? XEND + CAS_D - 0.9 : XROOM, lxn = clamp(-nx, -XMAX, xmax), nzz = nz - EXIT_Z, corr = lxn < XEND - 0.2;
     var lim = corr ? 1.1 : CAS_W / 2 - 0.5, zlo = -lim, zhi = lim;
     if (guardPassed && corr && lxn > XEND - 8) zlo = -0.5;
+    if (!corr && (-dz > CAS_W / 2 - 0.45 || (-px - XEND > WCR.d0 + 0.3 && -px - XEND < WCR.d1 - 0.3))) zlo = -(WCR.x1 - 0.3);   // through the restroom doorway in the east wall (its walls are solid: casCollide)
     if (Math.abs(nzz) > 0.85 && lxn > XEND - 0.2 && lxn < XEND + 0.45) lxn = -px < XEND ? XEND - 0.2 : XEND + 0.45;
     var rx = -lxn, rz = EXIT_Z + clamp(nzz, zlo, zhi);
     if (world && lxn > XEND + 0.3) { var cu = world.casCollide(-(rz - EXIT_Z), lxn - XEND, 0.34); rx = -(cu[1] + XEND); rz = EXIT_Z - cu[0]; if (-rx < XEND + 0.3) rx = -(XEND + 0.3); }
@@ -5990,7 +5991,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
 
   function casinoAction() {
     if (!doc || doc.status !== "play" || !me || me.fall !== 0 || !exitOpen[-1] || !world) return null;
-    var d = -me.x; if (d < XEND + 0.8 || Math.abs(me.z - EXIT_Z) > CAS_W / 2) return null;
+    var d = -me.x; if (d < XEND + 0.8 || me.z - EXIT_Z > CAS_W / 2 || EXIT_Z - me.z > WCR.x1) return null;
     var st = world.casNear(EXIT_Z - me.z, d - XEND);
     return st ? { k: "casino", g: st.g, label: st.g === "shop" ? shopLabel() : st.label, v: st.v, tbl: st.tbl, m: st.m, ty: st.ty, kind: st.kind, ux: st.ux, uu: st.uu } : null;
   }
@@ -8274,13 +8275,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           })();
           // walls
           wplane("wall2", -HW, H / 2, z0 - cd / 2, cd, H, Math.PI / 2, 6);
-          wplane("wall2", HW, H / 2, z0 - cd / 2, cd, H, -Math.PI / 2, 6);
+          [[0, WCR.d0, 0], [WCR.d1, cd, 0], [WCR.d0, WCR.d1, WCR.h]].forEach(function (p) {   // the east wall with a doorway to the restrooms (the panels keep their places)
+            var g = wplane("wall2", HW, (p[2] + H) / 2, Zu((p[0] + p[1]) / 2), p[1] - p[0], H - p[2], -Math.PI / 2, 6).geometry.attributes.uv; for (var i = 0; i < g.count; i++) g.setXY(i, g.getX(i) + (cd - p[1]) / 6, g.getY(i) + p[2] / 6);
+          });
+          function lowStrip(col, q, x, y, w, h, gl, e) {   // a strip along a side wall; on the east it stops at the restroom doorway
+            (q > 0 ? [[e, WCR.d0 - 0.1], [WCR.d1 + 0.1, cd - e]] : [[e, cd - e]]).forEach(function (p) { box(col, q * x, y, Zu((p[0] + p[1]) / 2), w, h, p[1] - p[0], 0, gl); });
+          }
           wplane("wall2", 0, H / 2, z0 - cd, cw, H, 0, 6);
           wplane("wall2", -(0.95 + (HW - 0.95) / 2), H / 2, z0 - 0.02, HW - 0.95, H, Math.PI, 6);
           wplane("wall2", (0.95 + (HW - 0.95) / 2), H / 2, z0 - 0.02, HW - 0.95, H, Math.PI, 6);
           wplane("wall2", 0, 3.3 + (H - 3.3) / 2, z0 - 0.02, 1.9, H - 3.3, Math.PI, 6);
           [-1, 1].forEach(function (q) {
-            box(0x3a3d48, q * (HW - 0.12), 0.6, z0 - cd / 2, 0.24, 1.2, cd); box(0xe8f4ff, q * (HW - 0.1), 1.24, z0 - cd / 2, 0.2, 0.06, cd, 0, true);
+            lowStrip(0x3a3d48, q, HW - 0.12, 0.6, 0.24, 1.2, false, 0); lowStrip(0xe8f4ff, q, HW - 0.1, 1.24, 0.2, 0.06, true, 0);
             box(0xe0dcd4, q * (HW - 0.18), H - 0.5, z0 - cd / 2, 0.36, 0.14, cd); box(0xff3fb4, q * (HW - 0.06), H - 1.0, z0 - cd / 2, 0.06, 0.1, cd, 0, true); box(0x3df2ff, q * (HW - 0.06), 3.4, z0 - cd / 2, 0.06, 0.07, cd, 0, true);
             for (var pz = 6; pz < cd; pz += 12) { box(0xeae6de, q * (HW - 0.3), H / 2, Zu(pz), 0.6, H, 0.9); box(0xc8ccd4, q * (HW - 0.34), 1.3, Zu(pz), 0.7, 0.1, 1.0); box(0xc8ccd4, q * (HW - 0.34), H - 0.7, Zu(pz), 0.7, 0.14, 1.0); box(0xffe9a0, q * (HW - 0.66), 4.8, Zu(pz), 0.14, 0.9, 0.14, 0, true); }
           });
@@ -9133,22 +9139,21 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           TEX.cashScr = ctex(cv(480, 200, function (g, w, h) { cashScrPaint(g, w, h, null, 0); }));
           TEX.cashLoan = ctex(cv(256, 206, function (g, w, h) { cashBtnDraw(g, w, h, "ready", true); }));
           // v280: the casino restroom, rebuilt bigger and much nicer (the user: bigger, far higher quality, a real mirror, no hand washing,
-          // using it in the normal first-person view). East corner by the entrance, x 47.0..55.95, u 1.6..16.4 (was 49.6..55.95 x 1.6..10.4).
-          // Outside: the dark wood shell (baked). Inside: real meshes with tiled textures (not baked, so the tiles keep their size): deep
+          // using it in the normal first-person view). It lies BEHIND the east wall (x 56.1..64.05, u 8..22.8), so from the hall you only see a framed doorway in the wall (the user: no box in the hall).
+          // Inside: real meshes with tiled textures (not baked, so the tiles keep their size): deep
           // emerald glossy tiles up to a brass rail, warm cream walls above, a light marble floor of big tiles, a ceiling with square light
           // panels; a floating walnut vanity with a marble top, three bowl basins with brass taps and a long REAL mirror (WCMIR) over it;
           // four wall-hung urinals with frosted glass dividers; four walnut stalls with doors that really close (WCST) and wall-hung toilets.
           // Clean and calm: no piles of lights or ornaments.
           (function () {
-            var X0 = 47.0, X1 = 55.95, XI = 54.95, U0 = 1.6, U1 = 16.4, WH2 = 3.2, WD = 0x2a160c, TRIM2 = 0xc9a96a, DU0 = 4.6, DU1 = 6.6, i;
+            var SX = 9.1, SU = 6.4, X0 = 47.0 + SX, XI = 54.95 + SX, U0 = 1.6 + SU, U1 = 16.4 + SU, TRIM2 = 0xc9a96a, DU0 = WCR.d0, DU1 = WCR.d1, i;
             var IX0 = X0 + 0.07, IX1 = XI - 0.07, IU0 = U0 + 0.07, IU1 = U1 - 0.07, RH = 1.22, CY = 3.12;
-            // the shell (baked dark wood outside, with a doorway in the west wall)
-            function wu(x, u0, u1) { box(WD, x, WH2 / 2, Zu((u0 + u1) / 2), 0.14, WH2, u1 - u0); }
-            function wx(x0, x1, u) { box(WD, (x0 + x1) / 2, WH2 / 2, Zu(u), x1 - x0, WH2, 0.14); }
-            wu(X0, U0, DU0); wu(X0, DU1, U1); box(WD, X0, 2.85, Zu((DU0 + DU1) / 2), 0.14, 0.7, DU1 - DU0); wx(X0, X1, U0); wx(X0, X1, U1); box(WD, (XI + X1) / 2, 1.6, Zu((U0 + U1) / 2), X1 - XI, 3.2, U1 - U0 - 0.3);
-            box(0x1c1218, (X0 + X1) / 2, WH2 + 0.05, Zu((U0 + U1) / 2), X1 - X0 + 0.16, 0.1, U1 - U0 + 0.16); box(TRIM2, (X0 + X1) / 2, WH2 + 0.1, Zu((U0 + U1) / 2), X1 - X0 + 0.2, 0.03, U1 - U0 + 0.2);
-            box(TRIM2, X0 - 0.09, 1.6, Zu(DU0 - 0.03), 0.07, 3.2, 0.07); box(TRIM2, X0 - 0.09, 1.6, Zu(DU1 + 0.03), 0.07, 3.2, 0.07);
-            wallSign("RESTROOMS", "#eef6ff", "#9fd0ff", 2.0, 0.5, X0 - 0.12, 2.88, Zu((DU0 + DU1) / 2), -Math.PI / 2, 76);
+            // the doorway in the hall's wall: a brass frame through its whole thickness, a threshold, the sign over it, a plant on each side
+            [DU0 - 0.07, DU1 + 0.07].forEach(function (u) { box(TRIM2, X0 - 0.16, WCR.h / 2 + 0.07, Zu(u), 0.5, WCR.h + 0.14, 0.14); });
+            box(TRIM2, X0 - 0.16, WCR.h + 0.07, Zu((DU0 + DU1) / 2), 0.5, 0.14, DU1 - DU0); box(TRIM2, X0 - 0.13, 0.025, Zu((DU0 + DU1) / 2), 0.44, 0.05, DU1 - DU0);
+            box(0x14101a, X0 - 0.15, 3.0, Zu((DU0 + DU1) / 2), 0.1, 0.54, 2.04);
+            wallSign("RESTROOMS", "#eef6ff", "#9fd0ff", 2.0, 0.5, X0 - 0.21, 3.0, Zu((DU0 + DU1) / 2), -Math.PI / 2, 76);
+            [DU0 - 0.95, DU1 + 0.95].forEach(function (u, k) { plantBroad(55.15, 0.55, Zu(u), 0.7, 11 + k); cyl(0xd8d0c4, 55.15, 0.28, Zu(u), 0.26, 0.55, true, 16); solidR(54.89, 55.41, u - 0.26, u + 0.26); });
             // ---- inside: real meshes ----
             var RG = new T.Group(); hall.add(RG);
             function cvT2(w, h, fn) { var c = makeCanvas(w, h); fn(c.getContext("2d"), w, h); var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
@@ -9189,7 +9194,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             wallSeg(IX1 - 0.01, FCU, FD, "u", -Math.PI / 2);
             wallSeg(FCX, IU0 + 0.01, FW, "x", Math.PI); wallSeg(FCX, IU1 - 0.01, FW, "x", 0);
             // ---- the vanity on the south wall: floating walnut cabinet, marble top, three bowl basins with brass taps, the mirror above ----
-            var VX0 = 48.2, VX1 = 53.6, VCX = (VX0 + VX1) / 2, VL = VX1 - VX0, VD = 0.6, VU = IU0 + VD / 2;
+            var VX0 = 48.2 + SX, VX1 = 53.6 + SX, VCX = (VX0 + VX1) / 2, VL = VX1 - VX0, VD = 0.6, VU = IU0 + VD / 2;
             pm(new T.BoxGeometry(VL - 0.04, 0.44, VD - 0.06), mWal, VCX, 0.62, VU - 0.02);
             pm(new T.BoxGeometry(VL, 0.05, VD), mMarb, VCX, 0.865, VU);
             pm(new T.BoxGeometry(VL - 0.1, 0.012, 0.012), mBrass, VCX, 0.4, IU0 + VD - 0.07);
@@ -9208,13 +9213,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             WCMIR.box = { x0: IX0, x1: IX1, u0: IU0, u1: IU1 };   // v290: the camera keeps to this side of the walls
             WCMIR.setup(mir, function (lx, u) { return lx > X0 && lx < XI && u > U0 && u < U1; }, function (lx, u) { return lx > X0 - 7 && lx < XI && u > U0 - 3 && u < U1 + 3; }, MW, MH);   // v282: start drawing a few metres before the door
             // hand dryer and a soap-free towel shelf on the east wall by the vanity; tall plants in two corners; a slim bin
-            pm(new T.BoxGeometry(0.16, 0.32, 0.26), mChrome, IX1 - 0.09, 1.25, 3.6); pm(new T.BoxGeometry(0.02, 0.04, 0.14), mDark, IX1 - 0.18, 1.1, 3.6);
+            pm(new T.BoxGeometry(0.16, 0.32, 0.26), mChrome, IX1 - 0.09, 1.25, 3.6 + SU); pm(new T.BoxGeometry(0.02, 0.04, 0.14), mDark, IX1 - 0.18, 1.1, 3.6 + SU);
             plantBroad(IX0 + 0.45, 0.5, Zu(IU0 + 0.5), 0.6, 4); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU0 + 0.5), 0.24, 0.5, true, 16);
             plantBroad(IX0 + 0.45, 0.5, Zu(IU1 - 0.5), 0.6, 7); cyl(0xd8d0c4, IX0 + 0.45, 0.26, Zu(IU1 - 0.5), 0.24, 0.5, true, 16);
-            pm(new T.CylinderGeometry(0.15, 0.13, 0.5, 20), mChrome, IX1 - 0.25, 0.3, 5.3);
+            pm(new T.CylinderGeometry(0.15, 0.13, 0.5, 20), mChrome, IX1 - 0.25, 0.3, 5.3 + SU);
             // ---- v288: four wall-hung urinals (one smooth porcelain cup per urinal, a lathe turned to face the room and tipped up a little,
             // a thick rounded rim, a darker inside, a chrome drain, a concealed chrome flush plate with a sensor and a short spud), rounded frosted glass dividers ----
-            var URX = [48.5, 49.75, 51.0, 52.25];
+            var URX = [48.5 + SX, 49.75 + SX, 51.0 + SX, 52.25 + SX];
             var urP = [[0.001, 0], [0.3, 0.012], [0.56, 0.05], [0.76, 0.13], [0.9, 0.27], [0.98, 0.46], [1.0, 0.66], [0.995, 0.84], [0.975, 0.93], [0.94, 0.985], [0.895, 1.0], [0.855, 0.975], [0.84, 0.92], [0.82, 0.8], [0.77, 0.6], [0.66, 0.4], [0.48, 0.24], [0.26, 0.15], [0.001, 0.12]].map(function (p) { return new T.Vector2(p[0], p[1]); });
             var urG = new T.LatheGeometry(urP, 56);
             (function () { var pa = urG.attributes.position, NP = urP.length; for (var q = 0; q < pa.count; q++) { var s = -pa.getZ(q); pa.setY(q, pa.getY(q) * (1 - 0.5 * (s + 1) / 2)); if (q % NP >= 8 && s > 0) pa.setZ(q, -s * (1 - 0.5 * s)); } })();   // slanted front (the bottom sticks out, the top hugs the wall) and a hood: the opening's top edge sits lower than the shell
@@ -9240,7 +9245,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             });
             solidR(URX[0] - 0.3, URX[URX.length - 1] + 0.3, IU1 - 0.38, U1);
             // ---- four walnut stalls on the east wall with real doors (open a little when free, closed while in use) ----
-            var SF = 53.1, SU0 = 6.4, SWD = 1.7, NS = 4, PH = 1.95, PY = 0.15 + PH / 2, DW2 = 0.8;
+            var SF = 53.1 + SX, SU0 = 6.4 + SU, SWD = 1.7, NS = 4, PH = 1.95, PY = 0.15 + PH / 2, DW2 = 0.8;
             for (i = 0; i <= NS; i++) { var bu = SU0 + i * SWD; pm(new T.BoxGeometry(IX1 - SF, PH, 0.035), mWal, (SF + IX1) / 2, PY, bu); solidR(SF, XI, bu - 0.04, bu + 0.04); }
             for (i = 0; i < NS; i++) {
               var su0 = SU0 + i * SWD, su1 = su0 + SWD, cu = (su0 + su1) / 2, side = (SWD - DW2) / 2;
@@ -9261,7 +9266,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               // v288: the stalls are not a station any more (the user: the doors must not be pressable); the doors just stand ajar
             }
             // the rest of the solid things: the vanity
-            solidR(VX0 - 0.05, VX1 + 0.05, U0, IU0 + VD + 0.04); solidR(X0 - 0.12, X0 + 0.12, U0, DU0); solidR(X0 - 0.12, X0 + 0.12, DU1, U1); solidR(X0, X1, U0 - 0.12, U0 + 0.12); solidR(X0, X1, U1 - 0.12, U1 + 0.12); solidR(XI - 0.05, X1, U0, U1);
+            solidR(VX0 - 0.05, VX1 + 0.05, U0, IU0 + VD + 0.04); solidR(X0 - 0.4, X0 + 0.12, U0, DU0); solidR(X0 - 0.4, X0 + 0.12, DU1, U1); solidR(X0, XI + 1, U0 - 0.12, U0 + 0.12); solidR(X0, XI + 1, U1 - 0.12, U1 + 0.12); solidR(XI - 0.05, XI + 1, U0, U1);
           })();
           // the secret shop, tucked into the far corner of the casino (back wall, east corner): a small velvet kiosk (scBooth) with a seller in a tan coat. E opens it.
           (function () {
@@ -10446,7 +10451,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             for (var bu = 0; bu <= cd; bu += 8) [-1, 1].forEach(function (q2) { box(0xf0ece2, q2 * (NV + (HW - NV) / 2), H - 0.575, Zu(bu), HW - NV - 0.5, 0.03, 0.05, 0, true); });
             for (var bx = NV; bx <= HW; bx += 8) [-1, 1].forEach(function (q3) { box(0xf0ece2, q3 * bx, H - 0.575, z0 - cd / 2, 0.05, 0.03, cd - 0.5, 0, true); });
-            [-1, 1].forEach(function (q4) { box(0x6fd8ff, q4 * (HW - 0.34), 0.07, z0 - cd / 2, 0.08, 0.05, cd - 1, 0, true); box(0x6fd8ff, q4 * 8.0, 0.075, z0 - cd / 2, 0.06, 0.04, cd - 1, 0, true); });
+            [-1, 1].forEach(function (q4) { lowStrip(0x6fd8ff, q4, HW - 0.34, 0.07, 0.08, 0.05, true, 0.5); box(0x6fd8ff, q4 * 8.0, 0.075, z0 - cd / 2, 0.06, 0.04, cd - 1, 0, true); });
             box(0x6fd8ff, 0, 0.07, z0 - cd + 0.34, cw - 1, 0.05, 0.08, 0, true);
           })();
           // v248: the plants, all in one mesh
@@ -15936,8 +15941,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           var dist = 3.9 * Math.cos(py * 0.55), cxp = 0, czp = 0, cyp = Math.max(0.45, hy + 0.75 - py * 2.6);
           var kf = 0.15;
           // v290: the camera never goes through the restroom walls: the camera spot must be on the same side (inside / outside) as you
-          function wcSide(x, z) { var B = WCMIR.box; if (!B || !hallFlag) return 2; var lx = EXIT_Z - z, u = -x - XEND; if (lx > B.x0 + 0.22 && lx < B.x1 - 0.22 && u > B.u0 + 0.22 && u < B.u1 - 0.22) return 1; if (lx < B.x0 - 0.4 || lx > B.x1 + 1.3 || u < B.u0 - 0.4 || u > B.u1 + 0.4) return -1; return 0; }
-          var wcMe = wcSide(me.x, me.z), wcHit = false; function wcCamBlock(x, z) { var b = wcMe !== 0 && wcMe !== 2 && wcSide(x, z) !== wcMe; if (b) wcHit = true; return b; }
+          function wcSide(x, z) { var B = WCMIR.box; if (!B || !hallFlag) return 2; var lx = EXIT_Z - z, u = -x - XEND; if (lx > B.x0 + 0.22 && lx < B.x1 - 0.22 && u > B.u0 + 0.22 && u < B.u1 - 0.22) return 1; if (lx < B.x0 - 0.65 || lx > B.x1 + 1.3 || u < B.u0 - 0.4 || u > B.u1 + 0.4) return -1; return 0; }
+          var wcMe = wcSide(me.x, me.z), wcHit = false; function wcCamBlock(x, z) { var b = wcMe === 1 && wcSide(x, z) !== 1; if (b) wcHit = true; return b; }
           for (var kk = 1; kk > 0.15; kk -= 0.1) {
             cxp = me.x + bsx * dist * kk + rrx * 0.6 * kk; czp = me.z + bsz * dist * kk + rrz * 0.6 * kk;
             var inDesk = Math.abs(cxp - BANKX) < 4.3 && Math.abs(czp - BANKZ) < 1.7 && cyp < 1.5, inPed = Math.hypot(cxp - LBX, czp - LBZ) < 0.8 && cyp < 1.5;
@@ -15949,11 +15954,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (kf < cam.kk) cam.kk = kf; else cam.kk += (kf - cam.kk) * (1 - Math.exp(-dtc * 9));
           if (!cam.sm) cam.sm = { y: cyp };
           cam.sm.y += (cyp - cam.sm.y) * (1 - Math.exp(-dtc * 20));
-          var inCor = exitOpen[-1] && me.x < -(XMAX - 0.35) && Math.abs(me.z - EXIT_Z) < (me.x < -(XEND - 0.2) ? CAS_W / 2 : 1.5), tpx, tpz;
+          var inCor = exitOpen[-1] && me.x < -(XMAX - 0.35) && (me.x < -(XEND - 0.2) ? me.z - EXIT_Z < CAS_W / 2 && EXIT_Z - me.z < WCR.x1 : Math.abs(me.z - EXIT_Z) < 1.5), tpx, tpz;
           if (inCor) {
             tpx = clamp(me.x + bsx * dist * cam.kk, -(guardPassed ? XEND + CAS_D - 0.5 : XROOM), XMAX + 0.5);
             var cz0 = me.z + bsz * dist * cam.kk;
-            if (-tpx < XEND - 0.2 && (-me.x < XEND + 0.2 || Math.abs(cz0 - EXIT_Z) < 1.3)) tpz = clamp(cz0, EXIT_Z - 1.4, EXIT_Z + 1.4); else {   /* v291: from the hall the camera goes into the corridor only through the doorway (it went through the entrance wall) */ tpz = clamp(cz0, EXIT_Z - CAS_W / 2 + 0.4, EXIT_Z + CAS_W / 2 - 0.4); if (Math.abs(tpz - EXIT_Z) > 1.3 && -tpx < XEND + 0.4) tpx = -(XEND + 0.4); }
+            if (-tpx < XEND - 0.2 && (-me.x < XEND + 0.2 || Math.abs(cz0 - EXIT_Z) < 1.3)) tpz = clamp(cz0, EXIT_Z - 1.4, EXIT_Z + 1.4); else {   /* v291: from the hall the camera goes into the corridor only through the doorway (it went through the entrance wall) */ tpz = clamp(cz0, EXIT_Z - (wcMe === 0 || wcMe === 1 ? WCR.x1 - 0.3 : CAS_W / 2 - 0.4), EXIT_Z + CAS_W / 2 - 0.4); if (wcMe === 0 && EXIT_Z - tpz > CAS_W / 2 - 0.4) { var inW = EXIT_Z - tpz < WCR.x0 + 0.25; tpx = -(XEND + clamp(-tpx - XEND, (inW ? WCR.d0 : WCR.u0) + 0.25, (inW ? WCR.d1 : WCR.u1) - 0.25)); }   /* you stand in the restroom doorway: the camera behind you may be in the room or in the doorway, never in the wall */ if (Math.abs(tpz - EXIT_Z) > 1.3 && -tpx < XEND + 0.4) tpx = -(XEND + 0.4); }
           } else if (me.inLobby && LOB3) { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, LOB3.x0 - 0.3, LOB3.x1 + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, LOB3.z0 - 0.3, LOB3.z1 + 0.3); }   // v248: in the lobby the camera stays on the terrace (it used to be held inside the studio's walls, far away)
           else { tpx = clamp(me.x + bsx * dist * cam.kk + rrx * 0.6 * cam.kk, XMIN - 0.5, XMAX + 0.5); tpz = clamp(me.z + bsz * dist * cam.kk + rrz * 0.6 * cam.kk, ZMIN - 1.2, ZMAX + 1.6); }
           if (wcMe === 1) { var WB = WCMIR.box, wl = clamp(EXIT_Z - tpz, WB.x0 + 0.25, WB.x1 - 0.25), wu = clamp(-tpx - XEND, WB.u0 + 0.25, WB.u1 - 0.25); tpz = EXIT_Z - wl; tpx = -(wu + XEND); }   // v290: inside the restroom the camera stays inside
@@ -20422,7 +20427,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function wall(x, z, map) {   // map: the real shapes are known, only the ends of the room count here. -> null = free, or { h: how high the thing in the way is, nx, nz: the way out }
       if (me && me.inLobby && world.lobbyInfo) { var LB = world.lobbyInfo(), b = null; if (!LB) return null; if (!map) LB.cols.forEach(function (c) { var dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < c.r && (!b || (c.h || 1.2) > b.h)) b = { h: c.h || 1.2, nx: dx / (d || 1), nz: dz / (d || 1) }; }); if (!b && (x < LB.x0 - 0.4 || x > LB.x1 + 0.4 || z < LB.z0 - 0.4 || z > LB.z1 + 0.4)) return { h: -1.1, nx: 0, nz: 0, out: 1 }; return b; }
       var u = -x - XEND, dz2 = z - EXIT_Z;
-      if (u > 0.15) { if (Math.abs(dz2) > CAS_W / 2 - 0.35) return { h: 99, nx: 0, nz: -Math.sign(dz2) }; if (u > CAS_D - 0.5) return { h: 99, nx: 1, nz: 0 }; if (map) return null; var s = world.gearSolid(-dz2, u, 0.08); return s ? { h: s.h, nx: -s.nu, nz: -s.nx } : null; }
+      if (u > 0.15) { var wcu = dz2 < 0 && -dz2 < WCR.x1 - 0.12 && u > WCR.u0 + 0.12 && u < WCR.u1 - 0.12 && (-dz2 > WCR.x0 + 0.1 || (u > WCR.d0 + 0.1 && u < WCR.d1 - 0.1)); if (!wcu && Math.abs(dz2) > CAS_W / 2 - 0.35) return { h: 99, nx: 0, nz: -Math.sign(dz2) }; if (u > CAS_D - 0.5) return { h: 99, nx: 1, nz: 0 }; if (map) return null; var s = world.gearSolid(-dz2, u, 0.08); return s ? { h: s.h, nx: -s.nu, nz: -s.nx } : null; }
       if (u > -0.1) return Math.abs(dz2) > 1.35 ? { h: 99, nx: me.x < x ? 1 : -1, nz: 0 } : null;
       if (x < XMIN - 0.2) return Math.abs(dz2) > 1.35 ? { h: 99, nx: x > XMIN - 0.5 ? 1 : 0, nz: -Math.sign(dz2) } : null;
       if (x > XMAX + 0.2) return { h: 99, nx: -1, nz: 0 }; if (z < ZMIN - 0.2) return { h: 99, nx: 0, nz: 1 }; if (z > ZMAX + 0.2) return { h: 99, nx: 0, nz: -1 }; return null;
