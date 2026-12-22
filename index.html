@@ -14073,7 +14073,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var m = new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
         m.rotation.x = -Math.PI/2; m.position.y = .013; m.userData.ns = 1; parent.add(m);
       }
-      var car = new T.Group(); car.position.set(LX + 11, 0, LZ + 13); car.rotation.y = 0.15; g.add(car);
+      // Park parallel to the terrace edge. Both collision centres follow the same axis.
+      var car = new T.Group(); car.position.set(LX + 11, 0, LZ + 13); g.add(car);
       // Two-seat fastback. The sills, wheel openings and shoulder share the same stations as the hood.
       (function () {
         var v = vehicleKit(car), PI = Math.PI, red=0xe21a29, ruby=0xa50921, seal=0x131320, alloy=0xd6d4ce, graphite=0x333342;
@@ -14081,22 +14082,37 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         function ease(x) { x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
         function mix(a,b,t) { return a+(b-a)*t; }
         function hump(x,w) { return Math.exp(-x*x/(w*w)); }
-        function width(x) { return .942+.086*hump(x+1.45,.7)+.062*hump(x-1.4,.66)-.077*ease((x-1.78)/.63)-.036*ease((-x-1.93)/.43); }
-        function bonnet(x) { return .805-.268*ease((x-.63)/1.93)+.045*ease((-x-.45)/1.1)-.048*ease((-x-2)/.36); }
-        function shoulder(x) { return .744+.182*hump(x+1.43,.78)+.16*hump(x-1.47,.67)-.237*ease((x-1.7)/.74)+.019*ease(-x-1.6); }
+        // Use a continuous belt line under the windows. Round the nose and tail only
+        // beyond the wheel openings, keeping each arch concentric with its axle.
+        function width(x) {
+          return .963+.064*hump(x+1.45,.82)+.044*hump(x-1.4,.81)
+            -.103*ease((x-1.79)/.69)-.062*ease((-x-1.87)/.57);
+        }
+        function bonnet(x) {
+          return .849+.033*ease((-x-.17)/1.2)-.05*ease((-x-1.83)/.61)-.28*ease((x-.73)/1.92);
+        }
+        function shoulder(x) {
+          var belt=.88-.033*x;
+          var tail=mix(belt,.938-.114*ease((-x-1.51)/.96),ease((-x-1.15)/.39));
+          var front=.912-.318*ease((x-1.49)/1.02);
+          return mix(tail,front,ease((x-.77)/.69));
+        }
         function deck(x,t) {
-          var u=Math.abs(t), f=ease((u-.42)/.42), roll=ease((u-.86)/.14);
-          return [x+(.137*ease((-x-1.9)/.44)-.256*ease((x-1.84)/.54))*Math.pow(u,3),
-            mix(bonnet(x),shoulder(x),f)-.045*roll+.016*hump(u-.56,.047)*ease(x-.2)-.024*hump(u-.41,.18)*ease(x-.25),
-            t*width(x)];
+          var u=Math.abs(t), f=ease((u-.26)/.57), roll=ease((u-.85)/.15);
+          var tip=.129*ease((-x-1.9)/.44)-.178*ease((x-1.9)/.48);
+          var crease=(.012*hump(u-.61,.078)-.013*hump(u-.425,.14))*ease((x-.54)/.6);
+          return [x+tip*Math.pow(u,3),mix(bonnet(x),shoulder(x),f)-.041*roll+crease,t*width(x)];
         }
         function hem(x) {
           var dx=Math.abs(Math.abs(x)-axle);
           return dx<=arch ? cy+Math.sqrt(Math.max(0,arch*arch-dx*dx)) : mix(cy,.18,ease((dx-arch)/.073));
         }
         function side(x,t,q) {
-          var p=deck(x,q), b=hem(x), a=p[1]-b, d=Math.min(1,a/.39);
-          return [p[0],p[1]-t*a,q*(width(x)+.023*Math.sin(Math.PI*t)-d*(.079*ease((t-.28)/.55)+.041*hump(t-.72,.23)*hump(x+.32,.71))+.018*ease((t-.84)/.16))];
+          var p=deck(x,q), a=p[1]-hem(x), drop=t*a;
+          // Section depth is in metres so the paint does not pinch above a tyre.
+          var swell=.021*Math.sin(Math.PI*Math.min(1,drop/.44));
+          var tuck=.074*ease((drop-.14)/.418)+.045*hump(drop-.421,.129)*hump(x+.42,.65);
+          return [p[0],p[1]-drop,q*(width(x)+swell-tuck+.014*ease((drop-.535)/.103))];
         }
         var stations=[rear,nose];
         [-axle,axle].forEach(function (x) {
@@ -14107,11 +14123,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         stations.sort(function(a,b){return a-b;});
         var count=stations.length-1;
         function at(u) { return stations[Math.round(u*count)]; }
-        v.panel(count,40,function (u,t) { return deck(at(u),2*t-1); },red,"paint",true);
+        v.panel(count,48,function (u,t) { return deck(at(u),2*t-1); },red,"paint",true);
         v.box(0,.177,0,4.31,.086,1.28,seal);
-        function trail(n,fn,r,c,f) { var pts=[]; for (var i=0;i<=n;i++) pts.push(fn(i/n)); v.line(pts,r,c,f); }
+        // Each trim path is already sampled at the resolution of the adjoining panels.
+        function trail(n,fn,r,c,f) {
+          var points=[];
+          for(var i=0;i<=n;i++) points.push(new T.Vector3().fromArray(fn(i/n)));
+          v.put(new T.TubeGeometry(new T.CatmullRomCurve3(points),n,r,6,false),c,f);
+        }
         [-1,1].forEach(function (q) {
-          v.panel(count,12,function (u,t) { return side(at(u),t,q); },red,"paint",q>0);
+          v.panel(count,14,function (u,t) { return side(at(u),t,q); },red,"paint",q>0);
           v.panel(count,1,function (u,t) { var p=side(at(u),1,q); return [p[0],p[1]-.012*t,p[2]-q*t*.352]; },seal,null,q>0);
           // Inset underbody, sill blades and dark inner wheel housings.
           v.box(q*axle,.344,0,.838,.39,1.264,0x100e18);
@@ -14119,58 +14140,96 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var x=at(u),p=side(x,1,q);
             return [p[0],mix(p[1]-.012,.164,t),p[2]-q*.352];
           },seal);
-          v.panel(30,3,function (u,t) { var x=mix(-.976,.976,u),p=side(x,1,q); return [x,.119+.085*t+.051*Math.pow(1-u,5),p[2]+q*(.046-.044*t)]; },graphite,"metal",q<0);
-          trail(20,function (u) { var x=mix(-.946,.945,u);return [x,.19+.068*Math.pow(1-u,5),side(x,1,q)[2]+q*.025]; },.014,red,"paint");
+          function sill(u) { return .158+.031*Math.pow(1-u,4)+.012*Math.pow(u,4); }
+          v.panel(32,3,function (u,t) {
+            var x=mix(-.975,.975,u),p=side(x,1,q);
+            return [x,.13+t*(sill(u)+.044-.13),p[2]+q*(.041-.036*t)];
+          },graphite,"metal",q<0);
+          trail(28,function (u) {
+            var x=mix(-.975,.975,u); return [x,sill(u)+.045,side(x,1,q)[2]+q*.012];
+          },.013,ruby,"paint");
+          // A narrow rolled return picks up the light on each circular wheel opening.
+          [-axle,axle].forEach(function (cx) {
+            trail(44,function (u) {
+              var p=side(cx-arch*Math.cos(PI*u),1,q);
+              return [p[0],p[1]+.006,p[2]+q*.002];
+            },.009,red,"paint");
+          });
           // Draw the intake and door reveal directly on the sculpted side, including its concavity.
           function skin(x,t,h) { var p=side(x,t,q);p[2]+=q*h;return p; }
-          v.panel(16,8,function (u,t) {
-            return skin(mix(-.925+.06*t,-.27-.46*t,u),mix(.23+.13*u,.91-.51*u,t),.006);
-          },seal,null,q>0);
-          trail(9,function(u){return skin(-.924+.057*u,.23+.67*u,.016);},.017,ruby,"paint");
-          trail(13,function(u){return skin(-.922+.654*u,.23+.132*u,.012);},.011,red,"paint");
-          v.line([[-.83,.02],[-.75,.153],[-.27,.393],[-.45,.75],[-.4,.864],[.38,.864],[.68,.77],[.762,.44],[.735,.12],[.67,.02]].map(function(p){return skin(p[0],p[1],.004);}),.005,0x570b1a);
-          v.box(-.465,.664,q*(width(-.465)+.018),.17,.031,.021,seal,null,.022,q*-.102);
-          v.box(-.465,.671,q*(width(-.465)+.032),.135,.012,.014,alloy,"metal",.022,q*-.102);
+          function intake(u,t,h) {
+            return skin(mix(-.907+.082*t,-.33-.465*t,u),mix(.28+.109*u,.866-.44*u,t),h);
+          }
+          v.panel(16,10,function(u,t){return intake(u,t,.007);},seal,null,q>0);
+          trail(12,function(t){return intake(0,t,.012);},.014,ruby,"paint");
+          trail(13,function(u){return intake(u,0,.011);},.01,red,"paint");
+          // Fit the shut line in panel coordinates before projecting it over the waist.
+          var gap=new T.CatmullRomCurve3([[-.781,0],[-.725,.172],[-.64,.233],[-.365,.297],
+            [-.27,.367],[-.294,.482],[-.406,.727],[-.373,.83],[-.157,.862],[.404,.862],
+            [.626,.811],[.723,.662],[.758,.372],[.724,.138],[.662,0]].map(function(p){
+              return new T.Vector3(p[0],p[1],0);
+            }));
+          trail(68,function(u){var p=gap.getPointAt(u);return skin(p.x,p.y,.004);},.0045,0x570b1a);
+          trail(6,function(u){return skin(-.592+.166*u,.159,.006);},.016,seal);
+          trail(6,function(u){return skin(-.583+.148*u,.154,.018);},.007,alloy,"metal");
           // Hood swages and swept projector housings with two separate daylight strips.
           function top(x,t,h) { var p=deck(x,t*q);p[1]+=h;return p; }
           trail(16,function (u) {return top(1.069+1.168*u,.54-.145*u,.004);},.005,0x880d19);
-          v.panel(16,9,function (u,t) {
-            return top(mix(2.298-.097*t,2.166-.278*t,u),mix(.49+.31*u,.92-.016*u,t),.011);
-          },0x131525,"glass");
-          [.16,.4].forEach(function (u) {
-            trail(12,function (t) {return top(mix(2.298-.097*t,2.166-.278*t,u),mix(.49+.31*u,.92-.016*u,t),.024);},.012,0xe2faff,"lit");
+          function lamp(u,t,h) {
+            return top(mix(2.307-.09*t,2.164-.331*t,u),mix(.472+.274*u,.926-.015*u,t),h);
+          }
+          v.panel(16,12,function(u,t){return lamp(u,t,.009);},0x131525,"glass",q>0);
+          [.18,.53].forEach(function (u) {
+            trail(12,function (t) {return lamp(u,.09+.775*t,.019);},.009,0xe2faff,"lit");
           });
-          trail(9,function (u) {return top(2.2-.273*u,.906,.023);},.01,0xd6f4ff,"lit");
+          trail(12,function (u) {return lamp(.115+.797*u,.84,.019);},.009,0xd6f4ff,"lit");
           for (var sl=0;sl<5;sl++) {
             var xx=-1.72-sl*.079;
             trail(6,function(t){return top(xx-.026*t,.09+.403*t,.008);},.014,seal);
           }
         });
-        // A continuous wrap of smoked glass. The curved pillars follow the windscreen to the belt.
-        function canopy(t,b,h) {
-          var ab=Math.abs(b), z=ab*.826*(1-.2*ease(t/.345)+.185*ease((t-.675)/.325));
-          var x=mix(-1.744+.256*ab*ab,1.147-.34*ab*ab,t);
-          var y=deck(x,z/width(x))[1]-.017;
-          var k=Math.pow(Math.max(0,Math.sin(PI*t)),1.26);
-          y=mix(y,1.304-.08*ab*ab-.026*Math.pow(ab,8),k);
-          return [x,y+h,z*b/(ab||1)];
+        // The roof and all four windows follow the same crown. The wrap across the
+        // windscreen softens at its corners without bowing the bottom of the side glass.
+        var roofRear=23/64, roofFront=39/64, roofSpan=roofFront-roofRear;
+        function roofCurve(a,start,end,slope0,slope1) {
+          return mix(start,end,ease(a))+a*(1-a)*(slope0*(1-a)-slope1*a);
         }
-        v.panel(48,32,function (t,u) {return canopy(t,2*u-1,0);},0x0e1827,"glass",true);
-        v.panel(14,24,function (t,u) { return canopy(.337+t*.256,u*2-1,.008); },red,"paint",true);
+        function canopy(t,b,h) {
+          var bb=b*b, x0=-1.702+.328*bb, x1=1.113-.252*bb;
+          var w=.702+.107*(1-ease(t/.399))+.105*ease((t-.603)/.397);
+          var x=mix(x0,x1,t), z=b*w, crown=1.312-.069*bb-.015*Math.pow(bb,4);
+          var ya=deck(x0,b*.809/width(x0))[1]-.006;
+          var yb=deck(x1,b*.807/width(x1))[1]-.006;
+          var y;
+          if(t<roofRear) {
+            y=roofCurve(t/roofRear,ya,crown-.024,.29,.096*roofRear/roofSpan);
+          } else if(t>roofFront) {
+            y=roofCurve((1-t)/(1-roofFront),yb,crown-.024,.454,.096*(1-roofFront)/roofSpan);
+          } else {
+            var a=(t-roofRear)/roofSpan;
+            y=crown-.024+.096*a*(1-a);
+          }
+          return [x,y+h,z];
+        }
+        v.panel(64,32,function (t,u) {return canopy(t,2*u-1,0);},0x0e1827,"glass",true);
+        v.panel(16,32,function (t,u) {return canopy(roofRear+t*roofSpan,u*2-1,.006);},red,"paint",true);
         [-1,1].forEach(function(q) {
           function windowPt(t,u) {
-            var p=canopy(t,q,0), d=deck(p[0],q*.937);
-            return [p[0],mix(p[1],d[1]-.024,u),mix(p[2],d[2],u)+q*.014*Math.sin(PI*u)];
+            var p=canopy(t,q,0), d=deck(p[0],q*.934);
+            return [p[0],mix(p[1],d[1]-.006,u),mix(p[2],d[2],u)+q*.009*Math.sin(PI*u)];
           }
-          v.panel(48,10,windowPt,0x0f1a2a,"glass",q>0);
-          trail(38,function (t) {return canopy(t,q,.002);},.032,red,"paint");
-          trail(30,function(t){return windowPt(t,.91);},.013,seal);
-          v.panel(16,10,function(u,t){var p=windowPt(mix(.08+.27*(1-t),.417,u),t); p[2]+=q*.012;return p;},red,"paint",q>0);
-          trail(6,function(u){var p=windowPt(.432,u); p[2]+=q*.007; return p;},.019,seal);
+          v.panel(64,10,windowPt,0x0f1a2a,"glass",q>0);
+          trail(48,function(t){return canopy(t,q,.001);},.026,red,"paint");
+          trail(36,function(t){return windowPt(t,.961);},.011,seal);
+          v.panel(16,12,function(u,t){
+            var p=windowPt(mix(mix(roofRear,.063,t),.421,u),t);
+            p[2]+=q*.008; return p;
+          },red,"paint",q>0);
+          trail(10,function(u){var p=windowPt(.431-.019*u,u);p[2]+=q*.006;return p;},.016,seal);
           var base=windowPt(.797,.82);
-          v.line([base,[.515,.879,q*1.05]],.027,seal);
-          v.oval(.505,.898,q*1.08,.094,.056,.132,red,"paint",.16);
-          v.oval(.448,.897,q*1.084,.051,.041,.107,seal,"glass");
+          v.line([base,[.515,.938,q*1.05]],.027,seal);
+          v.oval(.505,.962,q*1.08,.094,.056,.132,red,"paint",.16);
+          v.oval(.448,.961,q*1.084,.051,.041,.107,seal,"glass");
         });
         // End caps use the same rounded corners as the deck and fenders.
         [-1,1].forEach(function (end) {
@@ -14178,9 +14237,19 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var x=end>0?nose:rear, a=deck(x,t), b=side(x,u,1);
             return [a[0]+end*(h+.042*Math.sin(PI*u)*(1-t*t)),mix(a[1],.18,u),t*b[2]];
           }
-          v.panel(40,12,function (s,t) {return face(s*2-1,t,0);},red,"paint",end<0);
-          v.panel(40,2,function (s,t) { var p=face(s*2-1,1,.06);return [p[0]-end*t*.39,.132,p[2]*1.052];},seal);
-          v.panel(40,1,function (s,t) {var p=face(s*2-1,1,.06);return [p[0],.132+t*.067,p[2]*1.052];},graphite,"metal");
+          v.panel(48,14,function (s,t) {return face(s*2-1,t,0);},red,"paint",end<0);
+          // Close the splitter all the way back to the body, including the outer corners.
+          function lip(s,t,y) {
+            var p=face(s,1,.053);
+            return [p[0]-end*t*(.362-.174*s*s),y,p[2]*(1.049-.039*t)];
+          }
+          [.132,.197].forEach(function(y) {
+            v.panel(40,1,function(s,t){return lip(2*s-1,t,y);},seal);
+          });
+          v.panel(40,1,function(s,t){return lip(2*s-1,0,.132+t*.065);},graphite,"metal");
+          [-1,1].forEach(function(q){
+            v.panel(1,1,function(s,t){return lip(q,s,.132+t*.065);},graphite,"metal");
+          });
           function duct(a,b,c,d,t0,t1,col) {
             v.panel(20,5,function (s,t) { return face(mix(mix(a,b,s),mix(c,d,s),t),mix(t0,t1,t),.009); },col,null,end<0);
           }
@@ -14190,9 +14259,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             [-1,1].forEach(function(q) {
               duct(q*.51,q*.927,q*.65,q*.912,.292,.907,0x100f17);
               for (var j=0;j<3;j++) trail(5,function (t){return face(q*mix(.574+j*.033,.915,t),.459+j*.132,.024);},.012,0x48404a,"metal");
-              trail(9,function (u) {return face(q*(.488+.418*u),.136-.036*u,.014);},.014,0xe6faff,"lit");
+              trail(14,function (u) {
+                var s=q*(.494+.4*u), y=.53+.022*u, height=deck(nose,s)[1];
+                return face(s,(height-y)/(height-.18),.012);
+              },.011,0xe6faff,"lit");
             });
-            v.line([[2.245,.553,-.054],[2.313,.555,0],[2.245,.553,.054]],.011,0xffca63,"metal");
+            v.line([[-.054,2.245],[0,2.313],[.054,2.245]].map(function(p) {
+              var pt=deck(p[1],p[0]);pt[1]+=.009;return pt;
+            }),.009,0xffca63,"metal");
           } else {
             duct(-.944,.944,-.876,.876,.129,.425,0x211625);
             duct(-.873,.873,-.952,.952,.593,1,seal);
@@ -14245,7 +14319,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         });
         vehicleShade(car,6.48,3.19); v.finish();
       })();
-      cols.push({ x: LX + 12.29, z: LZ + 12.81, r: 1.25, h: 1.6, stepMat: "metal" }, { x: LX + 9.71, z: LZ + 13.19, r: 1.25, h: 1.6, stepMat: "metal" });
+      [1,-1].forEach(function (end) {
+        cols.push({ x: car.position.x + end*1.29, z: car.position.z, r: 1.25, h: 1.6, stepMat: "metal" });
+      });
       // parasols with two sunbeds each by the sea: a teak frame with slats and a raised back, one soft mattress that bends with it, a pillow; the parasol has
       // eight taut panels, a hanging scalloped edge, a little cap on top, wooden ribs and a stone foot. Everything is merged: one draw per material
       (function () {
