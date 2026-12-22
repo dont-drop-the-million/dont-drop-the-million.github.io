@@ -13154,28 +13154,30 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var sk = new T.Skeleton(bones), m = new T.SkinnedMesh(geo(P), vmSkinS), mi = new T.SkinnedMesh(geo(H), vmInkS);
         [m, mi].forEach(function (x) { x.frustumCulled = false; h.g.add(x); }); m.renderOrder = 2; mi.renderOrder = 1; h.g.updateMatrixWorld(true); m.bind(sk, m.matrixWorld); mi.bind(sk, mi.matrixWorld);
         rig.forEach(function (o, k) { o.position.copy(now[k][0]); o.quaternion.copy(now[k][1]); o.scale.copy(now[k][2]); });
-        // Cache a wider seated forearm on the same rig. The fingers and palm stay in place.
-        var freeSkin = m.geometry, freeInk = mi.geometry, seatSkin, seatInk;
-        h.tableArm = function (seated) {
-          if (seated && !seatSkin) {
-            var pos = P.slice(), norm = Q.slice(), edge = H.slice();
-            for (var j = 0; j < P.length; j += 3) {
-              if (P[j + 2] <= -0.04) continue;
-              var u = Math.min(1, (P[j + 2] + 0.04) / 0.172), blend = u * u * (3 - 2 * u);
-              var wide = 1 + 0.44 * blend, thick = 1 + 0.18 * blend;
-              pos[j] *= wide; pos[j + 1] *= thick;
-              // Transform normals with the taper and offset the black shell at constant thickness.
-              var nx = Q[j] / wide, ny = Q[j + 1] / thick;
-              var nz = Q[j + 2] - 6 * u * (1 - u) / 0.172 * (0.44 * P[j] * nx + 0.18 * P[j + 1] * ny);
-              var len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-              norm[j] = nx / len; norm[j + 1] = ny / len; norm[j + 2] = nz / len;
-              for (var a = j; a < j + 3; a++) edge[a] = pos[a] + norm[a] * 0.0058;
-            }
-            seatSkin = geo(pos, norm); seatInk = geo(edge, norm);
+        // Cache wider forearms on the same rig; the fingers and palm stay in place. "seat": at a table. "ball": a bare arm round the basketball,
+        // as full as the sleeve and swelling from the wrist up (the plain one is half as thick and looked like a stick; the user wants the same size with every shirt).
+        var fits = { free: [m.geometry, mi.geometry] };
+        function widen(z0, len, kw, kt) {
+          var pos = P.slice(), norm = Q.slice(), edge = H.slice();
+          for (var j = 0; j < P.length; j += 3) {
+            if (P[j + 2] <= z0) continue;
+            var u = Math.min(1, (P[j + 2] - z0) / len), blend = u * u * (3 - 2 * u);
+            var wide = 1 + kw * blend, thick = 1 + kt * blend;
+            pos[j] *= wide; pos[j + 1] *= thick;
+            // Transform normals with the taper and offset the black shell at constant thickness.
+            var nx = Q[j] / wide, ny = Q[j + 1] / thick;
+            var nz = Q[j + 2] - 6 * u * (1 - u) / len * (kw * P[j] * nx + kt * P[j + 1] * ny);
+            var len3 = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+            norm[j] = nx / len3; norm[j + 1] = ny / len3; norm[j + 2] = nz / len3;
+            for (var a = j; a < j + 3; a++) edge[a] = pos[a] + norm[a] * 0.0058;
           }
-          m.geometry = seated ? seatSkin : freeSkin;
-          mi.geometry = seated ? seatInk : freeInk;
+          return [geo(pos, norm), geo(edge, norm)];
+        }
+        h.armFit = function (k) {
+          if (!fits[k]) fits[k] = k === "seat" ? widen(-0.04, 0.172, 0.44, 0.18) : widen(-0.03, 0.34, 0.78, 0.95);
+          m.geometry = fits[k][0]; mi.geometry = fits[k][1]; h.armK = k;
         };
+        h.armK = "free"; h.tableArm = function (seated) { h.armFit(seated ? "seat" : "free"); };
         if (h.tablePose) h.tableArm(true);
         m.onBeforeRender = h.palm.onBeforeRender; h.hp.forEach(function (x) { x.visible = false; }); h.arm.scale.setScalar(1e-4); h.skin = m;   // the forearm is part of the one-piece hand now
       }).catch(function () { });
@@ -13314,7 +13316,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
        fingers follow the ball's surface), sp = finger spread, th / ta = thumb round the ball / away from the fingers, gap = palm off the ball.
        Written for the right hand; L.. poses are the left hand's own. H hold, D dribble, S set point (hand behind and under the ball), R release (wrist snaps
        over), F follow-through (relative to RB). All in camera space (x right, y up, -z forward). SB / RB = the ball at the set point / release */
-    var LB_HANDKF = { SET: 270, PUSH: 130, FOL: 760, BB: [0.03, -0.29, -0.95], SB: [0.07, 0.03, -0.82], RB: [0.06, 0.19, -0.98], DRO: [0.22, -0.02, 0.0], FX: [-0.015, 0.115],
+    var LB_HANDKF = { SET: 270, PUSH: 130, FOL: 760, BB: [0.03, -0.29, -0.95], SB: [0.07, 0.04, -0.93], RB: [0.06, 0.2, -1.02], DRO: [0.22, -0.02, 0.0], FX: [-0.015, 0.115],
       RH: { n: [0.97, -0.04, 0.22], f: [-0.12, 0.72, -0.68], e: [0.52, -0.85, -0.3], c: 1, sp: 1, th: 0.45, ta: 0.05, tj: 0, gap: 0 },
       LH: { n: [-0.97, -0.04, 0.22], f: [0.12, 0.72, -0.68], e: [-0.52, -0.85, -0.3], c: 1, sp: 1, th: 0.45, ta: 0.05, tj: 0, gap: 0 },
       RD: { n: [0.18, 0.81, 0.56], f: [-0.1, 0.55, -0.83], e: [0.56, -0.76, -0.15], c: 0.75, sp: 1.1, th: 0.15, ta: 0, tj: 0.25, gap: 0 },
@@ -15543,7 +15545,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix();   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
         /* v270: build the lobby-lit shaders now, under the loading screen, with the first-person hands shown for that moment: they hang out of
            view, so they were first drawn (and their shader built) when you picked up the ball or started walking, a short freeze */
-        try { var hv = vmHands.map(function (h) { var v = h.g.visible; h.g.visible = true; return v; }); renderer.compile(scene, camera); vmHands.forEach(function (h, i) { h.g.visible = hv[i]; }); } catch (e) { }
+        try { var hv = vmHands.map(function (h) { var v = h.g.visible; h.g.visible = true; if (h.armFit && !h.tablePose) { h.armFit("ball"); h.armFit("free"); } return v; }); renderer.compile(scene, camera); vmHands.forEach(function (h, i) { h.g.visible = hv[i]; }); } catch (e) { }
       }
       else { scene.fog.color.setHex(0x04050a); scene.background.setHex(0x04050a); hallFlag = null; }
       return LOB3;
@@ -16205,6 +16207,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // v251: the lobby basketball: both hands on its sides; a shot lifts it over the head; after the release the hands follow through
           var bHold = lobbyOn && BALL && BALL.held && settings.view !== "third", bFol = lobbyOn && BALL && !BALL.held && BALL.relT && t - BALL.relT < LB_HANDKF.FOL;
           h.ballCut(!!(bHold || bFol));
+          var fitK = (bHold || bFol) && !h.fabric.visible ? "ball" : "free"; if (h.armFit && !h.tablePose && h.armK !== fitK) h.armFit(fitK);
+          if (bHold || bFol) h.g.scale.setScalar(0.82);   /* round the ball every body has the same hands (the user) */
           if (bHold || bFol) {
             h.g.visible = true; var bp = vmBall ? vmBall.position : null, sk2 = BALL.shootT ? clamp((t - BALL.shootT) / 200, 0, 1) : 0;
             var KF = LB_HANDKF, side = h.s > 0 ? "R" : "L", pose, tS = BALL.shootT ? t - BALL.shootT : -1, BC3 = h.bc || (h.bc = new T.Vector3());
