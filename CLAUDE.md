@@ -417,3 +417,6 @@ Rebuilt the palm crowns with split, folded leaves and a gentle breeze shared by 
 
 ### 2026-12-22 · Restore the previous lobby trees
 The user preferred the fine palm leaflets and felt the broad split leaves looked too cartoonish. Restored the palms, distant trees and shrubs from 2888cec4, including the original leaf textures and shadows. Kept the updated flowers and grass. Verified the lobby builds with all 81 collision entries unchanged.
+
+### 2026-12-22 · Align the red lobby sports car
+Parked the coupe parallel to the terrace tiles. Smoothed the roof, beltline, fenders and door seams, aligned the lights and closed the bumper lips. Both collision circles follow the car at x ± 1.29 with the same z. Verified symmetry, wheel contact and the other 79 lobby colliders.
