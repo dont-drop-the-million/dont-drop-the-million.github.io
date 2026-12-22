@@ -462,3 +462,6 @@ The user (RTX 5080, 9800X3D, 480 Hz) sometimes saw 80-100 FPS. Found by measurin
 - The lobby's own shadow map (about 480 draws) is refreshed at most every 7.5 ms.
 - The automatic extra sharpness (`POST` SS) allowed 12 ms a picture (83 FPS). On fast screens the limit is 7 ms (steps up below 4.5); after a step down it tries again after a minute, three times at most.
 Lobby in three directions: 165 / 187 / 235 before, 226 / 368 / 275 after, with the user's own Chrome busy. Casino about 470, studio about 350: unchanged.
+
+## Glasses that sit on the face (2026-12-22)
+The user: the glasses do not sit well on the face. They were flat lenses floating up to 5 cm in front, with arms and bridge that did not touch the rims and arm ends stuck inside the ears. `buildGlasses` (called by `buildFaceExtras`) now fits them: each lens is centred on that face's own eye (`FACES` dx / dy / kw / kh) and bends 60% with the skin, 1.7 cm off it (the eye highlights reach 1.4 cm, do not go closer); the bridge and arms start inside the rims; each arm runs straight to the top of the ear and hooks down behind it. The same code makes the crowd version (`q`) and the dark ones (`dark`, Tony). Checked: 14 faces, 8 hairstyles, beards, character screen, guests and Tony at three distances.
