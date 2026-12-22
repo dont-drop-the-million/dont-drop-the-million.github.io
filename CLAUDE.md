@@ -435,3 +435,6 @@ The first `requestAnimationFrame` stamp after the loading freeze can be seconds 
 
 ## Restrooms behind the wall (2026-12-22)
 The user did not want to see the room as a box in the hall. The whole restroom moved behind the east wall (hall frame x 56.17..63.98, u 8.07..22.73) and the hall only shows a framed doorway in the wall (u 11..13, between two pillars). `WCR` (next to `CAS_W`) holds the room and doorway; the wall plane and its low strips (`lowStrip`) leave the opening. This is the only place where you go past `CAS_W / 2`: `limitMove`, `casinoAction`, `stepSurface`, the third-person camera and the throwing `wall()` all know `WCR`. Older notes with x 47..55.95 are history.
+
+## A used restroom (2026-12-22)
+The user: "a bit more realistic, a little pee, a bit of toilet paper on the floor, a bit smelly". One block in the restroom builder ("a used public restroom"): worn floor, three puddles with drips, shoe prints, a dropped roll with a tail, loose sheets, crumpled balls, three flies (`WCMIR.tick`, only near the room, silent). Nothing collides. The room's lights are strong: materials here need a colour near 0x9c-0xa3 or yellow turns neon and paper burns out to flat white.

@@ -9265,6 +9265,57 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               pm(new T.CylinderGeometry(0.06, 0.06, 0.12, 18), mChrome, IX1 - 0.07, 0.9, su0 + 0.25).rotation.z = Math.PI / 2;   // paper roll holder
               // v288: the stalls are not a station any more (the user: the doors must not be pressable); the doors just stand ajar
             }
+            // ---- a used public restroom (the user: "a bit more realistic, a little pee and toilet paper on the floor, a bit smelly"): worn floor, a few
+            // yellow puddles with drips and wet shoe prints, toilet paper, two paper towels that missed the bin, three small flies. Only pictures on the floor and tiny things: nothing blocks you
+            (function () {
+              var FY = 0.045, sd = 7, k;
+              function rn() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+              function decal(w, h, x, u, y, ry, tex, mat) { mat = mat || new T.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, emissive: 0x050403 }); var m = pm(new T.PlaneGeometry(w, h), mat, x, FY + y, u); m.rotation.set(-Math.PI / 2, 0, ry || 0); return m; }
+              function one(w, h, fn) { var t = cvT2(w, h, fn); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; }
+              // the worn floor: soft brown marks, more of them by the urinals, along the stalls and in the way from the door
+              decal(FW, FD, FCX, FCU, 0.003, 0, one(512, 1024, function (g, w, h) {
+                function spot(x, u, r, a) { var px = (x - IX0) / FW * w, py = (IU1 - u) / FD * h, pr = r / FW * w, q = g.createRadialGradient(px, py, 0, px, py, pr); q.addColorStop(0, "rgba(74,58,34," + a + ")"); q.addColorStop(0.6, "rgba(74,58,34," + a * 0.55 + ")"); q.addColorStop(1, "rgba(74,58,34,0)"); g.fillStyle = q; g.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+                for (k = 0; k < 26; k++) spot(URX[0] - 0.4 + rn() * 4.6, IU1 - rn() * 1.3, 0.25 + rn() * 0.5, 0.14 + rn() * 0.16);
+                for (k = 0; k < 24; k++) spot(61.7 + rn() * 0.7, 12.8 + rn() * 6.8, 0.2 + rn() * 0.45, 0.12 + rn() * 0.15);
+                for (k = 0; k < 26; k++) spot(IX0 + rn() * FW, IU0 + rn() * FD, 0.3 + rn() * 0.8, 0.06 + rn() * 0.09);
+                for (k = 0; k < 14; k++) spot(IX0 + 0.2 + rn() * 1.6, DU0 + rn() * 2, 0.2 + rn() * 0.4, 0.06 + rn() * 0.08);
+              }));
+              // puddles: a soft round-edged shape with a darker rim and a light glint
+              var pudM = function (t) { return new T.MeshPhongMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, color: 0x9c948a, specular: 0x6a6450, shininess: 90, emissive: 0x0a0802 }); };
+              function puddle(x, u, w, h, ry, drops) {
+                var t = one(512, 512, function (g) {
+                  var B = [], i, a, n = 7; for (i = 0; i < n; i++) B.push(0.72 + rn() * 0.3);
+                  function path(s) { g.beginPath(); for (var j = 0; j <= 90; j++) { a = j / 90 * Math.PI * 2; var f = j / 90 * n, i0 = Math.floor(f) % n, e = f - Math.floor(f); e = e * e * (3 - 2 * e); var r = (B[i0] * (1 - e) + B[(i0 + 1) % n] * e) * 150 * s; g.lineTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); } g.closePath(); }
+                  function drop(dx, dy, r) { g.fillStyle = "rgba(140,106,18,.6)"; g.beginPath(); g.arc(dx, dy, r, 0, 7); g.fill(); g.fillStyle = "rgba(214,180,52,.65)"; g.beginPath(); g.arc(dx, dy, r * 0.8, 0, 7); g.fill(); }
+                  for (i = 0; i < drops; i++) { a = rn() * 6.28; var d = 175 + rn() * 62; drop(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, 5 + rn() * 11); }
+                  path(1.03); g.fillStyle = "rgba(140,106,18,.6)"; g.fill(); path(0.97); g.fillStyle = "rgba(214,180,52,.62)"; g.fill(); path(0.72); g.fillStyle = "rgba(228,200,84,.3)"; g.fill();
+                  g.strokeStyle = "rgba(255,252,226,.75)"; g.lineCap = "round"; g.lineWidth = 9; g.beginPath(); g.arc(256, 256, 88, 3.5, 4.5); g.stroke(); g.beginPath(); g.arc(256, 256, 88, 4.72, 4.8); g.stroke();
+                });
+                decal(w, h, x, u, 0.007, ry, t, pudM(t));
+              }
+              puddle(URX[1] + 0.06, IU1 - 0.62, 1.15, 0.95, 0.3, 7); puddle(URX[3] - 0.1, IU1 - 0.5, 0.8, 0.7, 1.4, 5); puddle(SF - 0.12, 15.35, 0.8, 1.05, 0.2, 4);
+              // wet shoe prints: someone stepped in the big puddle and walked toward the door, fainter with every step
+              var shoe = one(96, 224, function (g) { g.fillStyle = "#c9ac3c"; g.beginPath(); g.ellipse(48, 72, 33, 62, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(48, 186, 25, 30, 0, 0, 7); g.fill(); g.globalCompositeOperation = "destination-out"; g.lineWidth = 6; for (var i = 0; i < 7; i++) { g.beginPath(); g.moveTo(8, 28 + i * 16); g.lineTo(88, 28 + i * 16); g.stroke(); } g.beginPath(); g.moveTo(16, 180); g.lineTo(80, 180); g.moveTo(16, 196); g.lineTo(80, 196); g.stroke(); });
+              var sx0 = URX[1], su0b = IU1 - 1.15, dx0 = -0.75, du0 = -5.2, dl = Math.hypot(dx0, du0), ang = Math.atan2(-dx0, -du0);
+              for (k = 0; k < 8; k++) { var f = k / 8, sdx = (k % 2 ? 1 : -1) * 0.11; decal(0.115, 0.27, sx0 + dx0 * f - du0 / dl * sdx, su0b + du0 * f + dx0 / dl * sdx, 0.006, Math.PI + ang + (k % 2 ? -0.08 : 0.08), null, new T.MeshLambertMaterial({ map: shoe, color: 0xa09888, transparent: true, opacity: 0.62 * (1 - f * 0.85), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
+              // toilet paper: white with dotted tear lines; a dropped roll with a long tail, loose sheets, crumpled balls
+              var papT = cvT2(128, 128, function (g) { g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#cfc8b8"; for (var i = 0; i < 128; i += 12) g.fillRect(i, 0, 7, 3); g.fillStyle = "rgba(190,182,166,.35)"; for (i = 0; i < 24; i++) g.fillRect((i * 37) % 128, (i * 53) % 128, 4, 2); });
+              var mPap = new T.MeshLambertMaterial({ map: papT, side: T.DoubleSide, color: 0xa39f98 }), mBall = new T.MeshLambertMaterial({ color: 0x9e9a92 }), mCore = new T.MeshLambertMaterial({ color: 0x9a7448, side: T.DoubleSide });
+              function ribbon(pts, w) {   // a strip of paper lying along the floor: pts [x, u, height above the floor]
+                var c = new T.CatmullRomCurve3(pts.map(function (p) { return new T.Vector3(p[0], FY + 0.009 + p[2], Zu(p[1])); })), n = pts.length * 10, P = [], U = [], I = [], L = c.getLength();
+                for (var i = 0; i <= n; i++) { var p = c.getPointAt(i / n), q = c.getTangentAt(i / n), l = Math.hypot(q.x, q.z) || 1, nx = -q.z / l * w / 2, nz = q.x / l * w / 2; P.push(p.x + nx, p.y, p.z + nz, p.x - nx, p.y + 0.004 * Math.sin(i * 0.9), p.z - nz); U.push(0, i / n * L / 0.12, 1, i / n * L / 0.12); if (i) { var a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } }
+                var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); RG.add(new T.Mesh(g, mPap));
+              }
+              function roll(x, u, ry) { var g = new T.Group(); g.position.set(x, FY + 0.062, Zu(u)); g.rotation.y = ry; var b = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.11, 28, 1, true), mPap), c = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.111, 18, 1, true), mCore); g.add(b, c); [-1, 1].forEach(function (s) { var e = new T.Mesh(new T.RingGeometry(0.022, 0.06, 28), mPap); e.position.y = s * 0.055; e.rotation.x = -s * Math.PI / 2; g.add(e); }); var o = new T.Group(); o.add.apply(o, g.children.slice()); o.rotation.z = Math.PI / 2; g.add(o); RG.add(g); }
+              function ball(x, u, r, s) { var g = new T.IcosahedronGeometry(r, 2), p = g.attributes.position; for (var i = 0; i < p.count; i++) { var X = p.getX(i) / r, Y = p.getY(i) / r, Z = p.getZ(i) / r, q = 0.86 + 0.16 * Math.sin(X * 5.1 + s) * Math.cos(Y * 4.3 + s * 2) + 0.1 * Math.sin(Z * 7.7 + s * 3); p.setXYZ(i, X * r * q, Y * r * q * 0.8, Z * r * q); } g.computeVertexNormals(); pm(g, mBall, x, FY + r * 0.62, u, s); }
+              roll(60.55, 17.2, 0.5);
+              ribbon([[60.56, 17.26, 0.0], [60.75, 17.62, 0.0], [61.05, 17.95, 0.012], [61.4, 18.0, 0.0], [61.75, 18.2, 0.015], [62.1, 18.35, 0.0], [62.55, 18.4, 0.0]], 0.11);   // from the roll, under a stall's door
+              ribbon([[61.9, 13.5, 0.0], [62.02, 13.62, 0.02], [62.2, 13.68, 0.0], [62.5, 13.75, 0.0]], 0.11); ribbon([[58.05, 20.75, 0.0], [58.2, 20.83, 0.022], [58.36, 20.86, 0.0]], 0.11); ribbon([[59.62, 21.75, 0.0], [59.74, 21.67, 0.004], [59.86, 21.62, 0.0]], 0.11);
+              ball(61.75, 16.4, 0.05, 1.2); ball(61.55, 15.1, 0.04, 2.7); ball(60.6, 21.9, 0.045, 4.1); ball(63.35, 11.35, 0.06, 5.3); ball(63.2, 11.95, 0.052, 0.6);   // the last two: paper towels that missed the bin
+              // three small flies over the puddles (drawn only while you are near; they move in WCMIR.tick)
+              var FL = [[URX[1], IU1 - 0.7, 0], [URX[1] + 0.2, IU1 - 0.6, 2.1], [SF - 0.3, 15.4, 4]].map(function (p) { var g = new T.Group(), b = new T.Mesh(new T.SphereGeometry(0.011, 8, 6), mDark); b.scale.z = 1.5; g.add(b); [-1, 1].forEach(function (s) { var w = new T.Mesh(new T.CircleGeometry(0.013, 8), mGlassF); w.position.set(s * 0.012, 0.008, 0.004); w.rotation.x = -1.3; g.add(w); }); RG.add(g); return { g: g, x: p[0], u: p[1], f: p[2] }; });
+              WCMIR.tick = function (t) { FL.forEach(function (o) { var a = t / 1000 + o.f * 7, x = Math.sin(a * 1.3) * 0.28 + Math.sin(a * 3.7) * 0.08, z = Math.cos(a * 1.7) * 0.22 + Math.sin(a * 4.3) * 0.07; o.g.position.set(o.x + x, 0.5 + 0.18 * Math.sin(a * 0.9) + 0.05 * Math.sin(a * 5.1), Zu(o.u) + z); o.g.rotation.y = a * 2.1; o.g.children[1].rotation.y = 0.7 * Math.sin(t / 9); o.g.children[2].rotation.y = -0.7 * Math.sin(t / 9); }); };
+            })();
             // the rest of the solid things: the vanity
             solidR(VX0 - 0.05, VX1 + 0.05, U0, IU0 + VD + 0.04); solidR(X0 - 0.4, X0 + 0.12, U0, DU0); solidR(X0 - 0.4, X0 + 0.12, DU1, U1); solidR(X0, XI + 1, U0 - 0.12, U0 + 0.12); solidR(X0, XI + 1, U1 - 0.12, U1 + 0.12); solidR(XI - 0.05, XI + 1, U0, U1);
           })();
@@ -10804,6 +10855,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             npcStep(); if (t - lastLed > 450) { lastLed = t; led.v += Math.floor(3 + Math.random() * 60); ledDraw(t); }
             spinners.forEach(function (s) { s.m.rotation[s.ax === "y" ? "y" : "z"] += dt * s.s; });
             LDM.forEach(function (m, i) { m.material.color.setScalar(0.9 + 0.06 * Math.sin(t / 2600 + i * 1.9)); }); if (LDCONE) LDCONE.material.color.setScalar(0.92 + 0.05 * Math.sin(t / 3000));   /* v247: the light beams breathe slowly (they used to pulse fast) */ if (t - lastBoard > 800) { lastBoard = t; boardStep(t); } if (t - lastVP > 650 && Math.abs(u - 125) < 42 && lx > -4 && lx < 62) { lastVP = t; vpPaint(VPAg, (vpCell % 2) * 512, Math.floor((vpCell % 4) / 2) * 384, 512, 384, vpIdle()); vpCell++; TEX.vp.needsUpdate = true; }
+            if (WCMIR.tick && lx > 44 && u < 36) WCMIR.tick(t);   // the restroom's flies
             if (FN.update) FN.update(t, dt);   // v192: the fountain water
             for (var i = 0; i < BOTS.length; i++) {
               var b = BOTS[i], ob = b.o, dx = b.x - lx, dz = b.z - pz, d2 = dx * dx + dz * dz, v = d2 < 6400 * (typeof VDM === "number" && VDM > 1 ? VDM * VDM : 1) && !b.hide && !b.gone; /* v247: people are drawn as far as the view-distance setting reaches (50 m x VDM: normal 80 m, far 120 m) */ if (ob.visible !== v) ob.visible = v; if (!v) continue; if (ob.userData.lods) { var lk2 = (typeof VDM === "number" && VDM > 1) ? Math.pow(VDM, 0.7) : 1, nlv = Math.min(ob.userData.lods.length - 1, d2 > 400 * lk2 ? 2 : d2 > 81 * lk2 ? 1 : 0);   /* v245: a farther view-distance setting keeps the detailed characters farther out too (far: about 12 m / 27 m) */ if (ob.userData.lv !== nlv) { ob.userData.lv = nlv; for (var nlk = 0; nlk < ob.userData.lods.length; nlk++) ob.userData.lods[nlk].visible = nlk === nlv; } }
