@@ -1413,6 +1413,7 @@ body.ingame .sitefoot, body.seated .sitefoot { display: none; }
 .secretov .sc-t b { display: block; font-size: 1.28rem; line-height: 1.25; color: #fff3dc; }
 .secretov .sc-t i { display: block; font-style: normal; font-weight: 600; color: #ffd27a; font-size: .95rem; }
 .secretov .sc-t small { display: block; margin-top: 5px; color: #dcefe8; font-size: .93rem; line-height: 1.38; text-wrap: balance; }
+.secretov .sc-left { margin-bottom: 9px; color: #fff3dc; font-weight: 600; font-size: .98rem; }
 .secretov li .buy { position: relative; min-width: 122px; padding: 10px 14px 10px 32px; border: 0; border-radius: 12px !important; background: #f6dda6; color: #4c1730; font: 700 1.14rem Fredoka, Arial, sans-serif; cursor: pointer; clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 70%, 0 30%); transform-origin: 14px 50%; transition: background .15s, transform .15s; }
 .secretov li .buy::before { content: ""; position: absolute; left: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #215a54; }
 .secretov li .buy:hover { background: #ffedc4; transform: rotate(-3deg); }
@@ -19627,6 +19628,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     { use: "fb", q: 2, e: "⚡", n: "פלשבנג", en: "Flashbang", d: "מכוונים וזורקים. מי שמסתכל מסתנוור!", p: 12000 },
     { use: "bb", q: BB_FULL, e: "🫧", n: "רובה בועות", en: "Bubble gun", d: "מחזיקים את ההדק, והוא יורה בועות.", p: 4000 }
   ];
+  // how many of each you may buy in one stage (each player for themselves; cigarettes bother nobody, so they have no limit; bb = guns / refills).
+  // It starts over with every stage and level, and when a stage starts again after a death. Kept on this device, apart for the solo game and for the room
+  var SLIM = { fw: 15, sb: 10, fb: 10, bb: 2 }, SBUY = {}; try { SBUY = JSON.parse(store("local", "dd-sbuy") || "{}") || {}; } catch (e) { SBUY = {}; }
+  function slimBag() { var w = TEAM ? "team" : "solo", k = (TEAM ? TEAM.code : "") + ":" + STORY.st + ":" + (STORY.tier || 0) + ":" + (STORY.deaths || 0); if (!SBUY[w] || SBUY[w].k !== k) SBUY[w] = { k: k, n: {} }; return SBUY[w].n; }
+  function slimLeft(it) { return SLIM[it.use] ? Math.max(0, SLIM[it.use] - (slimBag()[it.use] || 0)) : Infinity; }
+  function slimAdd(it) { if (!SLIM[it.use]) return; var n = slimBag(); n[it.use] = (n[it.use] || 0) + (it.use === "bb" ? 1 : it.q); store("local", "dd-sbuy", JSON.stringify(SBUY)); }
   // v247: the bag of things you use up (cigarettes, fireworks, smoke bombs), in the inventory (keys 1-4; the old Z / X / Y keys and their little bar were taken out, the user 2026-12-21)
   var SINV = {}; try { SINV = JSON.parse(store("local", "dd-sinv") || "{}") || {}; } catch (e) { SINV = {}; }
   if (settings.look && (settings.look.x | 0) & 1) settings.look.x &= ~1;   // a cigarette never stays lit across visits
@@ -19882,7 +19889,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function close() { ov.hidden = true; document.removeEventListener("keydown", onKey, true); if (window.tryLock) setTimeout(tryLock, 0); }
     function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
     var KEY = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5" fill="#e9b44e"/><circle cx="22" cy="22" r="16" fill="#46152f"/><path d="M22 11a6.2 6.2 0 0 0-3.2 11.5L16 33h12l-2.8-10.5A6.2 6.2 0 0 0 22 11z" fill="#ffe6ae"/></svg>', rows = [], sayT = 0, pics = world && world.secretPics ? world.secretPics() : {};
-    function fresh() { rows.forEach(function (r) { var n = SINV[r.it.use] || 0; r.em.hidden = !n; r.em.textContent = r.it.use === "bb" ? L("יש לכם", "You have it") : L("יש לכם " + n, "You have " + n); r.bu.classList.toggle("no", localTotal() - r.it.p < STORY_MIN); }); }
+    function fresh() { rows.forEach(function (r) { var n = SINV[r.it.use] || 0; r.em.hidden = !n; r.em.textContent = r.it.use === "bb" ? L("יש לכם", "You have it") : L("יש לכם " + n, "You have " + n); var lf = slimLeft(r.it); r.lf.textContent = lf === Infinity ? L("בלי הגבלה", "No limit") : lf ? L("נשארו לקנות: " + lf, "Left to buy: " + lf) : L("יהיה עוד בשלב הבא", "More in the next stage"); r.bu.textContent = lf ? money(r.it.p) : L("נגמר", "Sold out"); r.bu.setAttribute("aria-label", lf ? L("לקנות ", "Buy ") + L(r.it.n, r.it.en) + ", " + money(r.it.p) : L(r.it.n, r.it.en) + ", " + L("נגמר", "Sold out")); r.bu.classList.toggle("no", !lf || localTotal() - r.it.p < STORY_MIN); }); }
     function say(t, bad) {   // the seller answers at the bottom of the window (the game's own messages are hidden behind it)
       var f = ov.querySelector(".sc-foot"); clearTimeout(sayT); f.className = "sc-foot" + (t ? bad ? " bad" : " good" : ""); f.textContent = t || L("ששש... לא ראיתם אותי. זה רק בשביל הכיף, והחברים שלכם רואים הכול.", "Shh... you never saw me. It's just for fun, and your friends see it all.");
       if (t) sayT = setTimeout(function () { say(); }, 2600);
@@ -19892,15 +19899,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var ttl = L("החנות הסודית", "The secret shop"), ul = ov.querySelector(".sc-list"), x = ov.querySelector(".sc-x"); ov.querySelector("h2 span").textContent = ttl; ov.firstChild.setAttribute("aria-label", ttl); x.setAttribute("aria-label", L("סגירה", "Close")); x.onclick = close;
       say();
       SECRET.forEach(function (it) {   // things you use up (they go into the inventory)
-        var li = document.createElement("li"); li.innerHTML = '<div class="sc-pic"><img alt=""><em></em></div><div class="sc-t"><b></b><i></i><small></small></div><button type="button" class="buy"></button>';
+        var li = document.createElement("li"); li.innerHTML = '<div class="sc-pic"><img alt=""><em></em></div><div class="sc-t"><b></b><i></i><small></small></div><span class="sc-left"></span><button type="button" class="buy"></button>';
         var bu = li.querySelector(".buy"), nm = L(it.n, it.en);
-        if (pics[it.use]) li.querySelector("img").src = pics[it.use]; li.querySelector("b").textContent = nm; li.querySelector(".sc-t i").textContent = it.use === "bb" ? L("מיכל מלא", "A full tank") : L(it.q + " בחבילה", it.q + " in a pack"); li.querySelector("small").textContent = it.d; bu.textContent = money(it.p); bu.setAttribute("aria-label", L("לקנות ", "Buy ") + nm + ", " + money(it.p));
+        if (pics[it.use]) li.querySelector("img").src = pics[it.use]; li.querySelector("b").textContent = nm; li.querySelector(".sc-t i").textContent = it.use === "bb" ? L("מיכל מלא", "A full tank") : L(it.q + " בחבילה", it.q + " in a pack"); li.querySelector("small").textContent = it.d;
         bu.onclick = function () {
+          if (!slimLeft(it)) { say(L("זה נגמר לשלב הזה. בשלב הבא בקזינו יהיה עוד.", "Sold out for this stage. There will be more in the next one."), true); fresh(); return; }
           if (it.use === "bb" && SINV.bb >= BB_FULL) { say(L("הרובה שלכם כבר מלא.", "Your gun is already full."), true); return; }
           if (!(SINV[it.use] > 0) && hbFull()) { say(hbFullTxt(), true); return; } if (localTotal() - it.p < STORY_MIN) { say(L("אין לכם מספיק כסף בשביל זה.", "You don't have enough money for this."), true); return; }
-          casApply(-it.p); var fill = it.use === "bb" && SINV.bb > 0; SINV[it.use] = it.use === "bb" ? BB_FULL : (SINV[it.use] || 0) + it.q; sinvSave(); world.gearWarm(); sfx("chip"); say(fill ? L("הרובה שלכם מלא שוב!", "Your gun is full again!") : L("נוסף לאינבנטורי שלכם: " + nm, "Added to your inventory: " + nm)); li.classList.remove("got"); void li.offsetWidth; li.classList.add("got"); fresh();
+          casApply(-it.p); slimAdd(it); var fill = it.use === "bb" && SINV.bb > 0; SINV[it.use] = it.use === "bb" ? BB_FULL : (SINV[it.use] || 0) + it.q; sinvSave(); world.gearWarm(); sfx("chip"); say(fill ? L("הרובה שלכם מלא שוב!", "Your gun is full again!") : L("נוסף לאינבנטורי שלכם: " + nm, "Added to your inventory: " + nm)); li.classList.remove("got"); void li.offsetWidth; li.classList.add("got"); fresh();
         };
-        rows.push({ it: it, em: li.querySelector("em"), bu: bu }); ul.appendChild(li);
+        rows.push({ it: it, em: li.querySelector("em"), bu: bu, lf: li.querySelector(".sc-left") }); ul.appendChild(li);
       });
       fresh(); ov.classList.add("opening"); setTimeout(function () { ov.classList.remove("opening"); }, 950);
     }

@@ -395,3 +395,6 @@ The user: do not start in the lobby; the lobby is only for passing stages in the
 
 ### 2026-12-22 · The mouse goes back into the game after the door code
 Opening the keypad frees the mouse; the last digit's keyup came while the keypad was still open (it closes 450 ms later), so nothing took the mouse back until a click. `closeKeypad` now calls `relockSoon()`, and pressing (not only releasing) a game key does too. Esc in the keypad no longer opens the menu as well. **Testing the mouse lock:** headless Chrome has none (WrongDocumentError); stub `requestPointerLock` / `exitPointerLock` / `pointerLockElement` with the gesture rule, turn on `Emulation.setFocusEmulationEnabled`, and send real key events through CDP `Input`.
+
+### 2026-12-22 · Secret shop: how many you may buy in a stage
+The user: 10 flashbangs, 10 smoke bombs, 15 fireworks, 2 bubble guns, cigarettes free; starts over with every casino stage. `SLIM` holds the numbers, `SBUY` (local `dd-sbuy`) what this player bought, one bag for the solo game and one for the room, with the key code:stage:level:deaths; a new key empties the bag (so also when a stage starts again after a death). A bubble-gun refill counts as one gun. What you already own is never taken away. The window shows "נשארו לקנות: n" and "נגמר".
