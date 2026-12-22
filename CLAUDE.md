@@ -411,3 +411,6 @@ The user asked for scarier. Two faces only for him at the end of `FACES` (14 "gu
 
 ### 2026-12-22 · Sunset lobby scenery
 Refined the existing terrace, railings, furniture, parasols, lamps, trampoline, planting, villas and shore in `lobbyBuild` and `lobbyExtras`. The campfire uses a shared animated flame buffer and `LB_FIRE.update`. Grass cards use the same upward lighting on both sides. The layout, spawn and all 81 collision entries are unchanged.
+
+### 2026-12-22 · Tropical foliage in the lobby
+Rebuilt the palm crowns with split, folded leaves and a gentle breeze shared by their depth shader through the sky clock. Added low foliage at the trunks, layered hedge sprays, three sculpted flower varieties and distinct branching silhouettes for distant trees. The lobby retains all 81 collision entries.
