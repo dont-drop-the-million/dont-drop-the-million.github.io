@@ -414,3 +414,6 @@ Refined the existing terrace, railings, furniture, parasols, lamps, trampoline, 
 
 ### 2026-12-22 · Tropical foliage in the lobby
 Rebuilt the palm crowns with split, folded leaves and a gentle breeze shared by their depth shader through the sky clock. Added low foliage at the trunks, layered hedge sprays, three sculpted flower varieties and distinct branching silhouettes for distant trees. The lobby retains all 81 collision entries.
+
+### 2026-12-22 · Restore the previous lobby trees
+The user preferred the fine palm leaflets and felt the broad split leaves looked too cartoonish. Restored the palms, distant trees and shrubs from 2888cec4, including the original leaf textures and shadows. Kept the updated flowers and grass. Verified the lobby builds with all 81 collision entries unchanged.
