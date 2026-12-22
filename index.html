@@ -7650,95 +7650,121 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var sign = new T.Mesh(new T.PlaneGeometry(1.8, 0.675), new T.MeshBasicMaterial({ map: signTex, fog: false })); sign.position.set(0, 5.05, 0.32); e.add(sign);
         var glow = new T.Mesh(new T.PlaneGeometry(2.4, 1.2), glowM); glow.position.set(0, 5.05, 0.3); e.add(glow);
         var pl = new T.PointLight(0x19e08a, 0.5, 9); pl.position.set(0, 4.6, 1.5); e.add(pl);
-        // the hidden room, behind the wall (local -z)
-        var rw = DW + 0.8, rm = new T.Group(); rm.position.set(0, 0, 0); e.add(rm);
-        var wallC = lam(0x24104d), floorC = lam(0x14082e);
-        var fl = new T.Mesh(new T.PlaneGeometry(rw, ROOMD), floorC); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.02, -ROOMD / 2); rm.add(fl);
-        var ce = new T.Mesh(new T.PlaneGeometry(rw, ROOMD), wallC); ce.rotation.x = Math.PI / 2; ce.position.set(0, DH + 0.4, -ROOMD / 2); rm.add(ce);
-        [[-rw / 2, -0.95, 0, DH + 0.4], [0.95, rw / 2, 0, DH + 0.4], [-0.95, 0.95, 3.2, DH + 0.4]].forEach(function (pc) { var pm = new T.Mesh(new T.PlaneGeometry(pc[1] - pc[0], pc[3] - pc[2]), wallC); pm.position.set((pc[0] + pc[1]) / 2, (pc[2] + pc[3]) / 2, -ROOMD); rm.add(pm); });
-        [-1, 1].forEach(function (q) { var sw = new T.Mesh(new T.PlaneGeometry(ROOMD, DH + 0.4), wallC); sw.rotation.y = -q * Math.PI / 2; sw.position.set(q * rw / 2, (DH + 0.4) / 2, -ROOMD / 2); rm.add(sw); });
-        var stripM = new T.MeshBasicMaterial({ color: 0x3df2ff, fog: false }), stripP = new T.MeshBasicMaterial({ color: 0xff4fb8, fog: false });
-        [-1, 1].forEach(function (q) {
-          var fs = new T.Mesh(new T.PlaneGeometry(0.12, ROOMD), stripM); fs.rotation.x = -Math.PI / 2; fs.position.set(q * (rw / 2 - 0.15), 0.04, -ROOMD / 2); rm.add(fs);
-          var ws = new T.Mesh(new T.PlaneGeometry(ROOMD, 0.1), stripP); ws.rotation.y = -q * Math.PI / 2; ws.position.set(q * (rw / 2 - 0.02), 0.9, -ROOMD / 2); rm.add(ws);
+        // the passage to the casino, behind the wall (local -z): wood-panelled walls with pilasters and brass lamps, a coffered ceiling, a stone floor with a
+        // woven runner, and a pair of panelled doors under the casino's name. Everything still is merged into one mesh per material
+        var rw = DW + 0.8, HC = DH + 0.4, HX = rw / 2, rm = new T.Group(); rm.position.set(0, 0, 0); e.add(rm);
+        var CP = { wood: 0x4a2817, dark: 0x311a10, up: 0x36120f, upK: 0.05, ceil: 0x54463a, tile: ["#2a2420", "#221d1a"], rug: ["#3c0c12", "#4c141b"], door: 0x46271a, rope: 0x4a0e19, lamp: 0xffd6a0 };
+        function cstd(c, rough, metal, tex, env) { return studioEnv ? new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal || 0, map: tex || null, envMap: studioEnv, envMapIntensity: env == null ? 0.5 : env }) : lam(c, { map: tex || null }); }
+        function ctx9(w, h, fn, rx, ry) { var c = makeCanvas(w, h); fn(c.getContext("2d"), w, h); var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 8; return t; }
+        var grainT = ctx9(256, 512, function (g, w, h) {   // wood grain running up, light enough to be tinted
+          g.fillStyle = "#d8d2cc"; g.fillRect(0, 0, w, h);
+          for (var i = 0; i < 150; i++) { var x = Math.random() * w, k = Math.random(), a = 3 + Math.random() * 9, p = Math.random() * 6; g.strokeStyle = k < 0.55 ? "rgba(70,40,24," + (0.05 + k * 0.16) + ")" : "rgba(255,244,230," + (0.05 + (k - 0.5) * 0.2) + ")"; g.lineWidth = 0.6 + Math.random() * 2.6; g.beginPath(); for (var y = -10; y <= h + 10; y += 26) g.lineTo(x + Math.sin(y / h * Math.PI * 2 + p) * a * 0.5, y); g.stroke(); }
+        }, 1.1, 0.5);
+        var clothT = ctx9(256, 256, function (g, w, h) {   // wall cloth: a quiet diamond weave in the same colour
+          g.fillStyle = "#e9e4e0"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255," + CP.upK * 5 + ")"; g.strokeStyle = "rgba(40,10,10," + CP.upK + ")"; g.lineWidth = 2;
+          for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) [[0, 0], [64, 64]].forEach(function (o) { var x = i * 128 + 32 + o[0], y = j * 128 + 32 + o[1]; g.beginPath(); g.moveTo(x, y - 22); g.quadraticCurveTo(x + 5, y - 5, x + 15, y); g.quadraticCurveTo(x + 5, y + 5, x, y + 22); g.quadraticCurveTo(x - 5, y + 5, x - 15, y); g.quadraticCurveTo(x - 5, y - 5, x, y - 22); g.fill(); g.stroke(); });
+        }, 1.35, 1.35);
+        var tileT = ctx9(512, 512, function (g, w, h) {
+          for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) { g.fillStyle = CP.tile[(i + j) % 2]; g.fillRect(i * 256, j * 256, 256, 256); }
+          for (var n = 0; n < 34; n++) { var x = Math.random() * w, y = Math.random() * h; g.strokeStyle = "rgba(255,246,232," + (0.03 + Math.random() * 0.07) + ")"; g.lineWidth = 0.6 + Math.random() * 1.6; g.beginPath(); g.moveTo(x, y); for (var q = 0; q < 5; q++) { x += (Math.random() - 0.3) * 60; y += (Math.random() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
+          g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 256, 256, 256);
+        }, 0.7, 0.7);
+        var rugT = ctx9(512, 512, function (g, w, h) {   // u across the runner, v along it
+          g.fillStyle = CP.rug[0]; g.fillRect(0, 0, w, h); g.fillStyle = CP.rug[1];
+          for (var j = 0; j < 4; j++) for (var i = -1; i < 2; i++) { var x = 256 + i * 112 + (j % 2 ? 56 : 0), y = j * 128 + 64; if (x < 110 || x > 402) continue; g.beginPath(); g.moveTo(x, y - 40); g.lineTo(x + 26, y); g.lineTo(x, y + 40); g.lineTo(x - 26, y); g.closePath(); g.fill(); g.fillStyle = CP.rug[0]; g.beginPath(); g.moveTo(x, y - 25); g.lineTo(x + 16, y); g.lineTo(x, y + 25); g.lineTo(x - 16, y); g.closePath(); g.fill(); g.fillStyle = CP.rug[1]; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 6, y); g.lineTo(x, y + 9); g.lineTo(x - 6, y); g.closePath(); g.fill(); }
+          [[26, 8], [48, 3]].forEach(function (q) { g.fillStyle = "#7d6030"; g.fillRect(q[0], 0, q[1], h); g.fillRect(w - q[0] - q[1], 0, q[1], h); });
+          for (var n = 0; n < 5200; n++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,.09)" : "rgba(255,230,210,.05)"; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); }
         });
-        var cs = new T.Mesh(new T.PlaneGeometry(0.5, ROOMD), new T.MeshBasicMaterial({ color: 0xfff3c4, fog: false })); cs.rotation.x = Math.PI / 2; cs.position.set(0, DH + 0.38, -ROOMD / 2); rm.add(cs);
-        for (var li = 0; li < 3; li++) { var rl = new T.PointLight(0xdfe8ff, 0.6, 14); rl.position.set(0, DH - 0.4, -4 - li * (ROOMD - 8) / 2); rm.add(rl); }
-        for (var ri = 1; ri < 6; ri++) { var rb = new T.Mesh(new T.BoxGeometry(rw, 0.18, 0.18), lam(0x14082e)); rb.position.set(0, DH + 0.3, -ri * ROOMD / 6); rm.add(rb); }
-        // ---- casino entrance at the end of the corridor ----
-        var carpet = new T.Mesh(new T.PlaneGeometry(1.7, ROOMD), lam(0x8a0f1e)); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.035, -ROOMD / 2); rm.add(carpet);
-        var cz = -ROOMD + 0.1;
-        // v247: the casino has a name: ROYAL FORTUNE. A calm, classy sign: deep night-blue panel, a thin double gold frame, a small crown, gold lettering
-        var cc = makeCanvas(1024, 384), cg = cc.getContext("2d");
-        var cbg = cg.createLinearGradient(0, 0, 0, 384); cbg.addColorStop(0, "#14122a"); cbg.addColorStop(1, "#07060f"); cg.fillStyle = cbg; cg.fillRect(0, 0, 1024, 384);
-        var cgold = cg.createLinearGradient(0, 40, 0, 344); cgold.addColorStop(0, "#fff1c4"); cgold.addColorStop(0.45, "#e9bd5a"); cgold.addColorStop(0.55, "#c8932e"); cgold.addColorStop(1, "#f4d68a");
-        cg.strokeStyle = cgold; cg.lineWidth = 7; cg.strokeRect(16, 16, 992, 352); cg.lineWidth = 2; cg.strokeRect(32, 32, 960, 320);
-        cg.fillStyle = cgold; cg.beginPath(); cg.moveTo(472, 92); cg.lineTo(480, 52); cg.lineTo(498, 76); cg.lineTo(512, 44); cg.lineTo(526, 76); cg.lineTo(544, 52); cg.lineTo(552, 92); cg.closePath(); cg.fill();   // the crown
-        [480, 512, 544].forEach(function (x, i) { cg.beginPath(); cg.arc(x, i === 1 ? 42 : 50, 5, 0, Math.PI * 2); cg.fill(); });
-        cg.textAlign = "center"; cg.textBaseline = "middle"; cg.font = "700 118px Fredoka, Arial, sans-serif";
-        cg.shadowColor = "rgba(255,190,80,.55)"; cg.shadowBlur = 22; cg.fillStyle = cgold; cg.fillText("ROYAL FORTUNE", 512, 186);
-        cg.shadowBlur = 0; cg.lineWidth = 1.5; cg.strokeStyle = "rgba(90,50,0,.55)"; cg.strokeText("ROYAL FORTUNE", 512, 186);
-        cg.fillStyle = "#f3e6c8"; cg.font = "600 44px Fredoka, Arial, sans-serif"; var ctx2 = "C  A  S  I  N  O"; cg.fillText(ctx2, 512, 292);
-        var cw2 = cg.measureText(ctx2).width; cg.fillStyle = cgold; cg.fillRect(512 - cw2 / 2 - 190, 290, 150, 3); cg.fillRect(512 + cw2 / 2 + 40, 290, 150, 3);
-        var signC = new T.Mesh(new T.PlaneGeometry(3.4, 1.275), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cc), fog: false })); signC.position.set(0, 3.85, cz + 0.05); rm.add(signC);
-        var glowC = new T.Mesh(new T.PlaneGeometry(4.0, 1.7), new T.MeshBasicMaterial({ color: 0xffc870, transparent: true, opacity: 0.1, fog: false })); glowC.position.set(0, 3.85, cz + 0.03); rm.add(glowC);
-        // marquee bulbs around the sign
-        for (var bi = 0; bi < 26; bi++) {
-          var u = bi / 26, bx, by, per = 2 * (3.5 + 1.35);
-          var d = u * per; if (d < 3.5) { bx = -1.75 + d; by = 3.85 + 0.69; } else if (d < 4.85) { bx = 1.75; by = 3.85 + 0.69 - (d - 3.5); } else if (d < 8.35) { bx = 1.75 - (d - 4.85); by = 3.85 - 0.66; } else { bx = -1.75; by = 3.85 - 0.66 + (d - 8.35); }
-          var bm = new T.MeshBasicMaterial({ color: 0xffe9a0, fog: false }), bb = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), bm); bb.position.set(bx, by, cz + 0.08); rm.add(bb); casinoBulbs.push(bm);
+        var MT = { wood: cstd(CP.wood, 0.5, 0, grainT), dark: cstd(CP.dark, 0.5, 0, grainT), up: cstd(CP.up, 0.92, 0, clothT, 0.2), ceil: cstd(CP.ceil, 0.9, 0, null, 0.2), tile: cstd(0xffffff, 0.62, 0, tileT, 0.35), door: cstd(CP.door, 0.42, 0, grainT, 0.6), gold: cstd(0xb08640, 0.44, 0.95, null, 1.05), rug: cstd(0xffffff, 0.98, 0, rugT, 0.1), black: cstd(0x15120f, 0.5, 0.2) };
+        function Bld() { this.p = []; this.n = []; this.u = []; this.i = []; }
+        var bV = new T.Vector3(), bN = new T.Vector3(), bM = new T.Matrix4(), bNM = new T.Matrix3();
+        Bld.prototype.add = function (geo, x, y, z, rx, ry, rz) {   // texture coordinates come from the place in the passage (one unit = one metre)
+          bM.makeRotationFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)); bM.setPosition(x, y, z); bNM.getNormalMatrix(bM); var P0 = geo.attributes.position, N0 = geo.attributes.normal, o = this.p.length / 3, k;
+          for (k = 0; k < P0.count; k++) { bV.fromBufferAttribute(P0, k).applyMatrix4(bM); bN.fromBufferAttribute(N0, k).applyMatrix3(bNM).normalize(); this.p.push(bV.x, bV.y, bV.z); this.n.push(bN.x, bN.y, bN.z); var ax = Math.abs(bN.x), ay = Math.abs(bN.y), az = Math.abs(bN.z); if (ay > ax && ay > az) this.u.push(bV.x, bV.z); else if (ax > az) this.u.push(bV.z, bV.y); else this.u.push(bV.x, bV.y); }
+          if (geo.index) for (k = 0; k < geo.index.count; k++) this.i.push(o + geo.index.getX(k)); else for (k = 0; k < P0.count; k++) this.i.push(o + k); return this;
+        };
+        Bld.prototype.box = function (w, h, d, x, y, z) { return this.add(new T.BoxGeometry(w, h, d), x, y, z); };
+        Bld.prototype.mesh = function (m, par) { var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i); var o = new T.Mesh(g, m); (par || rm).add(o); return o; };
+        var bW = new Bld(), bD = new Bld(), bU = new Bld(), bG = new Bld(), bC = new Bld(), bK = new Bld(), lampB = new Bld(), spotB = new Bld(), BAY = 5, NB = ROOMD / BAY;
+        var glowT = ctx9(128, 256, function (g, w, h) {   // the light a wall lamp throws: a cone up and a cone down
+          var im = g.createImageData(w, h), x, y, i = 0; for (y = 0; y < h; y++) for (x = 0; x < w; x++, i += 4) { var v = Math.abs(y / (h - 1) * 2 - 1), u = Math.abs(x / (w - 1) * 2 - 1), sp = 0.2 + v * 0.72, k = Math.max(0, 1 - u / sp); k = k * k * (3 - 2 * k) * Math.pow(1 - v, 1.35); im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.round(255 * k); } g.putImageData(im, 0, 0);
+        }), poolT = ctx9(128, 128, function (g, w) { var r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.5, "rgba(255,255,255,.4)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+        function lightM(t, o) { return new T.MeshBasicMaterial({ map: t, color: CP.lamp, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending, fog: false }); }
+        var wallGlowM = lightM(glowT, 0.42), poolM = lightM(poolT, 0.2), lampM = new T.MeshBasicMaterial({ color: 0xffeccb, fog: false }), shadeT = ctx9(4, 128, function (g, w, h) { var r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, "rgba(0,0,0,.55)"); r.addColorStop(0.2, "rgba(0,0,0,0)"); r.addColorStop(0.72, "rgba(0,0,0,0)"); r.addColorStop(1, "rgba(0,0,0,.5)"); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+        // floor and runner
+        var fl = new Bld().add(new T.PlaneGeometry(rw, ROOMD), 0, 0.02, -ROOMD / 2, -Math.PI / 2).mesh(MT.tile);
+        var rugG = new T.BoxGeometry(1.9, 0.022, ROOMD - 0.5), rugU = rugG.attributes.uv, rugN = rugG.attributes.normal; for (var ru = 0; ru < rugU.count; ru++) if (Math.abs(rugN.getY(ru)) > 0.5) rugU.setY(ru, rugU.getY(ru) * (ROOMD - 0.5) / 1.9);
+        var carpet = new T.Mesh(rugG, MT.rug); carpet.position.set(0, 0.03, -ROOMD / 2 - 0.1); rm.add(carpet);
+        [-1, 1].forEach(function (q) { bG.box(0.03, 0.006, ROOMD, q * 1.28, 0.022, -ROOMD / 2); });   // a thin brass line set in the stone
+        // walls, one bay of five metres after the other
+        function frame(b, q, x, z, y0, y1, w, t, d) { b.box(d, t, w, q * x, y0 + t / 2, z); b.box(d, t, w, q * x, y1 - t / 2, z); b.box(d, y1 - y0, t, q * x, (y0 + y1) / 2, z - w / 2 + t / 2); b.box(d, y1 - y0, t, q * x, (y0 + y1) / 2, z + w / 2 - t / 2); }
+        [-1, 1].forEach(function (q) {
+          bU.add(new T.PlaneGeometry(ROOMD, HC), q * HX, HC / 2, -ROOMD / 2, 0, -q * Math.PI / 2, 0);
+          bW.box(0.05, 1.1, ROOMD, q * (HX - 0.025), 0.55, -ROOMD / 2); bD.box(0.09, 0.19, ROOMD, q * (HX - 0.045), 0.095, -ROOMD / 2); bD.box(0.1, 0.07, ROOMD, q * (HX - 0.05), 1.12, -ROOMD / 2); bG.box(0.075, 0.014, ROOMD, q * (HX - 0.037), 1.166, -ROOMD / 2);
+          bD.box(0.13, 0.13, ROOMD, q * (HX - 0.065), HC - 0.36, -ROOMD / 2); bD.box(0.22, 0.12, ROOMD, q * (HX - 0.11), HC - 0.235, -ROOMD / 2); bG.box(0.15, 0.016, ROOMD, q * (HX - 0.075), HC - 0.434, -ROOMD / 2);
+          for (var k = 0; k < NB; k++) {
+            var zc = -(k + 0.5) * BAY; frame(bD, q, HX - 0.012, zc, 1.42, 3.86, BAY - 0.95, 0.07, 0.05); frame(bG, q, HX - 0.03, zc, 1.52, 3.76, BAY - 1.15, 0.016, 0.03);
+            [-1, 1].forEach(function (o) { var zp = zc + o * 1.08; frame(bD, q, HX - 0.055, zp, 0.3, 0.98, 1.9, 0.05, 0.03); bW.box(0.03, 0.48, 1.7, q * (HX - 0.06), 0.64, zp); });
+          }
+          for (k = 1; k < NB; k++) {   // a pilaster between two bays, with a brass lamp
+            var zq = -k * BAY; bW.box(0.12, HC - 0.42, 0.46, q * (HX - 0.06), (HC - 0.42) / 2, zq); bD.box(0.17, 0.24, 0.54, q * (HX - 0.085), 0.12, zq); bD.box(0.17, 0.12, 0.54, q * (HX - 0.085), HC - 0.48, zq); bG.box(0.155, 0.018, 0.5, q * (HX - 0.0775), HC - 0.555, zq); frame(bD, q, HX - 0.125, zq, 0.42, HC - 0.72, 0.32, 0.028, 0.018);
+            var lx9 = q * (HX - 0.14); bG.add(new T.BoxGeometry(0.03, 0.34, 0.1), lx9, 2.42, zq); bG.add(new T.CylinderGeometry(0.012, 0.012, 0.12, 8), lx9 - q * 0.05, 2.42, zq, 0, 0, Math.PI / 2);
+            lampB.add(new T.CylinderGeometry(0.05, 0.05, 0.26, 20), lx9 - q * 0.11, 2.42, zq); [-1, 1].forEach(function (o) { bG.add(new T.CylinderGeometry(0.058, 0.058, 0.035, 20), lx9 - q * 0.11, 2.42 + o * 0.145, zq); });
+            var wg = new T.Mesh(new T.PlaneGeometry(1.5, 3.1), wallGlowM); wg.rotation.y = -q * Math.PI / 2; wg.position.set(q * (HX - 0.137), 2.42, zq); wg.renderOrder = 2; rm.add(wg);
+          }
+          var sh = new T.Mesh(new T.PlaneGeometry(ROOMD, HC), new T.MeshBasicMaterial({ map: shadeT, transparent: true, depthWrite: false, fog: false })); sh.rotation.y = -q * Math.PI / 2; sh.position.set(q * (HX - 0.135), HC / 2, -ROOMD / 2); sh.renderOrder = 1; rm.add(sh);
+        });
+        // ceiling: a beam over every pair of pilasters, and one small lamp in the middle of each bay
+        bC.add(new T.PlaneGeometry(rw, ROOMD), 0, HC - 0.01, -ROOMD / 2, Math.PI / 2);
+        for (var bk = 0; bk <= NB; bk++) bD.box(rw, 0.17, 0.4, 0, HC - 0.09, Math.max(-ROOMD + 0.2, Math.min(-0.2, -bk * BAY)));
+        for (bk = 0; bk < NB; bk++) {
+          var zb = -(bk + 0.5) * BAY; bG.add(new T.TorusGeometry(0.15, 0.022, 10, 32), 0, HC - 0.02, zb, Math.PI / 2); spotB.add(new T.CircleGeometry(0.14, 28), 0, HC - 0.018, zb, Math.PI / 2);
+          [-1, 1].forEach(function (o) { bD.box(rw - 0.75, 0.035, 0.06, 0, HC - 0.025, zb + o * 1.95); bD.box(0.06, 0.035, 3.96, o * (HX - 0.375), HC - 0.025, zb); });
+          var pw = new T.Mesh(new T.PlaneGeometry(3.4, 4.4), poolM); pw.rotation.x = -Math.PI / 2; pw.position.set(0, 0.048, zb); pw.renderOrder = 2; rm.add(pw);
         }
-        var dgold = lam(0xf2b705, { emissive: new T.Color(0x2a1c00) }), dred = lam(0x6e0a18);
-        var fr2 = ink(new T.Mesh(new T.BoxGeometry(2.3, 0.2, 0.2), dgold), 0.03); fr2.position.set(0, 3.3, cz + 0.02); rm.add(fr2);
-        [-1, 1].forEach(function (q) { var fp = ink(new T.Mesh(new T.BoxGeometry(0.2, 3.3, 0.2), dgold), 0.03); fp.position.set(q * 1.05, 1.65, cz + 0.02); rm.add(fp); });
+        for (var li = 0; li < 3; li++) { var rl = new T.PointLight(CP.lamp, 0.62, 14); rl.position.set(0, DH - 0.9, -4 - li * (ROOMD - 8) / 2); rm.add(rl); }
+        // ---- casino entrance at the end of the passage ----
+        var cz = -ROOMD + 0.1;
+        [[-HX, -0.95, 0, HC], [0.95, HX, 0, HC], [-0.95, 0.95, 3.2, HC]].forEach(function (pc) { bU.add(new T.PlaneGeometry(pc[1] - pc[0], pc[3] - pc[2]), (pc[0] + pc[1]) / 2, (pc[2] + pc[3]) / 2, -ROOMD); });
+        // v247: the casino has a name: ROYAL FORTUNE. A calm, classy sign: deep night-blue panel, a thin double gold frame, a small crown, gold lettering
+        var cc = makeCanvas(1024, 320), cg = cc.getContext("2d");
+        var cbg = cg.createLinearGradient(0, 0, 0, 320); cbg.addColorStop(0, "#1a1512"); cbg.addColorStop(1, "#0d0a09"); cg.fillStyle = cbg; cg.fillRect(0, 0, 1024, 320);
+        var cgold = cg.createLinearGradient(0, 40, 0, 290); cgold.addColorStop(0, "#f3dfa9"); cgold.addColorStop(0.5, "#d3a955"); cgold.addColorStop(1, "#b98a3c");
+        cg.strokeStyle = cgold; cg.lineWidth = 3; cg.strokeRect(22, 22, 980, 276);
+        cg.fillStyle = cgold; cg.beginPath(); cg.moveTo(476, 86); cg.lineTo(482, 52); cg.lineTo(499, 72); cg.lineTo(512, 44); cg.lineTo(525, 72); cg.lineTo(542, 52); cg.lineTo(548, 86); cg.closePath(); cg.fill();   // the crown
+        cg.textAlign = "center"; cg.textBaseline = "middle"; cg.font = '700 104px Georgia, "Times New Roman", serif'; cg.fillText("ROYAL FORTUNE", 512, 160, 900);
+        cg.font = '400 40px Georgia, "Times New Roman", serif'; var ctx2 = "C  A  S  I  N  O"; cg.fillText(ctx2, 512, 246);
+        var cw2 = cg.measureText(ctx2).width; cg.fillRect(512 - cw2 / 2 - 170, 244, 130, 2); cg.fillRect(512 + cw2 / 2 + 40, 244, 130, 2);
+        var sgT = new T.CanvasTexture(cc); sgT.anisotropy = 8; var signC = new T.Mesh(new T.PlaneGeometry(2.5, 0.78), new T.MeshBasicMaterial({ map: sgT, fog: false })); signC.position.set(0, 3.93, cz + 0.16); rm.add(signC);
+        bG.box(2.58, 0.86, 0.05, 0, 3.93, cz + 0.13);
+        // the door frame: wood, a brass bead, a small ledge above
+        [-1, 1].forEach(function (q) { bD.box(0.34, 3.3, 0.16, q * 1.14, 1.65, cz); bW.box(0.2, 2.9, 0.03, q * 1.15, 1.72, cz + 0.09); bG.box(0.03, 3.22, 0.18, q * 0.968, 1.61, cz + 0.01); bD.box(0.4, 0.3, 0.2, q * 1.14, 0.15, cz + 0.01); });
+        bD.box(2.62, 0.26, 0.16, 0, 3.36, cz); bG.box(1.96, 0.03, 0.18, 0, 3.225, cz + 0.01); bD.box(2.8, 0.07, 0.26, 0, 3.5, cz + 0.03);
         var cHinge = [];
-        [-1, 1].forEach(function (q) {
-          var hh = new T.Group(); hh.position.set(q * 0.95, 0, cz + 0.06); rm.add(hh);
-          var dd = new T.Mesh(new T.BoxGeometry(0.93, 3.1, 0.1), dred); dd.position.set(-q * 0.47, 1.55, 0); hh.add(dd);
-          var hd = new T.Mesh(new T.BoxGeometry(0.06, 0.5, 0.06), dgold); hd.position.set(-q * 0.82, 1.4, 0.1); hh.add(hd);
-          cHinge.push({ g: hh, q: q });
+        [-1, 1].forEach(function (q) {   // a panelled door leaf, the same on both sides, with a long brass handle
+          var hh = new T.Group(); hh.position.set(q * 0.95, 0, cz + 0.06); rm.add(hh); var dA = new Bld(), dB = new Bld(), dG = new Bld(), cx9 = -q * 0.473; dA.box(0.93, 3.17, 0.07, cx9, 1.6, 0);
+          [-1, 1].forEach(function (s) {
+            [[0.34, 1.0], [1.18, 2.98]].forEach(function (r) { var mw = 0.62, t = 0.045, yy = (r[0] + r[1]) / 2, hh2 = r[1] - r[0], zz = s * 0.042; dB.box(mw, t, 0.03, cx9, r[0], zz); dB.box(mw, t, 0.03, cx9, r[1], zz); dB.box(t, hh2 + t, 0.03, cx9 - mw / 2, yy, zz); dB.box(t, hh2 + t, 0.03, cx9 + mw / 2, yy, zz); dA.box(mw - 0.2, hh2 - 0.2, 0.02, cx9, yy, s * 0.04); });
+            dG.box(0.86, 0.16, 0.012, cx9, 0.13, s * 0.04); dG.add(new T.CylinderGeometry(0.018, 0.018, 0.95, 14), -q * 0.86, 1.45, s * 0.1); [1.05, 1.85].forEach(function (y) { dG.add(new T.CylinderGeometry(0.013, 0.013, 0.07, 10), -q * 0.86, y, s * 0.065, Math.PI / 2); });
+          });
+          dA.mesh(MT.door, hh); dB.mesh(MT.dark, hh); dG.mesh(MT.gold, hh); cHinge.push({ g: hh, q: q });
         });
-        var dl = new T.PointLight(0xff2d95, 0.9, 7); dl.position.set(0, 2.6, cz + 1.8); rm.add(dl);
-        // stanchions and rope
+        var dl = new T.PointLight(CP.lamp, 0.75, 7); dl.position.set(0, 3.0, cz + 1.8); rm.add(dl);
+        // two brass posts and a velvet rope that hangs between them
         var RZ = -ROOMD + 6.4;
         [-1, 1].forEach(function (q) {
-          var pst = ink(new T.Mesh(new T.CylinderGeometry(0.05, 0.07, 1.0, 10), dgold), 0.02); pst.position.set(q * 1.45, 0.5, RZ); rm.add(pst);
-          var kn = new T.Mesh(new T.SphereGeometry(0.1, 10, 8), dgold); kn.position.set(q * 1.45, 1.05, RZ); rm.add(kn);
+          var prof = [[0, 0], [0.17, 0], [0.17, 0.018], [0.15, 0.034], [0.06, 0.05], [0.028, 0.075], [0.024, 0.12], [0.024, 0.86], [0.04, 0.875], [0.04, 0.925], [0.024, 0.94], [0.026, 0.955], [0.045, 0.975], [0.05, 1.0], [0.04, 1.03], [0.018, 1.048], [0, 1.052]].map(function (p) { return new T.Vector2(p[0], p[1]); });
+          bG.add(new T.LatheGeometry(prof, 28), q * 1.42, 0.022, RZ);
         });
-        var rope = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 2.9, 8), lam(0xc4122e)); rope.rotation.z = Math.PI / 2; rope.position.set(0, 0.88, RZ); rm.add(rope);
-        var blk0 = lam(0x050508);
-        var HZ = -ROOMD + 9.5, hsg = new T.Mesh(new T.PlaneGeometry(2.9, 1.09), signC.material); hsg.position.set(0, 3.78, HZ); rm.add(hsg);
-        var hgl = new T.Mesh(new T.PlaneGeometry(3.6, 1.6), glowC.material); hgl.position.set(0, 3.78, HZ - 0.02); rm.add(hgl);
-        [-1, 1].forEach(function (q) { var rod = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.35, 6), blk0); rod.position.set(q * 1.3, DH + 0.2, HZ); rm.add(rod); });
-        // the bouncer
-        var bo = new T.Group(); bo.position.set(0, 0, -ROOMD + 3.4); bo.scale.setScalar(1.15); rm.add(bo);
-        var suit = lam(0x0d0d14), skin = lam(0xb97a4e), white = lam(0xf4f4f4), blk = lam(0x050508), tieM = lam(0xc4122e);
-        function mp(geo, m, x, y, z, sx, sy, sz, rx, rz) { var o = ink(new T.Mesh(geo, m), 0.025); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); o.rotation.set(rx || 0, 0, rz || 0); bo.add(o); return o; }
-        function cyl(rt, rb, h, seg) { return new T.CylinderGeometry(rt, rb, h, seg || 8); }
-        function sp(r) { return new T.SphereGeometry(r, 14, 10); }
-        [-1, 1].forEach(function (q) {
-          mp(cyl(0.19, 0.16, 0.95), suit, q * 0.23, 0.5, 0, 1, 1, 1);
-          mp(sp(0.2), blk, q * 0.23, 0.1, 0.09, 1.05, 0.55, 1.6);
-          mp(sp(0.29), suit, q * 0.68, 1.95, 0, 1, 0.9, 1);
-          mp(cyl(0.2, 0.18, 0.8), suit, q * 0.74, 1.68, 0.22, 1, 1, 1, -0.67, 0);
-          mp(sp(0.21), suit, q * 0.74, 1.4, 0.46, 1, 1, 1);
-          mp(sp(0.2), skin, q * 0.55, 1.4, 0.56, 1, 1, 1);
-          mp(sp(0.06), skin, q * 0.34, 2.45, 0.02, 1, 1.6, 0.8);
-        });
-        mp(cyl(0.64, 0.4, 1.15), suit, 0, 1.5, 0, 1, 1, 0.62);
-        mp(new T.ConeGeometry(0.22, 0.65, 3), white, 0, 1.62, 0.3, 1, 1, 0.3, Math.PI, 0);
-        mp(new T.BoxGeometry(0.09, 0.55, 0.03), tieM, 0, 1.52, 0.36, 1, 1, 1);
-        mp(cyl(0.17, 0.17, 1.4), suit, 0, 1.4, 0.5, 1, 1, 1, 0, Math.PI / 2);
-        mp(cyl(0.21, 0.24, 0.25), skin, 0, 2.15, 0, 1, 1, 1);
-        mp(sp(0.34), skin, 0, 2.5, 0, 1, 1.08, 0.95);
-        mp(cyl(0.27, 0.2, 0.3), skin, 0, 2.28, 0.05, 1, 1, 0.95);
-        mp(new T.BoxGeometry(0.72, 0.15, 0.1), blk, 0, 2.52, 0.3, 1, 1, 1);
-        mp(new T.BoxGeometry(0.32, 0.075, 0.1), blk, -0.15, 2.7, 0.3, 1, 1, 1, 0, -0.45); mp(new T.BoxGeometry(0.32, 0.075, 0.1), blk, 0.15, 2.7, 0.3, 1, 1, 1, 0, 0.45);
-        mp(new T.BoxGeometry(0.3, 0.05, 0.05), lam(0x3a0c10), 0, 2.2, 0.32, 1, 1, 1);
-        mp(new T.BoxGeometry(0.025, 0.2, 0.03), lam(0xd68a8a), 0.2, 2.36, 0.31, 1, 1, 1, 0, -0.3);
-        mp(cyl(0.32, 0.34, 0.16, 10), blk, 0, 2.82, 0, 1, 1, 1);
-        mp(sp(0.04), blk, 0.35, 2.4, 0.06, 1, 1, 1);
-        bo.scale.set(1.5, 1.45, 1.4); bo.position.z = -ROOMD + 4.1;
+        var rope = new T.Group(), ropeC = new T.CatmullRomCurve3([0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { var u = i / 4 - 1; return new T.Vector3(u * 1.34, 0.92 - 0.26 * (1 - u * u), RZ); })); rope.add(new T.Mesh(new T.TubeGeometry(ropeC, 40, 0.03, 12, false), cstd(CP.rope, 0.85, 0, null, 0.3)));
+        [-1, 1].forEach(function (q) { var hk = new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 0.09, 14), MT.gold); hk.position.set(q * 1.325, 0.93, RZ); hk.rotation.z = Math.PI / 2 - q * 0.36; rope.add(hk); }); rm.add(rope);
+        // the studio door seen from in here: the same wood, with a casing round it
+        [-1, 1].forEach(function (q) { bD.box(0.36, DH + 0.1, 0.1, q * (HX - 0.18), DH / 2, -0.05); }); var sdA = new Bld(), sdB = new Bld(); sdA.box(DW - 0.06, DH - 0.06, 0.03, DW / 2, DH / 2, -0.08);
+        [-1, 1].forEach(function (q) { [[0.4, 1.25], [1.5, 3.7]].forEach(function (y) { var x = DW / 2 + q * 0.68, t = 0.05, w = 1.05, m = (y[0] + y[1]) / 2, h = y[1] - y[0]; sdB.box(w, t, 0.04, x, y[0], -0.105); sdB.box(w, t, 0.04, x, y[1], -0.105); sdB.box(t, h + t, 0.04, x - w / 2, m, -0.105); sdB.box(t, h + t, 0.04, x + w / 2, m, -0.105); }); });
+        sdA.mesh(MT.door, hg); sdB.mesh(MT.dark, hg);
+        bW.mesh(MT.wood); bD.mesh(MT.dark); bU.mesh(MT.up); bG.mesh(MT.gold); bC.mesh(MT.ceil); lampB.mesh(lampM); spotB.mesh(lampM);
+        // the guard: his body is built after the characters' code is ready (gdBuild)
+        var bo = new T.Group(); bo.position.set(0, 0, -ROOMD + 4.1); rm.add(bo);
         // ---- the casino itself (giant hall) ----
         (function () {
           var cw = CAS_W, cd = CAS_D, z0 = -ROOMD, H = 11, HW = cw / 2;
@@ -12791,6 +12817,34 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function shadowFlags() { var on = keyL.castShadow; ROLES.map(function (r) { return avatars[r] && avatars[r].root; }).concat([desk, ped]).concat(pads.map(function (p) { return p.g; })).forEach(function (o) { if (o) o.traverse(function (m) { if (m.isMesh) m.castShadow = on && m.material !== inkMat && !(m.isSkinnedMesh && m.parent.isSkinnedMesh); }); }); }
     ROLES.forEach(function (r) { avatars[r].root.visible = false; scene.add(avatars[r].root); });
 
+    // the guard at the casino door: one of the game's own characters, a head taller than you, in a black suit with an earpiece, hands folded in front. He looks at whoever comes,
+    // and steps aside to let you in. (No sunglasses: the user asked for that once)
+    var gdT = 0;
+    if (gd) (function () {
+      var av = gd.av = makeAvatar({ skin: LOOK_OPTS.sk[2], hair: 0x17100c, jacket: 0x0f1015, pants: 0x0f1015, tie: 0x3c0b14, hs: "bald", gl: "none", sh: 7, pn: 0, sz: 5, bw: 1.2, g: 1, fc: 0, bd: 3, mu: 0, x: 0, band: 0 }), G = av.root;
+      G.remove(av.nameS.sp); G.remove(av.carryS.sp); av.bundle.visible = av.xeyes.visible = av.oh.visible = av.frown.visible = false; av.smile.visible = true; av.smile.scale.y = 0.3; av.smile.position.y = -0.082;   // a straight, calm mouth
+      G.rotation.y = Math.PI; G.scale.set(1.3, 1.25, 1.27); gd.bo.add(G); av.head.scale.multiplyScalar(0.86); av.head.rotation.order = "YXZ";
+      av.blushM.visible = false;   // no rosy cheeks
+      // low, level brows instead of the friendly ones
+      av.head.traverse(function (o) { if (o.userData.brow) o.visible = false; }); [-1, 1].forEach(function (s) { var pts = [0, 1, 2, 3, 4].map(function (i) { var x = s * (0.046 + i * 0.027), y = 0.082 + 0.013 * Math.sin(i / 4 * Math.PI * 0.75); return new T.Vector3(x, y, CHAR.faceZ(x, y) - 0.002); }); var br = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.0095, 8, false), av.browM); av.head.add(br); [0, 4].forEach(function (i) { var e = new T.Mesh(new T.SphereGeometry(0.0095, 10, 8), av.browM); e.position.copy(pts[i]); br.add(e); }); });
+      var ear = new T.MeshBasicMaterial({ color: 0x15151a }), bud = new T.Mesh(new T.SphereGeometry(0.017, 14, 10), ear), hx = 0.245; bud.position.set(hx, -0.03, -0.012); av.head.add(bud);
+      av.head.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[hx, -0.03, 0], [hx + 0.004, -0.02, 0.035], [hx - 0.02, -0.09, 0.05], [hx - 0.06, -0.15, 0.055], [hx - 0.11, -0.21, 0.05]].map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), 30, 0.0055, 8, false), ear));
+      var b = new T.Mesh(new T.PlaneGeometry(1.7, 1.5), new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.8, depthWrite: false, fog: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.052; b.renderOrder = 3; gd.bo.add(b); gd.ph = 0; gd.ly = 0; gd.lx = 0;
+    })();
+    function gdStep() {
+      var now = performance.now(), dt = Math.min(0.05, (now - gdT) / 1000), av = gd.av, x0 = gd.bo.position.x, e, p; gdT = now; if (!av) return;
+      if (!gd.pose) {   // hands folded in front of the belt
+        gd.pose = 1; av.root.updateMatrixWorld(true); avHold(av, 0); avHold(av, 1);
+        [[0, [0.05, 0.86, -0.33]], [1, [0.02, 0.9, -0.41]]].forEach(function (q) { var R = avIK(av, q[0], q[1], true), a = av.arms[q[0]]; a.rotation.set(R[0], 0, R[1]); a.userData.elbow.rotation.x = R[2]; handCurl(a, 0.55); });
+      }
+      gd.o += clamp(gd.tgt - gd.o, -dt * 1.7, dt * 1.7); e = gd.o * gd.o * (3 - 2 * gd.o);
+      gd.bo.position.x = 1.4 * e; gd.bo.rotation.y = -Math.PI / 2 * e; var sp = dt > 0 ? Math.min(1, Math.abs(gd.bo.position.x - x0) / dt / 1.6) : 0; gd.ph += dt * 11; gd.w = (gd.w || 0) + (sp - (gd.w || 0)) * Math.min(1, dt * 14);
+      av.legs.forEach(function (l, i) { var k = Math.sin(gd.ph + i * Math.PI) * gd.w; l.rotation.x = k * 0.42; if (l.userData.knee) l.userData.knee.rotation.x = -Math.max(0, -k) * 0.7; }); av.root.position.y = Math.abs(Math.sin(gd.ph)) * 0.03 * gd.w;
+      if (!me || Math.abs(-me.x - XEND) > 32) return;
+      p = gd.bo.worldToLocal(new T.Vector3(me.x, 1.5, me.z)); var a = Math.atan2(p.x, p.z), far = Math.abs(a) > 2 || Math.hypot(p.x, p.z) > 16, ty = far ? 0 : clamp(a, -0.85, 0.85), k2 = 1 - Math.exp(-dt * 5);
+      gd.ly += (ty - gd.ly) * k2; gd.lx += ((far ? 0 : -0.1) - gd.lx) * k2; av.head.rotation.set(gd.lx + Math.sin(now / 1500) * 0.008, gd.ly, 0);
+      var bl = now % 4300 < 120; av.eyes.forEach(function (ey, i) { var lid = ey.userData.blinkLid; if (!lid) return; lid.visible = bl; ey.visible = av.pupils[i].visible = !bl; });
+    }
     // first-person hands and carried cash
     var vm = new T.Group(); camera.add(vm);
     var vmNail = clam(0xf6d6cc), vmSkin = clam(0xe8b58c), vmInk = inkMat.clone(); vmInk.depthWrite = false; (function (b) { vmSkin.onBeforeCompile = function (sh) { b(sh); sh.fragmentShader = sh.fragmentShader.replace("vec3(0.30, 0.42, 0.95) * 0.5", "vec3(0.30, 0.42, 0.95) * 0.1; gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.68, 0.6), pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.7))"); }; })(vmSkin.onBeforeCompile);   /* the bright rim made the hands look see-through */   /* v303: the same soft cap on very bright light as the characters (the lobby sun burned the hands white) */
@@ -15510,7 +15564,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       tvPick: function (nx, ny) { return studioTV.pick(nx, ny); },
       setHall: function (on, force) { if (lobbyOn) return; if (hallFlag === on && !force) return; hallFlag = on; var k = VDM; scene.fog.near = (on ? 70 : 24) * k; scene.fog.far = (on ? 230 : 62) * k; camera.far = (on ? 240 : 70) * k + 10; camera.updateProjectionMatrix(); },
       setView: function (k) { VDM = k > 0 ? k : 1; this.setHall(!!hallFlag, true); },   // v202: view distance from the settings (1 = near, 1.6 = normal, 2.4 = far)
-      render: function () { if (gd) { gd.o += (gd.tgt - gd.o) * 0.08; if (Math.abs(gd.tgt - gd.o) < 0.002) gd.o = gd.tgt; gd.bo.position.x = 1.5 * gd.o; gd.bo.rotation.y = -Math.PI / 2 * gd.o; gd.rope.visible = gd.o < 0.3; gd.hinges.forEach(function (h) { h.g.rotation.y = h.q * 1.65 * Math.max(0, gd.o - 0.4) / 0.6; }); } var bt = Math.floor(performance.now() / 320); for (var bk2 = 0; bk2 < casinoBulbs.length; bk2++) casinoBulbs[bk2].color.setHex(((bt + bk2) % 2) ? 0xfff0b8 : 0x6a4a10); for (var ek in exits) { var ex = exits[ek]; ex.o += (ex.tgt - ex.o) * 0.12; if (Math.abs(ex.tgt - ex.o) < 0.002) ex.o = ex.tgt; ex.hg.rotation.y = -ex.o * 1.75; } if (camFn) { vm.visible = false; camFn(camera); if (seatOn && !(pokeP && pokeT >= 0)) { var tn = performance.now() / 1000, SS = seatOn; vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; camera.updateMatrixWorld(); var vq = new T.Quaternion(); vm.getWorldQuaternion(vq); vq.invert();
+      render: function () { if (gd) { gdStep(); gd.rope.visible = gd.o < 0.3; gd.hinges.forEach(function (h) { h.g.rotation.y = h.q * 1.65 * Math.max(0, gd.o - 0.4) / 0.6; }); } var bt = Math.floor(performance.now() / 320); for (var bk2 = 0; bk2 < casinoBulbs.length; bk2++) casinoBulbs[bk2].color.setHex(((bt + bk2) % 2) ? 0xfff0b8 : 0x6a4a10); for (var ek in exits) { var ex = exits[ek]; ex.o += (ex.tgt - ex.o) * 0.12; if (Math.abs(ex.tgt - ex.o) < 0.002) ex.o = ex.tgt; ex.hg.rotation.y = -ex.o * 1.75; } if (camFn) { vm.visible = false; camFn(camera); if (seatOn && !(pokeP && pokeT >= 0)) { var tn = performance.now() / 1000, SS = seatOn; vm.visible = true; vmHeld.visible = false; vmBundle.visible = false; camera.updateMatrixWorld(); var vq = new T.Quaternion(); vm.getWorldQuaternion(vq); vq.invert();
         // Open hands resting on the felt. Space in screen heights so the thumbs stay apart on narrow screens.
         var inset = Math.min(0.51, (SS.handBarHeight || 0) / Math.max(1, RH));
         // Pull the wrists back only where the controls leave room for the cuffs.

@@ -398,3 +398,7 @@ Opening the keypad frees the mouse; the last digit's keyup came while the keypad
 
 ### 2026-12-22 · Secret shop: how many you may buy in a stage
 The user: 10 flashbangs, 10 smoke bombs, 15 fireworks, 2 bubble guns, cigarettes free; starts over with every casino stage. `SLIM` holds the numbers, `SBUY` (local `dd-sbuy`) what this player bought, one bag for the solo game and one for the room, with the key code:stage:level:deaths; a new key empties the bag (so also when a stage starts again after a death). A bubble-gun refill counts as one gun. What you already own is never taken away. The window shows "נשארו לקנות: n" and "נגמר".
+
+### 2026-12-22 · The passage to the casino and its guard, redone
+The user found both childish. No more neon strips, flashing bulbs, second sign or block guard. Wood panelling, pilasters with brass lamps, coffered ceiling, stone floor with a woven runner, panelled doors, one calm sign, a hanging velvet rope. All colours are in the palette `CP`; three were offered (1 walnut and burgundy, 2 light stone, 3 night blue). Still geometry is merged per material with `Bld`; light on the walls is painted planes (`wallGlowM`, `poolM`), the number of PointLights is unchanged. The studio door has a wooden back on the passage side.
+The guard is a normal `makeAvatar` character built after the characters' code (`gd.av`), moved by `gdStep`: hands folded with `avIK`, walks aside, head follows you, blinks. No sunglasses, no cap.
