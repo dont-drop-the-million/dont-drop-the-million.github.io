@@ -405,3 +405,6 @@ The guard is a normal `makeAvatar` character built after the characters' code (`
 
 ### 2026-12-22 · The guard at the casino door, second pass
 The user: he looks a bit odd (bald egg head, ruffled beard, belly, hands high on the chest). `gdBuild(V)` now builds him: a narrower head, `crewCut` and `shortBeard` (smooth shells that follow `CHAR.headR`), a darker, narrower neck, `bw` 0.8, and a pose from `GDP` ("side" = arms down, "back", "front"). Three were offered: 1 clean-shaven, hands behind; 2 short beard, arms down; 3 beard and moustache, hands in front.
+
+### 2026-12-22 · The guard, third pass: menacing
+The user asked for scarier. Two faces only for him at the end of `FACES` (14 "guard", 15 "guard2" with a scar; not in the character screen): narrow lidded eyes, heavy brows to the middle, `mouth: "stern"`, `furrow`. Bigger and broader, a small head low on a thick neck, fists. Offered: 1 clean-shaven, fists; 2 beard, scar, fists; 3 beard, black shirt and tie (`black: 1`, tie 0x0c0c10), arms crossed (`pose: "cross"`).
