@@ -438,3 +438,9 @@ The user did not want to see the room as a box in the hall. The whole restroom m
 
 ## A used restroom (2026-12-22)
 The user: "a bit more realistic, a little pee, a bit of toilet paper on the floor, a bit smelly". One block in the restroom builder ("a used public restroom"): worn floor, three puddles with drips, shoe prints, a dropped roll with a tail, loose sheets, crumpled balls, three flies (`WCMIR.tick`, only near the room, silent). Nothing collides. The room's lights are strong: materials here need a colour near 0x9c-0xa3 or yellow turns neon and paper burns out to flat white.
+
+## Restroom looks and a pixel-exact mirror (2026-12-22)
+- `WCMIR` no longer stretches one picture over the 5 m glass (from the side its near end looked pixelated). The main camera is mirrored in the glass, cut to the screen rectangle the glass covers (whole pixels) and drawn 1:1 at the drawing-buffer size (capped at 3.7 million pixels) with an oblique near plane; the glass shows it with a projective lookup (`pm`). Checked with a marker ball: within 1-2 px from six angles. Older notes about the off-axis / 2048 picture are history.
+- Room: glazed tiles to 1.06 m (1.86 m behind the urinals), wallpaper with tone-on-tone card suits, crown moulding, walnut + brass rail, panelled stall doors, three cute framed pictures (duck, paper roll, drop). Upper walls and ceiling are MeshBasic with baked light; soft corner shadows are one see-through plane per wall (`edge`). Porcelain, marble and chrome colours were lowered (they burned out to white).
+- Puddles are pale: the user found the first yellow too strong.
+- All still meshes of the room are joined by material at the end of the builder; add new still things before that block. One picture takes 9-12 ms at 2560x1440 in the test browser (was 12-13).
