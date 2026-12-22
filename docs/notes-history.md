@@ -465,3 +465,6 @@ Lobby in three directions: 165 / 187 / 235 before, 226 / 368 / 275 after, with t
 
 ## Glasses that sit on the face (2026-12-22)
 The user: the glasses do not sit well on the face. They were flat lenses floating up to 5 cm in front, with arms and bridge that did not touch the rims and arm ends stuck inside the ears. `buildGlasses` (called by `buildFaceExtras`) now fits them: each lens is centred on that face's own eye (`FACES` dx / dy / kw / kh) and bends 60% with the skin, 1.7 cm off it (the eye highlights reach 1.4 cm, do not go closer); the bridge and arms start inside the rims; each arm runs straight to the top of the ear and hooks down behind it. The same code makes the crowd version (`q`) and the dark ones (`dark`, Tony). Checked: 14 faces, 8 hairstyles, beards, character screen, guests and Tony at three distances.
+
+## Hair hardly moves (2026-12-22)
+The user: the hair physics is far too much when walking sideways; it should hardly move. `hairSwing` keeps its spring, but only 14% of it reaches the hair, at most about 1 cm at the tips and 2 degrees of twist (was 8.5 cm and 18 degrees). Measured, before / after: sideways 6.2 / 0.9 cm, steady walk 5.4 / 0.8 cm, jump 4.8 / 0.7 cm, turning 12.5 / 1.6 degrees, the same on every hairstyle. Do not make it stronger again.

@@ -11917,8 +11917,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var V = SWV[1].subVectors(P, S.p).divideScalar(dt), da = Math.atan2(Math.sin(a - S.a), Math.cos(a - S.a)) / dt, f = 1 - Math.exp(-dt * 22); S.p.copy(P); S.a = a;
         var dv = SWV[2].subVectors(V, S.v).multiplyScalar(f), dw = (da - S.w) * f; S.v.add(dv); S.w += dw; S.ov.addScaledVector(dv, -0.21); S.tv -= dw * 0.4;
         for (var k = Math.ceil(dt / 0.008), h = dt / k, i = 0; i < k; i++) { S.ov.addScaledVector(S.o, -105 * h).addScaledVector(S.v, -0.95 * h).multiplyScalar(Math.exp(-7.5 * h)); S.o.addScaledVector(S.ov, h); S.tv += (-95 * S.tw - 1.1 * S.w) * h; S.tv *= Math.exp(-7.5 * h); S.tw += S.tv * h; }
-        var L = S.o.length(), g = L > 1e-5 ? 0.085 * Math.tanh(L / 0.085) / L : 0, O = SWV[3].copy(S.o).multiplyScalar(g / sc);   // never more than ~8 cm
-        U.uSw.value.set((O.x * m[0] + O.y * m[1] + O.z * m[2]) / sc, (O.x * m[4] + O.y * m[5] + O.z * m[6]) / sc, (O.x * m[8] + O.y * m[9] + O.z * m[10]) / sc); U.uTw.value = 0.32 * Math.tanh(S.tw / 0.32);
+        var L = S.o.length(), g = L > 1e-5 ? 0.012 * Math.tanh(L * 0.14 / 0.012) / L : 0, O = SWV[3].copy(S.o).multiplyScalar(g / sc);   // the user wants it to hardly move: a seventh of the spring, never more than ~1 cm at the tips
+        U.uSw.value.set((O.x * m[0] + O.y * m[1] + O.z * m[2]) / sc, (O.x * m[4] + O.y * m[5] + O.z * m[6]) / sc, (O.x * m[8] + O.y * m[9] + O.z * m[10]) / sc); U.uTw.value = 0.035 * Math.tanh(S.tw * 0.14 / 0.035);
       };
     }
     function shadeGeo(R) {   // the shadow of the fringe: every front lock once more, moved down a little and laid flat on the skin
