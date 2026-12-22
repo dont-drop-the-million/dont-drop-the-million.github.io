@@ -420,3 +420,12 @@ The user preferred the fine palm leaflets and felt the broad split leaves looked
 
 ### 2026-12-22 · Align the red lobby sports car
 Parked the coupe parallel to the terrace tiles. Smoothed the roof, beltline, fenders and door seams, aligned the lights and closed the bumper lips. Both collision circles follow the car at x ± 1.29 with the same z. Verified symmetry, wheel contact and the other 79 lobby colliders.
+
+## Lucky Truck goods, new list (2026-12-22)
+The user: "not too crazy, not things that do nothing, just good, fun things; maybe some that only fit one stage; you decide". The 33 old goods were nearly all "+X% on a win"; they are replaced by 23 (`ITEMS`) that each have a moment you can see. Older notes about goods (builds, +15%, coin, bell ...) are history.
+- Flags: `k` game it belongs to (also drives the mission box through `TASK_G`), `once` = only this stage / level (`luckEnd` in `storyCheck` and `debtPay`), `now` = works when bought and is never kept (coffee, stack, box), `s3` = sold only in stage 3. `shopStock` alternates one-stage and lasting goods.
+- Engine: `storyLucky` (win, called by `winFx`) and `luckLoss(stake, lost, kind)` (called by every game on a loss; call it in any new game). `LUCK_X` carries dbl / natural into `winFx`. Uses per stage (`LUCK_N`: sleeve 3, mdet 2, insure 3, happy 3) and the piggy bank live per player in `dd-luck-a` (solo) / `dd-luck-b` (team), key `shopWin()`.
+- In the games: slot nudge (`S.nudge`, one in four near misses, friends get the final picture), roulette `near` (only when the winning number itself has no bet), blackjack `sleeve`, hi-lo `twin`, dice `dbl`, baccarat `natural`, horses `photo` (only when nothing was won), video poker `pair`, `plkPayMult`, `whPayMult`, mines `mdet`. The conditions on near / photo / streak (smallest bet) stop risk-free betting on everything; keep them. The old mine detector worked every round and paid up to 2-4x the bet on average.
+- Balance: one good is worth roughly +5 to +25 points on the chance to pass a level (52% with nothing in a simple simulation).
+- `storyFix` v 3 gives back the tickets of goods that are gone (`ITEM_OLD`, `itemsBack`).
+- Slots: "bonus over" is shown only after a real bonus round (it used to replace the message of every win).
