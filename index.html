@@ -6047,7 +6047,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (!doc || doc.status !== "play" || !me || me.fall !== 0 || !exitOpen[-1] || !world) return null;
     var d = -me.x; if (d < XEND + 0.8 || me.z - EXIT_Z > CAS_W / 2 || EXIT_Z - me.z > WCR.x1) return null;
     var st = world.casNear(EXIT_Z - me.z, d - XEND);
-    return st ? { k: "casino", g: st.g, label: st.g === "shop" ? shopLabel() : st.label, v: st.v, tbl: st.tbl, m: st.m, ty: st.ty, kind: st.kind, ux: st.ux, uu: st.uu } : null;
+    return st ? { k: "casino", g: st.g, label: st.g === "shop" ? shopLabel() : st.g === "vpoker" && !me.kioSat ? L("🪑 שבו כדי לשחק", "🪑 Sit down to play") : st.label, v: st.v, tbl: st.tbl, m: st.m, ty: st.ty, kind: st.kind, ux: st.ux, uu: st.uu } : null;
   }
   // v119: there is no dress code any more. The guard simply steps aside by himself as soon as you walk up to the rope.
   var guardGreetT = 0;
@@ -8879,6 +8879,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           })();
           // ---------- furniture & games ----------
           var SEATS = [], DEALERS = [], STAND = [], spinners = [], LAMPS = [];
+          // seats of the hall: [x, u, height of the top of the cushion]. Whoever sits (guests, you, friends) is placed on it: SITB is how high the bottom of a seated body is above its feet line
+          var SITS = [], SITB = 0.565; function sitTop(x, u) { var b = 0.36, h = 0.634; SITS.forEach(function (q) { var d = (q[0] - x) * (q[0] - x) + (q[1] - u) * (q[1] - u); if (d < b) { b = d; h = q[2]; } }); return h; }
           var TT = {}; function regT(g) { TT[tableId] = { g: g, x: bx0, z: bz0, a: ba0, s: bsc, seats: [] }; }
           var WAL = 0x6e3d20, WALD = 0x35190d, LEA = 0x2a1512, BRS = 0xd9a958, RAILC = {}, LUXL = new V3(0.35, 0.85, 0.45).normalize(), LUXM = null, GOLDC = 0xd9a536, MARBC = 0x221c28;
           // a casino chair: a weighted brass foot, a slim column with a foot ring, a deep leather cushion and, at the tables, a low curved back
@@ -8890,11 +8892,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           })();
           function lathe9(p) { return new T.LatheGeometry(p.map(function (q) { return new T.Vector2(q[0], q[1]); }), 26); }
           function idx9(g) { if (!g.index) { var a = [], i; for (i = 0; i < g.attributes.position.count; i++) a.push(i); g.setIndex(a); } return g; }
-          function stool(lx, lz, col) {
-            var _t = TT[tableId]; if (_t && baseOn) _t.seats.push([lx, lz]); col = col || 0x5a1a22; var w = baseOn ? BW(lx, lz) : [lx, lz]; FOOT.push([w[0], z0 - w[1], 0.24 * bsc]); lowC(lx, lz, 0.21, 0.63);
-            prim(G.foot9, "v", BRS, lx, 0, lz, 0, 0.23, 0.11, 0.23); cyl(BRS, lx, 0.29, lz, 0.028, 0.46, false, 12); prim(G.ring9, "v", BRS, lx, 0.24, lz, 0, 0.17, 0.17, 0.26, false, Math.PI / 2); box(BRS, lx, 0.24, lz, 0.32, 0.014, 0.014); cyl(WALD, lx, 0.522, lz, 0.2, 0.03, false, 16);
-            GLS = 0.3; prim(G.pad9, "v", col, lx, 0.534, lz, 0, 0.215, 0.1, 0.215); GLS = null; prim(G.ring9, "v", BRS, lx, 0.542, lz, 0, 0.212, 0.212, 0.12, false, Math.PI / 2);
-            var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); [-1, 1].forEach(function (q) { var a = ry2 + q * 0.42; box(BRS, lx + Math.sin(a) * 0.262, 0.69, lz + Math.cos(a) * 0.262, 0.022, 0.26, 0.022, a); }); GLS = 0.3; prim(G.back9, "v", col, lx + dx * 0.04, 0, lz + dz * 0.04, ry2, 1, 1, 1); GLS = null; }   /* v249t: the backrest sits further back, so a person sitting on the stool is not inside it */
+          function stool(lx, lz, col, up) {   // up = a taller stool (bar height)
+            up = up || 0;
+            var _t = TT[tableId]; if (_t && baseOn) _t.seats.push([lx, lz]); col = col || 0x5a1a22; var w = baseOn ? BW(lx, lz) : [lx, lz]; FOOT.push([w[0], z0 - w[1], 0.24 * bsc]); lowC(lx, lz, 0.21, 0.63 + up); SITS.push([w[0], z0 - w[1], (0.634 + up) * (baseOn ? bsc : 1)]);
+            prim(G.foot9, "v", BRS, lx, 0, lz, 0, 0.23, 0.11, 0.23); cyl(BRS, lx, 0.29 + up / 2, lz, 0.028, 0.46 + up, false, 12); prim(G.ring9, "v", BRS, lx, 0.24 + up, lz, 0, 0.17, 0.17, 0.26, false, Math.PI / 2); box(BRS, lx, 0.24 + up, lz, 0.32, 0.014, 0.014); cyl(WALD, lx, 0.522 + up, lz, 0.2, 0.03, false, 16);
+            GLS = 0.3; prim(G.pad9, "v", col, lx, 0.534 + up, lz, 0, 0.215, 0.1, 0.215); GLS = null; prim(G.ring9, "v", BRS, lx, 0.542 + up, lz, 0, 0.212, 0.212, 0.12, false, Math.PI / 2);
+            var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); [-1, 1].forEach(function (q) { var a = ry2 + q * 0.42; box(BRS, lx + Math.sin(a) * 0.262, 0.69 + up, lz + Math.cos(a) * 0.262, 0.022, 0.26, 0.022, a); }); GLS = 0.3; prim(G.back9, "v", col, lx + dx * 0.04, up, lz + dz * 0.04, ry2, 1, 1, 1); GLS = null; }   /* v249t: the backrest sits further back, so a person sitting on the stool is not inside it */
           }
           // a lounge corner: two deep velvet sofas facing each other over a low walnut table, an armchair, a rug, a lamp and a plant
           function lounge(cx, cu, ry, col) {
@@ -8917,7 +8920,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             var cs = [BW(lx0, lz0), BW(lx1, lz0), BW(lx0, lz1), BW(lx1, lz1)], xs = cs.map(function (c) { return c[0]; }), zs = cs.map(function (c) { return c[1]; });
             solidR(Math.min.apply(0, xs), Math.max.apply(0, xs), z0 - Math.max.apply(0, zs), z0 - Math.min.apply(0, zs)); COLS[COLS.length - 1].h = 1.0;   // tables and sofas: low
           }
-          function seatAt(lx, lz, tx, tz, kind) { var w = BW(lx, lz), t = BW(tx, tz); SEATS.push({ x: w[0], z: w[1], y: 0.59 * (bsc - 1), ry: Math.atan2(t[0] - w[0], t[1] - w[1]), kind: kind || "seat", tbl: tableId }); }
+          function seatAt(lx, lz, tx, tz, kind) { var w = BW(lx, lz), t = BW(tx, tz); SEATS.push({ x: w[0], z: w[1], ry: Math.atan2(t[0] - w[0], t[1] - w[1]), kind: kind || "seat", tbl: tableId }); }
           function dealerAt(lx, lz, back) { var w = BW(lx, lz); DEALERS.push({ x: w[0], z: w[1], ry: ba0 + (back ? Math.PI : 0), tbl: tableId }); }
           function standAt(lx, lz, tx, tz) { var w = BW(lx, lz), t = BW(tx, tz); STAND.push({ x: w[0], z: w[1], ry: Math.atan2(t[0] - w[0], t[1] - w[1]), tbl: tableId }); }
           var tableId = 0;
@@ -9389,7 +9392,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                   cabPanel(b.c,sx+s*bp[0],bp[1],s*(.42+bp[2]),b.w-.008,b.d-.008,.036,.014,ry,VPL.th-Math.PI/2,0,true);
                   prim(G.slotQ[j<5?9:j+5],"slotTop",0xffffff,sx+s*label[0],label[1],s*(.42+label[2]),ry,b.w-.021,b.d-.02,1,true,VPL.th-Math.PI/2);
                 });
-                stool(sx, s * 1.65, 0x4a1a3a); if (R() < 0.6) seatAt(sx, s * 1.65, sx, 0);
+                stool(sx, s * 1.65, 0x4a1a3a, 0.12); if (R() < 0.6) seatAt(sx, s * 1.65, sx, 0);
                 var sp = BW(sx, s * 1.6), mp = BW(sx, s * 0.42); STS.push({ g: "vpoker", label: "🂡 DEAL / DRAW", x: sp[0], u: z0 - sp[1], r: 0.85, m: { x: mp[0], z: mp[1], a: ry, s: 1.15 } });
               }
             });
@@ -9474,7 +9477,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             c = BW(0, -5.52); wallSign("PAY TONY", "#ff4d6d", "#ffd23f", 3.2, 0.62, c[0], 4.05, c[1], ba0, 52); box(BRASS, 0, 4.05, -5.56, 3.28, 0.7, 0.05); [-1.6, 1.6].forEach(function (q) { var w = BW(q, -4.9); lamp(w[0], z0 - w[1], 5, 0xffc890, 0.8); });
             c = BW(0, 1.55); pool(c[0], z0 - c[1], 3.4, 0xffffff); var cb2 = BW(0, -2.5); pool(cb2[0], z0 - cb2[1], 4.0, 0xffffff);
             solidLocal(-3.7, 3.7, -5.8, 0.65);   /* v249q: the whole office behind the desk is closed off (no walking round the sides to Tony) */
-            var tp = BW(0, -1.55); DEALERS.push({ x: tp[0], z: tp[1], ry: ba0, tbl: tableId, role: "tony" });   /* v249o: Tony sits in his chair */
+            var tp = BW(0, -1.42); SITS.push([tp[0], z0 - tp[1], 0.565]); DEALERS.push({ x: tp[0], z: tp[1], ry: ba0, tbl: tableId, role: "tony" });   /* v249o: Tony sits in his chair */
             [-2.1, 2.1].forEach(function (gx) { var gp = BW(gx, -0.25); TGOON.push({ x: gp[0], z: gp[1], ry: ba0 + (gx < 0 ? -0.35 : 0.35) }); });
             STS.push({ g: "tony", tbl: tableId, label: "💼 טוני – תשלום החוב", x: c[0], u: z0 - c[1], r: 2.9 });
             clearBase();
@@ -10797,7 +10800,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cyl(gold,p[0],.501,p[1],.229,.035);
             GLS=.3;prim(cushion,"v",0x1c4a44,p[0],.507,p[1],0,1,1,1,false);GLS=null;FOOT.push([p[0],z0-p[1],.25]);
             prim(G.tor,"v",brass,p[0],.572,p[1],0,.259,.259,.109,true,Math.PI/2);
-            if(R()<.8) SEATS.push({x:p[0],z:p[1],ry:th+Math.PI,kind:"seat",tbl:tableId});
+            SITS.push([p[0],z0-p[1],.641]);if(R()<.8) SEATS.push({x:p[0],z:p[1],ry:th+Math.PI,kind:"seat",tbl:tableId});
           }
             [-37, 0, 37].forEach(function (d) { p = AP(3.8, d * deg); DEALERS.push({ x: p[0], z: p[1], ry: d * deg, tbl: tableId, role: "bar" }); });
             [-60, -30, 0, 30, 60].forEach(function (d) { var th = d * deg, q = AP(5.2, th), m = { x: q[0], z: q[1], a: th, s: 1, tbl: tableId, seatD: 1.75, seatR: 1.1 }; barStand(m); STS.push({ g: "bar", label: "🍹 הזמינו משקה", x: 7.2 * Math.sin(th), u: UC - 7.2 * Math.cos(th), r: 2.2, m: m }); });
@@ -10810,7 +10813,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               for (var i = 0; i < 3; i++) { var an = i * 2.1 + ti, sx = p[0] + Math.cos(an) * 1.15, sz = z + Math.sin(an) * 1.15, ry = Math.atan2(p[0] - sx, z - sz);
                 var AC = [0x5e1a2a, 0x1c4a44, 0x5e1a2a][ti % 3], ox = Math.sin(ry), oz = Math.cos(ry); GLS = 0.08; cabPanel(AC, sx, 0.27, sz, 0.76, 0.24, 0.74, 0.07, ry); cabPanel(AC, sx + ox * 0.04, 0.42, sz + oz * 0.04, 0.54, 0.14, 0.62, 0.06, ry); cabPanel(AC, sx - ox * 0.31, 0.62, sz - oz * 0.31, 0.76, 0.6, 0.18, 0.08, ry); [-1, 1].forEach(function (q) { cabPanel(AC, sx + oz * q * 0.33, 0.48, sz - ox * q * 0.33, 0.15, 0.32, 0.7, 0.07, ry); }); GLS = null; prim(G.box, "v", BRS, sx, 0.1, sz, ry, 0.66, 0.02, 0.64); FOOT.push([sx, z0 - sz, 0.42]);   // v248: bright modern armchairs on chrome
                 setBase(sx, sz, ry, 1); low(-0.37, 0.37, -0.22, 0.36, 0.5, 0); low(-0.37, 0.37, -0.4, -0.22, 0.92, 0); clearBase();
-                if (R() < 0.85) SEATS.push({ x: sx, z: sz, ry: ry, kind: "armchair", tbl: tableId }); }
+                SITS.push([sx + ox * 0.13, z0 - sz - oz * 0.13, 0.49]); if (R() < 0.85) SEATS.push({ x: sx + ox * 0.13, z: sz + oz * 0.13, ry: ry, kind: "armchair", tbl: tableId }); }
               lamp(p[0], p[1], 3.6, 0xffcf98, 0.7);
             });
             // the big plants: by the entrance, beside the bar and in the corners
@@ -10880,6 +10883,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cyl(0xb0101e, dx - 0.4, 1.68, dz - 0.05, 0.15, 0.15); cyl(0xb0101e, dx + 0.4, 1.68, dz - 0.05, 0.15, 0.15); cyl(0xdedee6, dx - 0.62, 1.4, dz + 0.3, 0.17, 0.12); cyl(0xb0101e, dx + 0.72, 1.18, dz + 0.1, 0.22, 0.42);
             [[-0.95, 0.0, 0.28], [0.98, -0.1, 0.3], [-1.0, 0.38, 0.17]].forEach(function (c2) { cyl(0x77777f, dx + c2[0], 1.4, dz + c2[1], 0.012, 1.0, false, 6); cyl(0xd9b45a, dx + c2[0], 1.92, dz + c2[1], c2[2], 0.01); });
             cyl(0xd9b45a, dx - 1.0, 1.6, dz + 0.38, 0.17, 0.01);
+            var dst = Zu(73.95 + DU); prim(G.foot9, "v", BRS, dx, 0.88, dst, 0, 0.2, 0.1, 0.2); cyl(BRS, dx, 1.1, dst, 0.03, 0.4, false, 12); GLS = 0.3; prim(G.pad9, "v", 0x5a1a22, dx, 1.28, dst, 0, 0.21, 0.1, 0.21); GLS = null;
             [-5.2, -3.3, 7.0].forEach(function (ax2) { box(0x151114, ax2, 1.25, Zu(74.9 + DU), 0.9, 1.1, 0.5); box(0x2a2428, ax2, 1.15, Zu(74.64 + DU), 0.78, 0.7, 0.02); box(0xc9a96a, ax2, 1.66, Zu(74.64 + DU), 0.8, 0.12, 0.02); for (var kn = 0; kn < 5; kn++) ball(0xe9dfc4, ax2 - 0.3 + kn * 0.15, 1.66, Zu(74.62 + DU), 0.02, 1); });
             box(0x16161c, -1.2, 1.38, Zu(74.2 + DU), 1.5, 0.1, 0.45); box(0xf5f5f5, -1.2, 1.44, Zu(74.06 + DU), 1.4, 0.03, 0.16); box(0x0c0c0e, -1.2, 1.462, Zu(74.0 + DU), 1.4, 0.012, 0.06);
             [-1, 1].forEach(function (q) { box(0x333338, -1.2 + q * 0.4, 1.04, Zu(74.2 + DU), 0.03, 0.75, 0.03, 0, false, 0, q * 0.5); box(0x333338, -1.2 + q * 0.4, 1.04, Zu(74.2 + DU), 0.03, 0.75, 0.03, 0, false, 0, -q * 0.5); });
@@ -11078,9 +11082,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             if (L.mic) { add(new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.3, 8), lam(0x333333)), 0.34, 1.16, -0.5).rotation.x = 0.3; add(new T.Mesh(new T.SphereGeometry(0.05, 12, 8), lam(0x999999)), 0.34, 1.32, -0.55); }
           }
           function setPose(av, L, p) {
-            var a = av.arms, l = av.legs; a[0].rotation.set(0, 0, 0); a[1].rotation.set(0, 0, 0); l[0].rotation.set(0, 0, 0); l[1].rotation.set(0, 0, 0); av.root.position.y = 0;
+            var a = av.arms, l = av.legs; a[0].rotation.set(0, 0, 0); a[1].rotation.set(0, 0, 0); l[0].rotation.set(0, 0, 0); l[1].rotation.set(0, 0, 0); l.forEach(function (q) { if (q.userData.knee) q.userData.knee.rotation.x = 0; }); av.root.position.y = 0;
             if (p === "stand" || p === "walk") { a[0].rotation.x = 0.06; a[1].rotation.x = 0.06; a[0].rotation.z = 0.04; a[1].rotation.z = -0.04; if (L.guitar) { a[0].rotation.x = 1.0; a[1].rotation.x = 1.1; } if (L.mic) { a[1].rotation.x = 1.5; a[1].rotation.z = 0.2; } }
-            else if (p === "seat") { l[0].rotation.x = 0.66; l[1].rotation.x = 0.66; av.root.position.y = -0.19; a[0].rotation.x = 0.85; a[1].rotation.x = 0.85; if (L.drum) { a[0].rotation.x = 0.7; a[1].rotation.x = 0.7; } }
+            else if (p === "seat") { [0, 1].forEach(function (i) { var kn = l[i].userData.knee; l[i].rotation.set(1.42, 0, i ? 0.07 : -0.07); if (kn) kn.rotation.x = -1.3 + (i ? 0.12 : 0); }); a[0].rotation.x = 0.85; a[1].rotation.x = 0.85; if (L.drum) { a[0].rotation.x = 0.7; a[1].rotation.x = 0.7; } }
             else if (p === "deal") { a[0].rotation.x = 0.75; a[1].rotation.x = 0.9; a[0].rotation.z = -0.08; }
             if (L.tray && p === "walk") { a[1].rotation.x = 1.35; a[1].rotation.z = 0.12; }
             av.root.updateMatrixWorld(true);
@@ -11139,18 +11143,19 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               return true; } }
             b.blockT = 0; return false;
           }
+          function seatY(s) { return sitTop(s.x, z0 - s.z) - SITB * NPC_S; }   // sitting on the cushion, not inside it
           function addBot(o, x, z, ry, y, kind) { var ob = npc(o); ob.position.set(x, y || 0, z); if (kind === "dealer") ob.rotation.order = "YXZ"; ob.rotation.y = ry; hall.add(ob); var b = { o: ob, x: x, z: z, y: y || 0, ry: ry, ph: R() * 6.28, f: 0.4 + R() * 0.8, kind: kind || "seat", d: o.dealer, a: o }; BOTS.push(b); return b; }
-          DEALERS.forEach(function (d) { var r = d.role || "dealer", gm = TT[d.tbl] && TT[d.tbl].g, o = look(r, r === "dealer" && gm ? "dealer_" + gm : null); if (r === "tony") { o.dealer = false; o.walk = false; o.seat = true; addBot(o, d.x, d.z, d.ry, 0, "seat").tbl = d.tbl; return; } addBot(o, d.x, d.z, d.ry, 0, "dealer").tbl = d.tbl; });
+          DEALERS.forEach(function (d) { var r = d.role || "dealer", gm = TT[d.tbl] && TT[d.tbl].g, o = look(r, r === "dealer" && gm ? "dealer_" + gm : null); if (r === "tony") { o.dealer = false; o.walk = false; o.seat = true; addBot(o, d.x, d.z, d.ry, seatY(d), "seat").tbl = d.tbl; return; } addBot(o, d.x, d.z, d.ry, 0, "dealer").tbl = d.tbl; });
           // v119: the hall felt overcrowded, so only about a third of the seats and standing spots get a guest. A private random stream decides, so everything else in the hall stays exactly as it was.
           var thinSeed = 20261126; function thin() { thinSeed = (Math.imul(thinSeed, 1664525) + 1013904223) >>> 0; return thinSeed / 4294967296; }
           // v247: fewer people (the user found the hall too crowded): a second private stream sends about 45% of them home; they are still made (so the rest of the hall stays exactly as it was) but never drawn
           var lessSeed = 20261204; function less() { lessSeed = (Math.imul(lessSeed, 1664525) + 1013904223) >>> 0; return lessSeed / 4294967296 < 0.45; }
-          SEATS.forEach(function (s) { if (thin() > (s.kind === "slot" ? 0.3 : 0.38)) return; var o = look("guest"); o.seat = true; if (s.kind === "slot") { o.fem = R() < 0.5; } var sb = addBot(o, s.x, s.z, s.ry, s.y || 0, "seat"); sb.tbl = s.tbl; if (less()) { sb.gone = true; sb.o.visible = false; } });
+          SEATS.forEach(function (s) { if (thin() > (s.kind === "slot" ? 0.3 : 0.38)) return; var o = look("guest"); o.seat = true; if (s.kind === "slot") { o.fem = R() < 0.5; } var sb = addBot(o, s.x, s.z, s.ry, seatY(s), "seat"); sb.tbl = s.tbl; if (less()) { sb.gone = true; sb.o.visible = false; } });
           STAND.forEach(function (s) { if (thin() > 0.3) return; var o = look("guest"); var sb = addBot(o, s.x, s.z, s.ry, 0, "stand"); if (less()) { sb.gone = true; sb.o.visible = false; } });
           TGOON.forEach(function (g) { var o = look("guard"); o.walk = false; addBot(o, g.x, g.z, g.ry, 0, "stand"); });
           // band on stage
-          [[0, 70.9, 0, { mic: true, fem: true, jacket: 0xe0b020, pants: 0xe0b020, pn: 6, hs: "halfup" }, "stand"], [-3.6, 72.2, 0.25, { guitar: true, jacket: 0x111111, hs: "short" }, "stand"], [-5.6, 73.4, 0.35, { guitar: true, jacket: 0x4a1018, gl: "cap" }, "stand"], [-1.2, 73.4, 0, { jacket: 0x2a4a7a }, "stand"], [4.4, 73.8, 0, { drum: true, jacket: 0x111111 }, "seat"]].forEach(function (p) {
-            var L = bandLook(p[3]); L.sz = 5; var o = { role: "guest", fem: L.fem, L: L, seat: p[4] === "seat" }; setBase(-HW + 0.22, Zu(21.4), Math.PI / 2, 0.85); var bw = BW(p[0], 76 - p[1]); clearBase(); addBot(o, bw[0], bw[1], p[2] + Math.PI / 2, 0.6, "band");
+          [[0, 70.9, 0, { mic: true, fem: true, jacket: 0xe0b020, pants: 0xe0b020, pn: 6, hs: "halfup" }, "stand"], [-3.6, 72.2, 0.25, { guitar: true, jacket: 0x111111, hs: "short" }, "stand"], [-5.6, 73.4, 0.35, { guitar: true, jacket: 0x4a1018, gl: "cap" }, "stand"], [-1.2, 73.4, 0, { jacket: 0x2a4a7a }, "stand"], [4.4, 73.95, 0, { drum: true, jacket: 0x111111 }, "seat"]].forEach(function (p) {
+            var L = bandLook(p[3]); L.sz = 5; var o = { role: "guest", fem: L.fem, L: L, seat: p[4] === "seat" }; setBase(-HW + 0.22, Zu(21.4), Math.PI / 2, 0.85); var bw = BW(p[0], 76 - p[1]); clearBase(); addBot(o, bw[0], bw[1], p[2] + Math.PI / 2, o.seat ? 1.38 * 0.85 - SITB * NPC_S : 0.6, "band");
           });
           // v247: no more people staring at the fountain: three friends chat in a small circle beside it, facing each other
           for (var fi = 0; fi < 3; fi++) { var fa = fi / 3 * Math.PI * 2 + 0.4, gcx = Math.cos(0.9) * 5.9, gcz = Zu(fu) + Math.sin(0.9) * 5.9, fo = look("guest"); addBot(fo, gcx + Math.cos(fa) * 1.35, gcz + Math.sin(fa) * 1.35, Math.atan2(-Math.cos(fa), -Math.sin(fa)), 0, "stand"); }
@@ -11274,7 +11279,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 } else { b.wait -= dt; if (ob.userData.legs) { ob.userData.legs[0].rotation.x *= 0.85; ob.userData.legs[1].rotation.x *= 0.85; } if (b.wait <= 0) { var tg = randFree(); if (tg) { var p = findPath(b.x, b.u, tg[0], tg[1]); if (p && p.length) { b.path = p; b.pi = 0; } else b.wait = 0.5; } } }
               } else if (b.kind === "dealer" && ob.userData.arm) { dealerTick(b, ob, t, dt, tt); }
               else if (b.kind === "seat") { ob.rotation.y = b.ry + Math.sin(tt * 0.35 * b.f) * 0.16; ob.position.y = b.y + Math.sin(tt * 1.3) * 0.006; }
-              else if (b.kind === "band") { ob.position.y = b.y + Math.abs(Math.sin(tt * 4.2)) * 0.035; ob.rotation.z = Math.sin(tt * 2.1) * 0.05; }
+              else if (b.kind === "band") { ob.position.y = b.y + Math.abs(Math.sin(tt * 4.2)) * (b.a.seat ? 0.008 : 0.035); ob.rotation.z = Math.sin(tt * 2.1) * 0.05; }
               else if (b.kind === "stand") { ob.rotation.y = b.ry + Math.sin(tt * 0.5 * b.f) * 0.18; }
               var ud = ob.userData; if (ud.legs1) { ud.legs1[0].rotation.x = ud.legs[0].rotation.x; ud.legs1[1].rotation.x = ud.legs[1].rotation.x; } if (ud.arm1) ud.arm1.rotation.copy(ud.arm.rotation); if (ud.armL1) ud.armL1.rotation.copy(ud.armL.rotation); if (ud.legs2) { ud.legs2[0].rotation.x = ud.legs[0].rotation.x; ud.legs2[1].rotation.x = ud.legs[1].rotation.x; } if (ud.arm2) ud.arm2.rotation.copy(ud.arm.rotation); if (ud.armL2) ud.armL2.rotation.copy(ud.armL.rotation);
             }
@@ -11314,7 +11319,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             solid: function (lx, u, r) {   // what a thrown thing meets at this spot: its height (tables 1 m, the rest taller than you) and the way out
               var b = null, i, c, n, d; for (i = 0; i < COLS.length; i++) { c = COLS[i]; var h = c.h || 2.4; if (b && b.h >= h) continue; if (c.t === 0) { if (lx < c.x0 - r || lx > c.x1 + r || u < c.u0 - r || u > c.u1 + r) continue; n = [lx - c.x0, c.x1 - lx, u - c.u0, c.u1 - u]; d = n.indexOf(Math.min.apply(0, n)); b = { h: h, nx: d === 0 ? -1 : d === 1 ? 1 : 0, nu: d === 2 ? -1 : d === 3 ? 1 : 0 }; } else if (c.t === 2) { var ox = lx - c.x, ou = u - c.u, qx = ox * c.c + ou * c.s, qz = ox * c.s - ou * c.c, ax = c.hx + r - Math.abs(qx), az = c.hz + r - Math.abs(qz); if (ax < 0 || az < 0) continue; if (ax < az) { d = qx < 0 ? -1 : 1; b = { h: h, nx: d * c.c, nu: d * c.s }; } else { d = qz < 0 ? -1 : 1; b = { h: h, nx: d * c.s, nu: -d * c.c }; } } else { var ex = lx - c.x, eu = u - c.u, ed = Math.sqrt(ex * ex + eu * eu); if (ed < c.r + r && !(c["in"] && ed < c["in"] - r)) b = { h: h, nx: ex / (ed || 1), nu: eu / (ed || 1) }; } } return b;
             },
-            cols: COLS, hall: hall, update: update, collide: collide, floor: floorAt, cue: cue,
+            cols: COLS, hall: hall, update: update, collide: collide, floor: floorAt, sitY: function (x, u) { return sitTop(x, u) - SITB; }, cue: cue,
             near: function (lx, u) { var best = null, bd = 1e9; for (var i = 0; i < STS.length; i++) { var s = STS[i], d = Math.hypot(s.x - lx, s.u - u); if (d < s.r && d < bd) { bd = d; best = s; } } return best; },
             bots: BOTS, stations: STS, tables: TT, wheels: WHEELS, W: cw, D: cd, cashLb: TEX.cashLb, shopSpots: SHOPSP,
             toW: function (b) { return { x: -(XEND + (z0 - b.z)), z: EXIT_Z - b.x }; },   // v247: a guest's world position (for bumping into them)
@@ -16379,9 +16384,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           if (!carrying && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.x = av.arms[0].rotation.x * la + (0.7 * up + 0.25 * dn) * air; av.arms[1].rotation.x = av.arms[1].rotation.x * la + (0.7 * up + 0.25 * dn) * air; av.arms[0].rotation.z -= 0.55 * air; av.arms[1].rotation.z += 0.55 * air; }
         }
         if (c.sit) {
-          root.position.y = c.y - 0.13; root.rotation.x = 0.06; root.rotation.z = 0;
-          av.legs[0].rotation.set(1.5, 0, -0.06); av.legs[1].rotation.set(1.5, 0, 0.06);
-          if (kn0 && kn1) { kn0.rotation.x = -1.5; kn1.rotation.x = -1.5; }
+          root.position.y = c.y + world.sitY(c); root.rotation.x = 0.03; root.rotation.z = 0;
+          av.legs[0].rotation.set(1.42, 0, -0.07); av.legs[1].rotation.set(1.42, 0, 0.07);
+          if (kn0 && kn1) { kn0.rotation.x = -1.3; kn1.rotation.x = -1.18; }
           if (!carrying && emo !== "cheer" && emo !== "shock") { av.arms[0].rotation.set(0.95, 0, -0.18); av.arms[1].rotation.set(0.95, 0, 0.18); }
         }
         // v247: a drink in the hand (friends see it), raised to the mouth for every sip
@@ -16477,10 +16482,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var tw = Math.min(1, me.spd / 3.2);
         cam.wa += (tw - cam.wa) * (1 - Math.exp(-dtf * 9.5));
         var wa = cam.wa, ph = me.phase, fall = me.fall || 0;
+        var sitE = me.kioSat ? clamp((t - me.kioT) / 420, 0, 1) : 1; sitE = 1 - sitE * sitE * (3 - 2 * sitE); if (!me.kioSat) me.kioO = null; cam.sit = cam.sit || 0; cam.sit += ((me.kioSat ? world.sitY(me) : 0) - cam.sit) * (1 - Math.exp(-dtf * 9)); if (Math.abs(cam.sit) < 0.001) cam.sit = 0; var sitX = me.kioO ? me.kioO[0] * sitE : 0, sitZ = me.kioO ? me.kioO[1] * sitE : 0;
         var third = settings.view === "third"; vm.visible = !third;
         if (!camFn) { var nf = (camera.aspect < 1 ? 86 : 72) + 6 * (me.run || 0); if (Math.abs(camera.fov - nf) > 0.04) { camera.fov = nf; camera.updateProjectionMatrix(); } }   // the view widens a little when you run
         if (third) {
-          var hy = EYE * 0.92 + me.y + me.jy - 0.45 * me.cr - fall * fall * 6, py = clamp(me.pitch, -0.9, 0.9);
+          var hy = EYE * 0.92 + me.y + me.jy + cam.sit - 0.45 * me.cr - fall * fall * 6, py = clamp(me.pitch, -0.9, 0.9);
           var bsx = Math.sin(me.yaw), bsz = Math.cos(me.yaw), rrx = Math.cos(me.yaw), rrz = -Math.sin(me.yaw);
           var dist = 3.9 * Math.cos(py * 0.55), cxp = 0, czp = 0, cyp = Math.max(0.45, hy + 0.75 - py * 2.6);
           var kf = 0.15;
@@ -16536,7 +16542,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var dyaw = Math.atan2(Math.sin(me.yaw - cam.yaw), Math.cos(me.yaw - cam.yaw)), dtk = Math.max(dtf, 0.004), kt = 1 - Math.exp(-dtf * 13);
         cam.yaw = me.yaw; cam.turn += (dyaw / dtk * 0.13 - cam.turn) * kt;
         cam.pitchd += ((me.pitch - cam.pitch) / dtk * 0.13 - cam.pitchd) * kt; cam.pitch = me.pitch;
-        camera.position.set(me.x + Math.cos(me.yaw) * sway, EYE + me.y + me.jy - 0.5 * me.cr + bobY + breathe + dip - fall * fall * 6 - (me.kd || 0) * 1.25 - (me.kioSat ? 0.2 : 0), me.z - Math.sin(me.yaw) * sway);
+        camera.position.set(me.x + sitX + Math.cos(me.yaw) * sway, EYE + me.y + me.jy + cam.sit - 0.5 * me.cr + bobY + breathe + dip - fall * fall * 6 - (me.kd || 0) * 1.25, me.z + sitZ - Math.sin(me.yaw) * sway);
         camera.rotation.set(me.pitch + Math.sin(2 * ph) * 0.004 * bobA + airP - 0.014 * rn + dip * 0.5 + (me.kd || 0) * 0.9, me.yaw, -Math.sin(ph) * 0.0045 * bobA + cam.roll + (me.kd || 0) * 0.35);
         var su = shk.t0 >= 0 ? 1 - (t - shk.t0) / shk.dur : 0;
         if (su > 0) { var sa = shk.amp * su * su; camera.position.x += (Math.random() - 0.5) * sa; camera.position.y += (Math.random() - 0.5) * sa; camera.rotation.z += (Math.random() - 0.5) * sa * 0.3; }
@@ -16677,6 +16683,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       guardPass: function (on) { if (gd) gd.tgt = on ? 1 : 0; },
       casUpdate: function (t, mx, mz) { if (casHall) casHall.update(t, mx, mz); },
       casCollide: function (lx, u, r, lift) { return casHall ? casHall.collide(lx, u, r, lift) : [lx, u]; },
+      sitY: function (c) { return casHall && casHall.sitY && -c.x > XEND ? casHall.sitY(EXIT_Z - c.z, -c.x - XEND) : 0.07; },   // how far a seated person is lifted, so that they sit on the seat under them
       casFloor: function (lx, u, feet) { return casHall && casHall.floor ? casHall.floor(lx, u, feet) : 0; },
       casNear: function (lx, u) { return casHall ? casHall.near(lx, u) : null; },
       scene3: function () { return scene; },   // v197: banana peels live in world coordinates
@@ -17401,7 +17408,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     } else if (c.gm) { c.gm = ""; c.left = false; }
     if (peer && c.fall === 0) {
       var px = Number(peer.x), pz = Number(peer.z), pyaw = Number(peer.yaw) || 0;
-      var skey = px + "," + pz + "," + pyaw + "," + (peer.j || 0) + "," + (peer.cr || 0);
+      var skey = px + "," + pz + "," + pyaw + "," + (peer.j || 0) + "," + (peer.cr || 0) + "," + (peer.s ? 1 : 0);
       // v145: smooth remote movement. Updates arrive unevenly over the network, so instead of rushing to each new one we keep a short
       // buffer of timed positions and show your friend a moment in the past (about 1.7 update gaps, 0.11-0.32 s), sliding evenly between them
       var B = c.buf || (c.buf = []);
@@ -17497,7 +17504,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (PRK.rev > t) { fw = -fw; st = -st; }   // v197 prank: reversed controls
       var len = Math.max(1, Math.hypot(fw, st)), wantRun = (keys.Shift || joyHold > 0.45) && fw > 0.2 && me.cr < 0.35;   // run: Shift, or hold the stick fully pushed for a moment
       mag = Math.min(1, Math.hypot(fw, st)); if (mag > 0.2 && me.dn) danceStop();   // v247: walking ends the dance
-      if (me.kioSat) { if (mag > 0.2) kioRise(); else { fw = 0; st = 0; mag = 0; } }   // v247: sitting at a machine: moving stands you up
+      if (me.kioSat) { var sitD = performance.now() - me.kioT, sitP = Math.min(1, sitD / 420); sitP = sitP * sitP * (3 - 2 * sitP); if (me.kioR) { me.yaw += me.kioR[0] * (sitP - me.kioR[2]); me.pitch += me.kioR[1] * (sitP - me.kioR[2]); me.kioR[2] = sitP; if (sitP >= 1) me.kioR = null; } if (mag <= 0.2 && sitD > 150) me.kioFree = true; if (mag > 0.2 && me.kioFree) kioRise(); else { fw = 0; st = 0; mag = 0; } }   // v247: sitting at a machine: moving stands you up
       if (me.peUntil && performance.now() < me.peUntil) { fw = 0; st = 0; mag = 0; }   // at a urinal you stay put until you're done
       if (me.tipsy > 0.05 && mag > 0.1) { var wob = Math.sin(t / 520) * 0.45 * me.tipsy; st += wob; fw *= 1 - 0.15 * me.tipsy; }   // v247: tipsy: the walk wobbles a little
       // stamina: running drains it (about 10 s of running), it refills when you stop running; empty = no running until it is back to 30%
@@ -21711,10 +21718,10 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   function kioSit(K) {
     if (!K || !K.seat || !me || me.sit || !world) return false;
     var H = world.casApi(), w = H.toW({ x: K.seat.x, z: K.seat.z }), mw = H.toW({ x: K.mk.x, z: K.mk.z });
-    me.x = w.x; me.z = w.z; me.vx = 0; me.vz = 0; me.yaw = Math.atan2(-(mw.x - w.x), -(mw.z - w.z)); me.pitch = K.g === "vpoker" ? 0.16 : -0.1; me.sit = 1; me.kioSat = true; keys = {}; me.lx = me.x; me.lz = me.z;
-    try { sndStep && sndStep(false, true); } catch (e) { } setHint(L("ישבתם 🪑 · זזים עם WASD כדי לקום", "You sat down 🪑 · move (WASD) to stand up")); return true;
+    me.kioO = [me.x - w.x, me.z - w.z]; me.x = w.x; me.z = w.z; me.vx = 0; me.vz = 0; var yw = Math.atan2(-(mw.x - w.x), -(mw.z - w.z)) - me.yaw; me.kioR = [Math.atan2(Math.sin(yw), Math.cos(yw)), -0.07 - (me.pitch || 0), 0]; me.kioT = performance.now(); me.kioFree = false; me.sit = 1; me.kioSat = true; keys = {}; me.lx = me.x; me.lz = me.z;
+    try { sndStep && sndStep(false, true); } catch (e) { } setHint(L("ישבתם 🪑 · זזים עם WASD כדי לקום", "You sat down 🪑 · move (WASD) to stand up")); if (K.sat) K.sat(true); return true;
   }
-  function kioRise() { if (!me || !me.kioSat) return; me.sit = 0; me.kioSat = false; }
+  function kioRise() { if (!me || !me.kioSat) return; me.sit = 0; me.kioSat = false; me.kioR = null; if (KIO && KIO.alive && KIO.sat) KIO.sat(false); }
   function kioStop() {
     var K = KIO; if (!K) return; KIO = null; K.alive = false; kioRise(); (K.hidden || []).forEach(function (bt) { bt.hide = false; });
     try { if (K.D.end) K.D.end(K); } catch (e) { }
@@ -22262,6 +22269,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     else { st.msg = "NO WIN - PRESS DEAL"; K.hud("לא הפעם – נסו שוב!", "lose"); sfx("lose"); }
     K.looks(); K.paint();
   }
+  function vpSitHint() { return L("לחצו E כדי לשבת ולשחק 🪑", "Press E to sit down and play 🪑"); }
   KIOS.vpoker = {
     act: "deal", seatD: 1.4145,
     build: function (K) {
@@ -22275,16 +22283,22 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       L.btn.forEach(function (b) { K.button({ parent: dk, act: b.act, px: b.px, py: 0.108, h: 0.05, pz: b.pz, w: b.w, d: b.d, c: b.c, t: b.t }); });
       var bi = 0, bd = 1e9; VP_BETS.forEach(function (v, q) { var d = Math.abs(v - (casBet || 1000)); if (d < bd) { bd = d; bi = q; } });
       K.bet = VP_BETS[bi]; casBet = K.bet; K.phase = 0; K.busy = false; K.pending = false; K.hand = null; K.deck = null; K.flash = 0;
-      st = K.st = { cards: null, down: [1, 1, 1, 1, 1], held: [0, 0, 0, 0, 0], bet: K.bet, bal: casBal, win: 0, hit: -1, msg: "PRESS DEAL", blink: false, t: 0 };
+      st = K.st = { cards: null, down: [1, 1, 1, 1, 1], held: [0, 0, 0, 0, 0], bet: K.bet, bal: casBal, win: 0, hit: -1, msg: "SIT DOWN TO PLAY", blink: false, t: 0 };
       K.paint = function () { st.t = performance.now(); vpPaint(S.g, 0, 0, 512, 384, st); S.tex.needsUpdate = true; };
       K.looks = function () {
-        var on = K.phase === 1 && !K.busy, i2, b, idle = K.phase === 0 && !K.busy;
+        var up = !!(me && me.kioSat), on = up && K.phase === 1 && !K.busy, i2, b, idle = up && K.phase === 0 && !K.busy;   // the buttons light up only for someone who sits
         for (i2 = 0; i2 < 5; i2++) { b = K.byAct["h" + i2]; b.material.color.setHex(st.held[i2] ? 0xfff07a : on ? 0xe0a820 : 0x6e5616); b.userData.setText(st.held[i2] ? "HELD" : "HOLD"); }
-        b = K.byAct.deal; b.userData.setText(K.phase === 1 ? "DRAW" : "DEAL"); b.material.color.setHex(K.busy ? 0x1a5a28 : K.phase === 1 ? 0xd97a14 : 0x1f9a3a);
+        b = K.byAct.deal; b.userData.setText(K.phase === 1 ? "DRAW" : "DEAL"); b.material.color.setHex(K.busy || !up ? 0x1a5a28 : K.phase === 1 ? 0xd97a14 : 0x1f9a3a);
         K.byAct.down.material.color.setHex(idle ? 0xc01828 : 0x5a0c14); K.byAct.up.material.color.setHex(idle ? 0x1f5fb0 : 0x112f58);
       };
       K.settle = function () { if (!K.pending) return null; K.pending = false; var k = vpEval(K.hand), win = k >= 0 ? K.bet * VP_PAY[k][1] : 0, pr = k < 0 && itemN("pair") > 0 && rank5(K.hand).cat === 1; if (pr) win = Math.round(K.bet / 2); if (win > 0) casApply(win); if (win > K.bet) winFx(win - K.bet, K.bet, "vp"); else if (win < K.bet) luckLoss(K.bet, K.bet - win, "vp"); return { k: k, win: win, pr: pr }; };
-      K.looks(); K.paint(); K.hud("כוונו על כפתור ולחצו · E = DEAL / DRAW · מקשים 1-5 = HOLD");
+      var HOW = "כוונו על כפתור ולחצו · E = DEAL / DRAW · מקשים 1-5 = HOLD";
+      K.sat = function (on) {   // sat down / stood up at the machine
+        if (!on) { if (!K.busy && st.msg !== "SIT DOWN TO PLAY") { K.msg0 = st.msg; st.msg = "SIT DOWN TO PLAY"; } }
+        else { if (st.msg === "SIT DOWN TO PLAY") st.msg = K.msg0 || "PRESS DEAL"; K.hud(HOW); }
+        K.looks(); K.paint();
+      };
+      K.looks(); K.paint(); K.hud(vpSitHint());
     },
     press: function (K, act) {
       var st = K.st, i;
@@ -22299,6 +22313,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       if (K.flash) { if (win) { if (!K.lp || now - K.lp > 110) { K.lp = now; K.paint(); } } else { K.flash = 0; K.st.blink = false; K.paint(); } }
     },
     tap: function (K, hit) {
+      if (!(me && me.kioSat)) { kioSit(K); return; }
       if (K.phase !== 1 || K.busy || !hit.uv) return; var L = VPL, px = hit.uv.x * 512, py = (1 - hit.uv.y) * 384; if (py < L.cy - 6 || py > L.cy + L.ch + 30) return;
       var i = Math.floor((px - L.cx + L.cg / 2) / (L.cw + L.cg)); if (i >= 0 && i < 5) K.press("h" + i);
     },

@@ -505,3 +505,12 @@ The user: plants that fit the mood, a better fountain without the green circles 
 - **Heights:** a blocker may carry `j`, the height of its top. `collide(lx,u,rad,lift)` lets a player pass when their feet are high enough, `floorAt()` (`world.casFloor`) gives the floor under them, so sofas, armchairs, tables, card tables, the stage and the pool can be jumped on, over or into. Add low furniture with `low()` (turned box) or `lowC()` (circle). Things without `j` stay solid (roulette, slots, bar, plinko, derby, mines, gates).
 - **Trap:** the hall floor height must not be used while seated (`!me.sit`), or a player who sits down from on top of a table floats.
 - Presence now sends `me.y` in the hall too, so friends see you standing on a sofa.
+
+## Sitting on the seats, video poker only sitting (2026-12-23)
+
+The user: "you should only be able to play video poker sitting down, at the height of the machine, straight in front of it; and people sit inside the chairs instead of on them".
+
+- **Seat heights:** every stool, bar stool, armchair, Tony's chair and the drum stool puts `[x, u, top of the cushion]` in `SITS`. `sitTop(x, u)` finds the seat under someone; `SITB` (0.565) is how high the bottom of a seated body is above its feet line. Guests: `seatY(s)` (times `NPC_S`). You and friends: `world.sitY(c)`, from the position only, so nothing new goes over the network. A new kind of seat must push itself into `SITS`, or people sink into it or float above it.
+- **Pose:** thighs almost level (1.42) and knees bent, for guests (`setPose`, "seat") and for players (`c.sit`). Before, guests had straight legs and sat about 30 cm inside the seat.
+- **Drummer:** he had no stool at all and sat in the air; now he has one.
+- **Video poker:** its stools are taller (`stool(..., up)`), so the eyes (1.94 m) are level with the middle of the screen (1.98 m). Standing: the action says "sit down to play", the machine says SIT DOWN TO PLAY and its buttons are dim; any press only sits you down. `kioSit` slides you onto the stool in 0.4 s (`me.kioO`, `me.kioR`, `cam.sit`). A walking key that was already held does not stand you up; a new press does (`me.kioFree`). Standing up in the middle of a hand keeps the hand if you stay by the machine.
