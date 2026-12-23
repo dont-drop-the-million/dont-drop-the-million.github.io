@@ -5633,7 +5633,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (!corr && (-dz > CAS_W / 2 - 0.45 || (-px - XEND > WCR.d0 + 0.3 && -px - XEND < WCR.d1 - 0.3))) zlo = -(WCR.x1 - 0.3);   // through the restroom doorway in the east wall (its walls are solid: casCollide)
     if (Math.abs(nzz) > 0.85 && lxn > XEND - 0.2 && lxn < XEND + 0.45) lxn = -px < XEND ? XEND - 0.2 : XEND + 0.45;
     var rx = -lxn, rz = EXIT_Z + clamp(nzz, zlo, zhi);
-    if (world && lxn > XEND + 0.3) { var cu = world.casCollide(-(rz - EXIT_Z), lxn - XEND, 0.34); rx = -(cu[1] + XEND); rz = EXIT_Z - cu[0]; if (-rx < XEND + 0.3) rx = -(XEND + 0.3); }
+    if (world && lxn > XEND + 0.3) { var cu = world.casCollide(-(rz - EXIT_Z), lxn - XEND, 0.34, (me.y || 0) + (me.jy || 0)); rx = -(cu[1] + XEND); rz = EXIT_Z - cu[0]; if (-rx < XEND + 0.3) rx = -(XEND + 0.3); }
     return [rx, rz];
   }
   // =====================================================================
@@ -7829,6 +7829,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function Zu(u) { return z0 - u; }
           function solidR(x0, x1, u0, u1) { COLS.push({ t: 0, x0: Math.min(x0, x1), x1: Math.max(x0, x1), u0: Math.min(u0, u1), u1: Math.max(u0, u1) }); }
           function solidC(x, u, r) { COLS.push({ t: 1, x: x, u: u, r: r }); }
+          // furniture: a shape that really fits it (t 2 = a turned box) and its height j: from above that height you pass over it, and you can stand on it. No j = as tall as a wall
+          function lowC(lx, lz, r, h) { var w = baseOn ? BW(lx, lz) : [lx, lz]; COLS.push({ t: 1, x: w[0], u: z0 - w[1], r: r * bsc, h: h * bsc, j: h * bsc, ao: 0 }); }
+          function low(lx0, lx1, lz0, lz1, h, ao) { var w = BW((lx0 + lx1) / 2, (lz0 + lz1) / 2); COLS.push({ t: 2, x: w[0], u: z0 - w[1], c: Math.cos(ba0), s: Math.sin(ba0), hx: Math.abs(lx1 - lx0) / 2 * bsc, hz: Math.abs(lz1 - lz0) / 2 * bsc, h: h * bsc, j: h * bsc, ao: ao === 0 ? 0 : 1 }); }
+          function inWorld(fn) { var b9 = base.clone(), s9 = bsc, o9 = baseOn; baseOn = false; bsc = 1; fn(); baseOn = o9; bsc = s9; base.copy(b9); }   // place something in hall coordinates while a piece is being built in its own frame
           function station(g, label, x, u, r, ax, au) { STS.push({ g: g, label: label, x: x, u: u, r: r }); }
           // ---------- v310: the light of the hall. No real lamps (they cost every material of the game): every lamp is painted into two small maps of
           // the floor plan (512 x 512, 12.5 cm a dot: colour + where the light comes from), and every surface reads its light, and what it mirrors, from there ----------
@@ -7904,7 +7908,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             });
             HU.uHO.value = plan(1024, "#fff", function (g, s) {   // soft contact shadows under everything that stands on the floor
               g.shadowColor = "rgba(0,0,0,.82)"; g.shadowBlur = 0.42 * s; g.shadowOffsetX = 200 * s; g.fillStyle = "#000";
-              COLS.forEach(function (c) { if (c.ao === 0) return; if (c.t === 0) g.fillRect(c.x0 - 200 + 0.06, c.u0 + 0.06, c.x1 - c.x0 - 0.12, c.u1 - c.u0 - 0.12); else { g.beginPath(); g.arc(c.x - 200, c.u, Math.max(0.1, c.r - 0.06), 0, 7); g.fill(); } });
+              COLS.forEach(function (c) { if (c.ao === 0) return; if (c.t === 2) { g.save(); g.translate(c.x - 200, c.u); g.rotate(Math.atan2(c.s, c.c)); g.fillRect(-c.hx + 0.06, -c.hz + 0.06, c.hx * 2 - 0.12, c.hz * 2 - 0.12); g.restore(); } else if (c.t === 0) g.fillRect(c.x0 - 200 + 0.06, c.u0 + 0.06, c.x1 - c.x0 - 0.12, c.u1 - c.u0 - 0.12); else { g.beginPath(); g.arc(c.x - 200, c.u, Math.max(0.1, c.r - 0.06), 0, 7); g.fill(); } });
               g.shadowBlur = 0.2 * s; g.shadowColor = "rgba(0,0,0,.6)"; FOOT.forEach(function (f) { g.beginPath(); g.arc(f[0] - 200, f[1], f[2], 0, 7); g.fill(); });
               g.shadowBlur = 0.9 * s; g.shadowColor = "rgba(0,0,0,.75)"; [[-HW - 3, -3, 3, cd + 6], [HW, -3, 3, cd + 6], [-HW - 3, -3, cw + 6, 3], [-HW - 3, cd, cw + 6, 3]].forEach(function (r) { if (r[0] === HW) { g.fillRect(HW - 200, -3, 3, WCR.d0 + 3); g.fillRect(HW - 200, WCR.d1, 3, cd); } else if (r[1] === -3 && r[3] === 3) { g.fillRect(-HW - 203, -3, HW + 3 - 0.95, 3); g.fillRect(0.95 - 200, -3, HW + 3, 3); } else g.fillRect(r[0] - 200, r[1], r[2], r[3]); });
             });
@@ -8382,12 +8386,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             [["rgba(0,0,0,.55)", 9], ["#8f6a35", 3.5]].forEach(function (s) { g.strokeStyle = s[0]; g.lineWidth = s[1]; [0, 512, 1024].forEach(function (p) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 1024); g.moveTo(0, p); g.lineTo(1024, p); g.stroke(); }); });
           }), 1);
-          TEX.rugP = ctex(cv(1024, 1024, function (g, w) {   // the round rug under the fountain's ring and the pit: deep green with a gold star
+          TEX.rugP = ctex(cv(1024, 1024, function (g, w) {   // the round rug under the fountain's ring and the pit: near-black wine with a gold star
             var c = w / 2, i, ring = function (r, lw, col) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); };
-            g.fillStyle = "#0d211b"; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); ring(c - 14, 14, "#9a7436"); ring(c - 40, 4, "#c69a52"); ring(c - 150, 6, "#8a6830");
-            for (i = 0; i < 32; i++) { g.save(); g.translate(c, c); g.rotate(i * Math.PI / 16); g.fillStyle = i % 2 ? "#143a2e" : "#5f1722"; g.beginPath(); g.moveTo(0, -(c - 54)); g.lineTo(34, -(c - 100)); g.lineTo(0, -(c - 140)); g.lineTo(-34, -(c - 100)); g.closePath(); g.fill(); g.strokeStyle = "rgba(198,154,82,.55)"; g.lineWidth = 3; g.stroke(); g.restore(); }
+            g.fillStyle = "#190c0d"; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); ring(c - 14, 14, "#9a7436"); ring(c - 40, 4, "#c69a52"); ring(c - 150, 6, "#8a6830");
+            for (i = 0; i < 32; i++) { g.save(); g.translate(c, c); g.rotate(i * Math.PI / 16); g.fillStyle = i % 2 ? "#2c1a13" : "#64171f"; g.beginPath(); g.moveTo(0, -(c - 54)); g.lineTo(34, -(c - 100)); g.lineTo(0, -(c - 140)); g.lineTo(-34, -(c - 100)); g.closePath(); g.fill(); g.strokeStyle = "rgba(198,154,82,.55)"; g.lineWidth = 3; g.stroke(); g.restore(); }
             for (i = 0; i < 24; i++) { g.save(); g.translate(c, c); g.rotate(i * Math.PI / 12); g.strokeStyle = "rgba(198,154,82,.22)"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -80); g.lineTo(0, -(c - 156)); g.stroke(); g.restore(); }
-            for (i = 0; i < 15000; i++) { g.fillStyle = i % 2 ? "rgba(0,0,0,.10)" : "rgba(210,255,230,.04)"; g.fillRect(Math.random() * w, Math.random() * w, 2, 4); }
+            for (i = 0; i < 15000; i++) { g.fillStyle = i % 2 ? "rgba(0,0,0,.10)" : "rgba(255,226,205,.04)"; g.fillRect(Math.random() * w, Math.random() * w, 2, 4); }
           }), 0);
           function floorP(key, x, u, w, d, y, tile, gloss, col, round) {
             var g = round ? new T.CircleGeometry(w / 2, 96) : new T.PlaneGeometry(w, d), uv = g.attributes.uv, p = g.attributes.position; for (var i = 0; i < uv.count; i++) if (tile) uv.setXY(i, (x + p.getX(i)) / tile, (u - p.getY(i)) / tile);
@@ -8520,48 +8524,91 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             });
             Object.keys(by).forEach(function (k) { var P = [], U = [], I = [], n = 0; by[k].forEach(function (g) { var p = g.attributes.position.array, u = g.attributes.uv.array, q; for (q = 0; q < p.length; q++) P.push(p[q]); for (q = 0; q < u.length; q++) U.push(u[q]); for (q = 0; q < g.index.count; q++) I.push(g.index.getX(q) + n); n += p.length / 3; }); var g2 = new T.BufferGeometry(); g2.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g2.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g2.setIndex(I); var m = new T.Mesh(g2, lightM(KIND[k][0], KIND[k][1])); m.renderOrder = 2; hall.add(m); });
           }
-          // plants of the hall: every leaf is a curved, textured strip cut from one shared leaf picture; all of them are merged into one mesh
-          // ---------- v248: real-looking plants: every leaf is a curved, textured strip cut from one shared leaf picture (palm frond, broad
-          // leaf, sword leaf), and all the plants of the hall are merged into one mesh (one draw call). Pots are modern: smooth, white or slate. ----------
-          var PLT = { P: [], U: [], C: [], I: [], n: 0 }, LTINT = [0xffffff, 0xe6f6dc, 0xf2ffe8, 0xd8ecc8];
-          TEX.leaves = (function () {
-            var c = document.createElement("canvas"); c.width = 512; c.height = 256; var g = c.getContext("2d"), x, v, b; g.clearRect(0, 0, 512, 256); g.lineCap = "round";
-            // left half, top (u 0..0.5, v 0.5..1): a palm frond: a bare stalk, then pairs of slim leaflets along the midrib
-            for (x = 60; x < 250; x += 6) { var f = (x - 60) / 190, len = 54 * Math.sin(Math.PI * Math.min(1, f * 1.08)) + 6; g.strokeStyle = ["#3f8f3a", "#4ea044", "#2f7a30", "#5aad4c"][((x / 6) | 0) % 4]; g.lineWidth = 4; [-1, 1].forEach(function (sd) { g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + 8, 64 + sd * len * 0.55, x + 16, 64 + sd * len); g.stroke(); }); }
-            g.strokeStyle = "#6a8a3a"; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 64); g.lineTo(252, 64); g.stroke();
-            // right half, top (u 0.5..1, v 0.5..1): a broad glossy leaf on a short stalk, with pale veins
-            var lg = g.createLinearGradient(256, 0, 512, 0); lg.addColorStop(0, "#2c7a34"); lg.addColorStop(1, "#4cae4e"); g.fillStyle = lg;
-            g.beginPath(); g.moveTo(300, 64); g.bezierCurveTo(360, -4, 470, 6, 508, 64); g.bezierCurveTo(470, 122, 360, 132, 300, 64); g.fill();
-            g.strokeStyle = "#6a8a3a"; g.lineWidth = 4; g.beginPath(); g.moveTo(256, 64); g.lineTo(500, 64); g.stroke();
-            g.strokeStyle = "rgba(170,225,150,.5)"; g.lineWidth = 2; for (v = 0; v < 6; v++) { var vx = 320 + v * 30; g.beginPath(); g.moveTo(vx, 64); g.quadraticCurveTo(vx + 16, 42, vx + 30, 24 + v * 3); g.stroke(); g.beginPath(); g.moveTo(vx, 64); g.quadraticCurveTo(vx + 16, 86, vx + 30, 104 - v * 3); g.stroke(); }
-            // right half, bottom (u 0.5..1, v 0..0.5): a sword leaf (snake plant) with pale edges and soft bands
-            var sg = g.createLinearGradient(0, 140, 0, 244); sg.addColorStop(0, "#c8d870"); sg.addColorStop(0.12, "#2f6a34"); sg.addColorStop(0.88, "#2f6a34"); sg.addColorStop(1, "#c8d870"); g.fillStyle = sg;
-            g.beginPath(); g.moveTo(256, 142); g.lineTo(470, 160); g.quadraticCurveTo(510, 192, 470, 224); g.lineTo(256, 242); g.closePath(); g.fill();
-            g.fillStyle = "rgba(150,200,120,.3)"; for (b = 0; b < 9; b++) g.fillRect(270 + b * 24, 152, 8, 88);
-            var t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
-          })();
-          function leafStrip(ox, oy, oz, yaw, pitch, len, wid, droop, rect, tint, fold) {   // a leaf from (ox, oy, oz) toward (sin yaw, cos yaw), rising at pitch, arching down by droop
-            var seg = 6, base = PLT.n, sy = Math.sin(yaw), cy = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), k, j, tc = new T.Color(tint), hw = wid / 2;
-            for (k = 0; k <= seg; k++) {
-              var t = k / seg, al = len * t, px = ox + sy * al * cp, pz = oz + cy * al * cp, py = oy + al * sp - droop * len * t * t, sh = 0.6 + 0.4 * t;
-              for (j = -1; j <= 1; j++) { PLT.P.push(px + cy * hw * j, py - (fold || 0) * hw * Math.abs(j), pz - sy * hw * j); PLT.U.push(rect[0] + (rect[1] - rect[0]) * t, rect[2] + (rect[3] - rect[2]) * (j + 1) / 2); PLT.C.push(tc.r * sh, tc.g * sh, tc.b * sh); }
+          // ---------- the plants of the hall: deep green, glossy and hand-drawn. Every leaf is a real curved blade (not a cut-out picture): a folded strip that
+          // follows its own arc, with a soft rib and a dark ink edge painted on it. All of them, stems and flowers too, are one mesh (one draw call) ----------
+          var PLT = { P: [], U: [], C: [], I: [], n: 0 };
+          TEX.leaves = (function () {   // three strips: a broad leaf, a slim leaflet, a petal; the last corner is plain white (stems)
+            var c = document.createElement("canvas"); c.width = 512; c.height = 256; var g = c.getContext("2d"), k, x;
+            function strip(y0, h, a, b, rib, ink, veins) {
+              var gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, a); gr.addColorStop(0.49, b); gr.addColorStop(0.51, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, y0, 512, h);
+              if (veins) { g.lineCap = "round"; for (k = 0; k < 15; k++) { x = 8 + k * 33 + (k % 3) * 4; g.strokeStyle = k % 2 ? "rgba(255,255,255,.26)" : "rgba(0,0,0,.2)"; g.lineWidth = 3.5; [-1, 1].forEach(function (s) { g.beginPath(); g.moveTo(x, y0 + h / 2); g.quadraticCurveTo(x + 24, y0 + h / 2 + s * h * 0.2, x + 34 + (k % 4) * 3, y0 + h / 2 + s * h * 0.46); g.stroke(); }); } }
+              g.fillStyle = rib; g.fillRect(0, y0 + h / 2 - h * 0.022, 512, h * 0.044); g.fillStyle = ink; g.fillRect(0, y0, 512, h * 0.05); g.fillRect(0, y0 + h * 0.95, 512, h * 0.05);
             }
-            for (k = 0; k < seg; k++) { var a = base + k * 3; PLT.I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
-            PLT.n += (seg + 1) * 3;
+            strip(0, 124, "#8fd0a0", "#b4e6b4", "#e2f6cc", "#1c3a26", 1); strip(128, 60, "#93cf9c", "#b9e6b2", "#dcf2c4", "#23452c", 0); strip(192, 40, "#fff6ea", "#ffffff", "#f3d9c8", "#b99f92", 0); g.fillStyle = "#fff"; g.fillRect(0, 236, 512, 20);
+            var t = new T.CanvasTexture(c); t.anisotropy = 8; return t;
+          })();
+          var LV = [[0.516, 1], [0.27, 0.498], [0.095, 0.25]], G1 = [0x3f9a5e, 0x338655, 0x4eac62, 0x2c7850, 0x45a05a], PLIM = null;
+          function rnd9(s) { var v = Math.sin(s * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+          function pvx(x, y, z, u, v, c, k) { if (PLIM) { x = Math.max(-PLIM[0], Math.min(PLIM[0], x)); z = Math.max(z0 - PLIM[1], Math.min(z0 - 0.3, z)); } PLT.P.push(x, y, z); PLT.U.push(u, v); PLT.C.push(c.r * k, c.g * k, c.b * k); return PLT.n++; }
+          // one blade from o, heading (yaw, pitch), bending down by "bend" radians on its way. prof(t) is its half width. Returns where it ends and where it points
+          function blade(o, yaw, pitch, len, wid, bend, kind, tint, fold, prof, seg, roll) {
+            var c = new T.Color(tint), R = LV[kind], x = o[0], y = o[1], z = o[2], sy = Math.sin(yaw), cy = Math.cos(yaw), base = PLT.n, k, j, st = len / seg, cr = Math.cos(roll || 0), sr = Math.sin(roll || 0);
+            for (k = 0; k <= seg; k++) {
+              var t = k / seg, a = pitch - bend * t * t, ca = Math.cos(a), sa = Math.sin(a), w = wid * prof(t), nx = -sy * sa, ny = ca, nz = -cy * sa, sx = cy * cr + nx * sr, su = ny * sr, sz = -sy * cr + nz * sr, sh = 0.62 + 0.38 * Math.min(1, t * 1.8);
+              for (j = -1; j <= 1; j++) { var f = Math.abs(j) * w * fold; pvx(x + sx * w * j + nx * f, y + su * w * j + ny * f, z + sz * w * j + nz * f, t, R[0] + (R[1] - R[0]) * (j + 1) / 2, c, j ? sh : sh * 0.93); }
+              x += sy * ca * st; y += sa * st; z += cy * ca * st;
+            }
+            for (k = 0; k < seg; k++) { var q = base + k * 3; PLT.I.push(q, q + 1, q + 3, q + 1, q + 4, q + 3, q + 1, q + 2, q + 4, q + 2, q + 5, q + 4); }
           }
-          function plantPalm(x, y, z, s, seed) {   // an areca palm: slim stems that each end in an arching frond
-            for (var k = 0; k < 10; k++) { var yaw = k * 2.39996 + seed, pitch = 1.0 - (k % 3) * 0.17; leafStrip(x + Math.sin(yaw) * 0.05, y, z + Math.cos(yaw) * 0.05, yaw, pitch, (1.45 + (k % 4) * 0.18) * s, 0.72 * s, 0.78, [0, 0.5, 0.5, 1], LTINT[(k + seed) % 4], 0.14); }
+          // a stem along the same kind of arc. Returns its end and its last pitch
+          function stem(o, yaw, pitch, len, bend, r0, r1, col, seg, each) {
+            var c = new T.Color(col), x = o[0], y = o[1], z = o[2], sy = Math.sin(yaw), cy = Math.cos(yaw), base = PLT.n, st = len / seg, k, j, a = pitch;
+            for (k = 0; k <= seg; k++) {
+              var t = k / seg; a = pitch - bend * t * t; var ca = Math.cos(a), sa = Math.sin(a), r = r0 + (r1 - r0) * t;
+              for (j = 0; j < 5; j++) { var q = j / 5 * Math.PI * 2, s1 = Math.cos(q) * r, s2 = Math.sin(q) * r; pvx(x + cy * s1 - sy * sa * s2, y + ca * s2, z - sy * s1 - cy * sa * s2, 0.5, 0.03, c, 0.7 + 0.3 * Math.sin(q)); }
+              if (each) each(t, [x, y, z], a); if (k < seg) { x += sy * ca * st; y += sa * st; z += cy * ca * st; }
+            }
+            for (k = 0; k < seg; k++) for (j = 0; j < 5; j++) { var b0 = base + k * 5 + j, b1 = base + k * 5 + (j + 1) % 5; PLT.I.push(b0, b1, b0 + 5, b1, b1 + 5, b0 + 5); }
+            return { p: [x, y, z], a: a };
           }
-          function plantBroad(x, y, z, s, seed, face) {   // a big-leaf bush (like a monstera): broad glossy leaves on short stalks, some up, some spreading
-            for (var k = 0; k < 11; k++) { var up = k < 4, yaw = face != null ? face + (((k * 0.618) % 1) - 0.5) * 2.4 : k * 2.39996 + seed, pitch = up ? 1.05 : 0.55 - (k % 2) * 0.15; leafStrip(x, y, z, yaw, pitch, (up ? 0.8 : 0.95) * s, 0.55 * s, up ? 0.6 : 0.85, [0.5, 1, 0.5, 1], LTINT[(k + seed) % 4], 0.16); }
+          function pOval(t) { return Math.pow(Math.sin(Math.PI * Math.min(1, 0.05 + 0.95 * t)), 0.62) * (1 - 0.25 * t) + 0.012; }
+          function pSlim(t) { return Math.min(1, 0.25 + t * 4) * Math.pow(Math.max(0, 1 - t), 0.55) + 0.01; }
+          function plantLim(x) { PLIM = Math.abs(x) < HW ? [HW - 0.22, cd - 0.3] : null; }
+          function plantPalm(x, y, z, s, seed) {   // a tall parlour palm: slim stems that arch over, with real leaflets on both sides
+            plantLim(x); for (var k = 0; k < 10; k++) {
+              var r = rnd9(seed * 7 + k), r2 = rnd9(seed * 13 + k * 3), inn = k < 3, yaw = k * 2.39996 + seed + (r - 0.5) * 0.5, len = (inn ? 1.95 : 1.6 + r * 0.35) * s, tint = G1[(k + seed * 2) % 5 | 0] || G1[0];
+              stem([x + Math.sin(yaw) * 0.06, y - 0.05, z + Math.cos(yaw) * 0.06], yaw, inn ? 1.5 - r * 0.08 : 1.32 - r2 * 0.16, len, (inn ? 1.25 : 1.7) + r * 0.3, 0.02 * s, 0.006 * s, 0x5f8a50, 20, function (t, p, a) {
+                if (t < 0.32) return; var f = (t - 0.32) / 0.68, l = (0.24 + 0.36 * Math.sin(Math.PI * Math.min(1, 0.22 + f * 0.7))) * s, e = 0.95 - 0.55 * f; [-1, 1].forEach(function (q) { blade(p, yaw + q * e, a * 0.45 - 0.05, l * (0.92 + 0.16 * rnd9(k * 31 + t * 90 + q)), 0.042 * s, 0.7, 1, tint, 0.3, pSlim, 4, 0); }); if (t > 0.99) blade(p, yaw, a, 0.26 * s, 0.032 * s, 0.4, 1, tint, 0.3, pSlim, 4, 0);
+              });
+            } PLIM = null;
           }
-          function plantSword(x, y, z, s, seed) {   // a snake plant: upright blades
-            for (var k = 0; k < 10; k++) { var yaw = k * 2.39996 + seed, r = 0.04 + (k % 4) * 0.03; leafStrip(x + Math.sin(yaw) * r, y, z + Math.cos(yaw) * r, yaw, 1.38 - (k % 3) * 0.08, (0.8 + (k % 5) * 0.12) * s, 0.13 * s, 0.12, [0.5, 1, 0, 0.5], LTINT[(k + seed) % 4], 0.05); }
+          function plantBird(x, y, z, s, seed, face) {   // a bird of paradise: big upright paddle leaves on long stalks and a few orange flowers
+            plantLim(x); var N = 11; for (var k = 0; k < N; k++) {
+              var r = rnd9(seed * 5 + k), r2 = rnd9(seed * 11 + k * 7), yaw = k * 2.39996 + seed, up = k < 4, e = stem([x + Math.sin(yaw) * 0.08, y - 0.05, z + Math.cos(yaw) * 0.08], yaw, up ? 1.5 : 1.38 - r * 0.12, (up ? 1.1 + r * 0.32 : 0.72 + r2 * 0.32) * s, up ? 0.16 : 0.32 + r * 0.2, 0.021 * s, 0.011 * s, 0x47704a, 6);
+              blade(e.p, yaw + (r2 - 0.5) * 0.5, e.a - 0.04, (0.74 + r * 0.2) * s, (0.17 + r2 * 0.035) * s, up ? 0.85 : 1.25, 0, G1[k % 5], 0.3, pOval, 9, (r - 0.5) * 0.7);
+            }
+            for (k = 0; k < 3; k++) { var yw = seed + k * 2.1 + 0.6, f = stem([x + Math.sin(yw) * 0.07, y, z + Math.cos(yw) * 0.07], yw, 1.36, (1.16 + k * 0.13) * s, 0.45, 0.013 * s, 0.01 * s, 0x4f7a45, 6); blade(f.p, yw, 0.12, 0.27 * s, 0.03 * s, 0.1, 1, 0x7a3d46, 0.8, pSlim, 4, 0); [1.35, 1.0, 0.68].forEach(function (a, i) { blade(f.p, yw + (i - 1) * 0.16, a, 0.25 * s, 0.032 * s, -0.12, 2, i === 1 ? 0xff9a2e : 0xf27a1c, 0.5, pOval, 5, 0); }); blade(f.p, yw, 0.42, 0.2 * s, 0.018 * s, 0, 2, 0x4a4fb0, 0.4, pSlim, 3, 0); }
+            PLIM = null;
           }
-          G.pot9 = new T.LatheGeometry([[0, 0], [0.76, 0], [0.8, 0.04], [0.93, 0.5], [1, 0.96], [0.98, 1], [0.9, 1], [0.88, 0.94], [0, 0.94]].map(function (q) { return new T.Vector2(q[0], q[1]); }), 28);
-          function potM(x, z, r, h) {   // a dark lacquered pot with a brass foot and lip
-            if (baseOn) { M4.copy(base); clearBase(); potM(x, z, r, h); baseOn = true; base.copy(M4); bsc = 1; return; }
-            GLS = 0.55; prim(G.pot9, "v", 0x1d1613, x, 0, z, 0, r, h, r); GLS = null; cyl(BRS, x, 0.03, z, r * 0.8, 0.06, false, 16); prim(G.ring9, "v", BRS, x, h - 0.03, z, 0, r * 1.0, r * 1.0, 0.4, false, Math.PI / 2); cyl(0x2a1e14, x, h - 0.02, z, r - 0.04, 0.016, false, 16);
+          function plantBroad(x, y, z, s, seed, face) {   // a low bush of glossy oval leaves
+            plantLim(x); for (var k = 0; k < 16; k++) { var r = rnd9(seed * 3 + k), up = k < 6, yaw = face != null ? face + (((k * 0.618) % 1) - 0.5) * 2.4 : k * 2.39996 + seed, e = stem([x, y - 0.03, z], yaw, up ? 1.3 : 0.98 - r * 0.2, (up ? 0.34 + r * 0.16 : 0.24 + r * 0.12) * s, 0.4, 0.013 * s, 0.008 * s, 0x47704a, 3); blade(e.p, yaw + (r - 0.5) * 0.5, e.a, (0.5 + 0.12 * r) * s, (0.135 + 0.03 * r) * s, up ? 1.0 : 1.35, 0, G1[(k + seed) % 5], 0.28, pOval, 7, (r - 0.5) * 0.6); }
+            PLIM = null;
+          }
+          function plantTopiary(x, y, z, s, seed, balls) {   // clipped balls on a twisted trunk: small leaves over a dark core
+            plantLim(x); var h = balls[balls.length - 1][0]; for (var q = 0; q < 2; q++) for (var i = 0, px = null; i <= 14; i++) { var a = i * 0.62 + q * Math.PI, p = [x + Math.sin(a) * 0.028 * s, y - 0.04 + i / 14 * h * s, z + Math.cos(a) * 0.028 * s]; if (px) { var dx = p[0] - px[0], dy = p[1] - px[1], dz = p[2] - px[2], hd = Math.hypot(dx, dz); stem(px, Math.atan2(dx, dz), Math.atan2(dy, hd), Math.hypot(hd, dy) * 1.05, 0, 0.026 * s, 0.026 * s, 0x6b4630, 1); } px = p; }
+            balls.forEach(function (b, bi) {
+              var cy = y + b[0] * s, R = b[1] * s, n = Math.round(620 * b[1] / 0.4); prim(G.sph9 || (G.sph9 = new T.SphereGeometry(1, 20, 14)), "v", 0x15301f, x, cy, z, 0, R * 0.9, R * 0.9, R * 0.9);
+              for (var k = 0; k < n; k++) { var v = 1 - 2 * (k + 0.5) / n, rr = Math.sqrt(1 - v * v), t = k * 2.39996 + bi, r = rnd9(seed + k * 1.7), o = R * (0.9 + 0.05 * r); blade([x + Math.sin(t) * rr * o, cy + v * o, z + Math.cos(t) * rr * o], t + (r - 0.5) * 1.1, Math.asin(v) - 1.57 + 0.16 + r * 0.26 + 0.12 * (1 - Math.abs(v)), 0.105 * s, 0.034 * s, -0.25, 1, G1[(k * 3 + bi) % 5], 0.22, pOval, 3, (r - 0.5) * 0.5); }
+            }); PLIM = null;
+          }
+          function plantOrchid(x, y, z, s, seed) {   // white orchids: a rosette of long leaves and three arching sprays
+            var k, i; for (k = 0; k < 7; k++) { var yaw = k * 0.93 + seed; blade([x, y, z], yaw, 0.85 - (k % 2) * 0.25, (0.42 + 0.06 * (k % 3)) * s, 0.055 * s, 1.1, 0, G1[k % 5], 0.35, pOval, 6, 0); }
+            for (k = 0; k < 3; k++) { var yw = seed + 0.4 + k * 2.1, n = 0; stem([x, y, z], yw, 1.48, (0.95 + k * 0.1) * s, 1.75, 0.008 * s, 0.005 * s, 0x5c7a45, 12, function (t, p, a) {
+              if (t < 0.48) return; n++; var sd = n % 2 ? 1 : -1, c0 = [p[0] + Math.cos(yw) * sd * 0.045 * s, p[1] - 0.012 * s, p[2] - Math.sin(yw) * sd * 0.045 * s], fy = yw + sd * 1.0, sz = (0.082 - 0.024 * (t - 0.48)) * s;
+              for (i = 0; i < 5; i++) { var an = i / 5 * Math.PI * 2 + 0.3, up = Math.cos(an), si = Math.sin(an); blade([c0[0], c0[1], c0[2]], fy + si * 1.25, up * 1.15 + 0.15, sz, sz * (i % 2 ? 0.44 : 0.33), 0.25, 2, i % 2 ? 0xfff3ea : 0xffe6e2, 0.12, pOval, 3, si * 0.7); }
+              ball(0xd9486a, c0[0] + Math.sin(fy) * 0.014 * s, c0[1], c0[2] + Math.cos(fy) * 0.014 * s, 0.014 * s, 1);
+            }); }
+          }
+          G.pot9 = (function () {   // a fluted lacquer pot: foot, ribbed body, smooth shoulder and lip
+            var pr = [[0, 0], [0.7, 0], [0.74, 0.05], [0.7, 0.1], [0.76, 0.17], [0.86, 0.4], [0.93, 0.66], [0.96, 0.8], [0.93, 0.86], [0.97, 0.9], [1, 0.95], [0.97, 1], [0.86, 1], [0.84, 0.94], [0, 0.94]], S = 96, P = [], U = [], I = [], i, j;
+            for (i = 0; i <= S; i++) { var a = i / S * Math.PI * 2, fl = 0.5 - 0.5 * Math.cos(a * 24); pr.forEach(function (q, m) { var r = q[0] * (m >= 4 && m <= 7 ? 1 - 0.05 * fl : 1); P.push(Math.sin(a) * r, q[1], Math.cos(a) * r); U.push(i / S, q[1]); }); }
+            for (i = 0; i < S; i++) for (j = 0; j < pr.length - 1; j++) { var o = i * pr.length + j, b = o + pr.length; I.push(o, b, o + 1, b, b + 1, o + 1); }
+            var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+          })();
+          function potM(x, z, r, h) {   // black lacquer with two brass bands, and a warm lamp hidden at its foot
+            if (baseOn) { inWorld(function () { potM(x, z, r, h); }); return; }
+            GLS = 0.68; prim(G.pot9, "v", 0x1b1412, x, 0, z, 0, r, h, r); GLS = null; [[0.075, 0.742], [0.86, 0.955], [0.985, 0.985]].forEach(function (q) { prim(G.ring9, "v", BRS, x, h * q[0], z, 0, r * q[1], r * q[1], q[0] > 0.9 ? 0.32 : 0.5, false, Math.PI / 2); }); GLS = 0; prim(G.sph9 || (G.sph9 = new T.SphereGeometry(1, 20, 14)), "v", 0x2b1b11, x, h - 0.07, z, 0, r * 0.88, r * 0.2, r * 0.88); GLS = null;
+            lamp(x, z0 - z, 2.3, 0xffd3a0, 0.62);
           }
           // jackpot LED screen (animated)
           var led = { c: makeCanvas(1024, 256), t: 0, v: 1284950 }; led.g = led.c.getContext("2d");
@@ -8618,189 +8665,125 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             }
             return { add:add, turned:turned, span:span, finish:finish };
           }
-          var fx = 0, fu = 10.5, fzz = Zu(10.5), FN = { t: 0 };
-          solidC(fx, fu, 3.45); glowL(fx, fu, 6.2, 0x5fc4ff, 0.42);
+          // ---------- fountain: two fluted bowls of black marble with brass lines on a slim stem. The water falls over their edges in thin threads, eight low jets
+          // cross the basin, and through the dark water a brass star shines on the floor of the pool. You can jump in and wade ----------
+          var fx = 0, fu = 10.5, fzz = Zu(10.5), FN = { t: 0, R: 2.46, y: 0.555 };
+          COLS.push({ t: 1, x: fx, u: fu, r: 3.02, h: 0.1, j: 0.1, ao: 0 }); COLS.push({ t: 1, x: fx, u: fu, r: 2.86, "in": 2.46, h: 0.62, j: 0.62 }); COLS.push({ t: 1, x: fx, u: fu, r: 1.0, h: 2.4, ao: 0 });
+          glowL(fx, fu, 6.4, 0xffc27a, 0.6); lamp(fx, fu, 4.6, 0xffd9ae, 0.55);
           (function () {
             var G = new T.Group(); G.position.set(fx, 0, fzz); hall.add(G); FN.g = G;
-            // The only visible hardware is the stone coping and brushed steel outlets.
-            var A=casinoRelief(G), granite=0x1d1917, steel=0xc9a058;
-            function ring(profile,c){A.turned(profile,c,0,0,0,112);}
-            ring([[2.52,0],[3.4,0],[3.4,.061],[3.39,.085],[3.36,.102],[3.31,.11],
-              [2.94,.11],[2.91,.12],[2.887,.151],[2.873,.194],[2.873,.533],
-              [2.865,.565],[2.843,.586],[2.811,.596],[2.61,.596],[2.58,.589],
-              [2.56,.57],[2.55,.535],[2.55,.115]],granite);
-            ring([[2.871,.443],[2.879,.449],[2.879,.467],[2.871,.472]],steel);
-            ring([[.32,.11],[.32,.54],[.301,.562],[.254,.575],[0,.575]],granite);
-            var fl=new T.Mesh(new T.CircleGeometry(2.56,96),hallify(lam(0x19383f),0.35,0.6));
-            fl.rotation.x=-Math.PI/2;fl.position.y=.12;G.add(fl);
-            var coinM = new T.MeshPhongMaterial({ color: 0xe0b450, specular: 0xfff0c0, shininess: 120, emissive: 0x2a1c00 }), coins = new T.InstancedMesh(new T.CylinderGeometry(0.034, 0.034, 0.006, 14), coinM, 46), cm4 = new T.Matrix4(), cq = new T.Quaternion(), cs = new T.Vector3(1, 1, 1), cpv = new T.Vector3(), ce = new T.Euler();
-            for (var ci = 0; ci < 46; ci++) { var ca2 = ci * 2.39996, cr = 0.85 + ((ci * 0.618) % 1) * 1.55; cpv.set(Math.cos(ca2) * cr, 0.126 + (ci % 3) * 0.002, Math.sin(ca2) * cr); ce.set((ci % 5) * 0.03, ca2, (ci % 4) * 0.03); cq.setFromEuler(ce); cm4.compose(cpv, cq, cs); coins.setMatrixAt(ci, cm4); }
-            G.add(coins);
-            var waterY=.55, outerHit=1.38, innerHit=.89;
-            // Radial distance and flight time describe each stream from its outlet
-            // to the surface. Spray and foam use these same landing coordinates.
-            FN.jets=[];
-            function arcJet(angle,start,end,y,rise,width,phase){
-              var dx=Math.cos(angle),dz=Math.sin(angle);
-              var vy=Math.sqrt(19.6*rise),seconds=(vy+Math.sqrt(vy*vy+19.6*(y-waterY)))/9.8;
-              var speed=(end-start)/seconds;
-              var rot=new T.Quaternion().setFromUnitVectors(new V3(0,1,0),new V3(dx*speed,vy,dz*speed).normalize());
-              var base=width*1.6;
-              A.turned([[base*1.14,-.14],[base*1.14,-.03],[base,-.022],[base,-.006],
-                [base*.94,0],[width,0],[width,-.014]],steel,dx*start,y,dz*start,20,rot);
-              FN.jets.push({dx:dx,dz:dz,start:start,end:end,y:y,vy:vy,speed:speed,seconds:seconds,width:width,phase:phase});
+            var ST = { P: [], N: [], U: [], I: [] }, BR = { P: [], N: [], U: [], I: [] };
+            // a turned profile [radius, height], going up on the outside; null = a sharp edge. fl: [how many flutes, how deep, from height, to height]
+            function turn(B, pr, seg, fl) {
+              var part = [], V = 0; pr.concat([null]).forEach(function (q) { if (q) { part.push(q); return; } var n = part.length, b0 = B.P.length / 3, i, j; if (n < 2) { part = []; return; }
+                for (i = 0; i <= seg; i++) { var th = i / seg * Math.PI * 2, s = Math.sin(th), c = Math.cos(th), v = V; for (j = 0; j < n; j++) {
+                  var a = part[Math.max(0, j - 1)], b = part[Math.min(n - 1, j + 1)], r = part[j][0], y = part[j][1], dr = 0; if (j) v += Math.hypot(r - part[j - 1][0], y - part[j - 1][1]);
+                  if (fl) { var w = Math.max(0, Math.min(1, (y - fl[2]) / 0.03)) * Math.max(0, Math.min(1, (fl[3] - y) / 0.03)) * fl[1], h = th * fl[0] / 2; r -= w * Math.abs(Math.cos(h)); dr = w * Math.sin(h) * (Math.cos(h) < 0 ? -1 : 1) * fl[0] / 2; }
+                  var ps = [(b[0] - a[0]) * s, b[1] - a[1], (b[0] - a[0]) * c], pt = [r * c + dr * s, 0, -r * s + dr * c], nx = pt[1] * ps[2] - pt[2] * ps[1], ny = pt[2] * ps[0] - pt[0] * ps[2], nz = pt[0] * ps[1] - pt[1] * ps[0], l = Math.hypot(nx, ny, nz) || 1;
+                  B.P.push(r * s, y, r * c); B.N.push(nx / l, ny / l, nz / l); B.U.push(i / seg * Math.max(1, Math.round(part[0][0] * 7.85)), v / 0.8); } }
+                for (i = 0; i < seg; i++) for (j = 0; j < n - 1; j++) { var o = b0 + i * n + j, e = o + n; B.I.push(o, e, o + 1, e, e + 1, o + 1); }
+                V += 0.3; part = []; });
             }
-            for(var i=0;i<8;i++)arcJet(Math.PI*(i+.5)/4,2.47,outerHit,.615,.785,.026,i*.73);
-            for(var i=0;i<12;i++)arcJet(Math.PI*i/6,.224,innerHit,.603,i%2?1.19:1.36,.021,i*1.91);
-            A.turned([[.107,.536],[.107,.573],[.087,.597],[.071,.611],[.052,.611],[.052,.58]],steel,0,0,0,36);
-            A.finish();
-            // Analytic radial gradients. Evaluate just the nearest outlet in each ring.
-            var WV=[
-              'varying vec2 p; varying vec3 worldPos;',
-              'void main(){vec4 w=modelMatrix*vec4(position,1.0);',
-              'p=vec2(position.x,-position.y); worldPos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}'
-            ].join('\n');
-            var WF=[
-              'varying vec2 p; varying vec3 worldPos; uniform float t,outerHit,innerHit;',
-              'vec2 ripple(vec2 v,float phase,float freq,float speed,float decay){',
-              '  float d=length(v);return v/max(d,0.001)*cos(d*freq-t*speed+phase)*exp(-d*decay);}',
-              'void main(){',
-              '  float a=atan(p.y,p.x+0.00001); float r=length(p);',
-              '  float ao=(floor(a/0.785398)+0.5)*0.785398;',
-              '  float ai=floor(a/0.523599+0.5)*0.523599;',
-              '  vec2 u=p-outerHit*vec2(cos(ao),sin(ao));',
-              '  vec2 v=p-innerHit*vec2(cos(ai),sin(ai));',
-              '  float d=min(length(u),length(v));',
-              '  vec2 slope=0.14*ripple(u,ao*3.0,42.0,9.6,4.3)+0.11*ripple(v,ai*2.0,50.0,10.8,6.0);',
-              '  slope+=0.046*ripple(p,0.0,19.0,5.2,0.57);',
-              '  slope+=0.017*sin(p.xy*12.4+p.yx*7.2+t*1.4)+0.013*cos(p.yx*23.7-t*1.7);',
-              '  vec3 N=normalize(vec3(slope.x,1.0,slope.y)); vec3 V=normalize(cameraPosition-worldPos);',
-              '  vec3 ray=reflect(-V,N);float fr=pow(1.0-clamp(dot(N,V),0.0,1.0),4.0);',
-              '  float strip=pow(max(0.0,cos(16.0*ray.y+ray.x*3.0)),18.0);',
-              '  vec3 col=mix(vec3(.022,.153,.19),vec3(.07,.43,.47),smoothstep(.25,2.58,r));',
-              '  col+=vec3(.12,.4,.45)*(0.5+0.5*sin(22.0*r+t*2.0+15.0*slope.y))*.12;',
-              '  col=mix(col,vec3(.42,.63,.75),fr*.68)+vec3(1.0,.9,.74)*strip*(.06+.28*fr);',
-              '  float bubbles=.64+.23*sin(63.0*p.x+t*6.0)*cos(69.0*p.y-t*5.7);',
-              '  float foam=(1.0-smoothstep(.018,.14,d))*bubbles;',
-              '  col=mix(col,vec3(.86,.98,1.),foam);',
-              '  col*=1.0-.39*smoothstep(2.41,2.56,r);',
-              '  gl_FragColor=vec4(col,.71+.24*fr+.05*foam);}'
-            ].join('\n');
-            var clock={value:0};
-            FN.w1=new T.ShaderMaterial({vertexShader:WV,fragmentShader:WF,transparent:true,depthWrite:false,
-              uniforms:{t:clock,outerHit:{value:outerHit},innerHit:{value:innerHit}}});
-            var water=new T.Mesh(new T.CircleGeometry(2.56,112),FN.w1);
-            water.rotation.x=-Math.PI/2;water.position.y=waterY;water.renderOrder=2;G.add(water);
-            // One mesh for all the jets. Time along each parabola controls the
-            // moving highlights and the point at which the flow breaks into spray.
-            var P=[],N=[],uvs=[],flow=[],ids=[],sides=10,steps=48;
-            function stream(j){
-              var first=P.length/3;
-              for(var k=0;k<=steps;k++){
-                var u=k/steps,flight=j.seconds*u,rad=j.start+j.speed*flight;
-                var y=j.y+(j.vy-4.9*flight)*flight,dy=j.vy-9.8*flight;
-                var vel=Math.max(.001,Math.hypot(j.speed,dy));
-                var width=j.width*Math.min(1.38,Math.sqrt(j.vy/vel));
-                if(u>.68) width*=1-.42*(u-.68)/.32;
-                for(var i=0;i<=sides;i++){
-                  var a=2*Math.PI*i/sides,c=Math.cos(a),sn=Math.sin(a);
-                  var nx=-j.dz*c+j.dx*dy/vel*sn,ny=-j.speed/vel*sn,nz=j.dx*c+j.dz*dy/vel*sn;
-                  P.push(j.dx*rad+width*nx,y+width*ny,j.dz*rad+width*nz);
-                  N.push(nx,ny,nz);uvs.push(i/sides,u);flow.push(flight,j.phase,0);
-                  if(k&&i){
-                    var n=P.length/3-1;
-                    ids.push(n-sides-2,n-sides-1,n,n-sides-2,n,n-1);
-                  }
-                }
+            function flush(B, m) { var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(B.P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(B.N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(B.U, 2)); g.setIndex(B.P.length / 3 > 65000 ? new T.Uint32BufferAttribute(B.I, 1) : new T.Uint16BufferAttribute(B.I, 1)); G.add(new T.Mesh(g, m)); }
+            // the stone: a low step, a fluted drum, a thick polished edge
+            turn(ST, [[3.02, 0], [3.02, 0.075], [3.0, 0.095], [2.97, 0.1], null, [2.97, 0.1], [2.6, 0.1]], 120);
+            turn(ST, [[2.74, 0.1], [2.74, 0.15], [2.7, 0.175], null, [2.7, 0.175], [2.67, 0.2], [2.66, 0.24], [2.66, 0.4], [2.68, 0.43], [2.72, 0.45]], 288, [72, 0.045, 0.2, 0.43]);
+            turn(ST, [[2.72, 0.47], [2.81, 0.482], [2.85, 0.505], [2.865, 0.545], [2.85, 0.588], [2.81, 0.613], [2.75, 0.62], null, [2.75, 0.62], [2.55, 0.62], null, [2.55, 0.62], [2.49, 0.612], [2.465, 0.59], [2.46, 0.56], [2.46, 0.3]], 144);
+            turn(BR, [[2.77, 0.1], [2.77, 0.125], [2.74, 0.14]], 120); turn(BR, [[2.72, 0.448], [2.748, 0.455], [2.748, 0.47], [2.72, 0.477]], 120); turn(BR, [[2.66, 0.6215], [2.635, 0.6215]], 120); turn(BR, [[2.93, 0.1012], [2.905, 0.1012]], 120);
+            // the stem and the two bowls
+            turn(ST, [[0.5, 0.45], [0.5, 0.6], [0.47, 0.635], [0.42, 0.65]], 60); turn(BR, [[0.42, 0.645], [0.435, 0.66], [0.435, 0.685], [0.4, 0.7]], 60);
+            turn(ST, [[0.4, 0.7], [0.33, 0.74], [0.25, 0.84], [0.2, 0.98], [0.185, 1.08], [0.2, 1.16]], 96, [12, 0.03, 0.72, 1.14]); turn(BR, [[0.2, 1.15], [0.235, 1.165], [0.235, 1.195], [0.21, 1.21]], 48);
+            turn(ST, [[0.21, 1.205], [0.34, 1.215], [0.56, 1.255], [0.8, 1.32], [0.98, 1.4], [1.07, 1.47], [1.1, 1.5], null, [1.1, 1.52], [1.105, 1.545], [1.09, 1.562], [1.06, 1.566], [1.035, 1.555], [1.025, 1.53], [1.02, 1.45]], 176, [44, 0.05, 1.215, 1.49]);
+            turn(BR, [[1.1, 1.498], [1.116, 1.503], [1.116, 1.518], [1.1, 1.523]], 96);
+            turn(ST, [[0.19, 1.45], [0.19, 1.56], [0.15, 1.6], [0.105, 1.7], [0.095, 1.78], [0.12, 1.84]], 48, [8, 0.02, 1.58, 1.82]); turn(BR, [[0.115, 1.83], [0.14, 1.84], [0.14, 1.862], [0.12, 1.872]], 40);
+            turn(ST, [[0.12, 1.87], [0.22, 1.885], [0.36, 1.93], [0.455, 1.985], [0.48, 2.01], null, [0.48, 2.022], [0.483, 2.038], [0.472, 2.05], [0.45, 2.052], [0.435, 2.04], [0.43, 1.96]], 120, [30, 0.028, 1.885, 2.0]);
+            turn(BR, [[0.48, 2.008], [0.492, 2.012], [0.492, 2.022], [0.48, 2.026]], 72); turn(BR, [[0.1, 1.98], [0.075, 2.05], [0.045, 2.085], [0.06, 2.115], [0.09, 2.16], [0.1, 2.21], [0.085, 2.27], [0.05, 2.33], [0.028, 2.36], [0.028, 2.385], [0.016, 2.385]], 36, [9, 0.014, 2.12, 2.33]);
+            // eight brass outlets on the edge
+            var waterY = FN.y; FN.jets = []; FN.falls = [{ r: 1.075, y: 1.566, to: waterY, v: 0.42, n: 62 }, { r: 0.462, y: 2.052, to: 1.53, v: 0.34, n: 30 }];
+            FN.falls.forEach(function (f) { f.T = Math.sqrt(2 * (f.y - f.to) / 9.8); f.end = f.r + f.v * f.T; });
+            for (var i = 0; i < 8; i++) {
+              var an = Math.PI * (i + 0.5) / 4, dx = Math.cos(an), dz = Math.sin(an), y0 = 0.7, start = 2.5, end = 1.72, vy = Math.sqrt(19.6 * 0.46), sec = (vy + Math.sqrt(vy * vy + 19.6 * (y0 - waterY))) / 9.8, sp = (end - start) / sec;
+              FN.jets.push({ dx: dx, dz: dz, start: start, end: end, y: y0, vy: vy, speed: sp, seconds: sec, width: 0.02, phase: i * 0.73 });
+              [[0.05, 0.026, 0.05, -0.055], [0.03, 0.034, 0.03, -0.012]].forEach(function (q) { var g = new T.CylinderGeometry(q[1], q[0], q[2] + 0.03, 16), qt = new T.Quaternion().setFromUnitVectors(new V3(0, 1, 0), new V3(dx * sp, vy, dz * sp).normalize()), m = new T.Matrix4().compose(new V3(dx * start, y0 + q[3], dz * start), qt, new V3(1, 1, 1)); g.applyMatrix4(m); var b0 = BR.P.length / 3, k; for (k = 0; k < g.attributes.position.count; k++) { BR.P.push(g.attributes.position.getX(k), g.attributes.position.getY(k), g.attributes.position.getZ(k)); BR.N.push(g.attributes.normal.getX(k), g.attributes.normal.getY(k), g.attributes.normal.getZ(k)); BR.U.push(0, 0); } for (k = 0; k < g.index.count; k++) BR.I.push(b0 + g.index.getX(k)); });
+            }
+            TEX.fmar = ctex(cv(512, 512, function (g, w) {   // black marble, soft clouds and a few thin gold veins
+              g.fillStyle = "#1b1718"; g.fillRect(0, 0, w, w); var k, q, x, y; for (k = 0; k < 40; k++) { x = Math.random() * w; y = Math.random() * w; q = 30 + Math.random() * 90; [-w, 0, w].forEach(function (ox) { var gr = g.createRadialGradient(x + ox, y, 0, x + ox, y, q); gr.addColorStop(0, k % 2 ? "rgba(255,224,196,.055)" : "rgba(0,0,0,.2)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x + ox - q, y - q, q * 2, q * 2); }); }
+              for (k = 0; k < 3; k++) { var y1 = Math.random() * w, a1 = 40 + Math.random() * 60, p1 = Math.random() * 6; [-6, 0, 6].forEach(function (o, oi) { g.beginPath(); for (x = 0; x <= w; x += 8) { y = y1 + Math.sin(x / w * Math.PI * 2 + p1) * a1 + Math.sin(x / w * Math.PI * 6 + p1 * 2) * a1 * 0.16 + (oi === 1 ? 0 : Math.sin(x / w * Math.PI * 4 + o) * 14); if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = oi === 1 ? "rgba(214,164,92,.34)" : "rgba(232,206,170,.07)"; g.lineWidth = oi === 1 ? 1.6 : 1; g.stroke(); }); }
+            }), 1);
+            flush(ST, hMat({ map: TEX.fmar, gloss: 0.95 })); flush(BR, hMat({ color: 0xe0a850, metal: 1 }));
+            // ---- the water: the floor of the pool is drawn through it (bent by the waves), the lamps of the hall are mirrored in it ----
+            var WV = "varying vec2 p; varying vec3 worldPos; void main() { vec4 w = modelMatrix * vec4(position, 1.0); p = vec2(position.x, -position.y); worldPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+            var WF = HGL.replace(/varying vec3 vH[PNV];/g, "") + [
+              "varying vec2 p; varying vec3 worldPos; uniform float t, R, hit, fall, deep, wade; uniform vec2 who;",
+              "vec2 rip(vec2 v, float ph, float f, float sp, float de) { float d = length(v); return v / max(d, 0.001) * cos(d * f - t * sp + ph) * exp(-d * de); }",
+              "vec3 bed(vec2 q) {",   // the floor: black marble, two brass circles and an eight-pointed star, each ray half bright, half dark
+              "  float r = length(q), a = atan(q.y, q.x + 0.00001); vec3 c = vec3(0.036, 0.034, 0.038);",
+              "  float s = mod(a + 0.392699, 0.785398) - 0.392699, lg = mod(floor((a + 0.392699) / 0.785398), 2.0), tip = mix(2.02, 1.6, lg);",
+              "  vec2 z = vec2(r * cos(s), abs(r * sin(s))), e0 = vec2(tip, 0.0), e1 = vec2(0.86 * cos(0.392699), 0.86 * sin(0.392699)), d = e1 - e0; float in9 = (z.x - e0.x) * d.y - (z.y - e0.y) * d.x;",
+              "  c = mix(c, s > 0.0 ? vec3(1.0, 0.70, 0.29) : vec3(0.40, 0.23, 0.085), smoothstep(-0.006, 0.006, in9 * -1.0) * smoothstep(0.02, 0.05, r));",
+              "  c = mix(c, vec3(0.95, 0.64, 0.26), 1.0 - smoothstep(0.018, 0.028, abs(r - 2.16))); c = mix(c, vec3(0.5, 0.31, 0.11), 1.0 - smoothstep(0.006, 0.014, abs(r - 2.26)));",
+              "  return c; }",
+              "void main() {",
+              "  float r = length(p), a = atan(p.y, p.x + 0.00001); vec2 dir = p / max(r, 0.001), sl = vec2(0.0); float foam = 0.0;",
+              "  if (hit > 0.0) { float ao = (floor(a / 0.785398) + 0.5) * 0.785398; vec2 u = p - hit * vec2(cos(ao), sin(ao)); sl += 0.13 * rip(u, ao * 3.0, 36.0, 8.6, 3.4); foam = (1.0 - smoothstep(0.02, 0.13, length(u))) * 0.8; }",
+              "  if (fall > 0.0) { float q = r - fall; sl += dir * 0.1 * cos(abs(q) * 32.0 - t * 8.0) * exp(-abs(q) * 3.0); foam = max(foam, (1.0 - smoothstep(0.0, 0.085, abs(q + 0.012 * sin(a * 17.0 + t * 3.0)))) * (0.5 + 0.35 * sin(a * 31.0 - t * 5.0) * sin(a * 13.0 + t * 2.3))); }",
+              "  else sl += 0.1 * rip(p, 0.0, 40.0, 9.0, 3.2);",
+              "  if (wade > 0.0) sl += wade * 0.16 * rip(p - who, 0.0, 26.0, 8.0, 2.2);",
+              "  sl += 0.014 * sin(p * 9.4 + p.yx * 5.2 + t * 1.2) + 0.010 * cos(p.yx * 19.7 - t * 1.6);",
+              "  vec3 N = normalize(vec3(sl.x, 1.0, sl.y)), V0 = cameraPosition - worldPos, V = normalize(vec3(-V0.z, V0.y, V0.x)), I = refract(-V, N, 0.75), M = reflect(-V, N);",
+              "  vec2 q = p + I.xz / max(0.25, -I.y) * deep; vec3 L = vec3(0.5, 0.36, 0.25); float g9 = 0.0;",
+              "  if (hit > 0.0) { float al = (floor(atan(q.y, q.x) / 0.785398) + 0.5) * 0.785398; vec2 k = q - 2.2 * vec2(cos(al), sin(al)); g9 = exp(-dot(k, k) * 3.4); }",   // eight warm lamps under the edge
+              "  float ca = 0.5 + 0.5 * sin(q.x * 7.0 + t * 0.9 + 1.7 * sin(q.y * 5.0 - t * 0.7)), cb = 0.5 + 0.5 * sin(q.y * 8.0 - t * 0.8 + 1.7 * sin(q.x * 6.0 + t * 0.6)); float cu = pow(1.0 - abs(ca - cb), 9.0);",
+              "  L += vec3(1.5, 0.98, 0.52) * g9 + vec3(0.9, 0.68, 0.42) * cu * 0.35;",
+              "  vec3 c = (hit > 0.0 ? bed(q) : vec3(0.05, 0.042, 0.04)) * L * 1.9 + vec3(0.30, 0.17, 0.07) * g9 * 0.55; c = mix(c, vec3(0.016, 0.060, 0.115), 0.34) + vec3(0.0, 0.012, 0.03);",
+              "  float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0); vec3 m = hRefl(worldPos, normalize(vec3(M.z, max(0.03, M.y), -M.x)), 2.4); c = mix(c, m * 1.15, min(0.85, fr)) + m * m * 0.3 + vec3(1.0, 0.9, 0.74) * (pow(max(0.0, dot(M, normalize(vec3(0.35, 0.8, 0.45)))), 70.0) + pow(max(0.0, dot(M, normalize(vec3(-0.5, 0.75, -0.3)))), 90.0)) * 0.55;",
+              "  c = mix(c, vec3(1.0, 0.95, 0.88), clamp(foam, 0.0, 1.0) * 0.8); c *= 1.0 - 0.45 * smoothstep(R - 0.14, R, r);",
+              "  gl_FragColor = vec4(c, 1.0); }"].join("\n");
+            var clock = { value: 0 }, WHO = { value: new T.Vector2() }, WAD = { value: 0 };
+            function pool9(r, y, hit, fall, deep) { var u = { t: clock, R: { value: r }, hit: { value: hit }, fall: { value: fall }, deep: { value: deep }, who: WHO, wade: hit ? WAD : { value: 0 } }; Object.keys(HU).forEach(function (k) { u[k] = HU[k]; }); var m = new T.Mesh(new T.CircleGeometry(r, 72), new T.ShaderMaterial({ vertexShader: WV, fragmentShader: WF, uniforms: u })); m.rotation.x = -Math.PI / 2; m.position.y = y; G.add(m); return m; }
+            pool9(FN.R + 0.01, waterY, 1.72, FN.falls[0].end, 0.36); pool9(1.026, 1.53, 0, FN.falls[1].end, 0.1); pool9(0.436, 2.03, 0, 0, 0.06);
+            // ---- everything that flies: the jets (tubes) and the threads that fall from the bowls (two rings), one shader each ----
+            var P = [], N = [], uvs = [], flow = [], ids = [], sides = 8, steps = 30;
+            FN.jets.forEach(function (j) {
+              for (var k = 0; k <= steps; k++) {
+                var u = k / steps, f = j.seconds * u, rad = j.start + j.speed * f, y = j.y + (j.vy - 4.9 * f) * f, dy = j.vy - 9.8 * f, vel = Math.max(0.001, Math.hypot(j.speed, dy)), w = j.width * Math.min(1.35, Math.sqrt(j.vy / vel)) * (u > 0.68 ? 1 - 0.4 * (u - 0.68) / 0.32 : 1);
+                for (var i = 0; i <= sides; i++) { var a = 2 * Math.PI * i / sides, c = Math.cos(a), sn = Math.sin(a), nx = -j.dz * c + j.dx * dy / vel * sn, ny = -j.speed / vel * sn, nz = j.dx * c + j.dz * dy / vel * sn; P.push(j.dx * rad + w * nx, y + w * ny, j.dz * rad + w * nz); N.push(nx, ny, nz); uvs.push(i / sides, u); flow.push(f, j.phase, 0); if (k && i) { var n = P.length / 3 - 1; ids.push(n - sides - 2, n - sides - 1, n, n - sides - 2, n, n - 1); } }
               }
-            }
-            FN.jets.forEach(stream);
-            var geo=new T.BufferGeometry();
-            geo.setAttribute('position',new T.Float32BufferAttribute(P,3));
-            geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));
-            geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
-            geo.setAttribute('flow',new T.Float32BufferAttribute(flow,3));geo.setIndex(ids);
-            var SV=[
-              'attribute vec3 flow; uniform float t; varying vec3 eye, norm; varying vec2 st; varying float wave;',
-              'void main(){',
-              '  st=uv; float u=uv.y; wave=(flow.x-t)*26.0+flow.y;',
-              '  float w=sin(wave+uv.x*6.283185)*.55+cos(2.3*wave+uv.x*12.56637)*.45;',
-              '  vec3 p=position+normal*u*(.003+.008*u)*w;',
-              '  p.y+=sin(3.141593*u)*.021*sin(t*2.3+flow.y);',
-              '  vec4 v=modelViewMatrix*vec4(p,1.);eye=-v.xyz;norm=normalMatrix*normal;',
-              '  gl_Position=projectionMatrix*v;}'
-            ].join('\n');
-            var SF=[
-              'varying vec3 eye,norm; varying vec2 st; varying float wave;',
-              'void main(){',
-              '  vec3 V=normalize(eye);vec3 N=normalize(norm);',
-              '  if(dot(V,N)<0.)discard;',
-              '  float rim=pow(1.-clamp(dot(V,N),0.,1.),1.8);',
-              '  float streak=.5+.5*sin(wave+6.283185*st.x+sin(wave*1.72));',
-              '  float rough=smoothstep(.48,1.,st.y);',
-              '  vec3 R=reflect(-V,N);',
-              '  float line=pow(max(0.,cos(R.x*5.+R.y*2.+streak*.5)),10.);',
-              '  float glint=pow(max(0.,dot(R,normalize(vec3(.44,.78,.48)))),30.);',
-              '  vec3 col=mix(vec3(.24,.62,.74),vec3(.84,.97,1.),.34+.48*rim+.16*streak);',
-              '  col+=vec3(.36,.34,.30)*(line+glint);',
-              '  float alpha=.31+.43*rim+.15*line+.09*streak;',
-              '  alpha*=1.-rough*(.8-.83*streak);',
-              '  gl_FragColor=vec4(col,alpha);}'
-            ].join('\n');
-            var streamMat=new T.ShaderMaterial({vertexShader:SV,fragmentShader:SF,
-              uniforms:{t:clock},transparent:true,depthWrite:false,side:T.DoubleSide});
-            var jets=new T.Mesh(geo,streamMat);jets.renderOrder=3;G.add(jets);
-            var core=new T.CylinderGeometry(.034,.061,1,14,32, true);core.translate(0,.5,0);
-            var travel=[];
-            for(var j=0;j<core.attributes.position.count;j++){
-              var u=core.attributes.uv.getY(j);
-              travel.push(.65*(1-Math.sqrt(1-u)),0,1);
-            }
-            core.setAttribute('flow',new T.Float32BufferAttribute(travel,3));
-            FN.plume=new T.Mesh(core,streamMat);FN.plume.position.y=.602;
-            FN.plume.renderOrder=3;G.add(FN.plume);
-            // ---- drops: one particle system for the crown of the plume, the jets' spray and splashes ----
-            var dc = document.createElement("canvas"); dc.width = dc.height = 32; var dg = dc.getContext("2d"), grd = dg.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.35, "rgba(200,235,255,0.75)"); grd.addColorStop(1, "rgba(160,220,255,0)"); dg.fillStyle = grd; dg.fillRect(0, 0, 32, 32);
-            var ND = 640, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
-            var dgeo = new T.BufferGeometry(); dgeo.setAttribute("position", new T.BufferAttribute(dp, 3));
-            var dmat = new T.PointsMaterial({ size: 0.049, map: new T.CanvasTexture(dc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xcfeeff, opacity: 0.74 });
-            var drops = new T.Points(dgeo, dmat); drops.frustumCulled = false; drops.renderOrder = 4; G.add(drops);
+            });
+            var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); geo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2)); geo.setAttribute("flow", new T.Float32BufferAttribute(flow, 3)); geo.setIndex(ids);
+            var SV = "attribute vec3 flow; uniform float t; varying vec3 eye, norm; varying vec2 st; varying float wave; void main() { st = uv; float u = uv.y; wave = (flow.x - t) * 26.0 + flow.y; float w = sin(wave + uv.x * 6.283185) * 0.55 + cos(2.3 * wave + uv.x * 12.56637) * 0.45; vec3 q = position + normal * u * (0.003 + 0.007 * u) * w; vec4 v = modelViewMatrix * vec4(q, 1.0); eye = -v.xyz; norm = normalMatrix * normal; gl_Position = projectionMatrix * v; }";
+            var SF = ["varying vec3 eye, norm; varying vec2 st; varying float wave; void main() { vec3 V = normalize(eye), N = normalize(norm); if (dot(V, N) < 0.0) discard;",
+              "  float rim = pow(1.0 - clamp(dot(V, N), 0.0, 1.0), 1.8), streak = 0.5 + 0.5 * sin(wave + 6.283185 * st.x + sin(wave * 1.72)), rough = smoothstep(0.48, 1.0, st.y); vec3 R = reflect(-V, N); float line = pow(max(0.0, cos(R.x * 5.0 + R.y * 2.0 + streak * 0.5)), 10.0);",
+              "  vec3 c = mix(vec3(0.55, 0.50, 0.46), vec3(1.0, 0.95, 0.87), 0.34 + 0.48 * rim + 0.16 * streak) + vec3(0.30, 0.25, 0.17) * line; float al = 0.26 + 0.40 * rim + 0.15 * line + 0.08 * streak; al *= 1.0 - rough * (0.8 - 0.83 * streak); gl_FragColor = vec4(c, al); }"].join("\n");
+            var jets = new T.Mesh(geo, new T.ShaderMaterial({ vertexShader: SV, fragmentShader: SF, uniforms: { t: clock }, transparent: true, depthWrite: false, side: T.DoubleSide })); jets.renderOrder = 3; G.add(jets);
+            var FV = "attribute vec2 fl; varying vec2 q; varying float nn, vw; void main() { q = uv; nn = fl.x; vec4 v = modelViewMatrix * vec4(position, 1.0); vw = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * v; }";
+            var FF = ["varying vec2 q; varying float nn, vw; uniform float t; float h1(float n) { return fract(sin(n * 91.7) * 4375.5); }",
+              "void main() { float a = q.x * nn + 0.32 * sin(q.x * 81.68) + 0.05 * sin(q.y * 9.0 - t * 2.0 + q.x * 43.98), id = floor(a), f = abs(fract(a) - 0.5) * 2.0, k = h1(mod(id, nn)), w = mix(0.95, 0.28 + 0.42 * k * k, smoothstep(0.0, 0.4, q.y));",   // each thread is wide at the lip and thin below
+              "  float th = 1.0 - smoothstep(w * 0.45, w, f), s = q.y * q.y * 2.4 + q.y * 1.1, run = 0.5 + 0.5 * sin(s * 11.0 - t * 13.0 + k * 40.0), br = mix(1.0, smoothstep(0.1, 0.65, run), smoothstep(0.45, 1.0, q.y));",
+              "  float core = 1.0 - smoothstep(0.0, w * 0.5, f); vec3 c = mix(vec3(0.62, 0.55, 0.49), vec3(1.0, 0.96, 0.89), 0.35 + 0.65 * core * (0.55 + 0.45 * run)); gl_FragColor = vec4(c, max(th * br * (0.22 + 0.36 * core + 0.2 * (1.0 - vw)), 0.13 * (1.0 - 0.55 * q.y) * (0.7 + 0.3 * run))); }"].join("\n");
+            FN.falls.forEach(function (f) {
+              var P = [], N = [], U = [], K = [], I = [], S = 96, M = 16, i, k; for (i = 0; i <= S; i++) for (k = 0; k <= M; k++) { var th = i / S * Math.PI * 2, u = k / M, tt = u * f.T, r = f.r + f.v * tt; P.push(Math.sin(th) * r, f.y - 4.9 * tt * tt, Math.cos(th) * r); N.push(Math.sin(th), 0, Math.cos(th)); U.push(i / S, u); K.push(f.n, 0); if (i && k) { var n = P.length / 3 - 1; I.push(n - M - 2, n - 1, n - M - 1, n - M - 1, n - 1, n); } }
+              var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("fl", new T.Float32BufferAttribute(K, 2)); g.setIndex(I);
+              var m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: FV, fragmentShader: FF, uniforms: { t: clock }, transparent: true, depthWrite: false, side: T.DoubleSide })); m.renderOrder = 3; G.add(m);
+            });
+            // ---- drops: where the water lands, a small crown on top, and round your legs ----
+            var dc = document.createElement("canvas"); dc.width = dc.height = 32; var dg = dc.getContext("2d"), grd = dg.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.35, "rgba(255,240,220,0.7)"); grd.addColorStop(1, "rgba(255,225,190,0)"); dg.fillStyle = grd; dg.fillRect(0, 0, 32, 32);
+            var ND = 420, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dy = new Float32Array(ND), nx9 = 0, dgeo = new T.BufferGeometry(); dgeo.setAttribute("position", new T.BufferAttribute(dp, 3));
+            var drops = new T.Points(dgeo, new T.PointsMaterial({ size: 0.04, map: new T.CanvasTexture(dc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffecd4, opacity: 0.62 })); drops.frustumCulled = false; drops.renderOrder = 4; G.add(drops);
             for (var q = 0; q < ND; q++) { dl[q] = -1; dp[q * 3 + 1] = -10; }
-            function spawn(kind, x, y, z, vx, vy, vz, life) { for (var a = 0; a < ND; a++) { var i = FN.nx = ((FN.nx || 0) + 1) % ND; if (dl[i] < 0) { dp[i * 3] = x; dp[i * 3 + 1] = y; dp[i * 3 + 2] = z; dv[i * 3] = vx; dv[i * 3 + 1] = vy; dv[i * 3 + 2] = vz; dl[i] = life; dk[i] = kind; return; } } }
+            function spawn(x, y, z, vx, vy, vz, life, low) { for (var a = 0; a < 40; a++) { var i = nx9 = (nx9 + 1) % ND; if (dl[i] < 0) { dp[i * 3] = x; dp[i * 3 + 1] = y; dp[i * 3 + 2] = z; dv[i * 3] = vx; dv[i * 3 + 1] = vy; dv[i * 3 + 2] = vz; dl[i] = life; dy[i] = low; return; } } }
+            function rn(k) { return (Math.random() - 0.5) * k; }
+            var wasIn = false;
             FN.update = function (t, dt) {
-              dt = Math.min(dt, 0.05); var ts = t / 1000;
-              clock.value=ts;
-              var height=2.03+.105*Math.sin(ts*1.63)+.038*Math.sin(ts*4.1);
-              FN.plume.scale.y=height;
-              var top=height+FN.plume.position.y;
-              // Each drop leaves the stream with its tangent velocity. Finer
-              // droplets leave the central column just below its apex.
-              var count=Math.floor(dt*278+Math.random());
-              for(var a=0;a<count;a++){
-                var angle=Math.random()*6.283185, speed=.24+Math.random()*.92;
-                var xx=Math.cos(angle),zz=Math.sin(angle);
-                spawn(0,.029*xx,top-.17*Math.random(),.029*zz,xx*speed,
-                  .1+Math.random()*1.33,zz*speed,1.4);
-              }
-              FN.jets.forEach(function(j){
-                var n=Math.floor(dt*22+Math.random());
-                for(var b=0;b<n;b++){
-                  var u=.54+.45*Math.random(),sec=u*j.seconds,r=j.start+j.speed*sec;
-                  var y=j.y+(j.vy-4.9*sec)*sec+.021*Math.sin(u*Math.PI)*Math.sin(ts*2.3+j.phase);
-                  spawn(1,j.dx*r,y,j.dz*r,j.dx*j.speed+(Math.random()-.5)*.48,
-                    j.vy-9.8*sec,(j.dz*j.speed)+(Math.random()-.5)*.48,.66);
-                }
-                n=Math.floor(dt*33+Math.random());
-                for(var b=0;b<n;b++){
-                  spawn(2,j.dx*j.end+(Math.random()-.5)*.067,waterY+.009,j.dz*j.end+(Math.random()-.5)*.067,
-                    (Math.random()-.5)*1.07,.32+Math.random()*1.09,(Math.random()-.5)*1.07,.4);
-                }
-              });
-              for (var i = 0; i < ND; i++) {
-                if (dl[i] < 0) continue;
-                var o = i * 3; dv[o + 1] -= 9.8 * dt; dp[o] += dv[o] * dt; dp[o + 1] += dv[o + 1] * dt; dp[o + 2] += dv[o + 2] * dt; dl[i] -= dt;
-                if (dp[o + 1] < waterY || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
-              }
+              dt = Math.min(dt, 0.05); clock.value = (t / 1000) % 1000; var a, b, n;
+              n = Math.floor(dt * 70 + Math.random()); for (a = 0; a < n; a++) { b = Math.random() * 6.283; spawn(0, 2.39, 0, Math.cos(b) * (0.18 + Math.random() * 0.3), 1.5 + Math.random() * 0.75, Math.sin(b) * (0.18 + Math.random() * 0.3), 0.8, 2.03); }
+              FN.jets.forEach(function (j) { n = Math.floor(dt * 24 + Math.random()); for (b = 0; b < n; b++) spawn(j.dx * j.end + rn(0.06), waterY + 0.01, j.dz * j.end + rn(0.06), rn(0.9), 0.3 + Math.random() * 0.9, rn(0.9), 0.4, waterY); });
+              FN.falls.forEach(function (f, k) { n = Math.floor(dt * (k ? 60 : 150) + Math.random()); for (b = 0; b < n; b++) { var h = Math.random() * 6.283; spawn(Math.sin(h) * f.end, f.to + 0.01, Math.cos(h) * f.end, rn(0.6), 0.25 + Math.random() * 0.6, rn(0.6), 0.32, f.to); } });
+              // somebody in the pool: rings on the water and a few drops round the legs
+              var lx = 0, lz = 0, inn = false; if (me && !me.inLobby && -me.x > XEND) { lx = EXIT_Z - me.z - fx; lz = Zu(-me.x - XEND) - fzz; inn = lx * lx + lz * lz < FN.R * FN.R && (me.y || 0) + (me.jy || 0) < 0.45; }
+              WAD.value += ((inn ? Math.min(1, (me.spd || 0) / 3) : 0) - WAD.value) * Math.min(1, dt * 5); if (inn) WHO.value.set(lx, lz);
+              n = inn ? (wasIn ? Math.floor(dt * 34 * Math.min(1, (me.spd || 0) / 3) + Math.random() * 0.98) : 46) : 0; if (inn && wasIn && !(me.spd > 0.3)) n = 0; for (b = 0; b < n; b++) { var h2 = Math.random() * 6.283, k2 = wasIn ? 0.7 : 1.5; spawn(lx + Math.cos(h2) * 0.24, waterY + 0.02, lz + Math.sin(h2) * 0.24, Math.cos(h2) * k2 * (0.4 + Math.random()), (wasIn ? 0.8 : 1.5) + Math.random() * k2, Math.sin(h2) * k2 * (0.4 + Math.random()), 0.7, waterY); } wasIn = inn;
+              for (var i = 0; i < ND; i++) { if (dl[i] < 0) continue; var o = i * 3; dv[o + 1] -= 9.8 * dt; dp[o] += dv[o] * dt; dp[o + 1] += dv[o + 1] * dt; dp[o + 2] += dv[o + 2] * dt; dl[i] -= dt; if (dp[o + 1] < dy[i] || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; } }
               dgeo.attributes.position.needsUpdate = true;
             };
           })();
@@ -8818,26 +8801,27 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           function lathe9(p) { return new T.LatheGeometry(p.map(function (q) { return new T.Vector2(q[0], q[1]); }), 26); }
           function idx9(g) { if (!g.index) { var a = [], i; for (i = 0; i < g.attributes.position.count; i++) a.push(i); g.setIndex(a); } return g; }
           function stool(lx, lz, col) {
-            var _t = TT[tableId]; if (_t && baseOn) _t.seats.push([lx, lz]); col = col || 0x5a1a22; var w = baseOn ? BW(lx, lz) : [lx, lz]; FOOT.push([w[0], z0 - w[1], 0.24 * bsc]);
+            var _t = TT[tableId]; if (_t && baseOn) _t.seats.push([lx, lz]); col = col || 0x5a1a22; var w = baseOn ? BW(lx, lz) : [lx, lz]; FOOT.push([w[0], z0 - w[1], 0.24 * bsc]); lowC(lx, lz, 0.21, 0.63);
             prim(G.foot9, "v", BRS, lx, 0, lz, 0, 0.23, 0.11, 0.23); cyl(BRS, lx, 0.29, lz, 0.028, 0.46, false, 12); prim(G.ring9, "v", BRS, lx, 0.24, lz, 0, 0.17, 0.17, 0.26, false, Math.PI / 2); box(BRS, lx, 0.24, lz, 0.32, 0.014, 0.014); cyl(WALD, lx, 0.522, lz, 0.2, 0.03, false, 16);
             GLS = 0.3; prim(G.pad9, "v", col, lx, 0.534, lz, 0, 0.215, 0.1, 0.215); GLS = null; prim(G.ring9, "v", BRS, lx, 0.542, lz, 0, 0.212, 0.212, 0.12, false, Math.PI / 2);
             var dl = Math.hypot(lx, lz); if (baseOn && dl > 0.3) { var dx = lx / dl, dz = lz / dl, ry2 = Math.atan2(dx, dz); [-1, 1].forEach(function (q) { var a = ry2 + q * 0.42; box(BRS, lx + Math.sin(a) * 0.262, 0.69, lz + Math.cos(a) * 0.262, 0.022, 0.26, 0.022, a); }); GLS = 0.3; prim(G.back9, "v", col, lx + dx * 0.04, 0, lz + dz * 0.04, ry2, 1, 1, 1); GLS = null; }   /* v249t: the backrest sits further back, so a person sitting on the stool is not inside it */
           }
           // a lounge corner: two deep velvet sofas facing each other over a low walnut table, an armchair, a rug, a lamp and a plant
           function lounge(cx, cu, ry, col) {
-            setBase(cx, Zu(cu), ry, 1); var i; GLS = 0; box(0x8a6a34, 0, 0.026, 0, 4.6, 0.014, 3.8); box(0x16302a, 0, 0.03, 0, 4.46, 0.014, 3.66); box(0x8a6a34, 0, 0.034, 0, 4.1, 0.012, 3.3); box(0x1c3d34, 0, 0.038, 0, 4.04, 0.012, 3.24); GLS = null;
+            setBase(cx, Zu(cu), ry, 1); var i; GLS = 0; box(0x8a6a34, 0, 0.026, 0, 4.8, 0.014, 4.4); box(0x1c100f, 0, 0.03, 0, 4.66, 0.014, 4.26); box(0x8a6a34, 0, 0.034, 0, 4.3, 0.012, 3.9); box(0x2a1715, 0, 0.038, 0, 4.24, 0.012, 3.84); GLS = null;
             [-1, 1].forEach(function (q) {
-              var z1 = q * 1.15; GLS = 0.08; cabPanel(col, 0, 0.27, z1 + q * 0.05, 2.36, 0.3, 0.92, 0.07); for (i = 0; i < 3; i++) cabPanel(col, -0.67 + i * 0.67, 0.49, z1 - q * 0.02, 0.65, 0.18, 0.78, 0.07);
+              var z1 = q * 1.52; GLS = 0.08; cabPanel(col, 0, 0.27, z1 + q * 0.05, 2.36, 0.3, 0.92, 0.07); for (i = 0; i < 3; i++) cabPanel(col, -0.67 + i * 0.67, 0.49, z1 - q * 0.02, 0.65, 0.18, 0.78, 0.07);
               cabPanel(col, 0, 0.7, z1 + q * 0.44, 2.36, 0.7, 0.2, 0.09, 0, q * 0.1); [-1, 1].forEach(function (o) { cabPanel(col, o * 1.17, 0.5, z1 + q * 0.05, 0.24, 0.5, 0.94, 0.1); }); GLS = null;
               box(BRS, 0, 0.105, z1 + q * 0.05, 2.3, 0.02, 0.88); [-1.05, 1.05].forEach(function (lx2) { [-0.35, 0.45].forEach(function (o) { cyl(BRS, lx2, 0.055, z1 + q * o, 0.022, 0.1, false, 8); }); }); [-0.78, 0.78].forEach(function (px2) { GLS = 0.05; cabPanel(0xc99a52, px2, 0.72, z1 + q * 0.27, 0.4, 0.34, 0.13, 0.06, 0, q * 0.22); GLS = null; });
             });
-            GLS = 0.6; cabPanel(WAL, 0, 0.42, 0, 1.4, 0.05, 0.72, 0.02); GLS = null; box(BRS, 0, 0.392, 0, 1.36, 0.012, 0.68); [-0.6, 0.6].forEach(function (lx3) { [-0.28, 0.28].forEach(function (lz3) { cyl(BRS, lx3, 0.21, lz3, 0.018, 0.36, false, 8); }); });
+            GLS = 0.6; cabPanel(WAL, 0, 0.42, 0, 1.3, 0.05, 0.66, 0.02); GLS = null; box(BRS, 0, 0.392, 0, 1.26, 0.012, 0.62); [-0.55, 0.55].forEach(function (lx3) { [-0.25, 0.25].forEach(function (lz3) { cyl(BRS, lx3, 0.21, lz3, 0.018, 0.36, false, 8); }); });
             cyl(0x173a33, 0.3, 0.52, 0.05, 0.05, 0.16, false, 12); [[0.3, 0.05], [0.25, 0.0], [0.35, 0.02], [0.29, 0.1]].forEach(function (f, k) { ball(k % 2 ? 0xd8384a : 0xf0ddb8, f[0], 0.64 + (k % 3) * 0.02, f[1], 0.05, 1); });
             GLS = 0.08; cabPanel(col, 2.02, 0.29, 0, 0.92, 0.34, 0.92, 0.08); cabPanel(col, 1.97, 0.5, 0, 0.74, 0.16, 0.66, 0.07); cabPanel(col, 2.42, 0.72, 0, 0.2, 0.72, 0.9, 0.09); [-1, 1].forEach(function (o) { cabPanel(col, 2.0, 0.52, o * 0.42, 0.86, 0.42, 0.18, 0.08); }); GLS = null;
-            prim(G.foot9, "v", BRS, -2.0, 0, 1.4, 0, 0.19, 0.08, 0.19); cyl(BRS, -2.0, 0.85, 1.4, 0.016, 1.6, false, 8); cone(0xffdca6, -2.0, 1.76, 1.4, 0.15, 0.25, 0.3, true); cyl(BRS, -2.0, 1.915, 1.4, 0.155, 0.014, false, 16); cyl(BRS, -2.0, 1.608, 1.4, 0.253, 0.014, false, 16);   // the lamp
-            var lw = BW(-2.0, 1.4); lamp(lw[0], z0 - lw[1], 4.6, 0xffc890, 0.75); var c0 = BW(0, 0); lamp(c0[0], z0 - c0[1], 4.4, 0xffd7a8, 0.5);
-            var lpw = BW(-2.0, -1.4); potM(lpw[0], lpw[1], 0.27, 0.56, 0, 1); plantBroad(lpw[0], 0.56, lpw[1], 0.75, 7);
-            solidLocal(-1.3, 1.3, -1.7, -0.6); solidLocal(-1.3, 1.3, 0.6, 1.7); solidLocal(-0.75, 0.75, -0.4, 0.4); solidLocal(1.5, 2.5, -0.5, 0.5); clearBase();
+            prim(G.foot9, "v", BRS, -2.0, 0, 1.75, 0, 0.19, 0.08, 0.19); cyl(BRS, -2.0, 0.85, 1.75, 0.016, 1.6, false, 8); cone(0xffdca6, -2.0, 1.76, 1.75, 0.15, 0.25, 0.3, true); cyl(BRS, -2.0, 1.915, 1.75, 0.155, 0.014, false, 16); cyl(BRS, -2.0, 1.608, 1.75, 0.253, 0.014, false, 16);   // the lamp
+            var lw = BW(-2.0, 1.75); lamp(lw[0], z0 - lw[1], 4.6, 0xffc890, 0.75); var c0 = BW(0, 0); lamp(c0[0], z0 - c0[1], 4.4, 0xffd7a8, 0.5);
+            var lpw = BW(-2.0, -1.75); potM(lpw[0], lpw[1], 0.25, 0.58); inWorld(function () { plantOrchid(lpw[0], 0.56, lpw[1], 1.0, 2); }); var lq = [lpw[0], z0 - lpw[1]]; solidC(lq[0], lq[1], 0.24);
+            [-1, 1].forEach(function (q) { var z2 = q * 1.52; low(-1.27, 1.27, z2 - q * 0.38, z2 + q * 0.36, 0.58); low(-1.2, 1.2, z2 + q * 0.38, z2 + q * 0.58, 1.02); [-1, 1].forEach(function (o) { low(o * 1.06, o * 1.29, z2 - q * 0.36, z2 + q * 0.5, 0.74); }); });
+            low(-0.64, 0.64, -0.32, 0.32, 0.445); low(1.64, 2.3, -0.32, 0.32, 0.58); low(2.32, 2.52, -0.44, 0.44, 1.05); [-1, 1].forEach(function (o) { low(1.62, 2.4, o * 0.34, o * 0.5, 0.72); }); clearBase();
           }
           function solidLocal(lx0, lx1, lz0, lz1) {
             var cs = [BW(lx0, lz0), BW(lx1, lz0), BW(lx0, lz1), BW(lx1, lz1)], xs = cs.map(function (c) { return c[0]; }), zs = cs.map(function (c) { return c[1]; });
@@ -9094,7 +9078,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cabPanel(0x1b1512, -0.8, 0.99, 0.2, 0.28, 0.1, 0.18, 0.03); box(BRS, -0.8, 1.03, 0.293, 0.2, 0.012, 0.006);   /* v249w: the shoe sits at the dealer's right hand, within reach */
             plaque(hl ? 1 : 0, hl ? 1.25 : -1.25, 0.02, 0.84, 0.955); ledRing(0, 0.75, 1.55, 1.5, lc, 3.2);
             for (var i = 0; i < 5; i++) { var t = -1.0 + i * 0.5; var sx = Math.sin(t) * 2.2, sz = Math.cos(t) * 2.2; stool(sx, sz, hl ? 0x1c3a5c : 0x6e1a24); if (R() < 0.8) seatAt(sx, sz, 0, 0.3); }
-            solidLocal(-1.95, 1.95, -0.9, 1.9); dealerAt(0, -0.38);   /* v249w: the dealer stands right at the table edge */ var c = BW(0, 0.9); pool(c[0], z0 - c[1], 3.4, hl ? 0x9fc8ff : 0xffffff);
+            low(-1.86, 1.86, -0.12, 0.62, 0.965); low(-1.56, 1.56, 0.6, 1.06, 0.965); low(-1.08, 1.08, 1.0, 1.52, 0.965); low(-0.5, 0.5, 1.5, 1.86, 0.965); dealerAt(0, -0.38);   /* v249w: the dealer stands right at the table edge */ var c = BW(0, 0.9); pool(c[0], z0 - c[1], 3.4, hl ? 0x9fc8ff : 0xffffff);
             STS.push({ g: hl ? "hilo" : "blackjack", tbl: tableId, label: hl ? "⬆⬇ גבוה או נמוך" : "🃏 שולחן בלאק־ג׳ק", x: c[0], u: z0 - c[1], r: 3.0 }); clearBase();
           }
           // roulette: the croupier stands with the wall behind him, where the board with the last numbers hangs
@@ -9123,7 +9107,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cabPanel(0x1b1512, 1.5, 0.99, 0.17, 0.3, 0.1, 0.2, 0.03); box(BRS, 1.5, 1.03, 0.273, 0.22, 0.012, 0.006); box(0x1a1a1a, -1.5, 0.972, 0.17, 0.3, 0.03, 0.34); box(BRS, -1.5, 0.985, 0.342, 0.28, 0.008, 0.006); box(0xf4f0e6, -1.5, 1.003, 0.17, 0.2, 0.034, 0.28);   /* v297: the left dealer's own pack */
             plaque(2, 0, 0.03, 0.64, 0.955); ledRing(0, 0.55, 2.5, 1.35, vio, wall ? 4.0 : 3.3); bacBoard(0, wall, 2.5);
             for (var i = 0; i < 7; i++) { var t = -1.2 + i * 0.4, sx = Math.sin(t) * 3.05, sz = Math.cos(t) * 1.95; stool(sx, sz, 0x3a2456); if (R() < 0.8) seatAt(sx, sz, sx * 0.3, 0.3); }
-            solidLocal(-2.9, 2.9, wall, 1.7); COLS[COLS.length - 1].ao = 0; solidLocal(-2.7, 2.7, -0.1, 1.6); dealerAt(-0.9, -0.5); dealerAt(0.9, -0.5);   /* v249w: a little closer, so their hands reach the table */ var c = BW(0, 0.8); pool(c[0], z0 - c[1], 4.4, 0xffffff);
+            solidLocal(-2.9, 2.9, wall, -0.14); COLS[COLS.length - 1].ao = 0; low(-2.82, 2.82, -0.12, 0.62, 0.97); low(-2.4, 2.4, 0.6, 1.06, 0.97); low(-1.7, 1.7, 1.0, 1.5, 0.97); low(-0.8, 0.8, 1.48, 1.76, 0.97); dealerAt(-0.9, -0.5); dealerAt(0.9, -0.5);   /* v249w: a little closer, so their hands reach the table */ var c = BW(0, 0.8); pool(c[0], z0 - c[1], 4.4, 0xffffff);
             STS.push({ g: "baccarat", tbl: tableId, label: "🎴 באקרה", x: c[0], u: z0 - c[1], r: 3.4 }); clearBase();
           }
           // craps
@@ -9135,7 +9119,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               box(am, 0, 0.885, q * 0.905, 4.5, 0.012, 0.012, 0, true); });
             box(0xffffff, 0.3, 0.975, 0.1, 0.07, 0.07, 0.07, 0.4); box(0xffffff, 0.45, 0.975, 0.2, 0.07, 0.07, 0.07, 1.0); chipStack(-1.0, 0.0, 0.96, 4, 0xc4122e); chipStack(1.2, 0.2, 0.96, 5, 0x1a6a2a);
             plaque(3, 0, -0.93, 0.9, 1.15); ledRing(0, 0, 3.0, 1.1, am, 3.6);
-            solidLocal(-2.5, 2.5, -1.05, 1.05); dealerAt(-0.9, -1.3); dealerAt(0.9, -1.3); dealerAt(0, 1.3, true);
+            low(-2.24, 2.24, -0.84, 0.84, 0.95); [-1, 1].forEach(function (q) { low(-2.48, 2.48, q * 0.85, q * 1.05, 1.165); low(q * 2.27, q * 2.48, -0.86, 0.86, 1.165); }); dealerAt(-0.9, -1.3); dealerAt(0.9, -1.3); dealerAt(0, 1.3, true);
             [[-2.9, 0.1], [-2.9, -0.8], [2.9, 0.1], [2.9, -0.8], [-1.7, 1.45], [1.7, 1.45]].forEach(function (s) { if (R() < 0.85) standAt(s[0], s[1], 0, 0); });
             var c = BW(0, 0); pool(c[0], z0 - c[1], 4.6, 0xffffff);
             STS.push({ g: "craps", tbl: tableId, label: "🎲 קוביות", x: BW(0, 1.9)[0], u: z0 - BW(0, 1.9)[1], r: 3.2 }); clearBase();
@@ -9148,7 +9132,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cabPanel(0x17100c, 0, 0.985, -0.95, 0.96, 0.03, 0.24, 0.012); chipStack(-0.3, -0.95, 0.995, 4, 0xc4122e); chipStack(-0.1, -0.95, 0.995, 4, 0x1a6a2a); chipStack(0.1, -0.95, 0.995, 3, 0x111111); chipStack(0.3, -0.95, 0.995, 3, 0x2a4ab0);   /* v249w: lower, the dealer's hand passes over them */
             plaque(4, -1.05, -1.0, 0.62, 0.985); ledRing(0, 0, 2.5, 1.3, 0xffe9a0, 3.3);
             var cnt = 0; for (var k = 0; k < 8; k++) { var t = -Math.PI + 0.7 + k * (2 * Math.PI - 1.4) / 7, sx = Math.sin(t) * 3.05, sz = Math.cos(t) * 1.95; stool(sx, sz, 0x143a2d); if (R() < 0.8 || k < 3) { seatAt(sx, sz, 0, 0); cnt++; } }
-            solidLocal(-2.7, 2.7, -1.6, 1.6); dealerAt(0, -1.75); var c = BW(0, 0); pool(c[0], z0 - c[1], 4.8, 0xffffff);
+            low(-2.56, 2.56, -0.5, 0.5, 0.985); low(-2.2, 2.2, -0.96, 0.96, 0.985); low(-1.55, 1.55, -1.3, 1.3, 0.985); low(-0.8, 0.8, -1.5, 1.5, 0.985); dealerAt(0, -1.75); var c = BW(0, 0); pool(c[0], z0 - c[1], 4.8, 0xffffff);
             STS.push({ g: "poker", tbl: tableId, label: "♠ פוקר טקסס הולדם", x: c[0], u: z0 - c[1], r: 3.7 }); clearBase();
           }
           var plinkoM = vivid(function (x, u, a) {   // a giant plinko wall: a 4.6 m board in a deep neon cabinet
@@ -9390,13 +9374,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               for (k = 0; k < 3; k++) { box(DK, sx, 0.9 + k * 0.85, vz + 0.1, 1.5, 0.05, 0.36); box(BRASS, sx, 0.9 + k * 0.85 + 0.03, vz + 0.28, 1.5, 0.012, 0.012); }
               for (k = 0; k < 3; k++) for (i = 0; i < 4; i++) { if (k === 1) { box(0xe8b830, sx - 0.5 + i * 0.32, 0.95 + k * 0.85, vz + 0.12, 0.22, 0.07, 0.11, 0, true); box(0xe8b830, sx - 0.42 + i * 0.32, 1.02 + k * 0.85, vz + 0.12, 0.22, 0.07, 0.11, 0, true); } else { box(0x3fae57, sx - 0.5 + i * 0.32, 0.98 + k * 0.85, vz + 0.12, 0.24, 0.12, 0.14); box(0xf4f0e6, sx - 0.5 + i * 0.32, 0.98 + k * 0.85, vz + 0.12, 0.035, 0.124, 0.144); } }
               cyl(BRASS, q * 1.6, 3.4, vz + 0.0, 0.03, 0.4); ball(0xfff0c8, q * 1.6, 3.65, vz + 0.12, 0.12, 1.2, true);   // wall lamp
-              var pt = BW(q * 3.4, -4.6); potM(pt[0], pt[1], 0.32, 0.72);
-              var pw = BW(q * 3.4, -4.6); plantPalm(pw[0], 0.72, pw[1], 1.3, 11 + q);
+              var pt = BW(q * 3.4, -4.6); potM(pt[0], pt[1], 0.34, 0.7);
+              var pw = BW(q * 3.4, -4.6); plantBird(pw[0], 0.68, pw[1], 0.95, 11 + q);
               // velvet ropes along the sides of the rug
               [1.8, -0.2].forEach(function (pz) { cyl(BRASS, q * 3.5, 0.04, pz, 0.15, 0.08); cyl(BRASS, q * 3.5, 0.5, pz, 0.035, 0.92); ball(0xffe08a, q * 3.5, 1.0, pz, 0.07, 1, true); });
               box(0xa0102a, q * 3.5, 0.86, 0.8, 0.05, 0.05, 1.95, 0, false, 0.08 * q);
             });
-            solidLocal(-3.6, -3.4, -0.3, 1.9); solidLocal(3.4, 3.6, -0.3, 1.9);
+            low(-3.6, -3.4, -0.3, 1.9, 0.95); low(3.4, 3.6, -0.3, 1.9, 0.95);
             c = BW(0, -5.52); wallSign("PAY TONY", "#ff4d6d", "#ffd23f", 3.2, 0.62, c[0], 4.05, c[1], ba0, 52); box(BRASS, 0, 4.05, -5.56, 3.28, 0.7, 0.05); [-1.6, 1.6].forEach(function (q) { var w = BW(q, -4.9); lamp(w[0], z0 - w[1], 5, 0xffc890, 0.8); });
             c = BW(0, 1.55); pool(c[0], z0 - c[1], 3.4, 0xffffff); var cb2 = BW(0, -2.5); pool(cb2[0], z0 - cb2[1], 4.0, 0xffffff);
             solidLocal(-3.7, 3.7, -5.8, 0.65);   /* v249q: the whole office behind the desk is closed off (no walking round the sides to Tony) */
@@ -9467,7 +9451,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             box(TRIM2, X0 - 0.16, WCR.h + 0.07, Zu((DU0 + DU1) / 2), 0.5, 0.14, DU1 - DU0); box(TRIM2, X0 - 0.13, 0.025, Zu((DU0 + DU1) / 2), 0.44, 0.05, DU1 - DU0);
             box(0x14101a, X0 - 0.15, 3.0, Zu((DU0 + DU1) / 2), 0.1, 0.54, 2.04);
             wallSign("RESTROOMS", "#eef6ff", "#9fd0ff", 2.0, 0.5, X0 - 0.21, 3.0, Zu((DU0 + DU1) / 2), -Math.PI / 2, 76);
-            [DU0 - 0.95, DU1 + 0.95].forEach(function (u, k) { potM(55.1 + DX, Zu(u), 0.27, 0.56); plantBroad(55.1 + DX, 0.55, Zu(u), 0.7, 11 + k); solidR(54.84 + DX, 55.36 + DX, u - 0.26, u + 0.26); });
+            [DU0 - 0.95, DU1 + 0.95].forEach(function (u, k) { potM(55.1 + DX, Zu(u), 0.27, 0.56); plantTopiary(55.1 + DX, 0.54, Zu(u), 0.8, 11 + k, [[0.86, 0.36]]); solidR(54.84 + DX, 55.36 + DX, u - 0.26, u + 0.26); });
             // ---- inside: real meshes ----
             var RG = new T.Group(); hall.add(RG);
             function cvT2(w, h, fn) { var c = makeCanvas(w, h); fn(c.getContext("2d"), w, h); var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
@@ -10732,22 +10716,18 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // lounge
           (function () {
             [[-15.9, 17.6], [-13.4, 21.4], [-15.9, 25.2], [-21.6, 45.6]].forEach(function (p, ti) {
-              tableId++; var z = Zu(p[1]); GLS = 0.6; ell(WAL, p[0], 0.6, z, 0.5, 0.045, 0.5); GLS = null; ell(BRS, p[0], 0.572, z, 0.505, 0.014, 0.505); cyl(BRS, p[0], 0.3, z, 0.035, 0.56, false, 12); prim(G.foot9, "v", BRS, p[0], 0, z, 0, 0.28, 0.1, 0.28); cyl(BRS, p[0], 0.64, z, 0.05, 0.03, false, 12); cone(0xffd49a, p[0], 0.73, z, 0.05, 0.085, 0.14, true); cyl(BRS, p[0], 0.805, z, 0.052, 0.012, false, 12); solidC(p[0], p[1], 0.9);
+              tableId++; var z = Zu(p[1]); GLS = 0.6; ell(WAL, p[0], 0.6, z, 0.5, 0.045, 0.5); GLS = null; ell(BRS, p[0], 0.572, z, 0.505, 0.014, 0.505); cyl(BRS, p[0], 0.3, z, 0.035, 0.56, false, 12); prim(G.foot9, "v", BRS, p[0], 0, z, 0, 0.28, 0.1, 0.28); cyl(BRS, p[0], 0.64, z, 0.05, 0.03, false, 12); cone(0xffd49a, p[0], 0.73, z, 0.05, 0.085, 0.14, true); cyl(BRS, p[0], 0.805, z, 0.052, 0.012, false, 12); lowC(p[0], z, 0.48, 0.625); COLS[COLS.length - 1].ao = 1;
               for (var i = 0; i < 3; i++) { var an = i * 2.1 + ti, sx = p[0] + Math.cos(an) * 1.15, sz = z + Math.sin(an) * 1.15, ry = Math.atan2(p[0] - sx, z - sz);
                 var AC = [0x5e1a2a, 0x1c4a44, 0x5e1a2a][ti % 3], ox = Math.sin(ry), oz = Math.cos(ry); GLS = 0.08; cabPanel(AC, sx, 0.27, sz, 0.76, 0.24, 0.74, 0.07, ry); cabPanel(AC, sx + ox * 0.04, 0.42, sz + oz * 0.04, 0.54, 0.14, 0.62, 0.06, ry); cabPanel(AC, sx - ox * 0.31, 0.62, sz - oz * 0.31, 0.76, 0.6, 0.18, 0.08, ry); [-1, 1].forEach(function (q) { cabPanel(AC, sx + oz * q * 0.33, 0.48, sz - ox * q * 0.33, 0.15, 0.32, 0.7, 0.07, ry); }); GLS = null; prim(G.box, "v", BRS, sx, 0.1, sz, ry, 0.66, 0.02, 0.64); FOOT.push([sx, z0 - sz, 0.42]);   // v248: bright modern armchairs on chrome
+                setBase(sx, sz, ry, 1); low(-0.37, 0.37, -0.22, 0.36, 0.5, 0); low(-0.37, 0.37, -0.4, -0.22, 0.92, 0); clearBase();
                 if (R() < 0.85) SEATS.push({ x: sx, z: sz, ry: ry, kind: "armchair", tbl: tableId }); }
               lamp(p[0], p[1], 3.6, 0xffcf98, 0.7);
             });
-            // v117 planters: octagonal black-marble tubs with brass bands; three kinds of foliage (palm, ficus tree, sword-leaf cluster) + a warm up-light pool
-            var LEAFG = [0x3fae5a, 0x57c673, 0x2f8f4a, 0x6dd88a, 0x4cbf68], PI2 = Math.PI * 2;
-            function limb(c, bx, by, bz, a, d, len, r) { var sa = Math.sin(a), ca = Math.cos(a), sd = Math.sin(d), cd = Math.cos(d); prim(G.cyl8, "v", c, bx + sa * sd * len / 2, by + ca * len / 2, bz + sa * cd * len / 2, d, r, len, r, false, a, 0); return [bx + sa * sd * len, by + ca * len, bz + sa * cd * len]; }
-            function frond(c, bx, by, bz, d, drop, len, wid) { var sd = Math.sin(d), cd = Math.cos(d), cs = Math.cos(drop), sn = Math.sin(drop); box(c, bx + sd * cs * len / 2, by - sn * len / 2, bz + cd * cs * len / 2, wid, 0.022, len, d, false, drop); }
-            [[-3.7, 1.0], [-25.9, 14.0], [3.7, 1.0], [-25.9, 43.6], [9.4, 56.0], [-26, 50.4], [-9.4, 56.0], [26.0, 14.8], [26.0, 52.9]].forEach(function (p, pi) {
-              var x = p[0], z = Zu(p[1]), kind = pi % 3, i, e;
-              // v248: modern pots (white, or dark slate for the big-leaf bush) with real-looking plants instead of blocky foliage
-              potM(x, z, 0.44, 0.78);
-              if (kind < 2) plantPalm(x, 0.74, z, 1.35, pi * 3 + 1); else plantBroad(x, 0.74, z, 1.1, pi);
-              solidC(x, p[1], 0.46);
+            // the big plants: clipped trees by the entrance, tall palms beside the bar, birds of paradise in the corners
+            [[-3.7, 1.0, 2], [3.7, 1.0, 2], [-9.4, 56.0, 0], [9.4, 56.0, 0], [-25.9, 14.0, 0], [-25.9, 43.6, 1], [-26, 50.4, 0], [26.0, 14.8, 1], [26.0, 52.9, 0]].forEach(function (p, pi) {
+              var x = p[0], z = Zu(p[1]); potM(x, z, 0.42, 0.74);
+              if (p[2] === 2) plantTopiary(x, 0.7, z, 1, pi + 3, [[0.62, 0.4], [1.3, 0.28]]); else if (p[2]) plantBird(x, 0.7, z, 1.12, pi * 3 + 1); else plantPalm(x, 0.7, z, 1.1, pi * 3 + 1);
+              solidC(x, p[1], 0.42);
             });
             // v117 jukeboxes: brass-and-mahogany cabinets against the walls. E = next song, the title panel shows what is playing.
             [-1, 1].forEach(function (sx) {
@@ -10817,14 +10797,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             [-1, 1].forEach(function (q) { box(0x333338, -1.2 + q * 0.4, 1.04, Zu(74.2 + DU), 0.03, 0.75, 0.03, 0, false, 0, q * 0.5); box(0x333338, -1.2 + q * 0.4, 1.04, Zu(74.2 + DU), 0.03, 0.75, 0.03, 0, false, 0, -q * 0.5); });
             cyl(0x222228, 0.0, 0.74, Zu(70.8 + DU), 0.16, 0.02); cyl(0x888899, 0.0, 1.35, Zu(70.8 + DU), 0.015, 1.3, false, 8); ball(0x222222, 0.0, 2.05, Zu(70.8 + DU), 0.06);
             [[-4.5, 0xffb0a0], [0, 0xffe0b8], [4.5, 0xffb0a0]].forEach(function (p) { var w = BW(p[0], 3.6); lamp(w[0], z0 - w[1], 5.4, p[1], 0.8); }); [[-5, 0xb060ff], [5, 0xff5090]].forEach(function (p) { var w = BW(p[0], 3.4); glowL(w[0], z0 - w[1], 6.4, p[1], 0.7); });
-            solidLocal(-8.1, 8.1, Zu(76 + DU), Zu(67.5 + DU)); clearBase();
+            var L9 = function (z) { return Zu(z + DU); }; low(-8.05, 8.05, L9(76), L9(68.8), 0.72); low(-2.2, 2.2, L9(68.82), L9(68.05), 0.48, 0); low(-2.2, 2.2, L9(68.1), L9(67.55), 0.24, 0);
+            [[-8.1, 8.1, 76.2, 75.3], [-8.3, -6.8, 75.6, 74.9], [6.8, 8.3, 75.6, 74.9], [-7.45, -7.15, 70.35, 70.05], [7.15, 7.45, 70.35, 70.05], [-5.7, -4.7, 75.3, 74.6], [-3.8, -2.8, 75.3, 74.6], [6.5, 7.5, 75.3, 74.6], [-1.95, -0.45, 74.45, 73.9], [3.0, 5.8, 75.0, 72.8]].forEach(function (b) { solidLocal(b[0], b[1], L9(b[2]), L9(b[3])); COLS[COLS.length - 1].ao = 0; }); [-2.6, 0.7, 3.4].forEach(function (mx2) { low(mx2 - 0.35, mx2 + 0.35, L9(69.5), L9(69.1), 1.0, 0); }); clearBase();
           })();
           var BT9 = new V3(), BEAMS = [0, 1].map(function (i) {   // the visible beams of the two stage spots
             var g = new T.CylinderGeometry(0.09, 0.95, 5.2, 28, 1, true); g.translate(0, -2.6, 0); g.rotateX(-Math.PI / 2); var n = g.attributes.position.count, C = new Float32Array(n * 3), c = new T.Color(i ? 0xff6ab0 : 0xffd28a); for (var k = 0; k < n; k++) { var f = k < 29 ? 0.3 : 0; C[k * 3] = c.r * f; C[k * 3 + 1] = c.g * f; C[k * 3 + 2] = c.b * f; } g.setAttribute("color", new T.BufferAttribute(C, 3));
             var m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false })); m.position.set(-HW + 5.1, 3.98, Zu(21.4 + (i ? 1 : -1) * 2.3)); m.frustumCulled = false; m.renderOrder = 4; m.userData.shaft = true; m.userData.v = new V3(); hall.add(m); return m;
           });
           // v248: the plants, all in one mesh
-          if (PLT.n) { var pgeo = new T.BufferGeometry(); pgeo.setAttribute("position", new T.Float32BufferAttribute(PLT.P, 3)); pgeo.setAttribute("uv", new T.Float32BufferAttribute(PLT.U, 2)); pgeo.setAttribute("color", new T.Float32BufferAttribute(PLT.C, 3)); pgeo.setIndex(PLT.n > 65000 ? new T.Uint32BufferAttribute(PLT.I, 1) : new T.Uint16BufferAttribute(PLT.I, 1)); pgeo.computeVertexNormals(); pgeo.computeBoundingSphere(); hall.add(new T.Mesh(pgeo, hallify(new T.MeshBasicMaterial({ map: TEX.leaves, vertexColors: true, alphaTest: 0.5, side: T.DoubleSide }), 0.16, 0.8))); PLT = { P: [], U: [], C: [], I: [], n: 0 }; }
+          if (PLT.n) { var pgeo = new T.BufferGeometry(); pgeo.setAttribute("position", new T.Float32BufferAttribute(PLT.P, 3)); pgeo.setAttribute("uv", new T.Float32BufferAttribute(PLT.U, 2)); pgeo.setAttribute("color", new T.Float32BufferAttribute(PLT.C, 3)); pgeo.setIndex(PLT.n > 65000 ? new T.Uint32BufferAttribute(PLT.I, 1) : new T.Uint16BufferAttribute(PLT.I, 1)); pgeo.computeVertexNormals(); pgeo.computeBoundingSphere(); hall.add(new T.Mesh(pgeo, hMat({ map: TEX.leaves, vc: 1, side: T.DoubleSide, gloss: 0.5 }))); PLT = { P: [], U: [], C: [], I: [], n: 0 }; }
           // the shell: one mesh per material, then its light, then the maps every surface reads its light from
           bWd.mesh(hMat({ map: grainT, color: 0x7d4626, gloss: 0.55 }), hall); bDk.mesh(hMat({ map: grainT, color: 0x4a2716, gloss: 0.6 }), hall); bCl.mesh(hMat({ map: clothT, color: 0x6a2029 }), hall); bGd.mesh(hMat({ color: 0xd9a24e, metal: 1 }), hall); bCe.mesh(hMat({ color: 0x6e5a48 }), hall); bBk.mesh(hMat({ map: clothT, color: 0x2a1518 }), hall); bLp.mesh(lampM, hall);
           hall.children.forEach(function (o) { if (o.isMesh && o.material.userData.hall && !o.renderOrder) o.renderOrder = 1; });   // the big walls, floors and ceiling are drawn after everything that stands in front of them: hidden dots cost nothing
@@ -11088,7 +11069,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           // walking guests, waitresses, guards: grid path finding
           var GS = 0.5, NX = Math.round(cw / GS), NU = Math.round(cd / GS), blocked = new Uint8Array(NX * NU);
           function insideCol(x, u, pad) {
-            for (var i = 0; i < COLS.length; i++) { var c = COLS[i]; if (c.t === 0) { if (x > c.x0 - pad && x < c.x1 + pad && u > c.u0 - pad && u < c.u1 + pad) return true; } else { var dx = x - c.x, du = u - c.u; if (dx * dx + du * du < (c.r + pad) * (c.r + pad)) return true; } }
+            for (var i = 0; i < COLS.length; i++) { var c = COLS[i]; if (c.t === 2) { var ox = x - c.x, ou = u - c.u; if (Math.abs(ox * c.c + ou * c.s) < c.hx + pad && Math.abs(ox * c.s - ou * c.c) < c.hz + pad) return true; } else if (c.t === 0) { if (x > c.x0 - pad && x < c.x1 + pad && u > c.u0 - pad && u < c.u1 + pad) return true; } else { var dx = x - c.x, du = u - c.u; if (dx * dx + du * du < (c.r + pad) * (c.r + pad)) return true; } }
             return false;
           }
           for (var gi = 0; gi < NX; gi++) for (var gj = 0; gj < NU; gj++) { var gx = -HW + (gi + 0.5) * GS, gu = (gj + 0.5) * GS; if (gx < -HW + 1.2 || gx > HW - 1.2 || gu < 1.6 || gu > cd - 1.4 || insideCol(gx, gu, 0.5)) blocked[gi + gj * NX] = 1; }
@@ -11108,15 +11089,31 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           for (var wi = 0; wi < 8; wi++) addWalker("guest"); for (var wj = 0; wj < 2; wj++) addWalker("waitress"); for (var wk = 0; wk < 2; wk++) addWalker("guard");
           // ---------- per-frame ----------
           var lastLed = -1e9, tPrev = 0, vis = false;
-          function collide(lx, u, rad) {
+          function collide(lx, u, rad, lift) {   // lift = how high the feet are (none = everything is solid)
             for (var it = 0; it < 3; it++) for (var i = 0; i < COLS.length; i++) {
-              var c = COLS[i];
+              var c = COLS[i]; if (lift != null && c.j != null && (lift > c.j - 0.05 || c.j <= lift + 0.25)) continue;
               if (c.t === 0) {
                 var cx = Math.max(c.x0, Math.min(lx, c.x1)), cu = Math.max(c.u0, Math.min(u, c.u1)), dx = lx - cx, du = u - cu, d = Math.sqrt(dx * dx + du * du);
                 if (d < rad) { if (d > 1e-4) { lx += dx / d * (rad - d); u += du / d * (rad - d); } else { var a1 = lx - c.x0, a2 = c.x1 - lx, b1 = u - c.u0, b2 = c.u1 - u, m = Math.min(a1, a2, b1, b2); if (m === a1) lx = c.x0 - rad; else if (m === a2) lx = c.x1 + rad; else if (m === b1) u = c.u0 - rad; else u = c.u1 + rad; } }
-              } else { var ex = lx - c.x, eu = u - c.u, ed = Math.sqrt(ex * ex + eu * eu), rr = c.r + rad; if (ed < rr) { if (ed > 1e-4) { lx = c.x + ex / ed * rr; u = c.u + eu / ed * rr; } else lx = c.x + rr; } }
+              } else if (c.t === 2) {
+                var ox = lx - c.x, ou = u - c.u, px = ox * c.c + ou * c.s, pz = ox * c.s - ou * c.c, qx = Math.max(-c.hx, Math.min(px, c.hx)), qz = Math.max(-c.hz, Math.min(pz, c.hz)), ex2 = px - qx, ez2 = pz - qz, d2 = Math.sqrt(ex2 * ex2 + ez2 * ez2); if (d2 >= rad) continue;
+                if (d2 > 1e-4) { px = qx + ex2 / d2 * rad; pz = qz + ez2 / d2 * rad; } else if (c.hx - Math.abs(px) < c.hz - Math.abs(pz)) px = (px < 0 ? -1 : 1) * (c.hx + rad); else pz = (pz < 0 ? -1 : 1) * (c.hz + rad);
+                lx = c.x + px * c.c + pz * c.s; u = c.u + px * c.s - pz * c.c;
+              } else {
+                var ex = lx - c.x, eu = u - c.u, ed = Math.sqrt(ex * ex + eu * eu), rr = c.r + rad, ri = c["in"];
+                if (ri && ed < (ri + c.r) / 2) { rr = ri - rad; if (ed > rr) { lx = c.x + ex / ed * rr; u = c.u + eu / ed * rr; } }   // a ring (the pool): from inside you are kept inside
+                else if (ed < rr) { if (ed > 1e-4) { lx = c.x + ex / ed * rr; u = c.u + eu / ed * rr; } else lx = c.x + rr; }
+              }
             }
             return [lx, u];
+          }
+          // the height of what is under your feet here: only things you are already above, or a low step (up to 25 cm)
+          function floorAt(lx, u, feet) {
+            var top = 0, G9 = 0.12; for (var i = 0; i < COLS.length; i++) {
+              var c = COLS[i]; if (c.j == null || c.j <= top || c.j > feet + 0.25) continue; var ox = lx - c.x, ou = u - c.u;
+              if (c.t === 2) { if (Math.abs(ox * c.c + ou * c.s) > c.hx + G9 || Math.abs(ox * c.s - ou * c.c) > c.hz + G9) continue; } else { var d = Math.sqrt(ox * ox + ou * ou); if (d > c.r + G9 || (c["in"] && d < c["in"] - G9)) continue; }
+              top = c.j;
+            } return top;
           }
           // ---------- dealer motion: idle loops by job, hand gestures aimed at a seat, body turn + lean ----------
           function ez(x) { return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
@@ -11227,9 +11224,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
           window.NPCBAKE = { left: function () { return PEND.length; }, step: function () { if (PEND.length) npcStep(); }, warm: function () { if (!hallWarm2 && !PEND.length) { hallWarm2 = true; warmHall(); } } };
           casHall = {
             solid: function (lx, u, r) {   // what a thrown thing meets at this spot: its height (tables 1 m, the rest taller than you) and the way out
-              var b = null, i, c, n, d; for (i = 0; i < COLS.length; i++) { c = COLS[i]; var h = c.h || 2.4; if (b && b.h >= h) continue; if (c.t === 0) { if (lx < c.x0 - r || lx > c.x1 + r || u < c.u0 - r || u > c.u1 + r) continue; n = [lx - c.x0, c.x1 - lx, u - c.u0, c.u1 - u]; d = n.indexOf(Math.min.apply(0, n)); b = { h: h, nx: d === 0 ? -1 : d === 1 ? 1 : 0, nu: d === 2 ? -1 : d === 3 ? 1 : 0 }; } else { var ex = lx - c.x, eu = u - c.u, ed = Math.sqrt(ex * ex + eu * eu); if (ed < c.r + r) b = { h: c.r > 2 ? 0.8 : h, nx: ex / (ed || 1), nu: eu / (ed || 1) }; } } return b;
+              var b = null, i, c, n, d; for (i = 0; i < COLS.length; i++) { c = COLS[i]; var h = c.h || 2.4; if (b && b.h >= h) continue; if (c.t === 0) { if (lx < c.x0 - r || lx > c.x1 + r || u < c.u0 - r || u > c.u1 + r) continue; n = [lx - c.x0, c.x1 - lx, u - c.u0, c.u1 - u]; d = n.indexOf(Math.min.apply(0, n)); b = { h: h, nx: d === 0 ? -1 : d === 1 ? 1 : 0, nu: d === 2 ? -1 : d === 3 ? 1 : 0 }; } else if (c.t === 2) { var ox = lx - c.x, ou = u - c.u, qx = ox * c.c + ou * c.s, qz = ox * c.s - ou * c.c, ax = c.hx + r - Math.abs(qx), az = c.hz + r - Math.abs(qz); if (ax < 0 || az < 0) continue; if (ax < az) { d = qx < 0 ? -1 : 1; b = { h: h, nx: d * c.c, nu: d * c.s }; } else { d = qz < 0 ? -1 : 1; b = { h: h, nx: d * c.s, nu: -d * c.c }; } } else { var ex = lx - c.x, eu = u - c.u, ed = Math.sqrt(ex * ex + eu * eu); if (ed < c.r + r && !(c["in"] && ed < c["in"] - r)) b = { h: h, nx: ex / (ed || 1), nu: eu / (ed || 1) }; } } return b;
             },
-            cols: COLS, hall: hall, update: update, collide: collide, cue: cue,
+            cols: COLS, hall: hall, update: update, collide: collide, floor: floorAt, cue: cue,
             near: function (lx, u) { var best = null, bd = 1e9; for (var i = 0; i < STS.length; i++) { var s = STS[i], d = Math.hypot(s.x - lx, s.u - u); if (d < s.r && d < bd) { bd = d; best = s; } } return best; },
             bots: BOTS, stations: STS, tables: TT, wheels: WHEELS, W: cw, D: cd, cashLb: TEX.cashLb, shopSpots: SHOPSP,
             toW: function (b) { return { x: -(XEND + (z0 - b.z)), z: EXIT_Z - b.x }; },   // v247: a guest's world position (for bumping into them)
@@ -16591,7 +16588,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       exitDoor: function (sd, on) { if (exits[sd]) exits[sd].tgt = on ? 1 : 0; },
       guardPass: function (on) { if (gd) gd.tgt = on ? 1 : 0; },
       casUpdate: function (t, mx, mz) { if (casHall) casHall.update(t, mx, mz); },
-      casCollide: function (lx, u, r) { return casHall ? casHall.collide(lx, u, r) : [lx, u]; },
+      casCollide: function (lx, u, r, lift) { return casHall ? casHall.collide(lx, u, r, lift) : [lx, u]; },
+      casFloor: function (lx, u, feet) { return casHall && casHall.floor ? casHall.floor(lx, u, feet) : 0; },
       casNear: function (lx, u) { return casHall ? casHall.near(lx, u) : null; },
       scene3: function () { return scene; },   // v197: banana peels live in world coordinates
       lobby: function (on) { return lobbySet(on); }, lobbyInfo: function () { return LOB3; }, lobbyTramp: function () { return lobbyOn && LB_TRAMP ? LB_TRAMP : null; }, lobbyTick: function (dt) { lobbyTick(dt); }, lobbyBall: function (a) { return lobbyBall(a); }, lobbyBoard: function (c) { lobbyBoard(c); },   // v247: the lobby
@@ -17352,7 +17350,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         c.x += (sn.x - c.x) * ek; c.z += (sn.z - c.z) * ek; c.yaw += angDiff(sn.yaw, c.yaw) * ek;
         segV = Math.hypot(sn.x - c.x, sn.z - c.z) * 10;
       }
-      c.jy += (c.tj - c.jy) * Math.min(1, dt * 14); c.cr += (c.tcr - c.cr) * Math.min(1, dt * 12);
+      var gf9 = -c.x > XEND + 0.3 && c.x < 0 && !c.sit && world && world.casFloor ? world.casFloor(EXIT_Z - c.z, -c.x - XEND, c.tj + 0.04) : 0;   // standing on a sofa or a table in the casino: that is their floor, not a jump
+      c.jy += (Math.max(0, c.tj - gf9) - c.jy) * Math.min(1, dt * 14); c.cr += (c.tcr - c.cr) * Math.min(1, dt * 12);
       var om = Math.hypot(c.x - ox2, c.z - oz2);
       // speed: from the sample segment (steady), eased over time, so the legs never flicker between walking and standing
       c.spd += (Math.min(segV, 14) - c.spd) * Math.min(1, dt * 8);
@@ -17364,7 +17363,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         var pa = String(peer.lk).split(",").map(Number);
         if ((pa.length === 5 || pa.length === 8 || pa.length === 9 || pa.length === 10) && pa.every(isFinite)) { c.lkk = String(peer.lk); world.setLook(c.r, { x: (pa[9] | 0) & 63, g: pa[9] & 128 ? 2 : pa[9] & 64 ? 1 : 0, fc: pa[9] >> 8 & 31, bd: pa[9] >> 13 & 7, mu: pa[9] >> 16 & 7, sk: pa[0], hr: pa[1], jk: pa[2], hs: pa[3], gl: pa[4], sh: pa[5] || 0, pn: pa[6] || 0, sz: pa[7] || 0 , bw: pa.length > 8 ? pa[8] : 1 }); }
       }
-      var gy2 = padIndexAt(c.x, c.z) >= 0 ? POD : 0;
+      var gy2 = padIndexAt(c.x, c.z) >= 0 ? POD : gf9 || 0;
       c.y += (gy2 - c.y) * Math.min(1, dt * 12);
     } else if (!peer) { c.spd = 0; }
   }
@@ -17468,7 +17467,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (TRb && me.fall === 0) { var tw2 = trampWall(me.x, me.z, (me.y || 0) + (me.jy || 0)); if (tw2) { me.x = tw2[0]; me.z = tw2[1]; onTr = false; } }
     if (onTr && me.y < TRb.y && (me.jy > 0.001 || me.vy !== 0)) { me.jy = Math.max(0, me.jy - (TRb.y - me.y)); me.y = TRb.y; }   /* in the air over the mat: its height counts at once, so you never dip under it */
     var gy = onTr ? TRb.y : padIndexAt(me.x, me.z) >= 0 ? POD : 0;
-    if (me.inLobby && !onTr) { gy = lobbyFloor(me.x, me.z, (me.y || 0) + (me.jy || 0));   /* v258: stand on top of things */
+    var inHall9 = !me.inLobby && !me.sit && -me.x > XEND + 0.3 && !!(world && world.casFloor);
+    if ((me.inLobby || inHall9) && !onTr) { gy = inHall9 ? world.casFloor(EXIT_Z - me.z, -me.x - XEND, (me.y || 0) + (me.jy || 0)) : lobbyFloor(me.x, me.z, (me.y || 0) + (me.jy || 0));   /* v258: stand on top of things */
       var inAir = me.jy > 0.001 || me.vy !== 0;   /* on the ground a low step up / down is eased by the line below; in the air you land on top at once */
       if (gy > me.y && inAir) { me.jy = Math.max(0, me.jy - (gy - me.y)); me.y = gy; if (me.jy <= 0 && me.vy < 0) { var imp2 = -me.vy; me.vy = 0; if (imp2 > 2.5) { me.landT = t; me.landImp = imp2; me.landA = clamp(imp2 / 9, 0.25, 1); sndLand(me, imp2); } } }
       else if (gy < me.y - 0.46) { me.jy += me.y - gy; me.y = gy; }   /* walked off a high edge: you fall from there */
@@ -17578,14 +17578,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // goes out on this very frame, marked urgent so the connection sends it without waiting its turn
     var evSig = plkSig() + "|" + slSig() + "|" + tbSig() + "|" + prSig() + "|" + me.carry + "|" + (me.sit ? 1 : 0) + "|" + vcSig() + "|" + (WN_OUT.length ? WN_OUT[WN_OUT.length - 1].id : "") + "|" + (me.dn || 0) + "|" + lbSt() + "|" + GR.k + gearGs() + GR.st + (GR.n || 0) + "|" + (lbLn() ? lbLn().id : ""), urgentEv = evSig !== lastEvSig;
     if (roomNs && (urgentEv || t - lastSend > 35)) {
-      var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + (me.pitch || 0).toFixed(2) + "," + myLk + "," + ((me.inLobby ? me.y || 0 : 0) + me.jy).toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
+      var myLk = lookKey(curLook()), snap = me.x.toFixed(2) + "," + me.z.toFixed(2) + "," + me.yaw.toFixed(2) + "," + (me.pitch || 0).toFixed(2) + "," + myLk + "," + ((me.inLobby || -me.x > XEND ? me.y || 0 : 0) + me.jy).toFixed(2) + "," + me.cr.toFixed(1) + "," + evSig;
       if (snap !== lastSent || t - lastSend > 2000) {
         lastSent = snap; lastSend = t; lastEvSig = evSig;
-        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, pt: Math.round((me.pitch || 0) * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: hbDrink() ? hbDrink().col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, bh: lbSt(), bl: lbLn() || 0, gk: GR.k, gs: gearGs(), gq: GR.st, gt: GR.k ? Math.round(performance.now() - GR.t0) : 0, gp: GR.st === "smoke" ? Math.round(performance.now() - GR.puffT) : 0, gn: GR.n || 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
+        roomNs.presence({ cl: clientId, role: role, x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, pt: Math.round((me.pitch || 0) * 100) / 100, c: me.carry, lk: myLk, j: Math.round(((me.inLobby || -me.x > XEND ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10, pk: plkOut(), sl: slOut(), tb: tbOut(), pr: prOut(), kd: Math.round((me.kd || 0) * 20) / 20, pe: me.peUntil && performance.now() < me.peUntil ? 1 : 0, dn: me.dn || 0, wn: wnOut(), vo: voOut(), vc: settings.vc ? 1 : 0, hd: hbDrink() ? hbDrink().col : 0, sp: me.spT && performance.now() - me.spT < 1100 ? 1 : 0, s: me.sit ? 1 : 0, bh: lbSt(), bl: lbLn() || 0, gk: GR.k, gs: gearGs(), gq: GR.st, gt: GR.k ? Math.round(performance.now() - GR.t0) : 0, gp: GR.st === "smoke" ? Math.round(performance.now() - GR.puffT) : 0, gn: GR.n || 0, ts: Math.round(t) % 10000000, r: Math.round((me.run || 0) * 10) / 10 }, urgentEv).catch(function () { /* drop */ });
       }
     }
     if (code !== "solo" && ref && t - lastFbWrite > 130 && t - lastPeerAt > 2500) {
-      var fbObj = { x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: lookKey(curLook()), j: Math.round(((me.inLobby ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10 };
+      var fbObj = { x: Math.round(me.x * 100) / 100, z: Math.round(me.z * 100) / 100, yaw: Math.round(me.yaw * 100) / 100, c: me.carry, lk: lookKey(curLook()), j: Math.round(((me.inLobby || -me.x > XEND ? me.y || 0 : 0) + me.jy) * 100) / 100, cr: Math.round(me.cr * 10) / 10 };
       var fbKey = JSON.stringify(fbObj);
       if (fbKey === lastFbKey && t - lastFbWrite < 1500) fbObj = null;
       lastFbWrite = t;

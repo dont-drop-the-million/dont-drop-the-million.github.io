@@ -497,3 +497,11 @@ The user: the whole casino should have the vibe of the corridor (darker, richer)
 - **Places:** boards, plinko, wheel, mines, roulette, baccarat, derby, Tony, stage and jukeboxes stand against walls (`feature()` = quilted panel + brass plate). Slots: two wall rows and two islands with walnut ends. Card pit of 6 tables in the middle. Fewer copies of each game, every game is still there.
 - **Fireworks** burst lower in the hall (4.4 m up) because of the lower ceiling.
 - **Speed** at 2560x1440: 2.3 to 3.9 ms a frame, the old hall 2.0 to 4.9; draw calls about 360 instead of 930 at the entrance.
+
+## Casino plants, fountain and climbing (2026-12-23)
+The user: plants that fit the mood, a better fountain without the green circles in it, and sofas that do not block everything.
+- **Plants:** `plantPalm`, `plantBird` (bird of paradise), `plantTopiary` (1 or 2 clipped balls), `plantOrchid`, `plantBroad` (low bush, restroom and pit urn), all from `blade()` / `stem()`. Pots: `potM()`, fluted black lacquer with brass rings.
+- **Fountain:** two tiers of black marble and brass (`turn()` = lathe), dark water with a brass star on the pool floor, falling threads, 8 rim jets. The teal water and the coins in it are gone; the green rugs are dark wine.
+- **Heights:** a blocker may carry `j`, the height of its top. `collide(lx,u,rad,lift)` lets a player pass when their feet are high enough, `floorAt()` (`world.casFloor`) gives the floor under them, so sofas, armchairs, tables, card tables, the stage and the pool can be jumped on, over or into. Add low furniture with `low()` (turned box) or `lowC()` (circle). Things without `j` stay solid (roulette, slots, bar, plinko, derby, mines, gates).
+- **Trap:** the hall floor height must not be used while seated (`!me.sit`), or a player who sits down from on top of a table floats.
+- Presence now sends `me.y` in the hall too, so friends see you standing on a sofa.
