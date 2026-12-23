@@ -500,8 +500,8 @@ The user: the whole casino should have the vibe of the corridor (darker, richer)
 
 ## Casino plants, fountain and climbing (2026-12-23)
 The user: plants that fit the mood, a better fountain without the green circles in it, and sofas that do not block everything.
-- **Plants:** `plantPalm`, `plantBird` (bird of paradise), `plantTopiary` (1 or 2 clipped balls), `plantOrchid`, `plantBroad` (low bush, restroom and pit urn), all from `blade()` / `stem()`. Pots: `potM()`, fluted black lacquer with brass rings.
-- **Fountain:** two tiers of black marble and brass (`turn()` = lathe), dark water with a brass star on the pool floor, falling threads, 8 rim jets. The teal water and the coins in it are gone; the green rugs are dark wine.
+- **Plants:** `plantBig(x, z, s, seed, kind)`: 0 an areca palm in a round pot, 1 a fig tree in a square pot, 2 a cloud tree in a low bowl; the user asked for all three, mixed. Small ones: `plantOrchid`, `plantBroad`. All from `blade()` / `stem()`; pots on one lathe (`potG`, `POTS`). Leaves use `hallify`, not `hMat`: with `hMat` their tops came out almost black.
+- **Fountain:** the old one with the 20 jets stays. Only the coins and the green rings in the water are gone and the water is deep blue. The user rejected a two-tier marble fountain (overdone) and three plainer ones. You can jump over its edge and wade. The green rugs are dark wine.
 - **Heights:** a blocker may carry `j`, the height of its top. `collide(lx,u,rad,lift)` lets a player pass when their feet are high enough, `floorAt()` (`world.casFloor`) gives the floor under them, so sofas, armchairs, tables, card tables, the stage and the pool can be jumped on, over or into. Add low furniture with `low()` (turned box) or `lowC()` (circle). Things without `j` stay solid (roulette, slots, bar, plinko, derby, mines, gates).
 - **Trap:** the hall floor height must not be used while seated (`!me.sit`), or a player who sits down from on top of a table floats.
 - Presence now sends `me.y` in the hall too, so friends see you standing on a sofa.
