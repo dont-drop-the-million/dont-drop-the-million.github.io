@@ -488,3 +488,12 @@ No skin inside the ball, no jumps in the motion, first-person shots as before (9
 
 ## Casino machine visuals (2026-12-22)
 Four slot cabinet profiles now use illustrated symbols on the idle and live reels. Video poker, Lucky Wheel, Plinko and both jukeboxes have new housings and trim. Plinko pins follow the 8/12/16-row setting. Station positions, interaction bounds and payouts are unchanged.
+
+## Dark casino hall (v310, 2026-12-23)
+The user: the whole casino should have the vibe of the corridor (darker, richer), better and more dynamic light, nicer machines, smaller if needed, and nothing with a screen should show its odd back.
+- **Size:** `CAS_W` 54, `CAS_D` 57 (was 112 x 136), ceiling 7.3 (8.35 over the aisle). The restroom moved with the east wall (`WCR`, `DX`).
+- **Light:** no real lamps. `lamp()`, `glowL()` (coloured shine of machines) and `emit()` (what a shiny floor mirrors) fill lists; `lightMaps()` paints them once into maps of the floor plan. `hMat()` is the material of the hall, `hallify()` lays the same light over foreign materials. Two moving stage spots: `HU.uHM` and `BEAMS`. Call `lamp` before `lightMaps()`.
+- **Trap:** three r128 does not give `cameraPosition` to a MeshBasicMaterial (it stays 0,0,0). The view vector is taken from `viewMatrix` in `hVert`.
+- **Places:** boards, plinko, wheel, mines, roulette, baccarat, derby, Tony, stage and jukeboxes stand against walls (`feature()` = quilted panel + brass plate). Slots: two wall rows and two islands with walnut ends. Card pit of 6 tables in the middle. Fewer copies of each game, every game is still there.
+- **Fireworks** burst lower in the hall (4.4 m up) because of the lower ceiling.
+- **Speed** at 2560x1440: 2.3 to 3.9 ms a frame, the old hall 2.0 to 4.9; draw calls about 360 instead of 930 at the entrance.
