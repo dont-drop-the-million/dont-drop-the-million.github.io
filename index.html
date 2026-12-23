@@ -8583,13 +8583,42 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               var tp = pts[pts.length - 1][1]; for (var k = 0; k < 3; k++) blade(tp, seed + k * 2.09 + bi, 1.25, 0.3 * s, 0.085 * s, 0.35, 0, G1[2], 0.3, pPear, 6, 0);
             }); PIM();
           }
-          function plantCloud(x, y, z, s, seed) {   // a cloud tree: a winding trunk that carries round cushions of small leaves
-            plantLim(x); PSH = null; var cs = Math.cos(seed), sn = Math.sin(seed), W = function (p) { return [x + (p[0] * cs + p[2] * sn) * s, y + p[1] * s, z + (p[2] * cs - p[0] * sn) * s]; };
-            function limb(pts, r0, r1) { var c = new T.CatmullRomCurve3(pts.map(function (p) { var w = W(p); return new V3(w[0], w[1], w[2]); })), n = pts.length * 4, a = c.getPoint(0); for (var i = 1; i <= n; i++) { var b = c.getPoint(i / n), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, h = Math.hypot(dx, dz); stem([a.x, a.y, a.z], Math.atan2(dx, dz), Math.atan2(dy, h), Math.hypot(h, dy) * 1.12, 0, (r0 + (r1 - r0) * (i - 1) / n) * s, (r0 + (r1 - r0) * i / n) * s, 0x7d5539, 1); a = b; } }
-            limb([[0, -0.08, 0], [0.13, 0.26, 0.02], [0.02, 0.56, -0.03], [-0.1, 0.84, 0.02], [0.02, 1.2, 0]], 0.062, 0.034); limb([[0.03, 0.54, -0.03], [0.22, 0.66, 0.02], [0.42, 0.8, 0.05]], 0.036, 0.024); limb([[-0.1, 0.84, 0.02], [-0.28, 0.9, 0.04], [-0.42, 1.04, 0.03]], 0.032, 0.022); limb([[0.1, 0.24, 0.02], [-0.1, 0.36, 0.14], [-0.26, 0.42, 0.2]], 0.03, 0.02);
-            [[0.03, 1.4, 0, 0.4, 0.26], [0.47, 0.93, 0.05, 0.3, 0.19], [-0.46, 1.14, 0.03, 0.27, 0.17], [-0.3, 0.52, 0.22, 0.24, 0.15]].forEach(function (c, ci) {
-              var o = W(c), A = c[3] * s, B = c[4] * s, n = Math.round(2600 * c[3] * c[3]); prim(G.sph9 || (G.sph9 = new T.SphereGeometry(1, 20, 14)), "v", 0x1f4029, o[0], o[1], o[2], 0, A * 0.9, B * 0.9, A * 0.9);
-              for (var k = 0; k < n; k++) { var v = 1 - 2 * (k + 0.5) / n, rr = Math.sqrt(1 - v * v), t = k * 2.39996 + ci, r = rnd9(seed + k * 1.7 + ci), ny = v / B, nr = rr / A, up = Math.atan2(ny, nr), g = 0.92 + 0.05 * r, tc = new T.Color(G1[(k * 3 + ci) % 5]).multiplyScalar(0.62 + 0.27 * (v + 1)); blade([o[0] + Math.sin(t) * rr * A * g, o[1] + v * B * g, o[2] + Math.cos(t) * rr * A * g], t + (r - 0.5) * 1.1, up - 1.57 + 0.3 + r * 0.34, 0.1 * s, 0.036 * s, -0.2, 0, tc, 0.2, pOval, 3, (r - 0.5) * 0.5); }
+          function pLeaf(t) { return Math.pow(Math.sin(Math.PI * Math.min(1, 0.03 + 0.97 * Math.pow(t, 0.86))), 0.72) * (1 - 0.12 * t) + 0.006; }
+          function plantCloud(x, y, z, s, seed) {   // a little tree with soft tufts: a winding trunk that forks into boughs, twigs and leaves. Nothing solid hides inside the green; no two trees are the same
+            plantLim(x); PSH = null; var rs = seed * 13.7, R = function () { return rnd9(rs += 1.37); }, BK = new T.Color(0x744c33);
+            // a smooth bough through points: rings that follow the curve without twisting, so there are no joints
+            function bough(P, r0, r1, dark) {
+              var c = new T.CatmullRomCurve3(P), n = (P.length - 1) * 5, nr = new V3(1, 0, 0), i, j, base = PLT.n, t9 = new V3(), bi = new V3();
+              for (i = 0; i <= n; i++) {
+                var f = i / n, p = c.getPoint(f); c.getTangent(f, t9); nr.addScaledVector(t9, -nr.dot(t9)).normalize(); bi.crossVectors(t9, nr); var rd = (r0 + (r1 - r0) * Math.pow(f, 0.8)) * s * (1 + 0.07 * Math.sin(i * 1.9 + seed));
+                for (j = 0; j < 8; j++) { var q = j / 8 * Math.PI * 2, cq = Math.cos(q), sq = Math.sin(q), ny = nr.y * cq + bi.y * sq; pvx(p.x + (nr.x * cq + bi.x * sq) * rd, p.y + ny * rd, p.z + (nr.z * cq + bi.z * sq) * rd, 0.5, 0.03, BK, (0.82 + 0.2 * ny + 0.13 * Math.sin(j * 2.6 + i * 0.55 + seed) * Math.sin(i * 0.9 + j)) * (1 - (dark || 0) * f)); }
+              }
+              for (i = 0; i < n; i++) for (j = 0; j < 8; j++) { var a = base + i * 8 + j, b = base + i * 8 + (j + 1) % 8; PLT.I.push(a, b, a + 8, b, b + 8, a + 8); }
+              return c;
+            }
+            // a tuft at the end of a bough: twigs fan out from it, each with its own bow and length, and the leaves grow on the twigs
+            function tuft(o, dir, A, n) {
+              PSH = [o.x, o.y - A * 0.35, o.z, A * 1.15, A * 1.15];
+              for (var k = 0; k < n; k++) {
+                var f = (k + 0.5) / n, yaw = k * 2.39996 + dir + (R() - 0.5) * 0.9, pit = 1.45 - 1.62 * Math.pow(f, 0.72) + (R() - 0.5) * 0.34, len = A * (0.78 + 0.32 * R()) * (pit > 0.9 ? 0.8 : pit < 0.1 ? 0.9 : 1), tone = G1[Math.floor(R() * 5)];
+                stem([o.x, o.y - 0.004 * s, o.z], yaw, pit, len, 0.25 + R() * 0.55, 0.011 * s, 0.005 * s, 0x6b5a34, 5, function (t, p, a) {
+                  if (t < 0.1) return; var end = t > 0.99, l = (0.125 + 0.045 * R()) * s * (1.1 - 0.28 * t), c = new T.Color(tone).lerp(new T.Color(0x86c463), Math.max(0, t - 0.55) * 0.75 * R()).multiplyScalar(0.74 + 0.3 * t);
+                  [-1, 1].forEach(function (q) { if (!end && R() < 0.1) return; blade(p, yaw + q * (0.62 + 0.55 * R()) * (end ? 0.6 : 1), a * 0.6 + 0.16 + (R() - 0.5) * 0.7, l, l * (0.35 + 0.07 * R()), 0.4 + R() * 0.7, 0, c, 0.22, pLeaf, 5, q * 0.25 + (R() - 0.5) * 0.7); });
+                  if (end) blade(p, yaw + (R() - 0.5) * 0.3, a, l * 1.12, l * 0.4, 0.5, 0, c, 0.22, pLeaf, 5, 0);
+                });
+              }
+              for (k = 0; k < 9; k++) { var lh = (0.12 + 0.03 * R()) * s; blade([o.x, o.y, o.z], dir + k * 0.72 + R() * 0.4, k % 3 ? -0.45 + 0.5 * R() : 0.9, lh, lh * 0.4, 0.5, 0, new T.Color(G1[k % 5]).multiplyScalar(0.8), 0.22, pLeaf, 4, (R() - 0.5) * 0.6); }
+              PSH = null;
+            }
+            // the trunk leans one way and comes back; four or five boughs leave it at uneven heights, the top one carries the crown
+            var ya = seed * 1.9, V = function (a, r, h) { return new V3(x + Math.sin(a) * r * s, y + h * s, z + Math.cos(a) * r * s); }, L1 = 0.1 + 0.05 * R(), L2 = 0.07 + 0.06 * R();
+            var tr = bough([V(ya, 0, -0.08), V(ya + 0.2, L1 * 0.7, 0.16), V(ya, L1, 0.42), V(ya + 2.6, L2 * 0.5, 0.74), V(ya + 3.3, L2, 1.04), V(ya + 2.2, L2 * 0.6, 1.3)], 0.066, 0.028);
+            for (var rt = 0; rt < 4; rt++) { var yr = ya + 0.5 + rt * 1.6 + R() * 0.5, rl = 0.13 + 0.07 * R(); bough([V(ya + 0.2, L1 * 0.3, 0.1), V(yr, rl * 0.5, 0.012), V(yr, rl, -0.045)], 0.042, 0.02); }   // roots that spread into the soil
+            tuft(tr.getPoint(1), ya, 0.4 * s, 28);
+            [[0.3, 0.52, 0.16, 0.27, 15], [0.5, 0.5, 0.17, 0.3, 18], [0.68, 0.46, 0.14, 0.27, 15], [0.83, 0.34, 0.08, 0.23, 11]].forEach(function (b, i) {
+              var p = tr.getPoint(b[0]), yb = ya + 0.7 + i * 2.25 + (R() - 0.5) * 0.7, ln = b[1] * (0.88 + 0.24 * R()) * s, up = b[2] * (0.8 + 0.5 * R()) * s, sd = (R() - 0.5) * 0.7;
+              var c = bough([p, new V3(p.x + Math.sin(yb) * ln * 0.4, p.y + up * 0.28, p.z + Math.cos(yb) * ln * 0.4), new V3(p.x + Math.sin(yb + sd * 0.5) * ln * 0.75, p.y + up * 0.72, p.z + Math.cos(yb + sd * 0.5) * ln * 0.75), new V3(p.x + Math.sin(yb + sd) * ln, p.y + up, p.z + Math.cos(yb + sd) * ln)], 0.034, 0.014, 0.3);
+              tuft(c.getPoint(1), yb, b[3] * s, b[4]); if (i < 3) tuft(c.getPoint(0.64), yb + 1, b[3] * 0.66 * s, 6);
             }); PIM();
           }
           function PIM() { PLIM = PSH = null; }

@@ -514,3 +514,11 @@ The user: "you should only be able to play video poker sitting down, at the heig
 - **Pose:** thighs almost level (1.42) and knees bent, for guests (`setPose`, "seat") and for players (`c.sit`). Before, guests had straight legs and sat about 30 cm inside the seat.
 - **Drummer:** he had no stool at all and sat in the air; now he has one.
 - **Video poker:** its stools are taller (`stool(..., up)`), so the eyes (1.94 m) are level with the middle of the screen (1.98 m). Standing: the action says "sit down to play", the machine says SIT DOWN TO PLAY and its buttons are dim; any press only sits you down. `kioSit` slides you onto the stool in 0.4 s (`me.kioO`, `me.kioR`, `cam.sit`). A walking key that was already held does not stand you up; a new press does (`me.kioFree`). Standing up in the middle of a hand keeps the hand if you stay by the machine.
+
+## The cloud tree became a real little tree (2026-12-23)
+
+The user: "it looks ugly, you can see a green ball inside that builds it; make it more natural and less robotic". The old `plantCloud` was exactly that: dark green balls with leaves laid on them in a spiral, like scales.
+
+- `plantCloud` now grows like a tree: a winding trunk and four boughs (`bough`: one smooth tube along a curve, no joints), roots that go into the soil, and at the end of every bough a `tuft` of twigs that carry the leaves. **Nothing solid is hidden inside the green**; the depth comes from the baked shade (`PSH`) and from the leaves behind.
+- Everything random comes from the seed, so the five trees all differ and stay the same in every game.
+- Lesson: never build foliage as leaves placed on a ball. Leaves must hang on twigs.
