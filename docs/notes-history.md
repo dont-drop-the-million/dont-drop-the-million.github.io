@@ -522,3 +522,13 @@ The user: "it looks ugly, you can see a green ball inside that builds it; make i
 - `plantCloud` now grows like a tree: a winding trunk and four boughs (`bough`: one smooth tube along a curve, no joints), roots that go into the soil, and at the end of every bough a `tuft` of twigs that carry the leaves. **Nothing solid is hidden inside the green**; the depth comes from the baked shade (`PSH`) and from the leaves behind.
 - Everything random comes from the seed, so the five trees all differ and stay the same in every game.
 - Lesson: never build foliage as leaves placed on a ball. Leaves must hang on twigs.
+
+## Pressing buttons: a buzzer slam in the studio, soft springy presses in the casino (2026-12-23)
+
+- **Rule:** the finger touches first, and only then the button goes down, the sound plays and the game answers. `world.poke(side, point, o)` returns the ms until the touch (150; 75 when the hand is still there; 260 for the slam). `o`: `{up, tr}` a real button, `{mv, hold}` a lever, `{slam}` the studio button.
+- **One shape for all:** `pressCurve(ms)` (down in 48 ms, rest, spring back past its place) and `leverCurve`; `pressAt` / `pressK` keep the state on any object, so fast presses flow into each other.
+- **Studio:** `slamHand` (open palm goes up, hangs, slams), `slamCam` (a small lean and nod, follows the shake setting). `startGo` / `onLockClick(true)` run on the hit; `setLock` keeps the old colour until then.
+- **Slots and jukebox:** their buttons and levers are part of the one big hall mesh. `movable(name, fn, at)` remembers which corners belong to a part and `casHall.part(x, z, name, k)` moves only those. A click on the lever pulls it down.
+- **Kiosks:** the live buttons move in `K.anim`. The plain copies under them sink into the desk while the kiosk is live (`"still"`), otherwise they cover the label of a pressed button.
+- `pkFit`: a button out of reach is moved nearer along the line of sight, so the hand always lands on the button you see. `pkSpring` is the exact solution now: with the old one a slow frame threw the hand across the screen.
+- Sounds: `sndPress` (soft tok) and `sndSlam` (short deep thump), no echo.

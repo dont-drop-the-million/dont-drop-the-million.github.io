@@ -896,6 +896,9 @@ body::after {
 #wc .wcb { border-bottom: 0; border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -2px 0 rgba(0, 0, 0, .28), 0 6px 14px rgba(0, 0, 0, .4); background-image: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%); transition: filter .15s, transform .1s; }
 #wc .wcb:hover:not([disabled]) { filter: brightness(1.12); transform: translateY(-1px); }
 #wc .wcb:active:not([disabled]) { transform: translateY(1px); filter: brightness(.95); }
+/* pressing a table button: straight down, then it springs back up */
+#tg .tgb, #wc .wcb, #wc .wcpm, #wc #wcMax, #barPick button, #kpgrid button { transition: transform .36s cubic-bezier(.3, 2.2, .5, 1), filter .15s, box-shadow .15s, background .15s !important; }
+#tg .tgb:active:not([disabled]), #wc .wcb:active:not([disabled]), #wc .wcpm:active:not([disabled]), #wc #wcMax:active:not([disabled]), #barPick button:active:not([disabled]), #kpgrid button:active, #kpgrid button.hit { transform: translateY(4px) scale(.93) !important; filter: brightness(.88); transition-duration: .05s !important; }
 #wc #wcMax { border-radius: 9px; border: 1px solid rgba(243, 210, 127, .25); background: rgba(243, 210, 127, .09); color: var(--gold-2); }
 #wc .wcbal, #wc .wcbal b { color: var(--gold-2); }
 #wc #wcGo { background-color: #1a9d62; }
@@ -4838,6 +4841,14 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       j.tex.needsUpdate = true;
     });
   }
+  function jukeKey() {   // the red key on the jukebox really goes down, and then the song changes
+    var H = world && world.casApi && world.casApi(), best = null, bd = 1e9, hx = EXIT_Z - me.z, hz = -30 + me.x + XEND;
+    (H && H.jukes || []).forEach(function (j) { var d = Math.hypot(j.key.x - hx, j.key.z - hz + 0); if (d < bd) { bd = d; best = j.key; } });
+    if (!best) { jukePress(); return; }
+    var w = H.toW({ x: best.px, z: best.pz }), wait = world.poke(1, new T.Vector3(w.x, best.py, w.z), { up: 1, tr: 0.025 }) || 0, o = {}; pressAt(o, performance.now() + wait);
+    setTimeout(function () { sndPress(); jukePress(); }, wait);
+    (function step() { var n = performance.now(), k = pressK(o, n); H.part(best.x, best.z, "key", k); if (o.pt || o.pq) requestAnimationFrame(step); })();
+  }
   function jukePress() {
     if (muted) { btoast("הצליל מושתק. הפעילו אותו בכפתור הצליל כדי לשמוע מוזיקה.", false); return; }
     if (!settings.musicOn || settings.music <= 0) { settings.musicOn = true; if (settings.music <= 0) settings.music = 0.5; saveSettings(); kickAudio(); applyVolumes(); var mo = $("sMusicOn"), po = $("mpOn"); if (mo) mo.checked = true; if (po) po.textContent = "⏸"; }
@@ -5115,7 +5126,6 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function startGo() {
     if (!doc || !ref || !role || !gateNeeded(doc)) return;
     var mine = doc[SEAT[role].g]; if (mine) return;
-    lockPressT = performance.now();   // v210: the start press animates the button too
     var f = {}; f[SEAT[role].g] = true;
     if (role === "host" && doc.solo) f.gg = true;
     enqueue(function () { return ref.update(f); });
@@ -6116,9 +6126,13 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     if (me && me.inLobby) { lobbyAct(); return; }   // v247: the lobby
     var a = takeAction();
     if ((!a || a.k !== "casino") && waiterNear()) { waiterBuy(); return; }   // v247: buy a drink from a passing waitress
-    if (a && a.k !== "door" && world && world.poke) world.poke(1, (a.k === "lock" || a.k === "start") && world.lockTop ? world.lockTop() : null);   // the hands only reach out when there is really something to take or press (v210: the finger really goes to the lock button)
+    if (a && (a.k === "lock" || a.k === "start") && world && world.lockTop) {   // the big button: the hand slams it and everything happens on the hit
+      if (world.slamming() || performance.now() < lockPressT + 200) return; var kk = a.k, hitMs = world.poke(1, world.lockTop(), me.carry > 0 ? { up: 1, tr: 0.1 } : { slam: 1 }); lockPressT = performance.now() + hitMs;
+      setTimeout(function () { sndSlam(); if (kk === "start") startGo(); else onLockClick(true); }, hitMs); return;
+    }
+    if (a && a.k !== "door" && world && world.poke) world.poke(1, null);   // the hands only reach out when there is really something to take or press (v210: the finger really goes to the lock button)
     if (!a) { if (canAct()) setHint(me.carry > 0 ? "יש לכם כסף בידיים. הניחו אותו עם " + keyLabel(settings.keys.drop) + " או כפתור ההנחה." : "התקרבו לקופה כדי לקחת כסף, או עמדו על פודיום שהנחתם עליו כדי לקחת בחזרה."); return; }
-    if (a.k === "casino") { if (a.g === "shop") { shopBuyAim(); return; } if (a.g === "plinko" && a.tbl != null && !a.m) { plkHallDrop(a.tbl); } else if (a.g === "juke") jukePress(); else if (a.g === "wc" || a.g === "sink") wcUse(a); else if (a.g === "secret") secretOpen(a); else if (a.g === "slots" && a.m) { if (SLV) SLV.press("spin"); } else if (KIOS[a.g] && a.m) { if (KIO && KIO.mk === a.m) { if (KIO.seat && !me.sit && KIO.g === "vpoker") kioSit(KIO); else KIO.press(KIOS[a.g].act); } } else if (a.tbl != null && PHYS[a.g]) sitDown(a); else btoast("המשחק הזה עוד לא פתוח.", false); } else if (a.k === "door") openKeypad(a.s); else if (a.k === "start") startGo(); else if (a.k === "lock") onLockClick(); else if (a.k === "bank") pickUp(); else takeBack(a.i);
+    if (a.k === "casino") { if (a.g === "shop") { shopBuyAim(); return; } if (a.g === "plinko" && a.tbl != null && !a.m) { plkHallDrop(a.tbl); } else if (a.g === "juke") jukeKey(); else if (a.g === "wc" || a.g === "sink") wcUse(a); else if (a.g === "secret") secretOpen(a); else if (a.g === "slots" && a.m) { if (SLV) SLV.press("spin"); } else if (KIOS[a.g] && a.m) { if (KIO && KIO.mk === a.m) { if (KIO.seat && !me.sit && KIO.g === "vpoker") kioSit(KIO); else KIO.press(KIOS[a.g].act); } } else if (a.tbl != null && PHYS[a.g]) sitDown(a); else btoast("המשחק הזה עוד לא פתוח.", false); } else if (a.k === "door") openKeypad(a.s); else if (a.k === "bank") pickUp(); else takeBack(a.i);
   }
   function dropHere() {
     var a = dropAction();
@@ -6175,8 +6189,18 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   function syncMine(d) { if (inflight === 0) mine = arrOf(d, role).slice(); }
 
-  var lockPressT = 0;
-  function onLockClick() {
+  var lockPressT = 0;   // when the hand hits the button
+  // ---------- pressing: one shape for every button ----------
+  // ms since the touch -> how far down (1 = all the way): down in a blink, a short rest under the finger, then it springs back, a touch past its place, and settles
+  function pressCurve(ms) { if (!(ms > 0) || ms > 700) return 0; if (ms < 48) return 1 - Math.pow(1 - ms / 48, 2); if (ms < 100) return 1; var u = (ms - 100) / 1000; return Math.exp(-10 * u) * Math.cos(u * 25); }
+  function leverCurve(ms) { if (!(ms > 0) || ms > 1100) return 0; if (ms < 190) { var a = ms / 190; return a * a * (3 - 2 * a); } if (ms < 250) return 1; var u = (ms - 250) / 1000; return Math.exp(-7 * u) * Math.cos(u * 15); }
+  // o: anything that is pressed. pressAt() books the touch, pressK() gives its depth now; pressing again in the middle goes on from where it is
+  function pressAt(o, at) { o.pq = at; }
+  function pressK(o, now, f) { if (o.pq && now >= o.pq) { o.pf = o.pt ? (f || pressCurve)(now - o.pt) : 0; o.pt = o.pq; o.pq = 0; } if (!o.pt) return 0; var ms = now - o.pt, k = (f || pressCurve)(ms); if (o.pf && ms < 48) k = o.pf + (1 - o.pf) * k; if (ms > 1200) o.pt = 0; return k; }
+  function sndPress() { try { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime + 0.002; softTone(t, 330, 170, 0.055, 0.06, "sine"); softTone(t + 0.1, 520, 610, 0.016, 0.035, "sine"); } catch (e) { } }   // a soft "tok" down, a tiny tick up
+  function sndSlam() { try { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime + 0.002; softTone(t, 175, 55, 0.2, 0.2, "sine"); softTone(t, 520, 190, 0.05, 0.05, "triangle"); softTone(t + 0.12, 300, 380, 0.02, 0.05, "sine"); } catch (e) { } }   // a deep, short thump
+  window.addEventListener("pointerdown", function (e) { var b = e.target && e.target.closest && e.target.closest("#tg .tgb,#wc button,#barPick button,#kpgrid button"); if (b && !b.disabled) sndPress(); }, true);   // the buttons on the screen at the tables, the bar and the keypad
+  function onLockClick(byHand) {   // byHand === true: from the button on the stand (it is already on its way down)
     if (!doc || doc.phase !== "bet") return;
     var s = sig(doc), f = SEAT[role].r;
     var o = {};
@@ -6184,7 +6208,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     else if (me && me.carry > 0) { setHint("יש לכם כסף בידיים. הניחו אותו על תשובה או החזירו לקופה."); return; }
     else if (valid(doc)) o[f] = s;
     else { setHint(totalPlaced(doc) < doc.pot ? "קודם מחלקים את כל הקופה בין התשובות." : "השאירו לפחות תשובה אחת בלי כסף."); return; }
-    soundDrop(); lockPressT = performance.now();
+    if (byHand !== true) { soundDrop(); lockPressT = performance.now(); }
     enqueue(function () { return ref.update(o); });
   }
 
@@ -7945,6 +7969,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               this.c.push(_col.r, _col.g, _col.b); this.f.push(glow ? 0 : 1); if (this.key !== "v") this.u.push(uv.getX(i), uv.getY(i));
             }
             for (i = 0; i < idx.count; i++) this.i.push(idx.getX(i) + this.n);
+            if (PTON) PTON.push([this, this.n, pos.count]);
             this.n += pos.count;
           };
           Acc.prototype.relight = function () {   // things get darker toward the floor (contact shade); the light itself is read in the shader
@@ -7954,8 +7979,26 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             this.relight();
             var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3)); g.setAttribute("hFx", new T.BufferAttribute(new Int8Array(this.m), 4, true));
             if (this.key !== "v") g.setAttribute("uv", new T.Float32BufferAttribute(this.u, 2));
-            g.setIndex(this.n > 65000 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return new T.Mesh(g, mat);
+            g.setIndex(this.n > 65000 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); this.g = g; return new T.Mesh(g, mat);
           };
+          // the buttons and levers of the cabinets are part of one big mesh; each one remembers which corners are its own, so a press moves only those (no extra meshes, nothing to draw twice)
+          var PTS = [], PTON = null;
+          function movable(act, fn, at) { PTON = []; fn(); PTS.push({ act: act, x: at ? at[0] : bx0, z: at ? at[1] : bz0, a: ba0, s: bsc, seg: PTON, k: 0 }); PTON = null; }
+          function casPart(x, z, act, k) {   // k: 0 = at rest, 1 = pressed all the way (a little below 0 = the spring back)
+            var P = null, i, j; for (i = 0; i < PTS.length; i++) if (PTS[i].act === act && Math.abs(PTS[i].x - x) < 0.01 && Math.abs(PTS[i].z - z) < 0.01) { P = PTS[i]; break; }
+            if (!P || P.k === k) return; P.k = k;
+            var ca = Math.cos(P.a), sa = Math.sin(P.a), th = k * 0.95, ct = Math.cos(th), st = Math.sin(th), pvx = P.x + 0.58 * P.s * ca, pvy = 1.278 * P.s, pvz = P.z - 0.58 * P.s * sa, dep = (act === "still" ? 0.06 : act === "key" ? 0.022 : 0.027) * P.s;   // still: the plain copies under the live buttons of a kiosk; they sink into the desk while the live ones are there
+            P.seg.forEach(function (q) {
+              if (!q[0].g) return; var at = q[0].g.attributes.position, A = at.array, o = q[1] * 3, n = q[2] * 3, O = q[3] || (q[3] = A.slice(o, o + n));
+              for (j = 0; j < n; j += 3) {
+                if (act !== "lever") { A[o + j + 1] = O[j + 1] - dep * k; continue; }
+                var dx = O[j] - pvx, dy = O[j + 1] - pvy, dz = O[j + 2] - pvz, lx = dx * ca - dz * sa, lz = dx * sa + dz * ca, y2 = dy * ct - lz * st, z2 = dy * st + lz * ct;
+                A[o + j] = pvx + lx * ca + z2 * sa; A[o + j + 1] = pvy + y2; A[o + j + 2] = pvz - lx * sa + z2 * ca;
+              }
+              var ur = at.updateRange; if (ur.count < 0) { ur.offset = o; ur.count = n; } else { var a0 = Math.min(ur.offset, o), a1 = Math.max(ur.offset + ur.count, o + n); ur.offset = a0; ur.count = a1 - a0; }
+              at.needsUpdate = true;
+            });
+          }
           var CH = 16, chunks = {}, target = null, base = new T.Matrix4(), baseOn = false, bx0 = 0, bz0 = 0, ba0 = 0, bsc = 1, TSC = 1.15, SLS = 1.15;
           var M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E3 = new T.Euler(), P3 = new T.Vector3(), S3 = new T.Vector3();
           function acc(key, x, z) { if (target) return target; var k = key + "|" + Math.floor((x + HW) / CH) + "|" + Math.floor((z0 - z) / CH); return chunks[k] || (chunks[k] = new Acc(key)); }
@@ -8983,9 +9026,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             [[-.3,.17,0x279254],[-.08,.2,0xeb8326],[.16,.17,0xcf2946],[.37,.17,0x266aca]].forEach(function(b,i){
               var x=b[0], bw=b[1]*.92;
               cabPanel(i===1?CAB_GOLD:0x8b89a3,x,1.134,.34,bw+.031,.151,.019,.032,0,-Math.PI/2);
+              movable(["bonus","spin","down","up"][i],function(){
               cabPanel(b[2],x,1.157,.34,bw,.12,.046,.019,0,-Math.PI/2,0,true);
               prim(G.btnQ[i],"slotBtn",0xffffff,x,1.1808,.34,0,bw-.014,.106,1,true,-Math.PI/2);
               prim(G.btnF[i],"slotBtn",0xffffff,x,1.155,.4025,0,bw-.022,.035,1,true);
+              });
             });
             // Recessed payout throat and open tray. Coins settle at y=.372.
             cabPanel(INK,0,.576,.378,.56,.24,.066,.056);
@@ -9038,10 +9083,12 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             if(sv.lev){
               cabPanel(INK,.461,1.278,.012,.193,.243,.087,.05,Math.PI/2);
               prim(G.cyl16,"v",TRIM,.539,1.278,0,0,.061,.132,.061,false,0,Math.PI/2);
+              movable("lever",function(){
               cyl(CAB_GOLD,.58,1.56,0,.026,.574,false,8);
               cyl(INK,.58,1.814,0,.043,.061,false,8);
               ball(ty===2?0xffbb37:0xf12a48,.58,1.9,0,.091,1);
               prim(G.sph6,"v",0xffe6ba,.558,1.95,.065,0,.018,.012,.015,true);
+              });
             }
             var lamps=ty===1?11:9;
             for(i=0;i<lamps;i++){
@@ -9320,10 +9367,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             cabPanel(0x2a1220,0,PLC.dy,PLC.Z,1.95,.666,.12,.067,0,PLC.th-Math.PI/2);
             var q1=plcDeck(0,0,.334);
             cabPanel(CAB_GOLD,0,q1[1],q1[2],1.823,.029,.02,.013,0,PLC.th);
-            PLC.btns.forEach(function(b){
+            movable("still",function(){PLC.btns.forEach(function(b){
               var q=plcDeck(b.px,.078,b.pz);
               cabPanel(b.c,q[0],q[1],q[2],b.w-.016,b.d-.016,.034,.013,0,PLC.th-Math.PI/2);
-            });
+            });},BW(0,PLC.Z));
             solidLocal(-0.98, 0.98, PLC.Z - 0.34, PLC.Z + 0.34);
             var c = BW(0, 3.2), cm = BW(0, PLC.Z); pool(c[0], z0 - c[1], 4.0, 0xffffff); var cg = BW(0, 1.2); glowL(cg[0], z0 - cg[1], 4.6, 0xff6fc0, 0.75);
             STS.push({ g: "plinko", tbl: tableId, label: "🔺 פלינקו", x: c[0], u: z0 - c[1], r: 3.2, m: { x: cm[0], z: cm[1], a: a || 0, s: 1, tbl: tableId } }); clearBase();
@@ -9379,10 +9426,10 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             setBase(wx, zc + 2.0, 0, 1);
             cabPanel(0x2a1512,0,WHL.dy,WHL.dz,3.8,.9,.16,.088,0,WHL.th-Math.PI/2);
             WHL.pads.forEach(function (p) { var q = whDeck(p.px, 0.1, p.pz); box(p.col, q[0], q[1], q[2], p.w - 0.016, 0.04, p.d - 0.016, 0, true, WHL.th); });
-            WHL.ctl.forEach(function(c){
+            movable("still",function(){WHL.ctl.forEach(function(c){
               var q=whDeck(c.px,.093,c.pz);
               cabPanel(c.c,q[0],q[1],q[2],c.w-.016,c.d-.016,.039,.019,0,WHL.th-Math.PI/2);
-            });
+            });});
             prim(PLG[6], "plq", 0xffffff, 0, 0.58, 0.462, 0, 2.4, 0.6, 1, true, 0);
             clearBase();
             STS.push({ g: "wheel", label: "🎡 SPIN", x: wx, u: wu - 3.4, r: 2.7, m: { x: wx, z: zc + 2.0, a: 0, s: 1, tbl: tableId } });
@@ -9416,11 +9463,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 prim(PLG[5],"plq",0xffffff,sx,2.336,s*.477,ry,.96,.24,1,true);
                 part(ac,2.516,.042,.809,.013,.012,.006,0,true);
                 part(0x2a1a22,VPL.dy,VPL.dz,1.087,.169,.497,.049,VPL.th);
-                VPL.btn.forEach(function(b,j){
+                movable("still",function(){VPL.btn.forEach(function(b,j){
                   var bp=vpDeck(b.px,.094,b.pz), label=vpDeck(b.px,.114,b.pz);
                   cabPanel(b.c,sx+s*bp[0],bp[1],s*(.42+bp[2]),b.w-.008,b.d-.008,.036,.014,ry,VPL.th-Math.PI/2,0,true);
                   prim(G.slotQ[j<5?9:j+5],"slotTop",0xffffff,sx+s*label[0],label[1],s*(.42+label[2]),ry,b.w-.021,b.d-.02,1,true,VPL.th-Math.PI/2);
-                });
+                });},BW(sx,s*.42));
                 stool(sx, s * 1.65, 0x4a1a3a, 0.12); if (R() < 0.6) seatAt(sx, s * 1.65, sx, 0);
                 var sp = BW(sx, s * 1.6), mp = BW(sx, s * 0.42); STS.push({ g: "vpoker", label: "🂡 DEAL / DRAW", x: sp[0], u: z0 - sp[1], r: 0.85, m: { x: mp[0], z: mp[1], a: ry, s: 1.15 } });
               }
@@ -9815,8 +9862,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               q = whDeck(0, 0.08, CASL.d / 2 - 0.03); box(0x6dffb0, q[0], q[1], q[2], CASL.w, 0.02, 0.025, 0, true, WHL.th);
               q = whDeck(CASL.scr.px, 0.085, CASL.scr.pz); box(0x05070a, q[0], q[1], q[2], CASL.scr.w + 0.06, 0.02, CASL.scr.d + 0.06, 0, false, WHL.th);
               q = whDeck(CASL.scr.px, 0.0965, CASL.scr.pz); prim(G.plane, "cashScr", 0xffffff, q[0], q[1], q[2], 0, CASL.scr.w, CASL.scr.d, 1, true, WHL.th - Math.PI / 2);
-              q = whDeck(CASL.btn.px, 0.105, CASL.btn.pz); box(0x1f9a3a, q[0], q[1], q[2], CASL.btn.w, 0.05, CASL.btn.d, 0, true, WHL.th);
-              q = whDeck(CASL.btn.px, 0.1305, CASL.btn.pz); prim(G.plane, "cashLoan", 0xffffff, q[0], q[1], q[2], 0, CASL.btn.w * 0.94, CASL.btn.d * 0.94, 1, true, WHL.th - Math.PI / 2);
+              movable("still", function () { q = whDeck(CASL.btn.px, 0.105, CASL.btn.pz); box(0x1f9a3a, q[0], q[1], q[2], CASL.btn.w, 0.05, CASL.btn.d, 0, true, WHL.th);
+              q = whDeck(CASL.btn.px, 0.1305, CASL.btn.pz); prim(G.plane, "cashLoan", 0xffffff, q[0], q[1], q[2], 0, CASL.btn.w * 0.94, CASL.btn.d * 0.94, 1, true, WHL.th - Math.PI / 2); });
               clearBase();
               STS.push({ g: "cashier", label: "💵 בקשו הלוואה", x: cxo - 1.8, u: w0, r: 1.9, m: { x: cxo, z: Zu(w0), a: -Math.PI / 2, s: 1, tbl: tableId, n: wi + 1 } });
             });
@@ -10865,7 +10912,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               cabPanel(0x7c3419,0,1.419,.406,1.144,.467,.03,.087);
               for(i=0;i<5;i++){
                 bx=(i-2)*.216;
-                cabPanel(i===2?0xd64351:0xffdf94,bx,1.147,.438,.147,.081,.045,.021,0,-Math.PI/2,0,true);
+                if(i===2)movable("key",function(){cabPanel(0xd64351,bx,1.147,.438,.147,.081,.045,.021,0,-Math.PI/2,0,true);});
+                else cabPanel(0xffdf94,bx,1.147,.438,.147,.081,.045,.021,0,-Math.PI/2,0,true);
                 prim(G.cyl16,"v",0x211522,bx,1.42,.435,0,.097,.02,.097,false,Math.PI/2);
                 prim(G.disc,"v",0xffce80,bx,1.42,.449,0,.037,.037,1,true);
               }
@@ -10877,7 +10925,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               clearBase();
               var jc = makeCanvas(512, 160), jt = new T.CanvasTexture(jc), jm = new T.Mesh(new T.PlaneGeometry(0.92 * JS, 0.288 * JS), new T.MeshBasicMaterial({ map: jt, fog: false }));
               jm.position.set(jx + Math.sin(ang) * 0.435 * JS, 1.9 * JS, Zu(ju) + Math.cos(ang) * 0.435 * JS); jm.rotation.y = ang; hall.add(jm);
-              JUKES.push({ cv: jc, g: jc.getContext("2d"), tex: jt });
+              JUKES.push({ cv: jc, g: jc.getContext("2d"), tex: jt, key: { x: jx, z: Zu(ju), px: jx + Math.sin(ang) * 0.438 * JS, py: 1.17 * JS, pz: Zu(ju) + Math.cos(ang) * 0.438 * JS } });
               glowL(jx - sx * 1.0, ju, 3.6, 0xffa050, 0.8); solidR(jx - 0.62, jx + 0.62, ju - 1.04, ju + 1.04);
               STS.push({ g: "juke", label: "🎵 ג׳וקבוקס · שיר הבא", x: jx, u: ju, r: 3.0 });
             });
@@ -11344,7 +11392,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             if (bakeFree()) setTimeout(go, 0); else if (window.requestIdleCallback) requestIdleCallback(go); else setTimeout(function () { setTimeout(bgBake, 500); }, 0);
           })();
           window.NPCBAKE = { left: function () { return PEND.length; }, step: function () { if (PEND.length) npcStep(); }, warm: function () { if (!hallWarm2 && !PEND.length) { hallWarm2 = true; warmHall(); } } };
-          casHall = {
+          casHall = { part: casPart, jukes: JUKES,
             solid: function (lx, u, r) {   // what a thrown thing meets at this spot: its height (tables 1 m, the rest taller than you) and the way out
               var b = null, i, c, n, d; for (i = 0; i < COLS.length; i++) { c = COLS[i]; var h = c.h || 2.4; if (b && b.h >= h) continue; if (c.t === 0) { if (lx < c.x0 - r || lx > c.x1 + r || u < c.u0 - r || u > c.u1 + r) continue; n = [lx - c.x0, c.x1 - lx, u - c.u0, c.u1 - u]; d = n.indexOf(Math.min.apply(0, n)); b = { h: h, nx: d === 0 ? -1 : d === 1 ? 1 : 0, nu: d === 2 ? -1 : d === 3 ? 1 : 0 }; } else if (c.t === 2) { var ox = lx - c.x, ou = u - c.u, qx = ox * c.c + ou * c.s, qz = ox * c.s - ou * c.c, ax = c.hx + r - Math.abs(qx), az = c.hz + r - Math.abs(qz); if (ax < 0 || az < 0) continue; if (ax < az) { d = qx < 0 ? -1 : 1; b = { h: h, nx: d * c.c, nu: d * c.s }; } else { d = qz < 0 ? -1 : 1; b = { h: h, nx: d * c.s, nu: -d * c.c }; } } else { var ex = lx - c.x, eu = u - c.u, ed = Math.sqrt(ex * ex + eu * eu); if (ed < c.r + r && !(c["in"] && ed < c["in"] - r)) b = { h: h, nx: ex / (ed || 1), nu: eu / (ed || 1) }; } } return b;
             },
@@ -13433,28 +13481,33 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     // from where it is, so quick repeated presses (spinning a slot again and again) flow from one to the next
     var pkV = new T.Vector3(), pkA = new T.Vector3(), pkTgt = new T.Vector3(), pkQt = new T.Quaternion(), pkSh = new T.Vector3(), PK_TIP = 0.36;
     function pkSpring(st, key, tgt, w, dt) {   // critically damped spring for one number (stores value and speed on st)
-      var x = st[key], v = st[key + "V"] || 0, a = w * w * (tgt - x) - 2 * w * v; v += a * dt; st[key] = x + v * dt; st[key + "V"] = v;
+      var d = st[key] - tgt, v = st[key + "V"] || 0, n = v + w * d, q = Math.exp(-w * dt); st[key] = tgt + (d + n * dt) * q; st[key + "V"] = (v - w * n * dt) * q;   // the exact solution: a slow frame can never throw the hand about
     }
     function pokeHand(h, now) {
+      if (pokeO && pokeO.slam) { slamHand(h, now); return; }
       // v189: a real arm, not a stretching tube: an upper arm from the shoulder (just below and behind the view) and a forearm, both a fixed
       // length, joined at an elbow that bends down and out (two-bone IK). The wrist travels out along the line to the button (sprung, smooth);
       // a button out of reach is pointed at with the arm straight instead of the arm growing. The hand turns from the forearm toward the button
       var P = h.pk || (h.pk = { ext: 0, extV: 0, fold: 0, push: 0, t: now, live: false });
       if (now - P.t > 200) P.live = false;   // not drawn for a while (another view, a pause): start fresh from the shoulder
       var dt = clamp((now - P.t) / 1000, 0.001, 0.05); P.t = now;
-      var el = now - pokeT;
-      camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL);
+      var el = now - pokeT, PO = pokeO, hold = PO && PO.hold || 85;
+      // a real button: the finger comes in just above it, goes down with it, and lifts off again (P.hov: metres above the button)
+      if (!P.live) { P.hov = 0.07; P.hovV = 0; P.tk = 0; }
+      if (PO) pkSpring(P, "hov", el < pokeC - 45 ? 0.05 : el < pokeC + hold ? -(PO.tr || 0) : 0.06, 46, dt);
+      camera.updateMatrixWorld(); pokeL.copy(pokeP); if (PO) { if (PO.mv) pokeL.addScaledVector(PO.mv, leverCurve(el - pokeC)); else pokeL.y += P.hov; } vm.worldToLocal(pokeL);
       if (pokeL.z > -0.2) { h.g.visible = false; if (h.up) h.up.visible = false; P.live = false; pokeT = -1; pokeRest(h); return; }   // behind you
       var UA = 0.33, FA = 0.31;   // upper arm and forearm, in view units (the hand from wrist to finger tip is PK_TIP)
       pkSh.set(h.s * 0.27, -0.52, 0.02);   // the shoulder
+      if (PO) pkFit(pokeL);
       pokeDir.copy(pokeL).sub(pkSh); var dl = pokeDir.length(); pokeDir.normalize();
       var reachMax = UA + FA - 0.025;
-      var phase = el < 300 ? "reach" : el < 390 ? "push" : el < 480 ? "release" : "away";
+      var phase = el < pokeC ? "reach" : el < pokeC + hold ? "push" : el < pokeC + hold + 95 ? "release" : "away";
       var full = Math.min(reachMax, Math.max(0.3, dl - PK_TIP));
-      var tgt = phase === "push" ? Math.min(reachMax, full + 0.018) : phase === "away" ? 0.16 : full - 0.05;
+      var tgt = phase === "push" ? Math.min(reachMax, full + (PO ? 0.004 : 0.018)) : phase === "away" ? 0.16 : full - (PO ? 0 : 0.05);
       if (!P.live) { P.ext = 0.16; P.extV = 0; P.fold = 0; P.foldV = 0; P.push = 0; P.pushV = 0; P.live = true; }
-      pkSpring(P, "ext", tgt, phase === "push" ? 34 : phase === "release" ? 26 : phase === "away" ? 15 : 19, dt);
-      pkSpring(P, "fold", phase === "away" ? 0 : 1, phase === "away" ? 10 : 14, dt);
+      pkSpring(P, "ext", tgt, phase === "push" ? 40 : phase === "release" ? 26 : phase === "away" ? 13 : 32, dt);
+      pkSpring(P, "fold", phase === "away" ? 0 : 1, phase === "away" ? 10 : 24, dt);
       pkSpring(P, "push", phase === "push" ? 1 : 0, 30, dt);
       var k = clamp(P.ext / Math.max(0.3, full), 0, 1.1);
       // the wrist, with a slight lift mid-reach
@@ -13467,25 +13520,69 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       // the forearm (the sleeve on the hand) runs from the elbow to the wrist; the hand itself turns part of the way toward the button
       var fa = (h.fad || (h.fad = new T.Vector3())).copy(W).sub(E).normalize();
       var toB = (h.tob || (h.tob = new T.Vector3())).copy(pokeL).sub(W).normalize();
-      var hd = (h.hd || (h.hd = new T.Vector3())).copy(fa).lerp(toB, 0.45 * Math.min(1, k)).normalize();
+      var hd = (h.hd || (h.hd = new T.Vector3())).copy(fa).lerp(toB, (PO ? 0.85 : 0.45) * Math.min(1, k)).normalize();
       pkQt.setFromUnitVectors(FWD, hd); h.g.quaternion.copy(pkQt);
       var fo = clamp(P.fold, 0, 1);
       h.g.rotateZ(-h.s * (0.25 + 0.25 * fo)); h.g.rotateY(h.s * 0.1 * fo); h.g.rotateX(-0.15 * (1 - Math.min(1, k)) + 0.14 * P.push);
       h.g.position.copy(W); vmScale(h, 0.7);
+      if (PO && !PO.mv && phase !== "away") { var tip = toB.set(-h.s * 0.069, 0, -PK_TIP).applyQuaternion(h.g.quaternion).add(W).sub(pokeL).negate(); tip.y += 0.03; var tl = tip.length(); h.g.position.addScaledVector(tip, Math.min(1, 0.13 / Math.max(0.001, tl)) * Math.pow(Math.min(1, k), 4)); P.tx = tip.x; P.ty = tip.y; P.tz = tip.z; P.tk = Math.min(1, 0.13 / Math.max(0.001, tl)) * Math.pow(Math.min(1, k), 4); }   // the very tip of the pointing finger is what lands on the button
+      else if (P.tk > 0.001) { P.tk *= Math.exp(-dt * 14); h.g.position.x += P.tx * P.tk; h.g.position.y += P.ty * P.tk; h.g.position.z += P.tz * P.tk; }
       vmLength(h, (FA + 0.03) / 0.7);
       var ud = (h.ud || (h.ud = new T.Vector3())).copy(E).sub(pkSh); var ul = ud.length(); ud.normalize();
       h.up.position.copy(pkSh).addScaledVector(ud, ul / 2); h.up.quaternion.setFromUnitVectors(pkUpY, ud.negate()); h.up.scale.set(1, ul, 1); h.up.userData.eb.scale.set(1, 1 / ul, 1);
       // fingers fold into a pointing hand on the way out and relax again on the way back
       h.f.forEach(function (f, i) {
-        if (i === 0) { f.rotation.x = f.userData.rx + 0.06 * fo - 0.16 * P.push; f.scale.set(1, 1, 1 + 0.18 * fo); }
+        if (i === 0 && !(PO && PO.mv)) { f.rotation.x = f.userData.rx + 0.06 * fo - (PO ? 0.04 : 0.16) * P.push; f.scale.set(1, 1, 1 + 0.18 * fo); }
         else { f.rotation.x = f.userData.rx - (0.35 + (1.8 + i * 0.1) * fo); f.scale.set(1, 1, 1); }
       });
       h.tg.rotation.set(h.tr.x - 0.3 - 0.95 * fo, h.tr.y - h.s * 0.6 * fo, h.tr.z);   // the thumb folds under, along the curled middle finger
       h.g.visible = h.up.visible = P.ext > 0.22;   // close to the shoulder it is below the view anyway
-      if (phase === "away" && el > 620 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; h.up.visible = false; P.live = false; pokeRest(h); }
+      if (phase === "away" && el > pokeC + hold + 235 && P.ext < 0.24) { pokeT = -1; h.g.visible = false; h.up.visible = false; P.live = false; pokeRest(h); }
     }
     var pkUpY = new T.Vector3(0, 1, 0);
-    function pokeRest(h) { if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); vmScale(h, 0.82); vmLength(h, 0.772); }
+    // the studio button is hit like a game-show buzzer: the open hand goes up, hangs for a blink, and slams down flat; the button gives way under it, throws it back a little, and the arm drops away. A fixed path in time (a slam is never interrupted)
+    var SLM_C = 260;   // ms from the key press to the hit
+    function slamArm(h, W) {   // the same two-bone arm as in pokeHand: shoulder -> elbow -> wrist (a little longer: it swings with the whole body)
+      var UA = 0.44, FA = 0.42, sw = pkA.copy(W).sub(pkSh), d = Math.min(sw.length(), UA + FA - 0.004); sw.normalize(); W.copy(pkSh).addScaledVector(sw, d);
+      var ca = clamp((UA * UA + d * d - FA * FA) / (2 * UA * Math.max(0.05, d)), -1, 1), pole = pkTgt.set(h.s * 0.5, -1, 0.4); pole.addScaledVector(sw, -pole.dot(sw)).normalize();
+      return (h.elb || (h.elb = new T.Vector3())).copy(pkSh).addScaledVector(sw, UA * ca).addScaledVector(pole, UA * Math.sqrt(1 - ca * ca));
+    }
+    var slU = new T.Vector3(), slF = new T.Vector3(), slX = new T.Vector3(), slB = new T.Vector3(), slM = new T.Matrix4(), slQ = new T.Quaternion(), slD = new T.Vector3();
+    function slEase(u) { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }
+    function pkFit(L, R) {   // farther than the arm reaches: the same spot on the screen, moved nearer along the line of sight, so the hand always lands on the button you see
+      R = R || 0.95; var SS = pkSh.lengthSq(), LL = L.lengthSq(), LS = L.dot(pkSh); if (L.distanceTo(pkSh) <= R) return; var D = LS * LS - LL * (SS - R * R); if (D > 0) L.multiplyScalar(Math.min(1, (LS + Math.sqrt(D)) / LL));
+    }
+    function slamHand(h, now) {
+      var el = now - pokeT; pkSh.set(h.s * 0.27, -0.52, 0.02);
+      camera.updateMatrixWorld(); slB.copy(pokeP); slB.y -= 0.1 * pressCurve(el - SLM_C); vm.worldToLocal(slB); pokeL.copy(slB);
+      if (el > 860 || slB.z > -0.2) { h.g.visible = h.up.visible = false; pokeT = -1; pokeRest(h); return; }
+      pkFit(slB, 0.96); slU.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(slQ).invert());
+      slF.copy(slB).sub(pkSh); slF.addScaledVector(slU, -slF.dot(slU)).normalize();
+      var up, back, pit, u;
+      if (el < 150) { u = 1 - Math.pow(1 - el / 150, 2); up = -0.5 + 0.67 * u; back = 0.22 - 0.15 * u; pit = 0.1 + 0.5 * u; }
+      else if (el < 180) { u = (el - 150) / 30; up = 0.17 + 0.012 * Math.sin(u * Math.PI); back = 0.07; pit = 0.6; }
+      else if (el < SLM_C) { u = (el - 180) / (SLM_C - 180); u = u * u; up = 0.17 * (1 - u); back = 0.07 * (1 - u); pit = 0.6 - 0.66 * u; }
+      else if (el < SLM_C + 115) { up = 0; back = 0; pit = -0.06; }
+      else if (el < SLM_C + 260) { u = slEase((el - SLM_C - 115) / 145); up = 0.1 * u; back = 0.05 * u; pit = -0.06 + 0.3 * u; }
+      else { u = clamp((el - SLM_C - 260) / 340, 0, 1); up = 0.1 - 0.85 * u * u; back = 0.05 + 0.2 * u; pit = 0.24; }
+      var W = pkV.copy(slB).addScaledVector(slF, -0.185 - back).addScaledVector(slU, 0.042 + up), E = slamArm(h, W);
+      slX.crossVectors(slF, slU).normalize(); slD.copy(slF).negate(); slM.makeBasis(slX, slU, slD); h.g.quaternion.setFromRotationMatrix(slM); h.g.rotateX(pit); h.g.rotateZ(-h.s * 0.08);
+      h.g.position.copy(W); vmScale(h, 0.74); vmLength(h, 0.56 / 0.74);
+      // the forearm runs from the wrist to the elbow whatever the hand does
+      slD.copy(E).sub(W).normalize().applyQuaternion(slQ.copy(h.g.quaternion).invert()); h.sleeve.quaternion.setFromUnitVectors(pkUpY, slD); h.cuff.quaternion.copy(h.sleeve.quaternion); h.slm = true;
+      var ud = (h.ud || (h.ud = new T.Vector3())).copy(E).sub(pkSh), ul = ud.length(); ud.normalize();
+      h.up.position.copy(pkSh).addScaledVector(ud, ul / 2); h.up.quaternion.setFromUnitVectors(pkUpY, ud.negate()); h.up.scale.set(1, ul, 1); h.up.userData.eb.scale.set(1, 1 / ul, 1);
+      var sp = el < SLM_C ? slEase(el / 150) : 1 - slEase((el - SLM_C - 200) / 200), cu = el < 180 ? 0.16 : el < SLM_C ? 0.16 - 0.2 * (el - 180) / (SLM_C - 180) : -0.04 + 0.4 * slEase((el - SLM_C - 115) / 200);
+      h.f.forEach(function (f, i) { f.rotation.x = f.userData.rx - cu; f.rotation.y = f.userData.ry + h.s * (1.5 - i) * 0.1 * sp; f.scale.set(1, 1, 1); });
+      h.tg.rotation.set(h.tr.x, h.tr.y + h.s * 0.22 * sp, h.tr.z); h.g.visible = h.up.visible = true;
+    }
+    function slamCam() {   // the body goes with it: a small lean toward the button and a short nod on the hit
+      if (!pokeO || !pokeO.slam || pokeT < 0 || !pokeP) return; var el = performance.now() - pokeT; if (el > 900) return;
+      var dx = pokeP.x - camera.position.x, dz = pokeP.z - camera.position.z, d = Math.hypot(dx, dz) || 1; if ((-Math.sin(camera.rotation.y) * dx - Math.cos(camera.rotation.y) * dz) / d < 0.3) return;
+      var k = slEase((el - 60) / 200) * (1 - slEase((el - 420) / 460)), q = el - SLM_C, n = q > 0 ? Math.exp(-q / 95) * Math.sin(Math.min(1, q / 30) * Math.PI / 2) * Math.cos(q / 62) : 0, L = Math.max(0, Math.min(0.24, d - 0.95)) * k;
+      camera.position.x += dx / d * L; camera.position.z += dz / d * L; camera.position.y -= 0.05 * k + 0.028 * n; camera.rotation.x -= 0.02 * k + 0.05 * n * Math.min(1, settings.shake * 1.6);
+    }
+    function pokeRest(h) { if (h.slm) { h.slm = false; h.sleeve.rotation.set(Math.PI / 2, 0, 0); h.cuff.rotation.set(Math.PI / 2, 0, 0); h.f.forEach(function (f) { f.rotation.y = f.userData.ry; }); } if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); vmScale(h, 0.82); vmLength(h, 0.772); }
     // spreads each finger's knuckle bend over its three joints (45 / 33 / 22 %), so a curl reads as a real curled finger, not a stick
     function vmSplit(fgs, tg) {
       for (var i = 0; i < fgs.length; i++) { var f = fgs[i], J = f.userData.j, bnd = f.rotation.x - f.userData.rx; J[0].rotation.x = -bnd * 0.4; J[1].rotation.x = bnd * 0.36; J[2].rotation.x = bnd * 0.22; }
@@ -13781,7 +13878,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function dribDown(x, y, z, depth, out) { var cp = camera.rotation.x, cc = Math.cos(cp), cs = Math.sin(cp); out.x = x; out.y = y - cc * depth; out.z = z + cs * depth; return out; }
     function dribFloor(y, z) { var cp = camera.rotation.x; return Math.max(0.4, camera.position.y - (me.y || 0) + y * Math.cos(cp) - z * Math.sin(cp) - 0.15); }
     function sst3(v) { return v * v * (3 - 2 * v); }
-    var heldKind = 0, sipT = -1, pokeT = -1, pokeS = 1, pokeP = null, pokeL = new T.Vector3(), pokeDir = new T.Vector3(), pokeQ = new T.Quaternion(), FWD = new T.Vector3(0, 0, -1), chipGrp = new T.Group(), glassGrp = new T.Group(), liqM = lam(0xff6a3a); vmHeld.add(chipGrp); vmHeld.add(glassGrp);
+    var heldKind = 0, sipT = -1, pokeT = -1, pokeS = 1, pokeP = null, pokeO = null, pokeC = 150, pokeL = new T.Vector3(), pokeDir = new T.Vector3(), pokeQ = new T.Quaternion(), FWD = new T.Vector3(0, 0, -1), chipGrp = new T.Group(), glassGrp = new T.Group(), liqM = lam(0xff6a3a); vmHeld.add(chipGrp); vmHeld.add(glassGrp);
     (function () {
       var cc = [0xe8e8f0, 0xc4122e, 0x1f5fd0, 0x12945a, 0x2a2a34, 0x7a1fa8, 0xf08a10];
       [[-0.13, 5, 1], [0.03, 7, 3], [0.17, 4, 5]].forEach(function (st, si) {
@@ -16191,15 +16288,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       },
       setRole: setRoleLook,
       hideAvatar: function (r) { if (avatars[r]) avatars[r].root.visible = false; if (blobs[r]) blobs[r].visible = false; },
-      setLock: function (st, t, solo, pressT) {
+      setLock: function (st, t, solo, pressT) {   // pressT: the moment the hand hits the button
+        if (pressT > 0 && t < pressT && this.lockSt != null) st = this.lockSt; else this.lockSt = st;   // the colours change on the hit, not before it
+        var pulse = (st === 1 || st === 4) ? 1 + Math.sin(t / 200) * 0.12 : 1;
         var cols = [0x6a2a34, 0x35e08a, 0xffd23f, 0x707080, 0x35e08a, 0xffd23f], ring = [0x8a3a4a, 0x9bffcf, 0xfff0a0, 0x555566, 0x9bffcf, 0xfff0a0];
         lockMat.color.setHex(cols[st]); lockRingMat.color.setHex(ring[st]);
-        var pulse = (st === 1 || st === 4) ? 1 + Math.sin(t / 200) * 0.12 : 1;
-        // v210: the button goes down when the finger touches it (about 0.3 s after the press), then springs back with a small bounce, and the ring flashes
-        var pe = t - pressT - 290, dn = 0, fl = 0;
-        if (pressT > 0 && pe > -290 && pe < 900) { if (pe >= 0 && pe < 80) dn = 1 - Math.pow(1 - pe / 80, 2); else if (pe >= 80) { var u = (pe - 80) / 520; dn = u < 1 ? Math.exp(-4.5 * u) * Math.cos(u * Math.PI * 2.2) : 0; } fl = pe >= 0 ? Math.max(0, 1 - pe / 600) : 0; }
-        var rs = pulse * (1 + 0.4 * fl); lockRing.scale.set(rs, rs, rs); lockBtn.position.y = 1.22 - dn * 0.085;
-        if (fl > 0) { lockMat.color.lerp(LOCK_WHITE, 0.55 * fl); lockRingMat.color.lerp(LOCK_WHITE, 0.6 * fl); }   // a quick bright flash on the press
+                // the button is driven down hard on the hit, stays under the hand for a blink, springs back past its place and settles; the ring jumps outward once
+        var pe = t - pressT, dn = pressT > 0 ? pressCurve(pe) : 0, fl = pressT > 0 && pe >= 0 ? Math.max(0, 1 - pe / 480) : 0;
+        var rs = pulse * (1 + 0.35 * (pe >= 0 && fl > 0 ? Math.sin(Math.min(1, pe / 90) * Math.PI / 2) * fl : 0)); lockRing.scale.set(rs, rs, rs); lockBtn.position.y = 1.22 - dn * 0.115; lockBtn.scale.set(1 + 0.05 * dn, 1 - 0.22 * dn, 1 + 0.05 * dn);
+        if (fl > 0) { lockMat.color.lerp(LOCK_WHITE, 0.45 * fl); lockRingMat.color.lerp(LOCK_WHITE, 0.6 * fl); }   // a quick bright flash on the press
         var txt = ["חלקו את כל הקופה", solo ? "נעלו תשובה" : "אשרו חלוקה", solo ? "ננעל" : "ממתינים לשני", "ננעל", "לחצו להתחלה", "ממתינים לשני"][st];
         drawPill(lockSign, txt, (st === 1 || st === 4) ? "rgba(10,60,40,.92)" : (st === 2 || st === 5 ? "rgba(70,50,0,.92)" : "rgba(14,8,44,.9)"), (st === 1 || st === 4) ? "#9bffcf" : ((st === 2 || st === 5) ? "#ffe9a0" : "#f1ead2"), (st === 1 || st === 4) ? "#35e08a" : "#ffd23f", '800 44px Fredoka, "Arial Hebrew", Arial, sans-serif');
       },
@@ -16575,6 +16672,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         camera.rotation.set(me.pitch + Math.sin(2 * ph) * 0.004 * bobA + airP - 0.014 * rn + dip * 0.5 + (me.kd || 0) * 0.9, me.yaw, -Math.sin(ph) * 0.0045 * bobA + cam.roll + (me.kd || 0) * 0.35);
         var su = shk.t0 >= 0 ? 1 - (t - shk.t0) / shk.dur : 0;
         if (su > 0) { var sa = shk.amp * su * su; camera.position.x += (Math.random() - 0.5) * sa; camera.position.y += (Math.random() - 0.5) * sa; camera.rotation.z += (Math.random() - 0.5) * sa * 0.3; }
+        slamCam();
         var lagX = clamp(cam.turn, -0.12, 0.12), lagY = clamp(cam.pitchd, -0.08, 0.08);
         // the hands trail the body: sideways when you sidestep, back when you run, and they float up and down around a jump
         dampTo(cam, "hx", clamp(-latV * 0.0072, -0.07, 0.07), dtf, 11); dampTo(cam, "hz", clamp(fwdV * 0.0032, -0.03, 0.03), dtf, 11); dampTo(cam, "hy", clamp(-cam.vyS * 0.009, -0.07, 0.06), dtf, 11);
@@ -16707,7 +16805,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       setHeld: function (k, col, fill) { heldKind = k | 0; if (col != null) liqM.color.setHex(col); var l = glassGrp.userData.liq; if (fill != null && l) { var f = Math.max(0.06, fill); l.scale.y = f; l.position.y = 0.0 + 0.085 * f; } },
       sip: function () { sipT = performance.now(); },
       lockTop: function () { return lockBtn.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.09, 0)); },
-      poke: function (s, at) { pokeT = performance.now(); pokeP = at ? at.clone() : null; if (pokeP) { camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL); pokeS = pokeL.x >= 0 ? 1 : -1; } else pokeS = s || 1; },   // at: a world point (a real button) the finger goes to and presses
+      poke: function (s, at, o) {   // o: a real button { up: 1, tr: metres it goes down } / { mv: where a lever's knob goes } / { slam: 1 } = the studio button. Returns the ms until the hand touches it
+        var n = performance.now(), quick = o && !o.slam && !o.mv && pokeT >= 0 && pokeP && pokeO && !pokeO.slam && at && n - pokeT < 650 && pokeP.distanceTo(at) < 1;   // the hand is still there: the next press is quicker, with the same hand
+        if (pokeO && pokeO.slam && !(o && o.slam)) vmHands.forEach(pokeRest);
+        pokeT = n; pokeP = at ? at.clone() : null; pokeO = o || null; pokeC = o && o.slam ? SLM_C : quick ? 75 : 150;
+        if (pokeP) { camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL); if (!quick) pokeS = pokeL.x >= 0 ? 1 : -1; } else pokeS = s || 1; return pokeC;
+      },
+      slamming: function () { return !!(pokeO && pokeO.slam && pokeT >= 0 && performance.now() - pokeT < 600); },   // at: a world point (a real button) the finger goes to and presses
       exitDoor: function (sd, on) { if (exits[sd]) exits[sd].tgt = on ? 1 : 0; },
       guardPass: function (on) { if (gd) gd.tgt = on ? 1 : 0; },
       casUpdate: function (t, mx, mz) { if (casHall) casHall.update(t, mx, mz); },
@@ -21542,7 +21646,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var bm = new T.Mesh(new T.BoxGeometry(b.w * 0.92 + 0.02, 0.07, 0.15), hitM); bm.position.set(b.x, 1.17, 0.34); bm.userData.act = b.act; lg.add(bm);
       var gl = new T.Mesh(new T.PlaneGeometry(b.w * 0.92, 0.12), new T.MeshBasicMaterial({ color: b.c, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); gl.rotation.x = -Math.PI / 2; gl.position.set(b.x, 1.1835, 0.34); lg.add(gl); bm.userData.gl = gl; S.btns.push(bm); S.spots.push(bm);
     });
-    if (sv.lev) { var lv = new T.Mesh(new T.BoxGeometry(0.22, 0.62, 0.22), hitM); lv.position.set(0.58, 1.72, 0); lv.userData.act = "spin"; lg.add(lv); S.spots.push(lv); }
+    if (sv.lev) { var lv = new T.Mesh(new T.BoxGeometry(0.22, 0.62, 0.22), hitM); lv.position.set(0.58, 1.72, 0); lv.userData.act = "spin"; lv.userData.lever = true; lg.add(lv); S.spots.push(lv); }
     function glow(bm, o) { var gl = bm && bm.userData.gl; if (gl) gl.material.opacity = o; }
     if (!COIN_GEO) { COIN_GEO = new T.CylinderGeometry(0.034, 0.034, 0.009, 16); COIN_MAT = new T.MeshBasicMaterial({ color: 0xf7c52c }); }
     S.coins = []; S.pile = {}; S.bet = Math.min(1000, Math.max(100, casBet || 100)); S.free = 0; S.last = 0; S.win = 0; S.flash = 0; S.busy = false; S.ty = ty; if (from) { S.bet = from.bet || S.bet; S.win = from.win || 0; }
@@ -21596,8 +21700,19 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       S.tex.needsUpdate = true;
     }
     S.drawScreen = drawScreen; drawInfo(); drawScreen();
-    function press(act) {
-      if (!S.alive) return; SLV = S; var bm = S.btns.filter(function (b) { return b.userData.act === act; })[0]; if (world && world.poke) world.poke(1, bm ? bm.getWorldPosition(new T.Vector3()) : null); if (bm) { bm.userData.hold = true; glow(bm, 0.95); setTimeout(function () { bm.userData.hold = false; glow(bm, hov === bm ? 0.35 : 0); }, 170); } tone(act === "spin" ? 520 : 760, 0.05, 0, "square", 0.07);
+    S.pr = {};   // the real parts of this cabinet that are moving now
+    function partGo(name, ms) { pressAt(S.pr[name] || (S.pr[name] = {}), performance.now() + ms); }
+    S.partTick = function (now, rest) {
+      var H = world && world.casApi(); if (!H || !H.part) return;
+      for (var n0 in S.pr) { var o = S.pr[n0], k = rest ? 0 : pressK(o, now, n0 === "lever" ? leverCurve : null); H.part(S.mk.x, S.mk.z, n0, k); S.btns.forEach(function (b) { if (b.userData.act === n0) b.userData.gl.position.y = 1.1835 - 0.027 * k; }); if (rest || (!o.pt && !o.pq)) delete S.pr[n0]; }
+    };
+    function press(act, lev) {   // the finger goes to the real button (or the hand to the lever), and the machine answers when it is touched
+      if (!S.alive) return; SLV = S; var bm = S.btns.filter(function (b) { return b.userData.act === act; })[0], wait = 0, at = null, o = { up: 1, tr: 0.012 };
+      if (lev) { at = lg.localToWorld(new T.Vector3(0.58, 1.93, 0.03)); o = { hold: 240, mv: lg.localToWorld(new T.Vector3(0.58, 1.67, 0.53)).sub(at) }; } else if (bm) { at = bm.getWorldPosition(new T.Vector3()); at.y += 0.014; }
+      if (world && world.poke) wait = world.poke(1, at, at ? o : null) || 0; if (at) partGo(lev ? "lever" : act, wait);
+      setTimeout(function () { if (!S.alive) return; sndPress(); if (bm && !lev) { bm.userData.hold = true; glow(bm, 0.6); setTimeout(function () { bm.userData.hold = false; glow(bm, hov === bm ? 0.35 : 0); }, 170); } doPress(act); }, wait + (lev ? 130 : 0));
+    }
+    function doPress(act) {
       if (act === "down") { if (S.busy || S.free > 0) return; var ix = SLOT_BETS.indexOf(S.bet); S.bet = SLOT_BETS[Math.max(0, ix - 1)] || SLOT_BETS[0]; casBet = S.bet; drawInfo(); }
       else if (act === "up") { if (S.busy || S.free > 0) return; var ix2 = SLOT_BETS.indexOf(S.bet); S.bet = SLOT_BETS[Math.min(SLOT_BETS.length - 1, ix2 + 1)]; casBet = S.bet; drawInfo(); }
       else if (act === "bonus") { if (S.busy || S.free > 0) return; var bc = S.bet * 21; if (casBal < bc) { hudMsg("הבונוס עולה " + money(bc) + " – אין מספיק כסף.", "lose"); tone(200, 0.2, 0, "sawtooth", 0.08); return; } casApply(-bc); S.free = 8; S.freeWin = 0; drawInfo(); hudMsg("8 סיבובי בונוס חינם!", "win"); [523, 659, 784, 1046].forEach(function (fq, q) { tone(fq, 0.15, q * 0.07, "triangle", 0.12); }); setTimeout(function () { if (S.alive && !S.busy && S.free > 0) spin(); }, 700); }
@@ -21605,7 +21720,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     }
     S.press = press;
     S.remoteSpin = function (fin, bet) {   // a friend spun this machine: same reels and result, no money changes hands here
-      if (S.busy) return; S.remote = true; S.bet = bet || S.bet; S.busy = true; S.win = 0; S.winLine = false; S.flash = 0; drawInfo();
+      if (S.busy) return; partGo("spin", 0); S.remote = true; S.bet = bet || S.bet; S.busy = true; S.win = 0; S.winLine = false; S.flash = 0; drawInfo();
       var t0 = performance.now(), stopT = []; for (var i = 0; i < n; i++) { var r = S.reels[i]; r.spin = true; r.easing = null; r.v = 26 + i * 2; r.t0 = t0 + i * 45; r.p0 = r.p; stopT.push(t0 + 900 + i * (n === 5 ? 380 : 520)); }
       S.fin = fin; S.stopT = stopT; S.stopped = 0;
     };
@@ -21639,10 +21754,10 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     // input: real clicks on the 3D buttons + keyboard
     var cvs = document.querySelector("#game canvas"), rc = new T.Raycaster(), hov = null;
     function pick(ev) { var nd; if (document.pointerLockElement) nd = new T.Vector2(0, 0); else { var rect = cvs.getBoundingClientRect(); nd = new T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1); } rc.setFromCamera(nd, world.cam()); rc.far = 8; var hit = rc.intersectObjects(S.spots, false)[0]; return hit ? hit.object : null; }
-    S.onDown = function (ev) { var b = pick(ev); if (b) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); press(b.userData.act); } };
+    S.onDown = function (ev) { var b = pick(ev); if (b) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); press(b.userData.act, b.userData.lever ? b : null); } };
     S.hovT = setInterval(function () { if (!S.alive) return; var b = document.pointerLockElement ? pick({}) : null; if (hov && hov !== b && !hov.userData.hold) glow(hov, 0); if (b && !b.userData.hold) glow(b, 0.35); hov = b; }, 70);
     cvs.addEventListener("pointerdown", S.onDown, true);
-    S.cleanup = function () { cvs.removeEventListener("pointerdown", S.onDown, true); clearInterval(S.spinTimer); clearInterval(S.hovT); };
+    S.cleanup = function () { S.partTick(0, true); cvs.removeEventListener("pointerdown", S.onDown, true); clearInterval(S.spinTimer); clearInterval(S.hovT); };
     // animation loop
     var tPrev = performance.now();
     (function loop(now) {
@@ -21653,6 +21768,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         if (r.spin && !r.easing) { var ag = now - (r.t0 || 0); if (r.t0 && ag < 150) { r.p = r.p0 + 0.2 * Math.sin(Math.max(0, ag) / 150 * Math.PI); r.vv = 0; } else { var rm = r.t0 ? Math.min(1, (ag - 150) / 300) : 1; rm = rm * rm * (3 - 2 * rm); r.vv = r.v * rm; r.p -= r.vv * dt; } if (S.stopT && now >= S.stopT[i]) { var pt = Math.floor(r.p) - 3, fn2 = S.fin[i]; for (var q = 0; q < 3; q++) r.strip[(((pt + q) % S.L) + S.L) % S.L] = fn2[q]; r.easing = { t0: now, from: r.p, to: pt, d: 470 }; } }
         if (r.easing) { var e = r.easing, k = Math.min(1, (now - e.t0) / e.d), k1 = k - 1, ek = 1 + 2.1 * k1 * k1 * k1 + 1.1 * k1 * k1; r.vv = k < 0.6 ? r.v * (1 - k / 0.6) : 0; r.p = e.from + (e.to - e.from) * ek; if (k >= 1) { r.p = e.to; r.easing = null; r.spin = false; tone(110, 0.09, 0, "square", 0.13); S.stopped++; if (S.stopped === S.n) settleSpin(); } }
       }
+      S.partTick(now);
       if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 0.35);
       /* (no chase lights: the cabinet's own frame is static) */
       if (S.coinN > 0) { var due = Math.floor((now - S.coinT) / 45); while (S.coinN > 0 && (S.coinSpawned || 0) < due) { S.coinSpawned = (S.coinSpawned || 0) + 1; S.coinN--; spawnCoin(); } if (S.coinN <= 0) S.coinSpawned = 0; }
@@ -21717,7 +21833,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var hh=o.h||.04, shaped=K.g==="plinko"||K.g==="wheel"||K.g==="vpoker";
       var geo=shaped?cabinetKey(T,o.w,o.d,hh):new T.BoxGeometry(o.w,hh,o.d);
       var mat=new T.MeshBasicMaterial({color:o.c,vertexColors:shaped}); K.disp.push(geo,mat);
-      var bm = new T.Mesh(geo, mat); bm.position.set(o.px, o.py != null ? o.py : 0.1, o.pz); bm.userData.act = o.act; bm.userData.y0 = bm.position.y; (o.parent || lg).add(bm);
+      var bm = new T.Mesh(geo, mat); bm.position.set(o.px, o.py != null ? o.py : 0.1, o.pz); bm.userData.act = o.act; bm.userData.y0 = bm.position.y; bm.userData.hh = hh; (o.parent || lg).add(bm);
       var cw = o.cw || 192, L = K.canvas(cw, Math.max(48, Math.round(cw * o.d / o.w))), lm = new T.Mesh(new T.PlaneGeometry(o.w * 0.94, o.d * 0.94), new T.MeshBasicMaterial({ map: L.tex, transparent: true })); K.disp.push(lm.geometry, lm.material);
       lm.rotation.x = -Math.PI / 2; lm.position.y = hh / 2 + 0.002; bm.add(lm); bm.userData.setText = function (t, x) { var sig = t + "|" + x; if (L.t === sig) return; L.t = sig; (o.draw || kioLabel)(L, t, x); }; bm.userData.setText(o.t, o.x);
       K.btns.push(bm); K.byAct[o.act] = bm; return bm;
@@ -21731,16 +21847,22 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       if (b || (h2 && D.tap)) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); if (b) K.press(b.userData.act); else D.tap(K, h2); }
     };
     K.onMove = function (ev) { mev = ev.pointerType === "mouse" ? ev : null; };
-    K.hovT = setInterval(function () { if (!K.alive) return; var b = document.pointerLockElement ? pickBtn({}) : mev ? pickBtn(mev) : null; if (hov && hov !== b) hov.scale.set(1, 1, 1); if (b) b.scale.set(1.06, 1.3, 1.06); hov = b; }, 70);
+    K.hovT = setInterval(function () { if (!K.alive) return; var b = document.pointerLockElement ? pickBtn({}) : mev ? pickBtn(mev) : null; if (hov && hov !== b) hov.userData.hv = 0; if (b) b.userData.hv = 1; hov = b; }, 70);
+    K.anim = function (dt, now) {   // every button: a soft swell under the aim, and down and back up when it is pressed
+      for (var a in K.byAct) { var b = K.byAct[a], u = b.userData, k = pressK(u, now); u.hq = (u.hq || 0) + ((u.hv || 0) - (u.hq || 0)) * (1 - Math.exp(-dt * 18)); b.position.y = u.y0 - u.hh * 0.5 * k; var w = 1 + 0.05 * u.hq + 0.02 * k; b.scale.set(w, 1 + 0.2 * u.hq * (1 - Math.max(0, k)) - 0.1 * k, w); }
+    };
     K.onKey = function (e) { if (e.repeat || !D.key || casOpen) return; var tg = e.target && e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA") return; var mm = /^Digit([1-9])$/.exec(e.code); if (mm && D.key(K, +mm[1])) e.preventDefault(); };
     cvs.addEventListener("pointerdown", K.onDown, true); cvs.addEventListener("pointermove", K.onMove, true); window.addEventListener("keydown", K.onKey);
     K.cleanup = function () { cvs.removeEventListener("pointerdown", K.onDown, true); cvs.removeEventListener("pointermove", K.onMove, true); window.removeEventListener("keydown", K.onKey); clearInterval(K.hovT); };
     if (!slxEl) { slxEl = cge("div", "", ""); slxEl.id = "slx"; $("game").appendChild(slxEl); } slxEl.style.display = "block";
-    K.press = function (act) { if (!K.alive) return; if (K.g === "vpoker" && K.seat && !(me && me.kioSat)) { kioSit(K); return; }   /* v247: video poker is played sitting down: any press first sits you on the stool */ var bm = K.byAct[act]; if (world && world.poke) world.poke(1, bm ? bm.getWorldPosition(new T.Vector3()) : null); if (bm) { bm.position.y = bm.userData.y0 - 0.022; setTimeout(function () { bm.position.y = bm.userData.y0; }, 140); } D.press(K, act); };
+    K.press = function (act) { if (!K.alive) return; if (K.g === "vpoker" && K.seat && !(me && me.kioSat)) { kioSit(K); return; }   /* v247: video poker is played sitting down: any press first sits you on the stool */ var bm = K.byAct[act]; if (!bm) { if (world && world.poke) world.poke(1, null); D.press(K, act); return; }
+      var at = bm.getWorldPosition(new T.Vector3()); at.y += bm.userData.hh * 0.6; var wait = world && world.poke ? world.poke(1, at, { up: 1, tr: 0.012 }) || 0 : 0; pressAt(bm.userData, performance.now() + wait);
+      K.later(wait, function () { sndPress(); D.press(K, act); }); };
     try { D.build(K); } catch (e) { kioStop(); return; }
+    H.part(m.x, m.z, "still", 1);
     stillSync();
     var tPrev = performance.now();
-    (function loop(now) { if (!K.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; try { if (D.tick) D.tick(K, dt, now); } catch (e) { } K.raf = requestAnimationFrame(loop); })(performance.now());
+    (function loop(now) { if (!K.alive) return; var dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; try { K.anim(dt, now); if (D.tick) D.tick(K, dt, now); } catch (e) { } K.raf = requestAnimationFrame(loop); })(performance.now());
     sfx("chip");
   }
   // v247: machines with a stool (video poker, the bar): E sits you down on it (friends see you sitting), moving stands you up again
@@ -21752,7 +21874,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   }
   function kioRise() { if (!me || !me.kioSat) return; me.sit = 0; me.kioSat = false; me.kioR = null; if (KIO && KIO.alive && KIO.sat) KIO.sat(false); }
   function kioStop() {
-    var K = KIO; if (!K) return; KIO = null; K.alive = false; kioRise(); (K.hidden || []).forEach(function (bt) { bt.hide = false; });
+    var K = KIO; if (!K) return; KIO = null; K.alive = false; K.H.part(K.mk.x, K.mk.z, "still", 0); kioRise(); (K.hidden || []).forEach(function (bt) { bt.hide = false; });
     try { if (K.D.end) K.D.end(K); } catch (e) { }
     try { if (K.cleanup) K.cleanup(); } catch (e) { }
     K.timers.forEach(clearTimeout); if (K.raf) cancelAnimationFrame(K.raf); if (K.tg.parent) K.tg.parent.remove(K.tg);
