@@ -8679,7 +8679,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             return { add:add, turned:turned, span:span, finish:finish };
           }
           var fx = 0, fu = 10.5, fzz = Zu(10.5), FN = { t: 0 };
-          COLS.push({ t: 1, x: fx, u: fu, r: 3.4, h: 0.11, j: 0.11, ao: 0 }); COLS.push({ t: 1, x: fx, u: fu, r: 2.89, "in": 2.55, h: 0.6, j: 0.6 }); COLS.push({ t: 1, x: fx, u: fu, r: 0.4, h: 2.4, ao: 0 });   // a step, an edge you can jump over, and the jets in the middle
+          COLS.push({ t: 1, x: fx, u: fu, r: 3.4, h: 0.11, j: 0.11, ao: 0 }); COLS.push({ t: 1, x: fx, u: fu, r: 2.89, "in": 2.55, h: 0.6, j: 0.6 }); COLS.push({ t: 1, x: fx, u: fu, r: 1.05, h: 2, ao: 0 });   // a step, an edge you can jump over, and the bowls in the middle
           glowL(fx, fu, 6.2, 0x5fb0ff, 0.42);
           (function () {
             var G = new T.Group(); G.position.set(fx, 0, fzz); hall.add(G); FN.g = G;
@@ -8691,10 +8691,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               [2.865,.565],[2.843,.586],[2.811,.596],[2.61,.596],[2.58,.589],
               [2.56,.57],[2.55,.535],[2.55,.115]],granite);
             ring([[2.871,.443],[2.879,.449],[2.879,.467],[2.871,.472]],steel);
-            ring([[.32,.11],[.32,.54],[.301,.562],[.254,.575],[0,.575]],granite);
+            // the middle: two plain bowls on a slim stem, of the same dark stone, one brass line on each
+            ring([[.503,.11],[.503,.57],[.468,.605],[.351,.645],[.24,.745],[.187,.88],[.181,1],[.216,1.07],[.409,1.1],[.714,1.165],[.924,1.25],[1.018,1.33],[1.037,1.362],[1.028,1.388],[.997,1.397],[.966,1.386],[.955,1.355],[.955,1.3]],granite);
+            ring([[.175,1.29],[.152,1.4],[.113,1.5],[.108,1.58],[.131,1.625],[.252,1.647],[.392,1.692],[.47,1.752],[.481,1.776],[.47,1.796],[.441,1.798],[.428,1.775],[.428,1.72]],granite);
+            ring([[1.007,1.318],[1.046,1.328],[1.051,1.341],[1.034,1.35]],steel); ring([[.461,1.742],[.488,1.75],[.49,1.76],[.48,1.767]],steel); ring([[.501,.566],[.522,.573],[.522,.592],[.486,.604]],steel);
             var fl=new T.Mesh(new T.CircleGeometry(2.56,96),hallify(lam(0x101f2a),0.35,0.6));
             fl.rotation.x=-Math.PI/2;fl.position.y=.12;G.add(fl);
-            var waterY=.55, outerHit=1.38, innerHit=.89;
+            var waterY=.55, outerHit=1.68;
+            FN.falls=[{r:1.024,y:1.392,to:waterY,v:.34,n:50},{r:.468,y:1.797,to:1.372,v:.28,n:24}];   // from the edge r at height y down to "to", leaving with speed v; n threads
+            FN.falls.forEach(function(f){f.T=Math.sqrt(2*(f.y-f.to)/9.8);f.end=f.r+f.v*f.T;});
             // Radial distance and flight time describe each stream from its outlet
             // to the surface. Spray and foam use these same landing coordinates.
             FN.jets=[];
@@ -8708,9 +8713,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                 [base*.94,0],[width,0],[width,-.014]],steel,dx*start,y,dz*start,20,rot);
               FN.jets.push({dx:dx,dz:dz,start:start,end:end,y:y,vy:vy,speed:speed,seconds:seconds,width:width,phase:phase});
             }
-            for(var i=0;i<8;i++)arcJet(Math.PI*(i+.5)/4,2.47,outerHit,.615,.785,.026,i*.73);
-            for(var i=0;i<12;i++)arcJet(Math.PI*i/6,.224,innerHit,.603,i%2?1.19:1.36,.021,i*1.91);
-            A.turned([[.107,.536],[.107,.573],[.087,.597],[.071,.611],[.052,.611],[.052,.58]],steel,0,0,0,36);
+            for(var i=0;i<8;i++)arcJet(Math.PI*(i+.5)/4,2.47,outerHit,.615,.62,.024,i*.73);
+            A.turned([[.062,1.7],[.062,1.795],[.05,1.818],[.034,1.83],[.034,1.8]],steel,0,0,0,28);
             A.finish();
             // Analytic radial gradients. Evaluate just the nearest outlet in each ring.
             var WV=[
@@ -8719,35 +8723,35 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               'p=vec2(position.x,-position.y); worldPos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}'
             ].join('\n');
             var WF=[
-              'varying vec2 p; varying vec3 worldPos; uniform float t,outerHit,innerHit;',
+              'varying vec2 p; varying vec3 worldPos; uniform float t,outerHit,fall,R;',
               'vec2 ripple(vec2 v,float phase,float freq,float speed,float decay){',
               '  float d=length(v);return v/max(d,0.001)*cos(d*freq-t*speed+phase)*exp(-d*decay);}',
               'void main(){',
               '  float a=atan(p.y,p.x+0.00001); float r=length(p);',
               '  float ao=(floor(a/0.785398)+0.5)*0.785398;',
-              '  float ai=floor(a/0.523599+0.5)*0.523599;',
               '  vec2 u=p-outerHit*vec2(cos(ao),sin(ao));',
-              '  vec2 v=p-innerHit*vec2(cos(ai),sin(ai));',
-              '  float d=min(length(u),length(v));',
-              '  vec2 slope=0.14*ripple(u,ao*3.0,42.0,9.6,4.3)+0.11*ripple(v,ai*2.0,50.0,10.8,6.0);',
-              '  slope+=0.046*ripple(p,0.0,19.0,5.2,0.57);',
+              '  float d=outerHit>0.0?length(u):9.0, q=fall>0.0?r-fall:9.0;',
+              '  vec2 slope=outerHit>0.0?0.13*ripple(u,ao*3.0,42.0,9.6,4.3):vec2(0.0); slope+=p/max(r,0.001)*0.07*cos(abs(q)*34.0-t*8.0)*exp(-abs(q)*3.6);',
+              '  slope+=0.02*ripple(p,0.0,19.0,5.2,0.57);',
               '  slope+=0.017*sin(p.xy*12.4+p.yx*7.2+t*1.4)+0.013*cos(p.yx*23.7-t*1.7);',
               '  vec3 N=normalize(vec3(slope.x,1.0,slope.y)); vec3 V=normalize(cameraPosition-worldPos);',
               '  vec3 ray=reflect(-V,N);float fr=pow(1.0-clamp(dot(N,V),0.0,1.0),4.0);',
               '  float strip=pow(max(0.0,cos(16.0*ray.y+ray.x*3.0)),18.0);',
-              '  vec3 col=mix(vec3(.012,.052,.095),vec3(.034,.150,.225),smoothstep(.25,2.58,r));',
+              '  vec3 col=mix(vec3(.012,.052,.095),vec3(.034,.150,.225),smoothstep(.1*R,R,r));',
               '  col=mix(col,vec3(.40,.50,.56),fr*.5)+vec3(1.0,.9,.74)*strip*(.06+.28*fr);',
               '  float bubbles=.64+.23*sin(63.0*p.x+t*6.0)*cos(69.0*p.y-t*5.7);',
-              '  float foam=(1.0-smoothstep(.018,.14,d))*bubbles;',
+              '  float foam=max((1.0-smoothstep(.018,.14,d))*bubbles,(1.0-smoothstep(0.0,.075,abs(q+0.01*sin(a*17.0+t*3.0))))*(0.42+0.22*sin(a*31.0-t*5.0)*sin(a*13.0+t*2.3)));',
               '  col=mix(col,vec3(.86,.98,1.),foam);',
-              '  col*=1.0-.39*smoothstep(2.41,2.56,r);',
+              '  col*=1.0-.39*smoothstep(R*.94,R,r);',
               '  gl_FragColor=vec4(col,.71+.24*fr+.05*foam);}'
             ].join('\n');
             var clock={value:0};
             FN.w1=new T.ShaderMaterial({vertexShader:WV,fragmentShader:WF,transparent:true,depthWrite:false,
-              uniforms:{t:clock,outerHit:{value:outerHit},innerHit:{value:innerHit}}});
+              uniforms:{t:clock,outerHit:{value:outerHit},fall:{value:FN.falls[0].end},R:{value:2.56}}});
             var water=new T.Mesh(new T.CircleGeometry(2.56,112),FN.w1);
             water.rotation.x=-Math.PI/2;water.position.y=waterY;water.renderOrder=2;G.add(water);
+            [[.96,1.372,FN.falls[1].end],[.434,1.782,0]].forEach(function(b){var m=FN.w1.clone();m.uniforms.t=clock;m.uniforms.outerHit.value=0;m.uniforms.fall.value=b[2];m.uniforms.R.value=b[0];
+              var d=new T.Mesh(new T.CircleGeometry(b[0],56),m);d.rotation.x=-Math.PI/2;d.position.y=b[1];d.renderOrder=2;G.add(d);});
             // One mesh for all the jets. Time along each parabola controls the
             // moving highlights and the point at which the flow breaks into spray.
             var P=[],N=[],uvs=[],flow=[],ids=[],sides=10,steps=48;
@@ -8814,11 +8818,22 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
               travel.push(.65*(1-Math.sqrt(1-u)),0,1);
             }
             core.setAttribute('flow',new T.Float32BufferAttribute(travel,3));
-            FN.plume=new T.Mesh(core,streamMat);FN.plume.position.y=.602;
+            FN.plume=new T.Mesh(core,streamMat);FN.plume.position.y=1.815;FN.plume.scale.x=FN.plume.scale.z=.6;
             FN.plume.renderOrder=3;G.add(FN.plume);
+            // ---- the water that slides over the bowls: rings of thin threads that follow the arc of the fall ----
+            var FV = "attribute vec2 fl; varying vec2 q; varying float nn, vw; void main() { q = uv; nn = fl.x; vec4 v = modelViewMatrix * vec4(position, 1.0); vw = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * v; }";
+            var FF = ["varying vec2 q; varying float nn, vw; uniform float t, sm; float h1(float n) { return fract(sin(n * 91.7) * 4375.5); }",
+              "void main() { float a = q.x * nn + 0.32 * sin(q.x * 81.68) + 0.05 * sin(q.y * 9.0 - t * 2.0 + q.x * 43.98), id = floor(a), f = abs(fract(a) - 0.5) * 2.0, k = h1(mod(id, nn)), w = mix(0.95, 0.28 + 0.42 * k * k, smoothstep(0.0, 0.4, q.y));",   // each thread is wide at the lip and thin below
+              "  float th = 1.0 - smoothstep(w * 0.45, w, f), s = q.y * q.y * 2.4 + q.y * 1.1, run = 0.5 + 0.5 * sin(s * 11.0 - t * 13.0 + k * 40.0), br = mix(1.0, 0.35 + 0.65 * smoothstep(0.1, 0.65, run), smoothstep(0.5, 1.0, q.y));",
+              "  float core = 1.0 - smoothstep(0.0, w * 0.5, f); vec3 c = mix(vec3(0.36, 0.62, 0.76), vec3(0.88, 0.97, 1.0), 0.35 + 0.65 * core * (0.55 + 0.45 * run)); float ed = pow(1.0 - vw, 2.0), sh = (0.13 + 0.5 * ed + 0.05 * sin(q.x * 75.398 + 1.6 * sin(q.y * 6.0 - t * 2.0)) * sin(q.y * 9.0 - t * 6.0)) * (1.0 - 0.4 * smoothstep(0.5, 1.0, q.y) * (0.5 + 0.5 * sin(q.x * 188.496 + s * 6.0 - t * 9.0))), al = max(th * br * (0.15 + 0.27 * core + 0.15 * (1.0 - vw)), 0.1 * (1.0 - 0.55 * q.y) * (0.7 + 0.3 * run)); gl_FragColor = vec4(mix(c, mix(vec3(0.40, 0.64, 0.78), vec3(0.88, 0.97, 1.0), 0.3 + ed), sm), mix(al, sh, sm)); }"].join("\n");
+            FN.falls.forEach(function (f) {
+              var P = [], N = [], U = [], K = [], I = [], S = 96, M = 16, i, k; for (i = 0; i <= S; i++) for (k = 0; k <= M; k++) { var th = i / S * Math.PI * 2, u = k / M, tt = u * f.T, r = f.r + f.v * tt; P.push(Math.sin(th) * r, f.y - 4.9 * tt * tt, Math.cos(th) * r); var ny = f.v, nr = 9.8 * tt, nl = Math.hypot(ny, nr) || 1; N.push(Math.sin(th) * nr / nl, ny / nl, Math.cos(th) * nr / nl); U.push(i / S, u); K.push(f.n, 0); if (i && k) { var n = P.length / 3 - 1; I.push(n - M - 2, n - 1, n - M - 1, n - M - 1, n - 1, n); } }
+              var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("fl", new T.Float32BufferAttribute(K, 2)); g.setIndex(I);
+              var m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: FV, fragmentShader: FF, uniforms: { t: clock, sm: { value: 0.35 } }, transparent: true, depthWrite: false, side: T.DoubleSide })); m.renderOrder = 3; G.add(m);
+            });
             // ---- drops: one particle system for the crown of the plume, the jets' spray and splashes ----
             var dc = document.createElement("canvas"); dc.width = dc.height = 32; var dg = dc.getContext("2d"), grd = dg.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.35, "rgba(200,235,255,0.75)"); grd.addColorStop(1, "rgba(160,220,255,0)"); dg.fillStyle = grd; dg.fillRect(0, 0, 32, 32);
-            var ND = 640, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
+            var ND = 420, dp = new Float32Array(ND * 3), dv = new Float32Array(ND * 3), dl = new Float32Array(ND), dk = new Uint8Array(ND);
             var dgeo = new T.BufferGeometry(); dgeo.setAttribute("position", new T.BufferAttribute(dp, 3));
             var dmat = new T.PointsMaterial({ size: 0.049, map: new T.CanvasTexture(dc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xcfeeff, opacity: 0.74 });
             var drops = new T.Points(dgeo, dmat); drops.frustumCulled = false; drops.renderOrder = 4; G.add(drops);
@@ -8827,17 +8842,17 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
             FN.update = function (t, dt) {
               dt = Math.min(dt, 0.05); var ts = t / 1000;
               clock.value=ts;
-              var height=2.03+.105*Math.sin(ts*1.63)+.038*Math.sin(ts*4.1);
+              var height=.46+.035*Math.sin(ts*1.63)+.014*Math.sin(ts*4.1);
               FN.plume.scale.y=height;
               var top=height+FN.plume.position.y;
               // Each drop leaves the stream with its tangent velocity. Finer
               // droplets leave the central column just below its apex.
-              var count=Math.floor(dt*278+Math.random());
+              var count=Math.floor(dt*90+Math.random());
               for(var a=0;a<count;a++){
-                var angle=Math.random()*6.283185, speed=.24+Math.random()*.92;
+                var angle=Math.random()*6.283185, speed=.1+Math.random()*.32;
                 var xx=Math.cos(angle),zz=Math.sin(angle);
-                spawn(0,.029*xx,top-.17*Math.random(),.029*zz,xx*speed,
-                  .1+Math.random()*1.33,zz*speed,1.4);
+                spawn(0,.029*xx,top-.06*Math.random(),.029*zz,xx*speed,
+                  .1+Math.random()*.7,zz*speed,1.4);
               }
               FN.jets.forEach(function(j){
                 var n=Math.floor(dt*22+Math.random());
@@ -8853,10 +8868,11 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
                     (Math.random()-.5)*1.07,.32+Math.random()*1.09,(Math.random()-.5)*1.07,.4);
                 }
               });
+              FN.falls.forEach(function(f,k){var n=Math.floor(dt*(k?20:60)+Math.random());for(var b=0;b<n;b++){var h=Math.random()*6.283;spawn(k?0:2,Math.sin(h)*f.end,f.to+.01,Math.cos(h)*f.end,(Math.random()-.5)*.5,.2+Math.random()*.5,(Math.random()-.5)*.5,.3);}});
               for (var i = 0; i < ND; i++) {
                 if (dl[i] < 0) continue;
                 var o = i * 3; dv[o + 1] -= 9.8 * dt; dp[o] += dv[o] * dt; dp[o + 1] += dv[o + 1] * dt; dp[o + 2] += dv[o + 2] * dt; dl[i] -= dt;
-                if (dp[o + 1] < waterY || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
+                if (dp[o + 1] < (dk[i] ? waterY : 1.372) || dl[i] < 0) { dl[i] = -1; dp[o + 1] = -10; }
               }
               dgeo.attributes.position.needsUpdate = true;
             };
