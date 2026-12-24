@@ -528,7 +528,12 @@ The user: "it looks ugly, you can see a green ball inside that builds it; make i
 - **Rule:** the finger touches first, and only then the button goes down, the sound plays and the game answers. `world.poke(side, point, o)` returns the ms until the touch (150; 75 when the hand is still there; 260 for the slam). `o`: `{up, tr}` a real button, `{mv, hold}` a lever, `{slam}` the studio button.
 - **One shape for all:** `pressCurve(ms)` (down in 48 ms, rest, spring back past its place) and `leverCurve`; `pressAt` / `pressK` keep the state on any object, so fast presses flow into each other.
 - **Studio:** `slamHand` (open palm goes up, hangs, slams), `slamCam` (a small lean and nod, follows the shake setting). `startGo` / `onLockClick(true)` run on the hit; `setLock` keeps the old colour until then.
-- **Slots and jukebox:** their buttons and levers are part of the one big hall mesh. `movable(name, fn, at)` remembers which corners belong to a part and `casHall.part(x, z, name, k)` moves only those. A click on the lever pulls it down.
+- **Slots** keep their own system (see "Slot controls (2026-12-24)": `slotHand`, `SL_KEYS`, `SL_ARM`); nothing here touches them. **Jukebox:** its key is part of the one big hall mesh. `movable(name, fn, at)` remembers which corners belong to a part and `casHall.part(x, z, name, k)` moves only those.
 - **Kiosks:** the live buttons move in `K.anim`. The plain copies under them sink into the desk while the kiosk is live (`"still"`), otherwise they cover the label of a pressed button.
 - `pkFit`: a button out of reach is moved nearer along the line of sight, so the hand always lands on the button you see. `pkSpring` is the exact solution now: with the old one a slow frame threw the hand across the screen.
 - Sounds: `sndPress` (soft tok) and `sndSlam` (short deep thump), no echo.
+
+## Slot controls (2026-12-24)
+All 29 slot machines have moving keys. On the 15 with levers, SPIN and E cycle the lever automatically. Clicking the knob or shaft uses the first-person grip instead. The hand, hit areas and cabinet share the same animation. Bet and payout rules are unchanged.
+
+Joined with the press work on 2026-12-24: slots use `slEase(t,a,b)`, the studio slam has its own `slamEase`. They once shared a name, and the hand vanished at the slots without any error.
