@@ -505,3 +505,6 @@ The user: plants that fit the mood, a better fountain without the green circles 
 - **Heights:** a blocker may carry `j`, the height of its top. `collide(lx,u,rad,lift)` lets a player pass when their feet are high enough, `floorAt()` (`world.casFloor`) gives the floor under them, so sofas, armchairs, tables, card tables, the stage and the pool can be jumped on, over or into. Add low furniture with `low()` (turned box) or `lowC()` (circle). Things without `j` stay solid (roulette, slots, bar, plinko, derby, mines, gates).
 - **Trap:** the hall floor height must not be used while seated (`!me.sit`), or a player who sits down from on top of a table floats.
 - Presence now sends `me.y` in the hall too, so friends see you standing on a sofa.
+
+## Slot controls (2026-12-24)
+All 29 slot machines have moving keys. On the 15 with levers, SPIN and E cycle the lever automatically. Clicking the knob or shaft uses the first-person grip instead. The hand, hit areas and cabinet share the same animation. Bet and payout rules are unchanged.
