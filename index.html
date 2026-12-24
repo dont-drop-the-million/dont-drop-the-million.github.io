@@ -13625,6 +13625,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function pokeHand(h, now) {
       if (pokeO && pokeO.slam) { slamHand(h, now); return; }
+      if (pokeO && pokeO.up) { tapHand(h, now); return; }
       // v189: a real arm, not a stretching tube: an upper arm from the shoulder (just below and behind the view) and a forearm, both a fixed
       // length, joined at an elbow that bends down and out (two-bone IK). The wrist travels out along the line to the button (sprung, smooth);
       // a button out of reach is pointed at with the arm straight instead of the arm growing. The hand turns from the forearm toward the button
@@ -13722,6 +13723,36 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var k = slamEase((el - 60) / 200) * (1 - slamEase((el - 420) / 460)), q = el - SLM_C, n = q > 0 ? Math.exp(-q / 95) * Math.sin(Math.min(1, q / 30) * Math.PI / 2) * Math.cos(q / 62) : 0, L = Math.max(0, Math.min(0.24, d - 0.95)) * k;
       camera.position.x += dx / d * L; camera.position.z += dz / d * L; camera.position.y -= 0.05 * k + 0.028 * n; camera.rotation.x -= 0.02 * k + 0.05 * n * Math.min(1, settings.shake * 1.6);
     }
+    // a finger on a real button (the kiosks, the jukebox): the hand comes over it with a bent finger, taps straight down, gives with the button, springs off and leaves.
+    // A fixed path in time; the fingertip itself is measured through its three joints, so it stays on the button whatever the hand does
+    var TPV = { rest: new T.Vector3(), p: new T.Vector3(), u: new T.Vector3(), f: new T.Vector3(), x: new T.Vector3(), z: new T.Vector3(), tip: new T.Vector3(), e: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), r: new T.Quaternion(), eu: new T.Euler(), turn: new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2) };
+    function tapHand(h, now) {
+      var B = h.tap || (h.tap = { p: new T.Vector3(), q: new T.Quaternion(), p0: new T.Vector3(), q0: new T.Quaternion(), t: 0, id: 0 }), V = TPV, s = h.s, g = h.g, C = pokeC, el = now - pokeT, tr = pokeO.tr || 0;
+      var OUT = C + 105, END = C + 420;
+      if (el >= END) { pokeT = -1; g.visible = h.up.visible = false; h.slActive = false; ballHandOff(h); h.ballCut(false); if (h.armFit && !h.tablePose) h.armFit("free"); pokeRest(h); return; }
+      var hit = pressCurve(el - C), push = Math.max(0, hit), away = slamEase((el - OUT - 45) / (END - OUT - 45)), lead = clamp((el - C * 0.5) / (C * 0.5), 0, 1), off = slamEase((el - OUT) / 120);
+      camera.updateMatrixWorld(); pokeL.copy(pokeP); pokeL.y -= tr * (el < OUT ? push : 0); vm.worldToLocal(pokeL);
+      if (pokeL.z > -0.2) { g.visible = h.up.visible = false; pokeT = -1; pokeRest(h); return; }
+      pkSh.set(s * 0.27, -0.52, 0.02); pkFit(pokeL, TAP.R);
+      // the button's own frame: up is up, forward goes from the shoulder to the button
+      V.u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(V.q).invert());
+      V.f.copy(pokeL).sub(pkSh); V.f.addScaledVector(V.u, -V.f.dot(V.u)).normalize(); V.x.crossVectors(V.f, V.u); V.z.copy(V.f).negate();
+      V.q.setFromRotationMatrix(V.m.makeBasis(V.x, V.u, V.z)).multiply(V.r.setFromEuler(V.eu.set(TAP.pitch - 0.1 * push + 0.16 * (1 - lead) + 0.22 * off, s * TAP.yaw, s * TAP.roll, "YXZ")));
+      h.up.visible = false; g.visible = true; h.slActive = h.wrB = true; h.ballCut(true); if (h.armFit && !h.tablePose && h.armK !== "slot") h.armFit("slot");
+      var sc = TAP.k * (h.bs ? h.bs.x : 1), open = Math.max(1 - lead, off);
+      h.f.forEach(function (f, i) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx - (i ? TAP.c[i] - 0.22 * open : TAP.c[0] + 0.12 * push - 0.3 * open); f.rotation.y = f.userData.ry + s * (1.5 - i) * 0.018; });
+      h.tg.rotation.set(h.tr.x + TAP.th[0], h.tr.y + s * TAP.th[1], h.tr.z); h.tg.userData.j.rotation.y = 0; vmSplit(h.f, h.tg);
+      var tip = V.tip.set(0, 0, -0.042), bone = h.f[0].userData.j[2]; while (bone !== g) { tip.applyQuaternion(bone.quaternion).add(bone.position); bone = bone.parent; }
+      var p = V.p.copy(pokeL).sub(tip.multiplyScalar(sc).applyQuaternion(V.q)).addScaledVector(V.u, TAP.pad * sc + (el < C ? TAP.hov * (C < 100 ? 0.55 : 1) * (1 - lead * lead) : TAP.hov * 1.1 * off));
+      // from where the hand was (a quick second press) or from below the picture
+      if (B.id !== pokeT) { B.id = pokeT; if (now - B.t < 80) { B.p0.copy(B.p); B.q0.copy(B.q); } else { B.p0.set(s * 0.4, -0.78, -0.4); B.q0.copy(V.q); } }
+      var mix = slamEase(el / (C * 0.8)); g.position.copy(B.p0).lerp(p, mix); g.quaternion.copy(B.q0).slerp(V.q, mix); g.position.lerp(V.rest.set(s * 0.42, -0.85, -0.38), away); g.scale.setScalar(sc);
+      B.p.copy(g.position); B.q.copy(g.quaternion); B.t = now;
+      // the sleeve runs from the wrist to an elbow low beside the body
+      var e = V.e.set(s * TAP.el[0], TAP.el[1], TAP.el[2]).sub(g.position), len = e.length(); e.normalize().applyQuaternion(V.r.copy(g.quaternion).invert());
+      h.sleeve.quaternion.setFromUnitVectors(V.z.set(0, 0, 1), e).multiply(V.turn); h.cuff.quaternion.copy(h.sleeve.quaternion); vmLength(h, Math.max(0.6, len / sc * 1.16)); g.updateMatrixWorld(true);
+    }
+    var TAP = { R: 1.05, k: 0.86, pitch: 0.1, yaw: 0.6, roll: 0.4, c: [1.1, 2.35, 2.5, 2.6], th: [-0.5, -0.35], pad: 0.03, hov: 0.075, el: [0.85, -0.95, -0.6] };
     function pokeRest(h) { if (h.slm) { h.slm = false; h.sleeve.rotation.set(Math.PI / 2, 0, 0); h.cuff.rotation.set(Math.PI / 2, 0, 0); h.f.forEach(function (f) { f.rotation.y = f.userData.ry; }); } if (h.up) h.up.visible = false; h.f.forEach(function (f) { f.scale.set(1, 1, 1); f.rotation.x = f.userData.rx; }); h.tg.rotation.copy(h.tr); vmScale(h, 0.82); vmLength(h, 0.772); }
     // spreads each finger's knuckle bend over its three joints (45 / 33 / 22 %), so a curl reads as a real curled finger, not a stick
     function vmSplit(fgs, tg) {
@@ -13877,6 +13908,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         h.armK = "free"; h.tableArm = function (seated) { h.armFit(seated ? "seat" : "free"); };
         if (h.tablePose) h.tableArm(true);
         m.onBeforeRender = h.palm.onBeforeRender; h.hp.forEach(function (x) { x.visible = false; }); h.arm.scale.setScalar(1e-4); h.skin = m;   // the forearm is part of the one-piece hand now
+        if (vmHands.length > 1 && vmHands.every(function (x) { return x.armFit; })) handsReady();
       }).catch(function () { });
     }
     [-1, 1].forEach(function (s) {
@@ -16235,6 +16267,9 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       return cols;
     }
     var LB_NET = null, LB_TRUCK = null, LB_FIRE = null, LB_SEA = null, LB_SKY = null, LB_HALO = null, LB_BOATS = null, LB_TRAMP = null, SHONLY_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), SHONLY_SK = SHONLY_M.clone(); SHONLY_SK.skinning = true;   /* drawn invisible, still casts its shadow */
+    function handsReady() {   // the hands and both arm shapes are built with everything else under the loading screen, not at the first press
+      try { var hv = vmHands.map(function (h) { var v = h.g.visible; h.g.visible = true; if (h.armFit && !h.tablePose) { h.armFit("ball"); h.armFit("slot"); h.armFit("free"); } return v; }); renderer.compile(scene, camera); vmHands.forEach(function (h, i) { h.g.visible = hv[i]; }); } catch (e) { }
+    }
     function lobbySet(on) {
       if (on && !LOB3) LOB3 = lobbyBuild(); if (!LOB3) return null;
       if (on && !lobbyOn && BALL) { Object.assign(BALL, { x: LOB3.LX - 9, y: 0.15, z: LOB3.LZ - 4, vx: 0, vy: 0, vz: 0, held: false, shootT: 0, chT: 0, pickT: 0, relT: 0, spin: 0, pow: null, star: null, inNet: false }); BALL.m.position.set(BALL.x, BALL.y, BALL.z); }   // every visit starts with the ball lying on the court (it used to go on from where it was when you left: in the air or in your hands)
@@ -16242,7 +16277,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (lobbyOn) { scene.fog.color.setHex(0xe8a08c); scene.background.setHex(0xe8a08c); scene.fog.near = 110; scene.fog.far = 420; camera.far = 252; camera.updateProjectionMatrix();   // v251: the view ends inside the lobby's own sky: the studio and the casino (300+ m away) can never be seen
         /* v270: build the lobby-lit shaders now, under the loading screen, with the first-person hands shown for that moment: they hang out of
            view, so they were first drawn (and their shader built) when you picked up the ball or started walking, a short freeze */
-        try { var hv = vmHands.map(function (h) { var v = h.g.visible; h.g.visible = true; if (h.armFit && !h.tablePose) { h.armFit("ball"); h.armFit("free"); } return v; }); renderer.compile(scene, camera); vmHands.forEach(function (h, i) { h.g.visible = hv[i]; }); } catch (e) { }
+        handsReady();
       }
       else { scene.fog.color.setHex(0x04050a); scene.background.setHex(0x04050a); hallFlag = null; }
       return LOB3;
@@ -17012,8 +17047,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       poke: function (s, at, o) {   // o: a real button { up: 1, tr: metres it goes down } / { mv: where a lever's knob goes } / { slam: 1 } = the studio button. Returns the ms until the hand touches it
         var n = performance.now(), quick = o && !o.slam && !o.mv && pokeT >= 0 && pokeP && pokeO && !pokeO.slam && at && n - pokeT < 650 && pokeP.distanceTo(at) < 1;   // the hand is still there: the next press is quicker, with the same hand
         if (pokeO && pokeO.slam && !(o && o.slam)) vmHands.forEach(pokeRest);
-        pokeT = n; pokeP = at ? at.clone() : null; pokeO = o || null; pokeC = o && o.slam ? SLM_C : quick ? 75 : 150;
-        if (pokeP) { camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL); if (!quick) pokeS = pokeL.x >= 0 ? 1 : -1; } else pokeS = s || 1; return pokeC;
+        pokeT = n; pokeP = at ? at.clone() : null; pokeO = o || null; pokeC = o && o.slam ? SLM_C : quick ? 80 : o && o.up ? 185 : 150;
+        if (pokeP) { camera.updateMatrixWorld(); pokeL.copy(pokeP); vm.worldToLocal(pokeL); if (!quick) pokeS = pokeL.x >= (o && o.up ? -0.14 * Math.abs(pokeL.z) : 0) ? 1 : -1; } else pokeS = s || 1; return pokeC;
       },
       slamming: function () { return !!(pokeO && pokeO.slam && pokeT >= 0 && performance.now() - pokeT < 600); },   // at: a world point (a real button) the finger goes to and presses
       exitDoor: function (sd, on) { if (exits[sd]) exits[sd].tgt = on ? 1 : 0; },
@@ -22125,7 +22160,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     K.cleanup = function () { cvs.removeEventListener("pointerdown", K.onDown, true); cvs.removeEventListener("pointermove", K.onMove, true); window.removeEventListener("keydown", K.onKey); clearInterval(K.hovT); };
     if (!slxEl) { slxEl = cge("div", "", ""); slxEl.id = "slx"; $("game").appendChild(slxEl); } slxEl.style.display = "block";
     K.press = function (act) { if (!K.alive) return; if (K.g === "vpoker" && K.seat && !(me && me.kioSat)) { kioSit(K); return; }   /* v247: video poker is played sitting down: any press first sits you on the stool */ var bm = K.byAct[act]; if (!bm) { if (world && world.poke) world.poke(1, null); D.press(K, act); return; }
-      var at = bm.getWorldPosition(new T.Vector3()); at.y += bm.userData.hh * 0.6; var wait = world && world.poke ? world.poke(1, at, { up: 1, tr: 0.012 }) || 0 : 0; pressAt(bm.userData, performance.now() + wait);
+      var at = bm.getWorldPosition(new T.Vector3()); var up = bm.userData.hh * K.tg.scale.y; at.y += up * 0.6; var wait = world && world.poke ? world.poke(1, at, { up: 1, tr: up * 0.65 }) || 0 : 0; pressAt(bm.userData, performance.now() + wait);
       K.later(wait, function () { sndPress(); D.press(K, act); }); };
     try { D.build(K); } catch (e) { kioStop(); return; }
     H.part(m.x, m.z, "still", 1);

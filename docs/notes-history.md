@@ -537,3 +537,13 @@ The user: "it looks ugly, you can see a green ball inside that builds it; make i
 All 29 slot machines have moving keys. On the 15 with levers, SPIN and E cycle the lever automatically. Clicking the knob or shaft uses the first-person grip instead. The hand, hit areas and cabinet share the same animation. Bet and payout rules are unchanged.
 
 Joined with the press work on 2026-12-24: slots use `slEase(t,a,b)`, the studio slam has its own `slamEase`. They once shared a name, and the hand vanished at the slots without any error.
+
+## The finger on real buttons (2026-12-24)
+
+The user: "improve how the button itself is pressed, it does not look that good". The old hand lay flat along the view with a straight finger, and the skin came through the cuff.
+
+- `tapHand` (settings in `TAP`) draws every `world.poke(side, point, { up: 1, tr })`: video poker, plinko, wheel, bar, jukebox, and the studio button with money in hand. The hand comes over the button, the bent index finger taps straight down, gives with the button, lifts and leaves. Slots keep `slotHand`.
+- The fingertip is measured through its three joints, so it stays on the button in any pose. A quick second press continues from where the hand is.
+- The elbow sits forward (`TAP.el`, z -0.6). Near the camera the sleeve becomes huge and hides the hand.
+- The touch comes 185 ms after the press (80 ms for quick ones). What you aim at is pressed with the right hand unless it is clearly to the left.
+- `handsReady()` builds the arm shapes and hand shaders when the hands finish loading. Before, the first press after a start without the lobby froze one frame for about 80 ms.
