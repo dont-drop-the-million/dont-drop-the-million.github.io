@@ -547,3 +547,8 @@ The user: "improve how the button itself is pressed, it does not look that good"
 - The elbow sits forward (`TAP.el`, z -0.6). Near the camera the sleeve becomes huge and hides the hand.
 - The touch comes 185 ms after the press (80 ms for quick ones). What you aim at is pressed with the right hand unless it is clearly to the left.
 - `handsReady()` builds the arm shapes and hand shaders when the hands finish loading. Before, the first press after a start without the lobby froze one frame for about 80 ms.
+
+## 2026-12-25 — Interaction distance and hand feedback
+- The lobby, studio and casino use shorter reach checks. Cabinets share a picker, and table entry uses the nearest stool where available.
+- On slots with a lever, local SPIN and E use the left index for the key and the right hand for the pull. Direct lever pulls use just the right hand.
+- Keypad taps follow the deck angle and preserve input order. Seat controls remain available across the active board.
