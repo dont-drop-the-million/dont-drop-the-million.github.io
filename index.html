@@ -4661,6 +4661,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       case "pick": n(0,116,710,1540,.55,15); p(0,109,339,465,.94,7); drop(45,500,.62); break;
       case "put": n(0,106,1350,550,.64,11); p(7,115,259,133,.95,6); tick(36,458,.4); break;
       case "lock": tick(0,510,1); tick(58,312,.83); p(71,196,662,657,.42,11); break;
+      case "talk": p(0,77,241,172,.95,7); p(3,58,469,356,.43,6); n(0,56,840,408,.22,9); break;
       case "clock": tick(0,705,.95); p(0,91,399,311,.67); break;
       case "deny": p(0,135,324,215,.94,7); p(88,152,259,171,.78,8); break;
       case "miss": p(0,222,350,236,.85,14); p(140,278,252,151,.8,15); n(149,179,650,270,.19,26); break;
@@ -4734,7 +4735,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   var fxMix = {
     hover:[.026,43,.034], select:[.044,38,.021], next:[.046,95,.013], back:[.041,95,.014], switch:[.038,46,.025],
     press:[.052,35,.036], key:[.040,25,.038], slam:[.087,130,.021], pick:[.051,48,.038], put:[.056,52,.05],
-    lock:[.053,115,.015], clock:[.034,90,0], deny:[.048,170,.015], miss:[.051,195,.016],
+    lock:[.053,115,.015], talk:[.021,78,.14], clock:[.034,90,0], deny:[.048,170,.015], miss:[.051,195,.016],
     spring:[.051,74,.04], jump:[.038,95,.045], land:[.034,110,.04], sit:[.032,120,.054],
     catch:[.046,80,.043], ball:[.051,68,.048], rim:[.044,85,.051], net:[.049,150,.02], bonk:[.055,87,.06],
     slideCard:[.029,55,.06], placeCard:[.033,58,.05], shuffleCard:[.03,300,.045], dice:[.038,176,.042],
@@ -4749,12 +4750,15 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function playCue(name, level, pitch, delay) {
     try {
       var spec=fxMix[name];
-      if (!spec || muted || settings.sfx<=0 || level===0 || document.hidden || !ensureAudio()) return;
+      if (!spec || (level!=null && !Number.isFinite(level)) || muted || settings.sfx<=0 || level===0 || document.hidden || !ensureAudio()) return;
       if (audioCtx.state!=="running") return;
       var out=sfxOut(), stamps=fxTimes.get(out);
       if (!stamps) { stamps=Object.create(null); fxTimes.set(out,stamps); }
-      var time=audioCtx.currentTime, since=time-(stamps[name]==null ? -1 : stamps[name]);
-      if (since*1000<spec[1]) return;
+      var time=audioCtx.currentTime;
+      // A menu opening can move focus onto a button. Let the transition play alone.
+      if (name==="hover" && time-Math.max(stamps.next ?? -1,stamps.back ?? -1,stamps.select ?? -1)<.14) return;
+      var since=time-(stamps[name]==null ? -1 : stamps[name]);
+      if (since*1000+.001<spec[1]) return;
       stamps[name]=time;
       var buf=fxClips[name];
       if (!buf) {
@@ -4772,7 +4776,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   function cueAt(name,x,z,level,pitch) {
     if (muted || settings.sfx<=0 || document.hidden) return;
-    if (x==null || z==null || !me) { playCue(name,level,pitch); return; }
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !me) { playCue(name,level,pitch); return; }
     if (Math.hypot(x-me.x,z-me.z)>=42) return;
     // A bounded set of positions per effect, including simultaneous throws.
     var key="cue:"+name+":"+((Math.floor(x/3)*31+Math.floor(z/3))&15);
@@ -4782,7 +4786,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   // relationships in the midrange and fold very bright beeps into a softer register.
   function fxVoice(t, from, to, vol, dur, body) {
     if (muted || settings.sfx<=0 || document.hidden || !audioCtx || audioCtx.state!=="running" || !(vol>0)) return;
-    function hz(f) { return f<900 ? Math.max(72,f) : 900+650*(1-Math.exp(-(f-900)/820)); }
+    function hz(f) { return f<1100 ? Math.max(72,f) : 1100+460*(1-Math.exp(-(f-1100)/460)); }
     var a=hz(from), b=hz(to), len=clamp(dur,.042,2.5), start=Math.max(t,audioCtx.currentTime+.002);
     var v=Math.min(.085,vol*.63)*(a>880 ? .74:1);
     function partial(ratio,gain,span) {
@@ -6402,7 +6406,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   function sndSlam() { playCue("slam"); }
   window.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("#tg .tgb,#wc button,#barPick button");
-    if (b && !b.disabled) sndPress();
+    if (!b || b.disabled) return;
+    if (b.dataset.pk!=null || b.dataset.pq!=null) padClick(b.dataset.pq!=null);
+    else sndPress();
   }, true);
   function onLockClick(byHand) {   // byHand === true: from the button on the stand (it is already on its way down)
     if (!doc || doc.phase !== "bet") return;
@@ -16544,14 +16550,14 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (d >= BR) continue;
         if (d > 1e-5) { nx /= d; ny /= d; nz /= d; push = BR - d; } else { nx = b.vx > 0 ? -1 : 1; ny = nz = 0; push = o[3] - nx * rx + BR; }   /* the middle of the ball is inside: back out the way it came */
         b.x += nx * push; b.y += ny * push; b.z += nz * push;
-        var vn = b.vx * nx + b.vy * ny + b.vz * nz; if (vn < 0) { b.vx -= (1 + o[6]) * vn * nx; b.vy -= (1 + o[6]) * vn * ny; b.vz -= (1 + o[6]) * vn * nz; if (b.spin) b.spin *= 0.5; }
+        var vn = b.vx * nx + b.vy * ny + b.vz * nz; if (vn < 0) { if (vn < -1) cueAt("ball",b.x,b.z,Math.min(1,-vn*.16),1.18); b.vx -= (1 + o[6]) * vn * nx; b.vy -= (1 + o[6]) * vn * ny; b.vz -= (1 + o[6]) * vn * nz; if (b.spin) b.spin *= 0.5; }
       }
     }
     // the trampoline for a ball: the padded ring has its real round shape (the ball bounces off its top, sides and inside edge), the mat throws the ball back up
     function trampBall(b, BR, py) {
       var T0 = LB_TRAMP; if (!T0 || b.y > T0.y + 0.6) return;
       var dx = b.x - T0.x, dz = b.z - T0.z, rr = Math.hypot(dx, dz); if (rr > T0.ro + BR || rr < 1e-4) return;
-      if (rr < T0.r && b.y < T0.y + BR && py >= T0.y + 0.08 && b.vy < 0) { b.y = T0.y + BR; b.vy = Math.min(9, -b.vy * 1.05 + 1); T0.dip = Math.max(T0.dip, 0.3); }
+      if (rr < T0.r && b.y < T0.y + BR && py >= T0.y + 0.08 && b.vy < 0) { b.y = T0.y + BR; b.vy = Math.min(9, -b.vy * 1.05 + 1); cueAt("spring",b.x,b.z,Math.min(.73,b.vy*.095),1.22); T0.dip = Math.max(T0.dip, 0.3); }
       var qx = rr - (T0.ro - 0.13), qy = b.y - T0.y, d = Math.hypot(qx, qy); if (d < 1e-4) return;
       var nx = qx / d, ny = qy / d, lim = BR + 0.13 * 0.091 / Math.hypot(0.091 * nx, 0.13 * ny); if (d >= lim) return;   /* the ring is 26 cm wide and 18 cm high */
       var ux = dx / rr, uz = dz / rr, vn = (b.vx * ux + b.vz * uz) * nx + b.vy * ny; b.x += ux * nx * (lim - d); b.z += uz * nx * (lim - d); b.y += ny * (lim - d);
@@ -16621,6 +16627,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       for (var s = 0; s < steps; s++) {
         var py = B.y; B.vy -= 9.8 * h; B.x += B.vx * h; B.y += B.vy * h; B.z += B.vz * h;
         if (B.y < BR) { B.y = BR; if (B.vy < 0) { B.vy = -B.vy * 0.62; if (Math.abs(B.vy) > 1.2 && (LOB3.bounceT || 0) < performance.now() - 120) { LOB3.bounceT = performance.now(); cueAt("ball",B.x,B.z,Math.min(1,.29+B.vy*.14)); } } B.vx *= 0.985; B.vz *= 0.985; }
+        if ((B.x < LOB3.x0 || B.x > LOB3.x1) && Math.abs(B.vx)>1.2) cueAt("ball",B.x,B.z,Math.min(.8,Math.abs(B.vx)*.13),.89);
+        if ((B.z < LOB3.z0 || B.z > LOB3.z1) && Math.abs(B.vz)>1.2) cueAt("ball",B.x,B.z,Math.min(.8,Math.abs(B.vz)*.13),.89);
         if (B.x < LOB3.x0) { B.x = LOB3.x0; B.vx = Math.abs(B.vx) * 0.5; } if (B.x > LOB3.x1) { B.x = LOB3.x1; B.vx = -Math.abs(B.vx) * 0.5; } if (B.z < LOB3.z0) { B.z = LOB3.z0; B.vz = Math.abs(B.vz) * 0.5; } if (B.z > LOB3.z1) { B.z = LOB3.z1; B.vz = -Math.abs(B.vz) * 0.5; }
         for (var ci = 0; ci < LOB3.cols.length; ci++) { var cc = LOB3.cols[ci]; if (B.y - BR > (cc.h || 1.2)) continue; var cdx = B.x - cc.x, cdz = B.z - cc.z, cdd = Math.hypot(cdx, cdz), cr2 = cc.r + 0.1; if (cdd < cr2 && cdd > 1e-4) { var nx3 = cdx / cdd, nz3 = cdz / cdd, vn3 = B.vx * nx3 + B.vz * nz3; B.x = cc.x + nx3 * cr2; B.z = cc.z + nz3 * cr2; if (vn3 < 0) { if (vn3 < -1.6) cueAt("bonk",B.x,B.z,Math.min(.84,-vn3*.15)); B.vx -= 1.6 * vn3 * nx3; B.vz -= 1.6 * vn3 * nz3; } } }   /* v249b: the ball bounces off everything (it went through) */
         lbHitBodies(B, B.relT && nowB - B.relT < 250 ? me : null, lbBonk);   /* v272: people */
@@ -20222,7 +20230,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         bub.innerHTML = '<span class="who">TONY<span class="dbt' + (debtLeft() > 0 ? " on" : "") + '">' + dbtText() + '</span></span><span class="tx"></span>'; var el = bub.lastChild; typing = true; skip = false; if (S.dealer) S.dealer.talk = true; // Tony talks with his hands
         for (var i = 1; i <= t.length; i++) {
           if (skip) i = t.length; el.textContent = t.slice(0, i);
-          if (i % 3 === 0 && t.charAt(i - 1) !== " ") tone(105 + Math.random() * 45, 0.045, 0, "square", 0.035);
+          if (i % 3 === 0 && t.charAt(i - 1) !== " ") playCue("talk");
           await sleep(22); chk();
         }
         typing = false; if (S.dealer) S.dealer.talk = false;
@@ -21019,7 +21027,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function prBuy(id) {
     if (!TEAM || !TEAM.got) return; pkLoad(); var pr = prPrice(id);
     if (teamTotal() - pr < 1000) { btoast(L("אין מספיק כסף בקופה.", "Not enough money in the pot."), false); return; }
-    casApply(-pr, "prank"); PK[id] = (PK[id] || 0) + 1; pkSave(); sfx("chip");
+    casApply(-pr, "prank"); PK[id] = (PK[id] || 0) + 1; pkSave(); playCue("pick",.88);
     prSend("buy", "", id, pr);
     if (window.CHAT) CHAT.say("😈 " + L("קניתם ", "You bought ") + PRK_BY[id].e + " " + L(PRK_BY[id].n, prEn(id)) + L(" בכסף של כולם: ", " with everyone's money: ") + money(pr), "bad");
   }
@@ -21289,16 +21297,16 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var k = shopAimIx(); SHOP.aim = k;
     if (k < 0) { btoast(L("כוונו את מרכז המסך לחפץ על הדלפק ולחצו E.", "Aim the center of the screen at a good on the counter and press E."), false); return; }
     var g = shopGood(k), who = shopSold()[k], it = SHOP.goods[k]; if (!g) return;
-    if (who != null) { btoast(L("את זה כבר קנה/תה ", "Already bought by ") + (doc ? nameOf(doc, who) : "") + L(". סחורה חדשה בשלב הבא!", ". New goods next stage!"), false); return; }
-    if (g.full) { btoast(L("יש לכם כבר את המקסימום מהחפץ הזה.", "You already have the maximum of this item."), false); return; }
+    if (who != null) { playCue("deny",.82); btoast(L("את זה כבר קנה/תה ", "Already bought by ") + (doc ? nameOf(doc, who) : "") + L(". סחורה חדשה בשלב הבא!", ". New goods next stage!"), false); return; }
+    if (g.full) { playCue("deny",.82); btoast(L("יש לכם כבר את המקסימום מהחפץ הזה.", "You already have the maximum of this item."), false); return; }
     if (it.t === "f") {   // v247: the free gift
       var nxf = storyCopy(); nxf.tk = (nxf.tk || 0) + 3; storyCommit(nxf); shopMark(k); sfx("win"); btoast("🎟️ " + L("קיבלתם 3 כרטיסי מזל בחינם!", "You got 3 free lucky tickets!"), true);
     } else if (it.t === "p") {
       if (!TEAM || !TEAM.got) return;
-      if (!g.can) { btoast(L("אין מספיק כסף בקופה.", "Not enough money in the pot."), false); return; }
+      if (!g.can) { playCue("deny",.82); btoast(L("אין מספיק כסף בקופה.", "Not enough money in the pot."), false); return; }
       prBuy(it.id); shopMark(k); btoast(g.e + " " + L("קניתם! הוא בכיס שלכם – מקש ", "Bought! It's in your pocket – key ") + PRK_BY[it.id].key, true);
     } else {
-      if (!g.can) { btoast(L("אין מספיק כרטיסי מזל 🎟️ (צריך ", "Not enough lucky tickets 🎟️ (need ") + g.pr + ").", false); return; }
+      if (!g.can) { playCue("deny",.82); btoast(L("אין מספיק כרטיסי מזל 🎟️ (צריך ", "Not enough lucky tickets 🎟️ (need ") + g.pr + ").", false); return; }
       if (!storyBuy(it.id)) return; shopMark(k);
     }
     try { var s = SHOP.ms[k] && SHOP.ms[k].s; if (s && SHOP.built) sparks(SHOP.built.g, s.hx, s.y + 0.35, s.hz, 22, "pw", "o", 1.2, 900, 2.2, 0.1); } catch (e) { }
@@ -22431,7 +22439,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       var win = Math.round(S.bet * mult); S.win = win; S.busy = false;
       if (S.remote) { S.remote = false; S.win = 0; if (mult > 0) { S.winLine = true; S.flash = 1; S.coinN = Math.min(60, Math.round(6 + Math.min(mult, 120) * 0.5)); S.coinT = performance.now(); setTimeout(function () { S.winLine = false; }, 3200); } drawInfo(); return; }
       if (win > 0) { casApply(win); if (S.wasFree) S.freeWin = (S.freeWin || 0) + win; S.winLine = true; S.flash = 1; var big = mult >= 35; hudMsg((win > S.bet ? "זכיתם " + money(win - S.bet) + "! 🎉" : "הימור חוזר"), "win"); var sstk = S.wasFree ? 0 : S.bet; if (win > sstk) winFx(win - sstk, S.bet, "slot"); S.coinN = Math.min(110, Math.round(8 + Math.min(mult, 120) * 0.9)); S.coinT = performance.now(); setTimeout(function () { S.winLine = false; }, 3200); }
-      else { hudMsg("לא הפעם – נסו שוב!", "lose"); tone(220, 0.25, 0, "sawtooth", 0.07); tone(165, 0.3, 0.15, "sawtooth", 0.07); if (!S.wasFree) luckLoss(S.bet, S.bet, "slot"); }
+      else { hudMsg("לא הפעם – נסו שוב!", "lose"); playCue("miss",.85); if (!S.wasFree) luckLoss(S.bet, S.bet, "slot"); }
       drawInfo(); if (S.free > 0) setTimeout(function () { if (S.alive && !S.busy && S.free > 0) spin(); }, 1400); else if (S.freeWin > 0) { var fw = S.freeWin; S.freeWin = 0; hudMsg("בונוס הסתיים: " + money(fw), "win"); }
     }
     // input: real clicks on the 3D buttons + keyboard
@@ -22664,7 +22672,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   }
   function whSpin(K) {
     var W = K.W, sec = Math.PI / 12, idx, tgt, phi0, d;
-    if (!K.free) { if (casBal < K.chip) { K.hud("אין מספיק כסף להימור הזה – הקלידו סכום קטן יותר.", "lose"); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime + 0.005, 300, 190, 0.08, 0.22, "triangle"); } catch (e) { } return; } casApply(-K.chip); K.bets = { s: K.chip }; }
+    if (!K.free) { if (casBal < K.chip) { K.hud("אין מספיק כסף להימור הזה – הקלידו סכום קטן יותר.", "lose"); playCue("deny"); return; } casApply(-K.chip); K.bets = { s: K.chip }; }
     K.free = false; K.spinning = true; K.flashKey = null;
     idx = Math.floor(Math.random() * 24); K.idx = idx; tgt = idx * sec + (Math.random() - 0.5) * sec * 0.7;
     phi0 = W.m.rotation.z; d = (tgt - phi0) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; d += Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
@@ -23685,7 +23693,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         var bxp = (b.st.k - b.R / 2) * L.SX; sparks(tg, bxp, BY + 0.05, ZP + 0.02, net > 0 ? 16 : 6, "pw", net > 0 ? "p" : "o", net > 0 ? 0.8 : 0.35, 700, 2.2, 0.06);
         floatText(tg, plkFmt(mult), bxp, BY + 0.3, ZB + DEP + 0.03, net > 0 ? "#ffd23f" : "#ff9aa8", 0.16);
         if (net > 0) { S.pop("+" + net.toLocaleString(), plkFmt(mult) + " WIN", "win"); if (mult >= 3) winFx(net, b.bet, "plinko"); else { pling(1320, 0.1); STREAK.l = []; } }
-        else if (net < 0) { luckLoss(b.bet, -net, "plinko"); S.pop(net.toLocaleString(), plkFmt(mult), "lose"); tone(260, 0.12, 0, "triangle", 0.06); }
+        else if (net < 0) { luckLoss(b.bet, -net, "plinko"); S.pop(net.toLocaleString(), plkFmt(mult), "lose"); playCue("miss",.57,1.16); }
         else S.pop("0", "1x · BET BACK");
         info();
       }
@@ -23694,7 +23702,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
         flying.slice().forEach(function (b) {
           b.acc += dt; hits.length = 0; while (b.acc >= PLK_DT && !b.st.done) { b.acc -= PLK_DT; plkStep(L, b.st, hits); }
           hits.forEach(hitPeg); b.o.position.set(b.st.x, b.st.y, ZP); b.o.rotation.z -= b.st.vx * dt / L.rb; b.sh.position.set(b.st.x - L.rb * 0.8, b.st.y - L.rb * 1.1, ZB + 0.003);
-          if (b.st.done) { tone(140, 0.08, 0, "sine", 0.08); settle(b); var o = b.o, sh = b.sh; setTimeout(function () { tg.remove(o); tg.remove(sh); }, 500); }
+          if (b.st.done) { playCue("pocket",.73,1.14); settle(b); var o = b.o, sh = b.sh; setTimeout(function () { tg.remove(o); tg.remove(sh); }, 500); }
         });
         pegs.forEach(function (p) { if (!p.hit) return; var k = Math.max(0, 1 - (now - p.hit) / 420); dm.position.set(p.x, p.y, ZP); dm.scale.setScalar(1 + k * 0.7); dm.updateMatrix(); caps.setMatrixAt(p.n, dm.matrix); caps.setColorAt(p.n, ci.setRGB(1, 1 - k * 0.25, 1 - k * 0.05).lerp(new T.Color(0xff6ad0), k * 0.7)); if (k <= 0) p.hit = 0; dirty = true; });
         if (dirty) { caps.instanceMatrix.needsUpdate = true; if (caps.instanceColor) caps.instanceColor.needsUpdate = true; }
@@ -24154,8 +24162,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     function tap(el, fn) { el.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); el.addEventListener("click", fn); }
     ["🔀 אוטומטי"].concat(SONGS.map(function (sg) { return "♪ " + sg.name + " · " + sg.tag; })).forEach(function (t, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; tap(b, function () { musicPick(i); }); list.appendChild(b); });
     pn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-    $("musBtn").addEventListener("pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); pn.hidden = !pn.hidden; kickAudio(); musicUi(); });
-    $("musBtn").addEventListener("click", function (e) { if (e.detail === 0) { pn.hidden = !pn.hidden; kickAudio(); musicUi(); } });
+    $("musBtn").addEventListener("pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); pn.hidden = !pn.hidden; kickAudio(); playCue(pn.hidden ? "back" : "next"); musicUi(); });
+    $("musBtn").addEventListener("click", function (e) { if (e.detail === 0) { pn.hidden = !pn.hidden; kickAudio(); playCue(pn.hidden ? "back" : "next"); musicUi(); } });
     tap($("mpPrev"), function () { btoast("♪ " + musicNextTrack(-1), true); });
     tap($("mpNext"), function () { btoast("♪ " + musicNextTrack(1), true); });
     tap($("mpOn"), function () { settings.musicOn = !settings.musicOn; saveSettings(); kickAudio(); applyVolumes(); $("mpOn").textContent = settings.musicOn ? "⏸" : "▶"; var mo = $("sMusicOn"); if (mo) mo.checked = settings.musicOn; });
@@ -24610,6 +24618,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     }
     function sleepOutput() { if (!keepAlive) return; try { keepAlive.src.stop(); keepAlive.src.disconnect(); keepAlive.g.disconnect(); } catch (e) { /* already stopped */ } keepAlive = null; }
     function uiHover() {
+    if (document.hidden) return;
     var n = performance.now(); if (n - lastHov < 44) return; lastHov = n;
       if (muted || settings.sfx <= 0 || !ensureAudio()) return;
       if (audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (e) { /* needs a click first */ } }
@@ -24621,7 +24630,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
   var ITEM = "button, summary, [role=tab], [role=button], input[type=checkbox], input[type=radio]";
   function itemOf(t) {
     var el = t && t.closest ? t.closest(ITEM) : null;
-    if (!el || el.disabled || el.closest('[aria-disabled=true], [hidden], #viewBtn, #kpgrid, #tg, #wc, #barPick')) return null;
+    if (!el || el.disabled || el.closest('[aria-disabled=true], [hidden], #viewBtn, #musBtn, #hb, #kpgrid, #tg, #wc, #barPick')) return null;
     return el;
   }
     var hovEl = null;   // the item the mouse is on now: a pop plays each time this changes to a new item
@@ -24638,8 +24647,9 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var el=itemOf(e.target); if (!el) return;
     // Settings and pause also open from Esc. Their actual transitions own the cue.
     if (/^(mmSet|charBtn|settingsBtn|pzSet|pzChar|pzResume|setClose2?|setLeave)$/.test(el.id)) return;
-    if (el.matches("#secretOv .buy, #secretOv .sc-x, #storyPopGo")) return;
-    if (/close|back|cancel|^pzMenu$/i.test(el.id)) playCue("back");
+    if (el.matches("#secretOv .buy, #secretOv .sc-x, #storyPopGo, #tpCards button")) return;
+    if (el.dataset.pk!=null || el.dataset.pq!=null) padClick(el.dataset.pq!=null);
+    else if (/close|back|cancel|^pzMenu$/i.test(el.id)) playCue("back");
     else if (el.matches("[role=tab], [data-tab], [data-ct], .mmi:not(.small), .pz-go, #pzRules, #pzLb, #create, #join, #fsChip")) uiSelect(true);
     else if (el.matches("input, summary, [aria-pressed], .sw button, [data-lang-toggle]")) playCue("switch",1,(el.checked || el.getAttribute("aria-pressed")==="false") ? 1.08 : .91);
     else uiSelect(false);
@@ -24664,7 +24674,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     function mrLinkSync() { $("mrLink").disabled = $("create").disabled; } new MutationObserver(mrLinkSync).observe($("create"), { attributes: true, attributeFilter: ["disabled"] }); mrLinkSync();
     $("mmRules").addEventListener("click", function () { $("rulesov").hidden = false; $("rulesClose").focus(); });
     $("rulesClose").addEventListener("click", function () { $("rulesov").hidden = true; });
-    $("rulesov").addEventListener("click", function (e) { if (e.target === $("rulesov")) $("rulesov").hidden = true; });
+    $("rulesov").addEventListener("click", function (e) { if (e.target === $("rulesov")) { playCue("back"); $("rulesov").hidden = true; } });
     $("mmSet").addEventListener("click", function () { openSettings(); });
     var mm = $("mmMute");
     function syncMute() { mm.textContent = els.mute.textContent; mm.setAttribute("aria-pressed", els.mute.getAttribute("aria-pressed") || "false"); }
@@ -24674,7 +24684,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     window.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || e.repeat) return;
       var o = ["rulesov", "frov", "lbov", "mmRoom"].filter(function (id) { return !$(id).hidden; })[0];
-      if (o) { $(o).hidden = true; e.stopImmediatePropagation(); }
+      if (o) { playCue("back"); $(o).hidden = true; e.stopImmediatePropagation(); }
     }, true);
     // arrow keys walk the menu
     $("lobby").addEventListener("keydown", function (e) {
