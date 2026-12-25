@@ -4614,24 +4614,195 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     musicBus.gain.value = muted || !settings.musicOn ? 0 : settings.music * 0.55;   // v203: a bit softer
     musicSync();
   }
-  function tone(freq, dur, when, type, vol) {
-    if (muted || settings.sfx <= 0) return;
+  // Effects are short, original one-shots. Bake a gesture once, then replay it
+  // with one source, even when it contains several little contacts or droplets.
+  var FX_HZ = 24000, fxClips = Object.create(null), fxTimes = new WeakMap();
+  function fxPaint(name) {
+    var samples = new Float32Array(FX_HZ), end = 0, seed = 113777;
+    for (var j=0; j<name.length; j++) seed = Math.imul(seed ^ name.charCodeAt(j), 16777619);
+    // Start and length in ms, start/end frequency in Hz, relative weight,
+    // rise time in ms. Rounded pitch drops give impacts a soft, springy body.
+    function layer(noise, at, ms, a, b, weight, rise) {
+      var start = at*24, len = ms*24, attack = (rise || 4)*24, phase = 0, lo = 0, hi = 0, smooth = 0;
+      end = Math.max(end, start+len);
+      var pa = 2*Math.PI/FX_HZ;
+      for (var i=0; i<len; i++) {
+        var u=i/len, tail=1-u, freq=b+(a-b)*tail*(a>b && !noise ? tail*tail : 1);
+        var v=i<attack ? i/attack : 1, env=v*v*(3-2*v)*tail*tail;
+        if (noise) {
+          // Two moving, gentle low passes. Their difference makes a brush
+          // sound without a hiss at the top or rumble under the impact.
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          var x=seed/2147483648-1, alpha=freq*pa/(1+freq*pa);
+          lo+=alpha*(x-lo); hi+=alpha*.38*(lo-hi);
+          var band=lo-hi;
+          smooth+=alpha*(band-smooth);
+          samples[start+i]+=weight*env*smooth*4;
+        } else {
+          phase+=freq*pa;
+          samples[start+i]+=weight*env*(Math.sin(phase)+.095*tail*Math.sin(2*phase));
+        }
+      }
+    }
+    function p(at,ms,a,b,w,rise) { layer(false,at,ms,a,b,w,rise); }
+    function n(at,ms,a,b,w,rise) { layer(true,at,ms,a,b,w,rise); }
+    function tick(at,f,w) { p(at,60,f,f*.69,w,3); n(at,36,1650,900,w*.42,2); }
+    function drop(at,f,w) { p(at,93,f,f*1.72,w,7); p(at+4,54,f*1.92,f*2.35,.17*w,4); }
+    switch (name) {
+      // Small UI sounds leave room for the result of the action.
+      case "hover": drop(0,338,1); break;
+      case "select": tick(0,486,.84); drop(18,432,.56); break;
+      case "next": n(0,166,620,1670,.32,34); p(5,107,330,480,.9,9); drop(54,463,.64); break;
+      case "back": n(0,154,1400,500,.36,23); p(0,102,577,410,.84,9); tick(58,334,.47); break;
+      case "switch": tick(0,625,.96); tick(41,376,.51); break;
+      case "press": p(0,84,344,163,1); tick(0,754,.42); tick(98,572,.27); break;
+      case "key": tick(0,587,1); p(0,72,314,202,.67); p(68,45,724,605,.23); break;
+      case "slam": n(0,118,1000,280,.69); p(0,194,184,88,1); tick(4,514,.48); tick(116,297,.32); break;
+      case "pick": n(0,116,710,1540,.55,15); p(0,109,339,465,.94,7); drop(45,500,.62); break;
+      case "put": n(0,106,1350,550,.64,11); p(7,115,259,133,.95,6); tick(36,458,.4); break;
+      case "lock": tick(0,510,1); tick(58,312,.83); p(71,196,662,657,.42,11); break;
+      case "clock": tick(0,705,.95); p(0,91,399,311,.67); break;
+      case "deny": p(0,135,324,215,.94,7); p(88,152,259,171,.78,8); break;
+      case "miss": p(0,222,350,236,.85,14); p(140,278,252,151,.8,15); n(149,179,650,270,.19,26); break;
+      case "spring": p(0,144,162,433,1,8); p(89,185,464,247,.48,18); n(0,104,550,1200,.3,9); break;
+      case "jump": p(0,94,168,245,.7,6); n(7,185,472,1490,.85,29); p(29,138,303,521,.4,14); break;
+      case "land": p(0,160,167,88,1,6); n(0,131,785,311,.58,8); p(38,109,225,132,.31); break;
+      case "sit": n(0,133,840,352,.64,17); p(41,129,182,120,.88,9); break;
+      case "catch": n(0,94,1140,460,.61); p(0,103,244,147,.86); tick(24,437,.35); break;
+      case "ball": p(0,144,212,106,1,5); p(2,76,418,262,.36); n(0,57,1220,473,.66); break;
+      case "rim": tick(0,572,.92); p(0,138,809,764,.45); p(3,93,1131,1037,.13); break;
+      case "net": n(0,208,1520,554,.85,24); drop(39,386,.52); drop(103,515,.5); break;
+      case "bonk": p(0,133,238,109,1); p(23,91,342,463,.28); n(0,81,520,290,.52); break;
+      // Table and cabinet sounds. The short brush goes with cards, a pair
+      // of round knocks goes with the hard controls.
+      case "slideCard": n(0,114,530,1850,.89,22); tick(64,443,.32); break;
+      case "placeCard": n(0,69,1630,630,.83); p(0,85,313,168,.84); break;
+      case "shuffleCard": for(j=0;j<7;j++) n(j*35,72,830+j*116,560,.82,j%2?7:4); tick(225,326,.45); break;
+      case "dice": for(j=0;j<5;j++) tick(j*39+j*j*6, [537,323,625,406,497][j],1-.14*j); break;
+      case "tick": tick(0,785,.87); p(0,63,326,247,.66); break;
+      case "wheel": tick(0,602,.72); p(2,72,271,211,.82); break;
+      case "lever": tick(0,512,.65); n(11,274,1300,365,.68,49); p(36,212,289,146,.48,21); p(240,118,197,104,.89); tick(245,492,.43); break;
+      case "reel": n(0,54,795,422,.68); p(0,45,362,255,.84); break;
+      case "stop": tick(0,482,.56); p(0,122,214,114,.96); tick(54,636,.26); break;
+      case "coin": p(0,116,883,878,.83); p(3,82,1318,1293,.31); tick(0,480,.51); break;
+      case "clack": tick(0,863,.68); p(0,83,365,271,.78); break;
+      case "pocket": p(0,119,327,166,.67); p(67,136,157,96,1); n(10,106,965,450,.41); break;
+      case "drink": p(0,139,708,678,.67); p(4,91,1080,1002,.26); tick(0,393,.92); break;
+      case "pour": n(0,175,912,472,.57,22); drop(18,327,.7); drop(78,486,.43); break;
+      case "sip": n(0,178,728,1110,.49,25); drop(13,287,.75); p(87,155,345,166,.86,10); break;
+      case "glass": n(0,142,1530,476,.87); tick(0,596,.81); p(2,144,1040,977,.52); p(10,117,1468,1370,.35);
+        p(47,97,1241,1150,.31); drop(74,432,.49); drop(126,319,.4); tick(195,761,.19); break;
+      case "crack": tick(0,385,.98); n(3,114,1467,503,.85); tick(37,727,.58); tick(86,554,.48); tick(143,795,.34); break;
+      // Inventory, smoke, fireworks and bubbles.
+      case "draw": n(0,129,418,1327,.75,19); tick(71,472,.53); break;
+      case "pack": n(0,109,1580,870,.85,8); tick(0,368,.7); tick(67,491,.56); break;
+      case "slide": n(0,154,657,1760,1,39); p(61,72,434,589,.14); break;
+      case "flick": tick(0,831,.82); tick(39,539,.65); n(41,149,1670,420,.92,9); p(57,116,256,151,.46); break;
+      case "puff": n(0,267,609,1200,.77,62); n(117,213,946,515,.6,53); break;
+      case "exhale": n(0,431,834,293,.9,96); n(72,295,1349,516,.23,62); break;
+      case "fuse": n(0,103,1610,847,.88,12); n(36,41,1960,1180,.69); tick(14,967,.16); break;
+      case "pin": tick(0,562,.58); p(35,142,913,884,.57); p(45,92,1346,1252,.26); n(15,90,870,1540,.48); break;
+      case "throw": n(0,198,445,1490,.83,42); n(58,142,1350,559,.63,26); p(12,142,224,418,.34,25); break;
+      case "tok": tick(0,442,.71); p(0,120,196,109,.99); n(3,85,930,410,.6); break;
+      case "up": n(0,591,431,1870,1,64); p(12,624,261,940,.45,56); p(0,100,191,136,.74); break;
+      case "boom": n(0,271,1332,246,.83,6); p(0,323,195,75,1,8); p(20,223,271,114,.39,13);
+        for(j=0;j<5;j++) drop(127+j*56, [521,702,443,618,375][j],.24-.029*j); break;
+      case "smoke": p(0,194,198,94,1); n(0,204,900,368,.7,8); n(51,574,1310,338,.67,76); n(180,427,681,290,.4,94); break;
+      case "bang": tick(0,688,.63); n(0,178,1780,523,.79,5); p(0,234,246,92,.93,6);
+        p(26,201,784,650,.27,14); p(50,179,1047,882,.13,18); break;
+      case "bomb": p(0,366,158,69,1,8); n(0,298,1026,219,.98,8); p(15,179,312,109,.36); tick(127,381,.27); n(148,211,621,290,.38,18); break;
+      case "bub": drop(0,389,.9); drop(42,537,.41); break;
+      case "pop": p(0,65,713,352,.9,3); n(0,33,1423,613,.68,2); break;
+      default: return null;
+    }
+    // Balance the strongest 40 ms, then cap the peak. Fade both endpoints
+    // and leave headroom for several sources reaching the listener together.
+    var low=0, dc=0, sum=0, loudest=0, peak=0;
+    for (var i=0; i<end; i++) {
+      low+=.49*(samples[i]-low); dc+=.011*(low-dc);
+      var v=(low-dc)*Math.min(1,i/36,(end-1-i)/144);
+      samples[i]=v; peak=Math.max(peak,Math.abs(v)); sum+=v*v;
+      if (i>=960) sum-=samples[i-960]*samples[i-960];
+      loudest=Math.max(loudest,sum);
+    }
+    var trim=Math.min(1/Math.max(.001,peak),.34*Math.sqrt(960/Math.max(.001,loudest)));
+    for (i=0; i<end; i++) samples[i]*=trim;
+    return samples.subarray(0,end);
+  }
+  // Peak gain, minimum interval in ms, pitch variation. Throttle per source
+  // so a distant machine cannot swallow the player's own click.
+  var fxMix = {
+    hover:[.026,43,.034], select:[.044,38,.021], next:[.046,95,.013], back:[.041,95,.014], switch:[.038,46,.025],
+    press:[.052,35,.036], key:[.040,25,.038], slam:[.087,130,.021], pick:[.051,48,.038], put:[.056,52,.05],
+    lock:[.053,115,.015], clock:[.034,90,0], deny:[.048,170,.015], miss:[.051,195,.016],
+    spring:[.051,74,.04], jump:[.038,95,.045], land:[.034,110,.04], sit:[.032,120,.054],
+    catch:[.046,80,.043], ball:[.051,68,.048], rim:[.044,85,.051], net:[.049,150,.02], bonk:[.055,87,.06],
+    slideCard:[.029,55,.06], placeCard:[.033,58,.05], shuffleCard:[.03,300,.045], dice:[.038,176,.042],
+    tick:[.034,46,.061], wheel:[.029,40,.038], lever:[.055,240,.024], reel:[.019,57,.06], stop:[.053,61,.022],
+    coin:[.019,72,.08], clack:[.043,34,.058], pocket:[.053,64,.042], drink:[.044,84,.045], pour:[.024,114,.065],
+    sip:[.046,99,.037], glass:[.078,82,.043], crack:[.052,96,.032], draw:[.035,87,.04], pack:[.031,79,.045],
+    slide:[.029,62,.04], flick:[.043,108,.045], puff:[.023,137,.055], exhale:[.019,251,.047], fuse:[.017,93,.13],
+    pin:[.041,135,.042], throw:[.049,79,.05], tok:[.052,77,.08], up:[.061,203,.049],
+    boom:[.105,110,.048], smoke:[.076,109,.054], bang:[.081,160,.046], bomb:[.096,130,.048],
+    bub:[.026,86,.16], pop:[.023,68,.15]
+  };
+  function playCue(name, level, pitch, delay) {
     try {
-      if (!ensureAudio()) return;
-      var t0 = audioCtx.currentTime + (when || 0);
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type || "triangle"; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.14, t0 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(sfxOut());
-      o.start(t0); o.stop(t0 + dur + 0.05);
-      // v215: every beep gets body: a quiet bell-like partner an octave up and a warm one a little detuned, so it no longer sounds like a lone buzzer
-      var o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain(), d2 = Math.max(0.03, dur * 0.6), v2 = (vol || 0.14) * 0.16;
-      o2.type = "sine"; o2.frequency.value = freq * 2; g2.gain.setValueAtTime(0.0001, t0); g2.gain.exponentialRampToValueAtTime(v2, t0 + 0.006); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d2);
-      o2.connect(g2); g2.connect(sfxOut()); o2.start(t0); o2.stop(t0 + d2 + 0.05);
-      if (dur >= 0.1) { var o3 = audioCtx.createOscillator(), g3 = audioCtx.createGain(); o3.type = "sine"; o3.frequency.value = freq * 1.004; g3.gain.setValueAtTime(0.0001, t0); g3.gain.exponentialRampToValueAtTime((vol || 0.14) * 0.3, t0 + 0.03); g3.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 1.15); o3.connect(g3); g3.connect(sfxOut()); o3.start(t0); o3.stop(t0 + dur * 1.15 + 0.05); }
-    } catch (e) { /* sound is optional */ }
+      var spec=fxMix[name];
+      if (!spec || muted || settings.sfx<=0 || level===0 || document.hidden || !ensureAudio()) return;
+      if (audioCtx.state!=="running" && audioCtx.state!=="suspended") return;
+      var out=sfxOut(), stamps=fxTimes.get(out);
+      if (!stamps) { stamps=Object.create(null); fxTimes.set(out,stamps); }
+      var time=audioCtx.currentTime, since=time-(stamps[name]==null ? -1 : stamps[name]);
+      if (since*1000<spec[1]) return;
+      stamps[name]=time;
+      var buf=fxClips[name];
+      if (!buf) {
+        var data=fxPaint(name); if (!data) return;
+        buf=audioCtx.createBuffer(1,data.length,FX_HZ);
+        buf.getChannelData(0).set(data); fxClips[name]=buf;
+      }
+      var source=audioCtx.createBufferSource(), gain=audioCtx.createGain();
+      source.buffer=buf;
+      source.playbackRate.value=clamp((pitch||1)*(1+spec[2]*(Math.random()*2-1)),.67,1.55);
+      gain.gain.value=spec[0]*clamp(level==null?1:level,0,1.18)*(since<.126 ? .77:1);
+      source.connect(gain); gain.connect(out);
+      source.start(audioCtx.currentTime+.003+(delay||0));
+    } catch (e) { /* A missing audio device never blocks input. */ }
+  }
+  function cueAt(name,x,z,level,pitch) {
+    if (muted || settings.sfx<=0 || document.hidden) return;
+    if (x==null || z==null || !me) { playCue(name,level,pitch); return; }
+    if (Math.hypot(x-me.x,z-me.z)>=42) return;
+    // A bounded set of positions per effect, including simultaneous throws.
+    var key="cue:"+name+":"+((Math.floor(x/3)*31+Math.floor(z/3))&15);
+    try { spatWith(key,x,z,function(){ playCue(name,level,pitch); }); } catch (e) {}
+  }
+  // Shared voice for the existing timed alerts and reward cues. Keep pitch
+  // relationships in the midrange and fold very bright beeps into a softer register.
+  function fxVoice(t, from, to, vol, dur, body) {
+    if (muted || settings.sfx<=0 || document.hidden || !audioCtx || !(vol>0)) return;
+    function hz(f) { return f<900 ? Math.max(72,f) : 900+650*(1-Math.exp(-(f-900)/820)); }
+    var a=hz(from), b=hz(to), len=clamp(dur,.042,2.5), start=Math.max(t,audioCtx.currentTime+.002);
+    var v=Math.min(.085,vol*.63)*(a>880 ? .74:1);
+    function partial(ratio,gain,span) {
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain(), atk=Math.min(.018,span*.14);
+      o.type="sine"; o.frequency.setValueAtTime(a*ratio,start);
+      o.frequency.exponentialRampToValueAtTime(b*ratio,start+span*.68);
+      g.gain.setValueAtTime(0,start);
+      g.gain.linearRampToValueAtTime(gain,start+atk);
+      g.gain.exponentialRampToValueAtTime(Math.max(.00001,gain*.34),start+span*.34);
+      g.gain.exponentialRampToValueAtTime(.00001,start+span);
+      g.gain.linearRampToValueAtTime(0,start+span+.006);
+      o.connect(g); g.connect(sfxOut()); o.start(start); o.stop(start+span+.01);
+    }
+    partial(1,v,len);
+    if (body && a<1040 && dur>=.065) partial(2,v*.135,len*.6);
+  }
+  function tone(freq,dur,when,type,vol) {
+    if (muted || settings.sfx<=0 || !ensureAudio()) return;
+    if (type==="sawtooth" && freq===200) { playCue("deny",.85); return; }
+    try { fxVoice(audioCtx.currentTime+(when||0),freq*1.012,freq,vol==null ? .117:vol,dur,type!=="sine"); } catch(e) {}
   }
   // ---------- music engine: original procedural songs (chords, a bass line, drums and a real melody) scheduled sample-accurately, with a track switcher; there is no noise bed any more ----------
   var MX = { ctx: null, inp: null, comp: null, send: null, rev: null, dsend: null, dly: null, noise: null };
@@ -4885,13 +5056,13 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   }
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, kickAudio, { passive: true }); });
   document.addEventListener("visibilitychange", function () { musicSync(); });
-  function soundPick() { tone(620, 0.07); tone(820, 0.07, 0.06); }
-  function soundDrop() { tone(180, 0.12, 0, "square", 0.1); tone(260, 0.08, 0.04); }
-  function soundLock() { tone(330, 0.18); tone(392, 0.25, 0.14); }
-  function soundGood() { tone(523, 0.16); tone(659, 0.16, 0.14); tone(784, 0.32, 0.28); }
-  function soundLoss() { tone(260, 0.25, 0, "sawtooth"); tone(196, 0.45, 0.22, "sawtooth"); }
-  function soundTick(n) { tone(n <= 2 ? 1040 : 880, 0.07, 0, "square", 0.07); }
-  function soundBuzz() { tone(150, 0.5, 0, "sawtooth", 0.16); tone(110, 0.6, 0.1, "sawtooth", 0.14); }
+  function soundPick() { playCue("pick"); }
+  function soundDrop() { playCue("put"); }
+  function soundLock() { playCue("lock"); }
+  function soundGood() { tone(523,.16); tone(659,.16,.115); tone(784,.31,.23); }
+  function soundLoss() { playCue("miss"); }
+  function soundTick(n) { playCue("clock",n<=2?1.1:.84,n<=2?1.17:1); }
+  function soundBuzz() { playCue("deny"); }
   function soundWin() { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, 0.26, i * 0.17); }); }
 
   // ---------- casino sounds: real-feeling clacks and swishes, plus a living hall (crowd murmur, far-off slot jingles, chips and dice) that plays only while you are inside the casino ----------
@@ -4936,17 +5107,8 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     s.buffer = c.b; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = c.k * G[1] * (vol || 1) * (0.88 + Math.random() * 0.12); s.connect(g); g.connect(SPAT || REC.bus); s.start(0, c.st); return true;
   }
   function sndChip() { }   // v296: chips make no sound (the user asked)
-  // Movement audio. The jump swish shares the game effects bus.
+  // Five soft contacts per gait and surface. Their variations stay quieter than the UI.
   var stepFoot = 0;
-  function stepNoise(t, f1, f2, q, lp, dur, vol, pan) {
-    var s = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), lo = audioCtx.createBiquadFilter(), g = audioCtx.createGain(), out = g, p;
-    s.buffer = ambBuf(); bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f1, t); bp.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    lo.type = "lowpass"; lo.frequency.value = lp; lo.Q.value = 0.5;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(bp); bp.connect(lo); lo.connect(g);
-    if (pan && audioCtx.createStereoPanner) { p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    out.connect(sfxOut()); s.start(t, Math.random() * 1.5, dur + 0.03);
-  }
   // Foot contact is sampled at the player's feet, independently of music and camera.
   function stepSurface(p) {
     if (p.inLobby) {
@@ -4982,10 +5144,10 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   };
   var STEP_HZ = 24000, stepBuffers = Object.create(null), stepLast = -1;
   function stepWave(surface, fast, variant) {
-    var m = STEP_MATERIAL[surface], rate = STEP_HZ, data = new Float32Array(5280);
+    var m = STEP_MATERIAL[surface] || STEP_MATERIAL.stone, rate = STEP_HZ, data = new Float32Array(5280);
     var seed = 70921 + variant * 8179 + m[1] * 31 + (fast ? 953 : 0);
     function rnd() { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed / 4294967296; }
-    var pitch = .944 + .112*rnd(), roll = (fast ? .019 : .042) + rnd()*.012;
+    var pitch = .963 + .074*rnd(), roll = (fast ? .019 : .042) + rnd()*.012;
     var length = m[5] * (fast ? .84 : 1) * (.94 + .12*rnd());
     // Excite short resonances with filtered noise. Each layer has a rounded attack
     // and a natural decay. No delayed copies or continuous sound sources.
@@ -5001,37 +5163,44 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
         x2=x1; x1=x; y2=y1; y1=y; tail*=fade; edge*=rise;
       }
     }
-    // Heel, tread compression, then the ball of the foot rolling off the floor.
-    band(m[0],1.28,.002,.004,.026*length,fast ? 1.53 : 1.15);
-    band(m[1],.87,.001,.0024,.013*length,m[3]);
-    band(m[2],.79,0,.002,.009*length,m[3]*.54);
-    band(m[0]*1.35,1.04,roll,.0045,.021*length,fast ? .63 : .74);
-    band(m[2]*.81,.69,roll-.005,.005,.021*length,m[4]*(fast ? .83 : 1));
+    // A cushioned heel rolls into the toe. A very short pitched component
+    // makes the shoe read on small speakers even at low volume.
+    var heel=m[0]*pitch, phase=0, span=Math.round(rate*.106*length);
+    for (var i=0; i<span; i++) {
+      var u=i/span, fall=1-u, edge=Math.min(1,i/(rate*.006));
+      phase+=2*Math.PI*heel*(.8+.73*fall*fall*fall)/rate;
+      data[i]+=edge*edge*fall*fall*fall*(Math.sin(phase)+.22*Math.sin(phase*2))*(fast ? .79 : .60);
+    }
+    band(m[0],1.48,.003,.005,.028*length,fast ? 1.13 : .9);
+    band(m[1],1.13,.002,.0038,.015*length,m[3]*.84);
+    band(m[2]*.86,1,0,.0032,.011*length,m[3]*.34);
+    band(m[0]*1.45,1.22,roll,.005,.022*length,fast ? .52 : .68);
+    band(m[2]*.76,.82,roll-.005,.006,.021*length,m[4]*(fast ? .62 : .82));
     if (surface === "wood") {
       band(224,6,.001,.002,.025,.67);
       band(477,4,roll,.002,.014,.39);
     } else if (surface === "metal") {
       band(327,12,.002,.0018,.031,.51);
-      band(784,18,.004,.002,.026,.36);
-      band(1321,16,roll,.002,.018,.17);
+      band(693,12,.004,.003,.026,.28);
+      band(1068,10,roll,.003,.018,.13);
     } else if (surface === "court") {
-      band(745+150*rnd(),4,roll+.004,.006,.014,fast ? .57 : .34);
+      band(535+120*rnd(),4,roll+.004,.006,.014,fast ? .57 : .34);
     } else if (surface === "marble") {
-      band(1240,3.3,.002,.0018,.012,.51);
+      band(1082,2.8,.002,.003,.014,.39);
     } else if (surface === "carpet") {
       band(480,.62,.012,.014,.038,.46);
     } else if (surface === "soil" || surface === "paving") {
       for (var j=0;j<(surface === "soil" ? 16 : 6);j++)
-        band(670+1310*rnd(),1.5,.006+rnd()*.086,.0013,.004+rnd()*.005,.18+rnd()*.19);
+        band(558+895*rnd(),1.5,.006+rnd()*.086,.0013,.004+rnd()*.005,.18+rnd()*.19);
     }
     // Round off bright transients, remove low rumble and match loudness across takes.
     var low=0, dc=0, energy=0, peak=0;
     for (var i=0;i<data.length;i++) {
-      low += .51*(data[i]-low); dc += .018*(low-dc);
+      low += .408*(data[i]-low); dc += .018*(low-dc);
       var sample = (low-dc)*Math.min(1,(data.length-1-i)/384);
       data[i]=sample; energy+=sample*sample; peak=Math.max(peak,Math.abs(sample));
     }
-    var trim = Math.min(.047/peak, .0068*Math.sqrt(rate*.11/energy))*m[6];
+    var trim = Math.min(.041/peak, .0063*Math.sqrt(rate*.11/energy))*m[6];
     for (var i=0;i<data.length;i++) data[i]*=trim;
     return data;
   }
@@ -5050,7 +5219,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     var s = audioCtx.createBufferSource(), g = audioCtx.createGain(), out = g;
     s.buffer=buf;
     s.playbackRate.value = (.968 + Math.random()*.064) * (landing ? .91 : 1 + .037*pace);
-    g.gain.value = (weight == null ? 1 : weight) * (1 + .24*pace) * (.94 + .12*Math.random());
+    g.gain.value = (weight == null ? 1 : weight) * (1 + .16*pace) * (.94 + .12*Math.random());
     s.connect(g);
     if (!landing && audioCtx.createStereoPanner) {
       var pan = audioCtx.createStereoPanner();
@@ -5060,7 +5229,9 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
     out.connect(sfxOut()); s.start();
   }
   function sndLand(p, imp) {
-    sndStep(stepSurface(p), 1, 1 + .46*Math.min(1,imp/9), true);
+    var strength=clamp(imp/9,0,1), floor=stepSurface(p);
+    sndStep(floor, 1, .88+.34*strength, true);
+    playCue("land",(.33+.47*strength)*(floor==="carpet" ? .72 : 1),1.06-.18*strength);
   }
   function stepTravel(p, moved, grounded, onTr) {
     // Same stride ratio as the existing hand swing, without changing camera or movement.
@@ -5075,7 +5246,7 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
       sndStep(stepSurface(p),p.run,level);
     }
   }
-  function sndJump(carpet) { if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return; stepNoise(audioCtx.currentTime, 520, 1500, 0.6, 2400, 0.22, 0.032, 0); }
+  function sndJump(carpet) { playCue("jump",carpet ? .79 : .92,carpet ? .96 : 1); }
 
   function sndCard() { if (rec("slide")) return; nburst(audioCtx.currentTime, 1500, 0.9, 0.09, 0.2, 5200); }
   // is the player inside the casino hall? (decides which songs the automatic playlist plays)
@@ -6233,8 +6404,8 @@ Object.assign(D, {"💾 יש לכם משחק שמור": "💾 You have a saved g
   // o: anything that is pressed. pressAt() books the touch, pressK() gives its depth now; pressing again in the middle goes on from where it is
   function pressAt(o, at) { o.pq = at; }
   function pressK(o, now, f) { if (o.pq && now >= o.pq) { o.pf = o.pt ? (f || pressCurve)(now - o.pt) : 0; o.pt = o.pq; o.pq = 0; } if (!o.pt) return 0; var ms = now - o.pt, k = (f || pressCurve)(ms); if (o.pf && ms < 48) k = o.pf + (1 - o.pf) * k; if (ms > 1200) o.pt = 0; return k; }
-  function sndPress() { try { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime + 0.002; softTone(t, 330, 170, 0.055, 0.06, "sine"); softTone(t + 0.1, 520, 610, 0.016, 0.035, "sine"); } catch (e) { } }   // a soft "tok" down, a tiny tick up
-  function sndSlam() { try { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime + 0.002; softTone(t, 175, 55, 0.2, 0.2, "sine"); softTone(t, 520, 190, 0.05, 0.05, "triangle"); softTone(t + 0.12, 300, 380, 0.02, 0.05, "sine"); } catch (e) { } }   // a deep, short thump
+  function sndPress() { playCue("press"); }
+  function sndSlam() { playCue("slam"); }
   window.addEventListener("pointerdown", function (e) { var b = e.target && e.target.closest && e.target.closest("#tg .tgb,#wc button,#barPick button,#kpgrid button"); if (b && !b.disabled) sndPress(); }, true);   // the buttons on the screen at the tables, the bar and the keypad
   function onLockClick(byHand) {   // byHand === true: from the button on the stand (it is already on its way down)
     if (!doc || doc.phase !== "bet") return;
@@ -14177,7 +14348,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (DRIB.ft === t) return DRIB; var dt = DRIB.lt ? Math.min(0.1, (t - DRIB.lt) / 1000) : 0; DRIB.lt = t; DRIB.ft = t;
       var want = lobbyOn && BALL && BALL.held && !BALL.shootT && !BALL.chT && !(BALL.pickT && t - BALL.pickT < 400) && settings.view !== "third" && cam.wa > 0.3 ? 1 : 0;
       DRIB.k += (want - DRIB.k) * Math.min(1, dt * 7); var tau = (t / DRT) % 1;
-      if (DRIB.k > 0.5 && DRIB.tau < 0.49 && tau >= 0.49) { try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 130, 85, 0.06, 0.1, "sine"); } catch (e) { } }
+      if (DRIB.k > 0.5 && DRIB.tau < 0.49 && tau >= 0.49) { playCue("ball",.64,.93); }
       DRIB.tau = tau; dribPro(tau, DRIB); DRIB.s = DRIB.b; return DRIB;
     }
     /* v267: a spot `depth` metres straight down (world down, whatever the pitch) from (x, y, z) in the camera's space; the floor is
@@ -16452,15 +16623,15 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       var steps = 4, h = Math.min(0.05, dt) / steps;
       for (var s = 0; s < steps; s++) {
         var py = B.y; B.vy -= 9.8 * h; B.x += B.vx * h; B.y += B.vy * h; B.z += B.vz * h;
-        if (B.y < BR) { B.y = BR; if (B.vy < 0) { B.vy = -B.vy * 0.62; if (Math.abs(B.vy) > 1.2 && (LOB3.bounceT || 0) < performance.now() - 120) { LOB3.bounceT = performance.now(); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 140, 90, Math.min(0.12, Math.abs(B.vy) * 0.03), 0.12, "sine"); } catch (e) { } } } B.vx *= 0.985; B.vz *= 0.985; }
+        if (B.y < BR) { B.y = BR; if (B.vy < 0) { B.vy = -B.vy * 0.62; if (Math.abs(B.vy) > 1.2 && (LOB3.bounceT || 0) < performance.now() - 120) { LOB3.bounceT = performance.now(); cueAt("ball",B.x,B.z,Math.min(1,.29+B.vy*.14)); } } B.vx *= 0.985; B.vz *= 0.985; }
         if (B.x < LOB3.x0) { B.x = LOB3.x0; B.vx = Math.abs(B.vx) * 0.5; } if (B.x > LOB3.x1) { B.x = LOB3.x1; B.vx = -Math.abs(B.vx) * 0.5; } if (B.z < LOB3.z0) { B.z = LOB3.z0; B.vz = Math.abs(B.vz) * 0.5; } if (B.z > LOB3.z1) { B.z = LOB3.z1; B.vz = -Math.abs(B.vz) * 0.5; }
-        for (var ci = 0; ci < LOB3.cols.length; ci++) { var cc = LOB3.cols[ci]; if (B.y - BR > (cc.h || 1.2)) continue; var cdx = B.x - cc.x, cdz = B.z - cc.z, cdd = Math.hypot(cdx, cdz), cr2 = cc.r + 0.1; if (cdd < cr2 && cdd > 1e-4) { var nx3 = cdx / cdd, nz3 = cdz / cdd, vn3 = B.vx * nx3 + B.vz * nz3; B.x = cc.x + nx3 * cr2; B.z = cc.z + nz3 * cr2; if (vn3 < 0) { B.vx -= 1.6 * vn3 * nx3; B.vz -= 1.6 * vn3 * nz3; } } }   /* v249b: the ball bounces off everything (it went through) */
+        for (var ci = 0; ci < LOB3.cols.length; ci++) { var cc = LOB3.cols[ci]; if (B.y - BR > (cc.h || 1.2)) continue; var cdx = B.x - cc.x, cdz = B.z - cc.z, cdd = Math.hypot(cdx, cdz), cr2 = cc.r + 0.1; if (cdd < cr2 && cdd > 1e-4) { var nx3 = cdx / cdd, nz3 = cdz / cdd, vn3 = B.vx * nx3 + B.vz * nz3; B.x = cc.x + nx3 * cr2; B.z = cc.z + nz3 * cr2; if (vn3 < 0) { if (vn3 < -1.6) cueAt("bonk",B.x,B.z,Math.min(.84,-vn3*.15)); B.vx -= 1.6 * vn3 * nx3; B.vz -= 1.6 * vn3 * nz3; } } }   /* v249b: the ball bounces off everything (it went through) */
         lbHitBodies(B, B.relT && nowB - B.relT < 250 ? me : null, lbBonk);   /* v272: people */
         trampBall(B, BR, py);
         hoopSolid(B, H, BR);
         var dxr = B.x - H.x, dzr = B.z - H.z, rr = Math.hypot(dxr, dzr), ry = B.y - H.y, dRing = Math.hypot(rr - RIM, ry);
-        if (dRing < BR + 0.018 && rr > 0.0001) { var nx2 = (rr - RIM) / dRing, ny2 = ry / dRing, vn = (B.vx * dxr / rr) * nx2 + B.vy * ny2 + (B.vz * dzr / rr) * nx2; if (vn < 0) { B.vx -= 1.6 * vn * nx2 * dxr / rr; B.vz -= 1.6 * vn * nx2 * dzr / rr; B.vy -= 1.6 * vn * ny2; if (LB_NET) LB_NET.hit = { x: B.x, z: B.z, s: Math.min(6, -vn) }; } }   /* v268: a rim hit shakes the net */
-        if (py > H.y && B.y <= H.y && rr < RIM - 0.04 && B.vy < 0) { LB_SCORE++; try { lobbyScored(LB_SCORE); } catch (e) { } }
+        if (dRing < BR + 0.018 && rr > 0.0001) { var nx2 = (rr - RIM) / dRing, ny2 = ry / dRing, vn = (B.vx * dxr / rr) * nx2 + B.vy * ny2 + (B.vz * dzr / rr) * nx2; if (vn < 0) { if (vn < -.8) cueAt("rim",B.x,B.z,Math.min(1,.24-vn*.18)); B.vx -= 1.6 * vn * nx2 * dxr / rr; B.vz -= 1.6 * vn * nx2 * dzr / rr; B.vy -= 1.6 * vn * ny2; if (LB_NET) LB_NET.hit = { x: B.x, z: B.z, s: Math.min(6, -vn) }; } }   /* v268: a rim hit shakes the net */
+        if (py > H.y && B.y <= H.y && rr < RIM - 0.04 && B.vy < 0) { LB_SCORE++; cueAt("net",B.x,B.z); try { lobbyScored(LB_SCORE); } catch (e) { } }
         if (py > H.y && B.y <= H.y && rr < RIM) B.inNet = true; else if (ry > 0.05 || ry < -0.5) B.inNet = false;
         if (B.inNet && ry < 0 && ry > -0.5) {   /* v260: through the net: it narrows, catches the ball and slows it a little */
           var nr = 0.25 - 0.08 * Math.min(1, -ry / 0.44) - BR + 0.03;
@@ -16477,7 +16648,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (settings.view !== "third") { var lp = new T.Vector3(LB_HANDKF.RB[0], LB_HANDKF.RB[1], LB_HANDKF.RB[2]); camera.updateMatrixWorld(); camera.localToWorld(lp); B.x = lp.x; B.y = Math.max(0.3, lp.y); B.z = lp.z; }   /* v264: from where the first-person hands let go */
       else if (B.avPos) { B.x = B.avPos.x; B.y = B.avPos.y; B.z = B.avPos.z; }   /* v265: third person: from the avatar's hands */
       /* v272: the power from the meter: a weak lob up to a hard throw (aim with the mouse: looking up throws higher) */
-      var pw = B.pow != null ? B.pow : 0.6; B.pow = null;
+      var pw = B.pow != null ? B.pow : 0.6; B.pow = null; playCue("throw",.54+pw*.43,.95+pw*.12);
       var p = me.pitch || 0, sp = 3.5 + 8.5 * pw, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), up = Math.max(0.1, Math.min(1.2, 0.4 + p));
       B.vx = fx * sp * Math.cos(up); B.vz = fz * sp * Math.cos(up); B.vy = sp * Math.sin(up);
       /* the ball keeps your own speed (it used to leave slower than you walk, so you overtook it and it seemed to fly backwards); walking backwards takes nothing off: the ball flies as if you stood still (it used to go up and hardly forward) */
@@ -16507,7 +16678,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (act === "near") return lobbyOn && !B.held && Math.hypot(B.x - me.x, B.z - me.z) < 1.25 && Math.abs(B.y - (me.y || 0) - (me.jy || 0) - .8) < .88;
       if (act === "state") return lobbyOn ? (B.held ? (B.shootT ? 2 : 1) : 0) : 0;   // v265: for friends: 0 free, 1 holding, 2 shooting
       if (act === "launch") return B.launch && performance.now() - B.launch.at < 2500 ? { id: B.launch.id, x: B.launch.x, y: B.launch.y, z: B.launch.z, vx: B.launch.vx, vy: B.launch.vy, vz: B.launch.vz } : 0;
-      if (act === "pick") { if (!lobbyBall("near")) return false; B.pk0 = { x: B.x, y: B.y, z: B.z }; B.held = true; B.shootT = 0; B.chT = 0; B.pickT = performance.now(); return true; }   // v262: the catch animation starts
+      if (act === "pick") { if (!lobbyBall("near")) return false; playCue("catch"); B.pk0 = { x: B.x, y: B.y, z: B.z }; B.held = true; B.shootT = 0; B.chT = 0; B.pickT = performance.now(); return true; }   // v262: the catch animation starts
       if (act === "throw") { if (!B.held || B.shootT) return false; B.shootT = performance.now(); return true; }   // v251: the shot starts (lift, then release in lobbyTick)
       if (act === "charge") { if (!B.held || B.shootT || B.chT) return false; B.chT = performance.now(); B.pw = 0; return true; }   // v272: hold to charge the throw
       if (act === "release") { if (!B.held || !B.chT) return false; B.pow = lbPow(performance.now()); B.star = LOB3 && LOB3.hoop ? lbStar(Math.hypot(LOB3.hoop.x - me.x, LOB3.hoop.z - me.z)) : null; B.chT = 0; B.shootT = performance.now(); return true; }   // ... let go to throw
@@ -16555,7 +16726,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     }
     function lbBonk(c, s) {   // a hit: a soft thud; if it is you, a small shake
       if (s < 1.2 || (LOB3.bonkT || 0) > performance.now() - 150) return; LOB3.bonkT = performance.now();
-      try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 170, 95, Math.min(0.13, s * 0.025), 0.12, "sine"); } catch (e) { }
+      cueAt("bonk",c.x,c.z,Math.min(1,s*.2));
       if (c === me && s > 3) { var a = Math.min(0.05, s * 0.006) * settings.shake; if (a > 0.002) shk = { t0: performance.now(), amp: a, dur: 260 }; }
     }
     function lobbyBoard(codeTxt) {
@@ -18014,13 +18185,13 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (spaceDown && !me.spPrev) me.jbuf = 0.15;
     me.spPrev = spaceDown; me.jbuf = Math.max(0, (me.jbuf || 0) - dt);
     dampTo(me, "cr", keys.c && !cov && me.fall === 0 ? 1 : 0, dt, 15); me.cr = clamp(me.cr, 0, 1);   // an eased crouch: it starts and stops smoothly
-    if ((me.jbuf > 0 || spaceDown) && grounded && me.fall === 0 && me.cr < 0.4) { me.vy = 6.1; me.jbuf = 0; me.jumpT = t; sndJump(HALLMUSIC); }
+    if ((me.jbuf > 0 || spaceDown) && grounded && me.fall === 0 && me.cr < 0.4) { me.vy = 6.1; me.jbuf = 0; me.jumpT = t; sndJump(stepSurface(me)==="carpet"); }
     var TRb = me.inLobby && world && world.lobbyTramp ? world.lobbyTramp() : null, onTr = !!(TRb && Math.hypot(me.x - TRb.x, me.z - TRb.z) < TRb.r);   /* v249b: the trampoline bounces you, higher on every landing */
-    if (onTr && grounded && me.fall === 0 && me.cr < 0.4 && Math.abs(me.y - TRb.y) < 0.12) { me.trN = Math.min(6, (me.trN || 0) + (me.trWas ? 1 : 0)); me.vy = 5.2 + me.trN * 1.5; me.trWas = 1; me.jbuf = 0; TRb.hit(me.trN); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 160 + me.trN * 25, 380 + me.trN * 60, 0.05, 0.25, "sine"); } catch (e) { } }
+    if (onTr && grounded && me.fall === 0 && me.cr < 0.4 && Math.abs(me.y - TRb.y) < 0.12) { me.trN = Math.min(6, (me.trN || 0) + (me.trWas ? 1 : 0)); me.vy = 5.2 + me.trN * 1.5; me.trWas = 1; me.jbuf = 0; TRb.hit(me.trN); playCue("spring",.9,.86+.08*me.trN); }
     else if (!onTr && grounded) { me.trN = 0; me.trWas = 0; }
     if (me.jy > 0 || me.vy > 0) {
       me.vy -= (me.trWas ? 11 : me.vy > 0 ? 14 : 10) * dt; me.vy = Math.max(me.vy, me.trWas ? -16 : -7);   /* v180: a slower rise and a slow, even way down (no hanging at the top) */   /* v177/v178: the way down is gentler (was 27, max 15) */ me.jy += me.vy * dt;
-      if (me.jy <= 0 && onTr) { me.jy = 0; me.trWas = 1; me.trN = keys.c ? 0 : Math.min(6, (me.trN || 0) + 1); me.vy = keys.c ? 0 : 5.2 + me.trN * 1.25; TRb.hit(me.trN); try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 160 + me.trN * 25, 380 + me.trN * 60, 0.05, 0.25, "sine"); } catch (e) { } }   /* v249c: the trampoline throws you straight back up in the same frame you touch it (no stop on the mat, no landing dip) */
+      if (me.jy <= 0 && onTr) { me.jy = 0; me.trWas = 1; me.trN = keys.c ? 0 : Math.min(6, (me.trN || 0) + 1); me.vy = keys.c ? 0 : 5.2 + me.trN * 1.25; TRb.hit(me.trN); playCue("spring",.9,.86+.08*me.trN); }   /* v249c: the trampoline throws you straight back up in the same frame you touch it (no stop on the mat, no landing dip) */
       else if (me.jy <= 0) { var imp = -me.vy; me.jy = 0; me.vy = 0; if (imp > 2.5) { me.landT = t; me.landImp = imp; me.landA = clamp(imp / 9, 0.25, 1); sndLand(me, imp); } }
     }
     if (TRb && me.fall === 0) { var tw2 = trampWall(me.x, me.z, (me.y || 0) + (me.jy || 0)); if (tw2) { me.x = tw2[0]; me.z = tw2[1]; onTr = false; } }
@@ -18837,7 +19008,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       TS.seatEye = new V3(sw.x, 1.68 * (tb.s || 1), sw.z).lerp(new V3(ctr.x, 1.68 * (tb.s || 1), ctr.z), 0.1); TS.seatLook = new V3(sw.x, 0.8 * (tb.s || 1), sw.z).lerp(new V3(ctr.x, 0.8 * (tb.s || 1), ctr.z), 0.8);
       var hd = new V3(ctr.x - sw.x, 0, ctr.z - sw.z).normalize(), hs = new V3(-hd.z, 0, hd.x), he = sw.clone().addScaledVector(hd, 0.52 * (tb.s || 1)); he.y = 0.985 * (tb.s || 1);   // both hands rest flat on the felt at your edge of the table
       TS.handPts = [he.clone().addScaledVector(hs, 0.27 * (tb.s || 1)), he.clone().addScaledVector(hs, -0.27 * (tb.s || 1))]; TS.handDir = hd; TS.handSide = hs; TS.sitT = performance.now();
-      sndStep && sndStep(false, true);
+      playCue("sit");
     }
     // the dealer turns his torso toward the player's stool and stays attentive for as long as you sit here
     if (dealerBot) { dealerBot.hold = true; dealerBot.gs = null; dealerBot.face = 0; var f0 = dealerFrame(TS), s0 = tb.seats[best]; if (f0 && s0) { var pf = Math.atan2(s0[0] - f0.x, s0[1] - f0.z) - f0.hd; pf = Math.atan2(Math.sin(pf), Math.cos(pf)); dealerBot.face = Math.max(-0.6, Math.min(0.6, pf * 0.5)); } }
@@ -20258,7 +20429,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function stackSum() { return (STORY.st === 3 ? niceMoney(storyDebt(STORY.tier, true) * 0.1) : 250000) * teamN(); }   // 💵 the cash envelope
   function pigBreak() {   // 🐷 a stage / level passed: the bank breaks and its money is yours
     var o = luckSt(), g = Math.round(o.pig || 0); o.pig = 0; luckSave(); if (g < 1 || !itemN("piggy")) return;
-    storyAdd(g); luckSay("🐷 " + L("קופת החיסכון נשברה! קיבלתם ", "The piggy bank broke! You got ") + money(g), 5000);
+    playCue("crack"); storyAdd(g); luckSay("🐷 " + L("קופת החיסכון נשברה! קיבלתם ", "The piggy bank broke! You got ") + money(g), 5000);
   }
   // casino wins: kind = which game paid. Returns the extra money paid.
   function storyLucky(net, stake, kind) {
@@ -20324,7 +20495,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     var d = $("tonyKill"); if (!d) { d = cge("div", "tonykill", ""); d.id = "tonyKill"; document.body.appendChild(d); }
     d.innerHTML = ""; var box = cge("div", "tk-in", ""); box.appendChild(cge("b", "", "💀")); box.appendChild(cge("span", "", main)); if (sub) box.appendChild(cge("small", "", sub)); d.appendChild(box);
     d.classList.remove("on"); void d.offsetWidth; d.classList.add("on");
-    try { if (bang) boom(1); else if (world && world.shake) world.shake(0.06, 0.5); } catch (e) { } try { if (ensureAudio() && !muted) softTone(audioCtx.currentTime + 0.05, 90, 40, 0.6, 0.5, "sine"); } catch (e) { }
+    if (bang) boom(1); else { if (world && world.shake) world.shake(0.06,0.5); playCue("land",1.15,.77); }
     setTimeout(function () { d.classList.remove("on"); }, 3600);
   }
   var debtWarn = { at: 0, tier: -1 };
@@ -20677,8 +20848,8 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function prSig() { return PR_OUT.length ? PR_OUT[PR_OUT.length - 1].id : ""; }
   var prToastT = 0;
   function prToast(t) { var e = $("prToast"); e.textContent = t; e.hidden = false; e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; clearTimeout(prToastT); prToastT = setTimeout(function () { e.hidden = true; }, 2600); }
-  function sndBoing() { try { if (!ensureAudio()) return; var t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(620, t0 + 0.12); o.frequency.exponentialRampToValueAtTime(140, t0 + 0.5); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55); o.connect(g); g.connect(sfxOut()); o.start(t0); o.stop(t0 + 0.6); } catch (e) { } }
-  function sndLaugh() { [0, 0.13, 0.26, 0.39].forEach(function (w, i) { tone(520 - i * 40, 0.09, w, "square", 0.05); }); }
+  function sndBoing() { playCue("spring"); }
+  function sndLaugh() { playCue("bub",1.12,1.04); playCue("pop",1.1,.97,.128); }
   function prName(r) { return nameOf(doc, r); }
   // a prank reached me
   // v247: waitresses: walk up to one with a tray and press E to buy a cocktail from her (she stops and turns to you)
@@ -20701,7 +20872,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function glassFly(x0, z0, x1, z1, col, hit) {
     if (!world || !world.scene3) return; var sc = world.scene3(), g = new T.Group();
     var gm = new T.Mesh(new T.CylinderGeometry(0.06, 0.05, 0.16, 12, 1, true), new T.MeshLambertMaterial({ color: 0xdff0ff, transparent: true, opacity: 0.5, side: T.DoubleSide })), lq = new T.Mesh(new T.CylinderGeometry(0.055, 0.045, 0.1, 12), new T.MeshLambertMaterial({ color: col || 0xff6a3a }));
-    g.add(gm); g.add(lq); g.position.set(x0, 1.4, z0); sc.add(g); GLF.push({ g: g, x0: x0, z0: z0, x1: x1, z1: z1, t0: performance.now(), col: col || 0xff6a3a, hit: hit });
+    cueAt("throw",x0,z0,.95,1.08); g.add(gm); g.add(lq); g.position.set(x0, 1.4, z0); sc.add(g); GLF.push({ g: g, x0: x0, z0: z0, x1: x1, z1: z1, t0: performance.now(), col: col || 0xff6a3a, hit: hit });
   }
   setInterval(function () {
     if (!GLF.length) return; var now = performance.now();
@@ -20710,7 +20881,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
       if (k >= 1) {
         f.g.parent && f.g.parent.remove(f.g);
         try { var sc = world.scene3(); for (var i = 0; i < 14; i++) { var dr = new T.Mesh(new T.SphereGeometry(0.025, 6, 5), new T.MeshBasicMaterial({ color: i % 3 ? f.col : 0xdff0ff })); dr.position.set(f.x1, 1.1, f.z1); sc.add(dr); (function (dr, a, v) { var t0 = performance.now(); (function st() { var tt = (performance.now() - t0) / 1000; dr.position.set(f.x1 + Math.cos(a) * v * tt, 1.1 + 2.2 * tt - 6 * tt * tt, f.z1 + Math.sin(a) * v * tt); if (tt < 0.55) requestAnimationFrame(st); else sc.remove(dr); })(); })(dr, Math.random() * 6.28, 0.6 + Math.random()); } } catch (e) { }
-        try { if (ensureAudio() && !muted) { var t1 = audioCtx.currentTime; softTone(t1, 2600, 1200, 0.05, 0.08, "triangle"); for (var j = 0; j < 5; j++) softTone(t1 + 0.04 + j * 0.03, 900 - j * 90, 500, 0.03, 0.08, "sine"); } } catch (e) { }
+        cueAt("glass",f.x1,f.z1);
         return false;
       }
       return true;
@@ -20722,7 +20893,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     if (TEAM) prFriends().forEach(function (c) { var dx = c.x - me.x, dz = c.z - me.z, along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (along > 0.3 && along < 6 && side < 0.8 && (!hitR || along < Math.hypot(tx - me.x, tz - me.z))) { hitR = c.r; tx = c.x; tz = c.z; } });
     glassFly(me.x + fx * 0.4, me.z + fz * 0.4, tx, tz, col, hitR);
     if (TEAM) prSend("gl", hitR, Math.round(tx * 100) / 100, Math.round(tz * 100) / 100);
-    hbDrop(HB.sel); sndBoing && sndBoing();
+    hbDrop(HB.sel);
     if (hitR) btoast("🍹 " + L("בול! הרטבתם את ", "Bullseye! You soaked ") + prName(hitR) + " 😂", true);
   }
   window.addEventListener("keydown", function (e) { if (e.code === "KeyT" && !e.repeat && !els.game.hidden && !casOpen) { var tg = e.target, tn = tg && tg.tagName; if (tn === "INPUT" || tn === "TEXTAREA") return; glassThrow(); } });
@@ -21309,7 +21480,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   function L2(he, en) { return L(he, en); }
   els.cv.addEventListener("pointerdown", function (e) { try { if (e.button === 0 && me && me.inLobby && world && world.lobbyBall && world.lobbyBall("held")) lobbyAct(); } catch (e) { } });   // a click throws the ball too
   // v272: letting go of E / the mouse / the action button throws with the power on the meter
-  function lobbyRelease() { try { if (me && me.inLobby && world && world.lobbyBall && world.lobbyBall("release")) { if (ensureAudio() && !muted) softTone(audioCtx.currentTime, 320, 200, 0.06, 0.15, "sine"); } } catch (e) { } }
+  function lobbyRelease() { if (me && me.inLobby && world && world.lobbyBall) world.lobbyBall("release"); }
   window.addEventListener("pointerup", lobbyRelease, true);
   window.addEventListener("keyup", function (e) { if (codeKey(e.code) === "e") lobbyRelease(); });
   window.addEventListener("blur", lobbyRelease);
@@ -21387,31 +21558,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
   }
   function gearDrag(now) { GR.puffT = now; GR.n++; GR.ev = 0; }
   // quiet sounds, close to you or from where the thing is
-  function gearSnd(k, x, z) {
-    if (muted || settings.sfx <= 0) return;
-    try {
-      if (!ensureAudio() || audioCtx.state !== "running") return;
-      var play = function () {
-        var t = audioCtx.currentTime + 0.004, i;
-        if (k === "draw") softBurst(t, 900, 0.8, 0.025, 0.05);
-        else if (k === "pack") { softBurst(t, 1700, 0.9, 0.03, 0.04); softBurst(t + 0.07, 1200, 0.9, 0.02, 0.05); }
-        else if (k === "slide") softBurst(t, 2300, 0.8, 0.018, 0.05);
-        else if (k === "flick") { softBurst(t, 2500, 2, 0.035, 0.02); softTone(t + 0.02, 900, 700, 0.02, 0.03, "sine"); softBurst(t + 0.06, 700, 0.6, 0.03, 0.05); }
-        else if (k === "puff") softBurst(t, 1100, 0.5, 0.016, 0.05);
-        else if (k === "fuse") softBurst(t, 2100 + Math.random() * 700, 1.4, 0.014 + Math.random() * 0.01, 0.03);
-        else if (k === "pin") { softTone(t + 0.2, 1500, 1250, 0.035, 0.05, "sine"); softBurst(t + 0.2, 2600, 2, 0.03, 0.02); }
-        else if (k === "throw") softBurst(t, 650, 0.6, 0.035, 0.05);
-        else if (k === "tok") { softTone(t, 330, 200, 0.05, 0.05, "sine"); softBurst(t, 1300, 1.2, 0.03, 0.02); }
-        else if (k === "up") { softTone(t, 420, 1350, 0.028, 0.85, "sine"); softBurst(t, 900, 0.5, 0.05, 0.05); }
-        else if (k === "boom") { softBurst(t, 700, 0.6, 0.085, 0.05); softTone(t, 150, 52, 0.09, 0.45, "sine"); for (i = 0; i < 5; i++) softBurst(t + 0.14 + i * 0.07 + Math.random() * 0.04, 2300, 1.4, 0.016, 0.03); }
-        else if (k === "smoke") { softBurst(t, 600, 0.6, 0.08, 0.05); softTone(t, 140, 58, 0.08, 0.4, "sine"); for (i = 0; i < 7; i++) softBurst(t + 0.05 + i * 0.06, 900 - i * 60, 0.5, 0.03 - i * 0.003, 0.05); }
-        else if (k === "bang") { softBurst(t, 1600, 0.7, 0.11, 0.05); softTone(t, 190, 60, 0.1, 0.35, "sine"); }
-        else if (k === "bub") softTone(t, 620 + Math.random() * 420, 1050 + Math.random() * 300, 0.016, 0.06, "sine");
-        else if (k === "pop") softTone(t, 1250, 800, 0.008, 0.03, "sine");
-      };
-      if (x == null) play(); else spatWith("gear" + k, x, z, play);
-    } catch (e) { /* sound is optional */ }
-  }
+  function gearSnd(k,x,z) { cueAt(k,x,z); }
   // ---- the flying things and the effects: two clouds of small pictures (smoke, sparks), one bunch of bubbles, the aiming line
   var FX = (function () {
     var sc = null, S = null, G = null, B = null, A = null, BOMB = [], ROCK = [], tl = 0, V = null, flashA = 0, flashH = 0, flashV = 0, flEl = null, fuseT = 0, popT = 0;
@@ -21533,7 +21680,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
     function tick(t) {
       var dt = Math.min(0.05, (t - (tl || t)) / 1000); tl = t; if (!sc) return; var cam = world.cam().position, i, o, n, q;
       for (i = 0; i < BOMB.length; i++) {
-        o = BOMB[i]; o.t += dt; o.ac += dt; while (o.ac >= 1 / 120) { o.ac -= 1 / 120; if (step(o, 1 / 120)) { if (o.land < 0) o.land = o.t; gearSnd("tok", o.x, o.z); o.sx *= 0.5; o.sz *= 0.5; } if (o.knock) { o.knock = 0; gearSnd("tok", o.x, o.z); o.sx *= -0.7; } } var sp = Math.hypot(o.vx, o.vz); o.m.position.set(o.x, o.y, o.z); o.m.rotation.x -= o.sx * dt * Math.min(1, sp / 2); o.m.rotation.z += o.sz * dt * Math.min(1, sp / 2);
+        o = BOMB[i]; o.t += dt; o.ac += dt; while (o.ac >= 1 / 120) { o.ac -= 1 / 120; if (step(o, 1 / 120)) { if (o.land < 0) o.land = o.t; cueAt("tok",o.x,o.z,Math.min(1,.29+Math.abs(o.vy)*.3)); o.sx *= 0.5; o.sz *= 0.5; } if (o.knock) { o.knock = 0; gearSnd("tok", o.x, o.z); o.sx *= -0.7; } } var sp = Math.hypot(o.vx, o.vz); o.m.position.set(o.x, o.y, o.z); o.m.rotation.x -= o.sx * dt * Math.min(1, sp / 2); o.m.rotation.z += o.sz * dt * Math.min(1, sp / 2);
         if (o.k === "sb" && Math.random() < dt * 50) { spark(o.x, o.y + 0.12, o.z, 0.7, 0.2, 0.06); if (Math.random() < 0.4) puff(o.x, o.y + 0.1, o.z, 0, 0.3, 0, 0.7, 0.06, 0.25, 0.4); }
         if ((o.land >= 0 && o.t - o.land > (o.k === "fb" ? 0.75 : 0.6)) || o.t > 4) { sc.remove(o.m); BOMB.splice(i--, 1); if (o.k === "fb") bang(o.x, o.y, o.z); else smoke(o.x, o.y, o.z); }
       }
@@ -21562,7 +21709,7 @@ var AUD_CELL = 0.015;   // v242: finer merge grid for the audience (0.03 made fa
         if (e > 3250) { gearSt("smoke"); GR.puffT = now - 1000; GR.ev = 0; GR.n = 1; GR.burn = 0.1; }
       } else if (K === "cig" && GR.st === "smoke") {
         var u = now - GR.puffT; GR.burn += ((GR.n - 0.4) / 5 - GR.burn) * 0.01;
-        if (u > 440 && GR.ev < 1 && u < 1000) { GR.ev = 1; gearSnd("puff"); } if (u > 1150 && u < 1750 && now - (GR.exT || 0) > 45) { GR.exT = now; p = at("mouth"); var fy = Math.sin(me.pitch || 0), fc = Math.cos(me.pitch || 0), v = 0.9 + Math.random() * 0.5; FX.puff(p.x, p.y, p.z, -Math.sin(me.yaw) * fc * v + (me.vx || 0) + (Math.random() - 0.5) * 0.25, fy * v + 0.12, -Math.cos(me.yaw) * fc * v + (me.vz || 0) + (Math.random() - 0.5) * 0.25, 1.9, 0.05, 0.5, 0.34); }
+        if (u > 440 && GR.ev < 1 && u < 1000) { GR.ev = 1; gearSnd("puff"); } if (u>1150 && u<1750 && GR.exhaleAt!==GR.puffT) { GR.exhaleAt=GR.puffT; gearSnd("exhale"); } if (u > 1150 && u < 1750 && now - (GR.exT || 0) > 45) { GR.exT = now; p = at("mouth"); var fy = Math.sin(me.pitch || 0), fc = Math.cos(me.pitch || 0), v = 0.9 + Math.random() * 0.5; FX.puff(p.x, p.y, p.z, -Math.sin(me.yaw) * fc * v + (me.vx || 0) + (Math.random() - 0.5) * 0.25, fy * v + 0.12, -Math.cos(me.yaw) * fc * v + (me.vz || 0) + (Math.random() - 0.5) * 0.25, 1.9, 0.05, 0.5, 0.34); }
         if (now - (GR.wiT || 0) > 70 && !(u > 300 && u < 1100)) { GR.wiT = now; p = at("cig"); FX.puff(p.x, p.y, p.z, (Math.random() - 0.5) * 0.03, 0.2, (Math.random() - 0.5) * 0.03, 1.5, 0.012, 0.085, 0.36); }
         if (u > 3700) { if (GR.n >= 5) gearSt("out"); else gearDrag(now); }
       } else if (K === "cig" && GR.st === "out" && e > 480) gearNext();
@@ -22401,7 +22548,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (!usingMachine(K) || !K.seat || !me || me.sit || !world) return false;
     var H = world.casApi(), w = H.toW({ x: K.seat.x, z: K.seat.z }), mw = H.toW({ x: K.mk.x, z: K.mk.z });
     me.kioO = [me.x - w.x, me.z - w.z]; me.x = w.x; me.z = w.z; me.vx = 0; me.vz = 0; var yw = Math.atan2(-(mw.x - w.x), -(mw.z - w.z)) - me.yaw; me.kioR = [Math.atan2(Math.sin(yw), Math.cos(yw)), -0.07 - (me.pitch || 0), 0]; me.kioT = performance.now(); me.kioFree = false; me.sit = 1; me.kioSat = true; keys = {}; me.lx = me.x; me.lz = me.z;
-    try { sndStep && sndStep(false, true); } catch (e) { } setHint(L("ישבתם 🪑 · זזים עם WASD כדי לקום", "You sat down 🪑 · move (WASD) to stand up")); if (K.sat) K.sat(true); return true;
+    try { playCue("sit"); } catch (e) { } setHint(L("ישבתם 🪑 · זזים עם WASD כדי לקום", "You sat down 🪑 · move (WASD) to stand up")); if (K.sat) K.sat(true); return true;
   }
   function kioRise() { if (!me || !me.kioSat) return; me.sit = 0; me.kioSat = false; me.kioR = null; if (KIO && KIO.alive && KIO.sat) KIO.sat(false); }
   function kioStop() {
@@ -22527,13 +22674,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(sfxOut()); s.start(t); s.stop(t + dur + 0.02);
   }
-  function softTone(t, f0, f1, vol, dur, type) {
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain(), lp = audioCtx.createBiquadFilter();
-    o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
-    lp.type = "lowpass"; lp.frequency.value = 1600;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(lp); lp.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.02);
-  }
+  function softTone(t, f0, f1, vol, dur, type) { fxVoice(t,f0,f1,vol,dur,type==="triangle"); }
   function whTick() {
     if (muted || settings.sfx <= 0 || !ensureAudio() || audioCtx.state !== "running") return;
     try { var t = audioCtx.currentTime + 0.005, v = 0.94 + Math.random() * 0.12; softBurst(t, 1300 * v, 1.2, 0.045, 0.022); softTone(t, 820 * v, 560 * v, 0.06, 0.04, "sine"); softTone(t, 300 * v, 260 * v, 0.04, 0.05, "sine"); } catch (e) { /* sound is optional */ }   // v247: a soft wooden tok (was a sharp click)
@@ -23369,7 +23510,7 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     var tx = new T.CanvasTexture(c), sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthTest: false })); sp.scale.set(h * 3.2, h, 1); sp.position.set(x, y, z); sp.renderOrder = 30; parent.add(sp);
     tween(1300, function (k) { sp.position.y = y + k * h * 1.4; sp.material.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; if (k >= 1) { parent.remove(sp); tx.dispose(); sp.material.dispose(); } });
   }
-  function boom(vol) { if (muted || settings.sfx <= 0 || !ensureAudio()) return; var t = audioCtx.currentTime; nburst(t, 900, 0.6, 0.9, 0.5 * vol, 60); nburst(t + 0.02, 180, 0.8, 1.2, 0.6 * vol, 40); tone(70, 0.6, 0, "sine", 0.35 * vol); tone(48, 0.9, 0.05, "sine", 0.3 * vol); }
+  function boom(vol) { playCue("bomb",vol); }
   // v247: a soft marimba note instead of a beep: the pitch snaps to a pentatonic scale (so plinko pegs and mine gems always sound musical)
   var PENTA = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568, 1760, 2093];
   function pling(f, vol) {
@@ -23659,7 +23800,8 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
       async function explode(t) {
         var x = t.g.position.x, z = t.g.position.z, b = t.item;
         // the fuse burns down
-        var spk = b.userData.spark, cv = b.userData.curve; tone(2400, 0.4, 0, "sawtooth", 0.015); nburst && ensureAudio() && !muted && settings.sfx > 0 && nburst(audioCtx.currentTime, 5000, 2, 0.45, 0.05);
+      var spk = b.userData.spark, cv = b.userData.curve;
+      playCue("fuse",1.1); playCue("tick",.56,1.12,.13); playCue("pop",.75,.77,.281);
         await tween(420, function (k) { var p = cv.getPoint(1 - k); spk.position.copy(p); spk.scale.setScalar(0.06 + Math.random() * 0.05); b.scale.setScalar(1 + k * 0.18 + Math.sin(k * 40) * 0.02); });
         chk(); boom(1); S.shakeT = performance.now(); b.visible = false;
         // fireball, shockwave on the felt, flying tile pieces, smoke
@@ -24853,13 +24995,13 @@ function slSpat(S) { try { if (!ensureAudio() || !S.tg) return SPAT; if (!S.wp) 
     if (HB.sel === i) { if (GR.k) gearAway(); HB.sel = -1; world.setHeld(0); hbSync(); hbRender(); return; }   // the same number again puts it away: empty hands (a click uses it)
     if (hbHands()) { hbToast(L("הידיים תפוסות 🙌", "Your hands are full 🙌")); return; }
     HB.sel = i; if (o.k === "drink") world.setHeld(2, o.col, o.sips / 3); else gearTake(o.k);
-    if (!quiet) { sfx("chip"); var d = o.k === "drink" ? null : hbDef(o); if (d) hbToast(gearHint(o.k), 3600); else hbToast(o.em + " " + o.name + L(" · קליק = לגימה", " · click for a sip")); }
+    if (!quiet) { if (o.k === "drink") playCue("drink",.73); var d = o.k === "drink" ? null : hbDef(o); if (d) hbToast(gearHint(o.k), 3600); else hbToast(o.em + " " + o.name + L(" · קליק = לגימה", " · click for a sip")); }
     hbRender();
   }
   function hbSip() {   // a sip from the drink in your hand (a click)
     var i = HB.sel, o = i >= 0 ? HB.it[i] : null; if (!o || o.k !== "drink" || o.sips <= 0) return;
     {
-      o.sips--; world.sip(); sfx("tick"); if (me) { me.spT = me.spT2 = performance.now(); if (o.em !== "🥤") me.tipsy = Math.min(1, (me.tipsy || 0) + 0.34); }   // friends see the sip; alcohol makes you tipsy
+      o.sips--; world.sip(); playCue("sip"); if (me) { me.spT = me.spT2 = performance.now(); if (o.em !== "🥤") me.tipsy = Math.min(1, (me.tipsy || 0) + 0.34); }   // friends see the sip; alcohol makes you tipsy
       hbToast(o.sips > 0 ? L("גלופ! 😋", "Gulp! 😋") : L("הכוס ריקה", "The glass is empty")); world.setHeld(2, o.col, o.sips / 3);
       if (o.sips <= 0) setTimeout(function () { var at = HB.it.indexOf(o); if (at >= 0) hbDrop(at); }, 1100);
       hbRender();
